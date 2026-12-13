@@ -130,9 +130,13 @@ def seed_defaults() -> int:
 
 # ---------------------------------------------------------------- ร้านซ่อม / อาการเสีย
 DEFAULT_SHOPS = ["YB"]
+# ตรงกับรายการในใบราคา YB (data/price_lists/yb_2569.csv) + อาการที่ไม่มีราคากลาง
 DEFAULT_FAULTS = [
-    "เปลี่ยนจอ", "เปลี่ยนแบตเตอรี่", "กระจกหลัง", "กล้องหลัง", "กล้องหน้า", "ชาร์จไม่เข้า",
-    "ลำโพง / ไมค์", "ปุ่มกด", "Face ID", "เครื่องไม่เปิด / บอร์ด", "ตกน้ำ", "อื่น ๆ",
+    "เปลี่ยนกระจกจอ (ลอกจอ)", "เปลี่ยนหน้าจอ", "เปลี่ยนบอดี้", "เปลี่ยนแบตเตอรี่", "เปลี่ยนกระจกหลัง",
+    "เปลี่ยนกระจกกล้องหลัง", "เปลี่ยนกล้องหน้า", "เปลี่ยนสแกนใบหน้า", "เปลี่ยนกล้องหลัง", "เปลี่ยนพอร์ตชาร์จ",
+    "เปลี่ยนถาดซิม", "ซ่อมบอร์ด เสียหายน้อย (ไม่เปลี่ยนอะไหล่)",
+    "ซ่อมบอร์ด เสียหายปานกลาง (Connector, Flash, ROM, RAM, Touch IC, เปลี่ยนอะไหล่)",
+    "ซ่อมบอร์ด เสียหายหนัก (เปลี่ยนยกบอร์ด)", "ลำโพง / ไมค์", "ปุ่มกด", "ตกน้ำ", "อื่น ๆ",
 ]
 NAMED = {"shop": (RepairShop, "ร้านซ่อม"), "fault": (FaultType, "อาการเสีย")}
 
@@ -194,7 +198,7 @@ def price_map(model_id: int | None) -> dict[int, str]:
     return {f: str(p) for f, p in rows}
 
 
-def save_prices(fault_type_id: int, raw: dict[int, str], actor_id: int) -> int:
+def save_prices(fault_type_id: int, raw: dict[int, str], actor_id: int | None) -> int:
     """บันทึกราคาของอาการหนึ่งหลายรุ่นพร้อมกัน ช่องว่าง = ลบราคา คืนจำนวนรุ่นที่เปลี่ยน"""
     fault = db.session.get(FaultType, fault_type_id)
     if fault is None:
@@ -314,3 +318,43 @@ def update_status(status_id: int, name: str, color: str, sort_order, is_active: 
         audit.log(AuditAction.UPDATE, "repair_status", status.id, before=before,
                   after=audit.snapshot(status, STATUS_FIELDS), summary=f"แก้ไขสถานะ {status.code}", actor_id=actor_id)
     return status
+
+
+def load_price_list(rows: list[list[str]], actor_id: int | None = None, brand_name: str = "Apple") -> dict:
+    """นำเข้าตารางราคา: แถวแรก = หัวคอลัมน์ (รายการ, ชื่อรุ่น...), แถวถัดไป = ชื่ออาการ + ราคาแต่ละรุ่น
+
+    - อาการที่ยังไม่มีจะถูกสร้างใหม่, รุ่นต้องมีอยู่แล้ว (ชื่อตรงกัน) ไม่งั้นแจ้ง error ทั้งไฟล์
+    - ตรวจทั้งไฟล์ก่อน ถ้ามีค่าผิดจะไม่บันทึกอะไรเลย
+    """
+    if len(rows) < 2:
+        raise ValidationError("ไฟล์ราคาว่างเปล่า")
+    header = [h.strip() for h in rows[0][1:]]
+    brand = db.session.execute(select(Brand).where(Brand.name == brand_name)).scalar_one_or_none()
+    if brand is None:
+        raise ValidationError(f"ไม่พบยี่ห้อ {brand_name}")
+    by_name = {m.name: m.id for m in models(brand.id)}
+    missing = [h for h in header if h not in by_name]
+    if missing:
+        raise ValidationError("ไม่พบรุ่น: " + ", ".join(missing))
+    parsed = []
+    for row in rows[1:]:
+        if not row or not row[0].strip():
+            continue
+        name = _name(row[0])
+        values = row[1:] + [""] * (len(header) - len(row) + 1)
+        try:
+            prices = {by_name[h]: parse_price(v) for h, v in zip(header, values)}
+        except ValidationError as e:
+            raise ValidationError(f"{name}: {e.message}") from e
+        parsed.append((name, prices))
+
+    result = {"faults_added": 0, "prices_changed": 0}
+    for name, prices in parsed:
+        fault = db.session.execute(select(FaultType).where(FaultType.name == name)).scalar_one_or_none()
+        if fault is None:
+            fault = _create(FaultType(name=name, sort_order=_next_order(FaultType.sort_order)), "fault_types",
+                            "อาการเสีย")
+            result["faults_added"] += 1
+        result["prices_changed"] += save_prices(
+            fault.id, {m: ("" if p is None else str(p)) for m, p in prices.items()}, actor_id)
+    return result

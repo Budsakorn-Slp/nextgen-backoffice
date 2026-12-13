@@ -28,7 +28,7 @@ def _status(code):
     return db.session.execute(select(RepairStatus).where(RepairStatus.code == code)).scalar_one()
 
 
-def _fault(name="เปลี่ยนจอ"):
+def _fault(name="เปลี่ยนหน้าจอ"):
     return db.session.execute(select(FaultType).where(FaultType.name == name)).scalar_one()
 
 
@@ -64,7 +64,7 @@ def test_create_repair_code_status_history_and_snapshot(ctx, setup):
                               ItemData(description="", price="")])
     assert re.fullmatch(r"R\d{4}-0001", r.repair_code)
     assert r.status.code == "RECEIVED"
-    assert [i.description for i in r.items] == ["เปลี่ยนจอ"]  # แถวว่างถูกข้าม, ชื่ออาการเติมให้
+    assert [i.description for i in r.items] == ["เปลี่ยนหน้าจอ"]  # แถวว่างถูกข้าม, ชื่ออาการเติมให้
     hist = rs.status_history(r.id)
     assert len(hist) == 1 and hist[0].from_status_id is None
     # เปลี่ยนราคา master ภายหลัง ไม่กระทบงานเดิม
@@ -281,3 +281,21 @@ def test_master_data_pages(client, super_admin, app):
         with pytest.raises(ValidationError):
             ms.update_status(st.id, st.name, st.color, st.sort_order, False, super_admin)
         assert db.session.execute(select(RepairShop)).scalars().first().name == "YB"
+
+
+def test_load_yb_price_list(ctx, super_admin):
+    import csv
+    from pathlib import Path
+    path = Path(__file__).resolve().parent.parent / "data" / "price_lists" / "yb_2569.csv"
+    rows = list(csv.reader(path.open(encoding="utf-8-sig")))
+    result = ms.load_price_list(rows, super_admin)
+    assert result["prices_changed"] == 14 * 24
+    model = db.session.execute(select(DeviceModel).where(DeviceModel.name == "iPhone 15 Plus")).scalar_one()
+    screen = _fault("เปลี่ยนหน้าจอ")
+    assert ms.price_map(model.id)[screen.id] == "2600.00"
+    assert ms.load_price_list(rows, super_admin)["prices_changed"] == 0  # โหลดซ้ำไม่เปลี่ยน
+    bad = [rows[0], ["เปลี่ยนหน้าจอ", "abc"]]
+    with pytest.raises(ValidationError):
+        ms.load_price_list(bad, super_admin)
+    with pytest.raises(ValidationError):
+        ms.load_price_list([["x", "iPhone 99"], ["a", "1"]], super_admin)

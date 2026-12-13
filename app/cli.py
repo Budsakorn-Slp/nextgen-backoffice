@@ -2,6 +2,7 @@
 
     flask rbac sync                         เพิ่ม permission / role / setting เริ่มต้นที่ยังไม่มี
     flask users create-superadmin           สร้างผู้ดูแลระบบสูงสุด (ถามรหัสผ่านแบบซ่อน)
+    flask master-data load-prices FILE      นำเข้าตารางราคาซ่อม (CSV: รายการ × รุ่น)
     flask storage check                     ทดสอบการเชื่อมต่อ storage (อัปโหลด/อ่าน/ลบไฟล์ทดสอบ)
 """
 from __future__ import annotations
@@ -17,6 +18,7 @@ from sqlalchemy import select
 rbac_cli = AppGroup("rbac", help="จัดการสิทธิ์")
 users_cli = AppGroup("users", help="จัดการผู้ใช้")
 storage_cli = AppGroup("storage", help="ตรวจสอบ storage")
+master_cli = AppGroup("master-data", help="ข้อมูลหลัก")
 
 
 @rbac_cli.command("sync")
@@ -89,7 +91,26 @@ def storage_check():
     click.echo(f"storage '{storage.backend}' OK (put/get/delete)")
 
 
+@master_cli.command("load-prices")
+@click.argument("csv_path", type=click.Path(exists=True, dir_okay=False))
+@click.option("--brand", default="Apple", show_default=True)
+def load_prices(csv_path: str, brand: str) -> None:
+    import csv
+
+    from app.core.exceptions import ServiceError
+    from app.modules.master_data.services import load_price_list
+
+    with open(csv_path, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.reader(f))
+    try:
+        result = load_price_list(rows, None, brand)
+    except ServiceError as e:
+        raise click.ClickException(e.message) from e
+    click.echo(f"เพิ่มอาการ {result['faults_added']}, ราคาที่เปลี่ยน {result['prices_changed']}")
+
+
 def register_cli(app: Flask) -> None:
+    app.cli.add_command(master_cli)
     app.cli.add_command(rbac_cli)
     app.cli.add_command(users_cli)
     app.cli.add_command(storage_cli)
