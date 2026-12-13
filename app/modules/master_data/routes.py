@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
 from flask_wtf import FlaskForm
 
 from app.core.exceptions import ServiceError
-from app.core.rbac import require_permission
+from app.core.rbac import can, require_permission
 from app.modules.master_data import services
 
 bp = Blueprint("master_data", __name__, url_prefix="/master-data", template_folder="templates")
@@ -62,3 +63,106 @@ def update_model(model_id: int):
         lambda: services.update_model(model_id, request.form.get("name", ""), request.form.get("is_active") == "1"),
         "บันทึกรุ่นแล้ว",
     )
+
+
+# ---------------------------------------------------------------- ร้านซ่อม / อาการเสีย
+NAMED_TITLES = {"shop": "ร้านซ่อม", "fault": "ประเภทอาการเสีย"}
+
+
+@bp.get("/<any(shop, fault):kind>")
+@require_permission("master_data", "view")
+def named_index(kind: str):
+    return render_template("master_data/named.html", kind=kind, title=NAMED_TITLES[kind],
+                           items=services.named_list(kind), form=FlaskForm())
+
+
+def _run_named(action, success: str, kind: str):
+    if FlaskForm().validate_on_submit():
+        try:
+            action()
+            flash(success, "success")
+        except ServiceError as e:
+            flash(e.message, "danger")
+    else:
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+    return redirect(url_for("master_data.named_index", kind=kind))
+
+
+@bp.post("/<any(shop, fault):kind>")
+@require_permission("master_data", "create")
+def named_create(kind: str):
+    return _run_named(lambda: services.create_named(kind, request.form.get("name", "")), "เพิ่มแล้ว", kind)
+
+
+@bp.post("/<any(shop, fault):kind>/<int:item_id>")
+@require_permission("master_data", "edit")
+def named_update(kind: str, item_id: int):
+    return _run_named(
+        lambda: services.update_named(kind, item_id, request.form.get("name", ""), request.form.get("is_active") == "1"),
+        "บันทึกแล้ว", kind,
+    )
+
+
+# ---------------------------------------------------------------- ราคาตามรุ่น × อาการ
+@bp.route("/prices", methods=["GET", "POST"])
+@require_permission("master_data", "view")
+def prices():
+    faults = services.named_list("fault")
+    brands = services.brands()
+    fault_id = request.values.get("fault_id", type=int) or (faults[0].id if faults else None)
+    brand_id = request.values.get("brand_id", type=int) or (brands[0].id if brands else None)
+    form = FlaskForm()
+    if request.method == "POST":
+        if not can("master_data", "edit"):
+            abort(403)
+        if form.validate_on_submit() and fault_id:
+            raw = {k[6:]: v for k, v in request.form.items() if k.startswith("price_") and k[6:].isdigit()}
+            try:
+                n = services.save_prices(fault_id, raw, current_user.id)
+                flash(f"บันทึกราคาแล้ว ({n} รุ่นที่เปลี่ยน)", "success")
+                return redirect(url_for("master_data.prices", fault_id=fault_id, brand_id=brand_id))
+            except ServiceError as e:
+                flash(e.message, "danger")
+        else:
+            flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+    models = services.models(brand_id) if brand_id else []
+    current = services.prices_for_fault(fault_id) if fault_id else {}
+    return render_template("master_data/prices.html", faults=faults, brands=brands, fault_id=fault_id,
+                           brand_id=brand_id, models=models, current=current, form=form)
+
+
+# ---------------------------------------------------------------- สถานะงานซ่อม
+@bp.get("/statuses")
+@require_permission("master_data", "view")
+def statuses():
+    return render_template("master_data/statuses.html", statuses=services.statuses(),
+                           colors=services.STATUS_COLORS, form=FlaskForm())
+
+
+def _run_status(action, success: str):
+    if FlaskForm().validate_on_submit():
+        try:
+            action()
+            flash(success, "success")
+        except ServiceError as e:
+            flash(e.message, "danger")
+    else:
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+    return redirect(url_for("master_data.statuses"))
+
+
+@bp.post("/statuses")
+@require_permission("master_data", "create")
+def status_create():
+    f = request.form
+    return _run_status(lambda: services.create_status(f.get("code", ""), f.get("name", ""), f.get("color", ""),
+                                                      f.get("is_closed") == "1", current_user.id), "เพิ่มสถานะแล้ว")
+
+
+@bp.post("/statuses/<int:status_id>")
+@require_permission("master_data", "edit")
+def status_update(status_id: int):
+    f = request.form
+    return _run_status(lambda: services.update_status(status_id, f.get("name", ""), f.get("color", ""),
+                                                      f.get("sort_order", ""), f.get("is_active") == "1",
+                                                      current_user.id), "บันทึกสถานะแล้ว")

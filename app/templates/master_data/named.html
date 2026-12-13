@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% from "master_data/_macros.html" import row_form, add_form %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{{ page_header('ข้อมูลหลัก', 'ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้') }}
+{% include "master_data/_tabs.html" %}
+<div class="row"><div class="col-lg-7">
+  <div class="card">
+    <div class="card-header">{{ title }} ({{ items | length }})</div>
+    <div class="list-group list-group-flush">
+      {% for it in items %}
+        <div class="list-group-item bg-transparent">
+          {% if can('master_data', 'edit') %}{{ row_form(form, url_for('master_data.named_update', kind=kind, item_id=it.id), it.name, it.is_active, 'ชื่อ') }}
+          {% else %}{{ it.name }} {% if not it.is_active %}<span class="badge text-bg-secondary">ปิดใช้งาน</span>{% endif %}{% endif %}
+        </div>
+      {% else %}
+        <div class="list-group-item bg-transparent text-secondary">ยังไม่มีข้อมูล</div>
+      {% endfor %}
+    </div>
+    {% if can('master_data', 'create') %}<div class="card-footer">{{ add_form(form, url_for('master_data.named_create', kind=kind), 'เพิ่ม' ~ title) }}</div>{% endif %}
+  </div>
+</div></div>
+{% endblock %}

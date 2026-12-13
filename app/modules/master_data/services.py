@@ -1,6 +1,9 @@
 """Master Data: ยี่ห้อ / รุ่น — ไม่มีการลบ ใช้ Active/Inactive"""
 from __future__ import annotations
 
+import re
+from decimal import Decimal, InvalidOperation
+
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
@@ -9,7 +12,7 @@ from app.core.audit import AuditAction
 from app.core.db import transaction
 from app.core.exceptions import DuplicateError, NotFound, ValidationError
 from app.extensions import db
-from app.modules.master_data.models import Brand, DeviceModel
+from app.modules.master_data.models import Brand, DeviceModel, FaultType, ModelFaultPrice, RepairShop, RepairStatus
 
 AUDIT_FIELDS = ["name", "sort_order", "is_active"]
 
@@ -100,7 +103,7 @@ def update_model(model_id: int, name: str, is_active: bool) -> DeviceModel:
     return _update(DeviceModel, "device_model", "รุ่น", model_id, name, is_active)
 
 
-def seed_defaults() -> int:
+def _seed_brands() -> int:
     """เพิ่มยี่ห้อ/รุ่นเริ่มต้น เฉพาะยี่ห้อที่ยังไม่มีในระบบ (ไม่ทับข้อมูลที่ Admin แก้แล้ว)"""
     added = 0
     with transaction():
@@ -114,3 +117,200 @@ def seed_defaults() -> int:
                 db.session.add(DeviceModel(brand_id=brand.id, name=name, sort_order=(i + 1) * 10))
                 added += 1
     return added
+
+
+def seed_defaults() -> int:
+    """seed ข้อมูลตั้งต้นทั้งหมด (เรียกซ้ำได้ ไม่ทับของเดิม) คืนจำนวนรุ่นที่เพิ่ม"""
+    added = _seed_brands()
+    seed_statuses()
+    _seed_named(FaultType, DEFAULT_FAULTS)
+    _seed_named(RepairShop, DEFAULT_SHOPS)
+    return added
+
+
+# ---------------------------------------------------------------- ร้านซ่อม / อาการเสีย
+DEFAULT_SHOPS = ["YB"]
+DEFAULT_FAULTS = [
+    "เปลี่ยนจอ", "เปลี่ยนแบตเตอรี่", "กระจกหลัง", "กล้องหลัง", "กล้องหน้า", "ชาร์จไม่เข้า",
+    "ลำโพง / ไมค์", "ปุ่มกด", "Face ID", "เครื่องไม่เปิด / บอร์ด", "ตกน้ำ", "อื่น ๆ",
+]
+NAMED = {"shop": (RepairShop, "ร้านซ่อม"), "fault": (FaultType, "อาการเสีย")}
+
+
+def _seed_named(cls, names: list[str]) -> None:
+    with transaction():
+        if db.session.execute(select(func.count(cls.id))).scalar_one():
+            return
+        for i, name in enumerate(names):
+            db.session.add(cls(name=name, sort_order=(i + 1) * 10))
+
+
+def named_list(kind: str, active_only: bool = False) -> list:
+    cls, _ = NAMED[kind]
+    stmt = select(cls).order_by(cls.sort_order, cls.name)
+    if active_only:
+        stmt = stmt.where(cls.is_active.is_(True))
+    return list(db.session.execute(stmt).scalars())
+
+
+def create_named(kind: str, name: str):
+    cls, label = NAMED[kind]
+    return _create(cls(name=_name(name), sort_order=_next_order(cls.sort_order)), cls.__tablename__, label)
+
+
+def update_named(kind: str, entity_id: int, name: str, is_active: bool):
+    cls, label = NAMED[kind]
+    return _update(cls, cls.__tablename__, label, entity_id, name, is_active)
+
+
+# ---------------------------------------------------------------- ราคาตามรุ่น × อาการ
+def parse_price(value) -> Decimal | None:
+    text = str(value if value is not None else "").replace(",", "").strip()
+    if not text:
+        return None
+    try:
+        price = Decimal(text).quantize(Decimal("0.01"))
+    except InvalidOperation as e:
+        raise ValidationError("ราคาต้องเป็นตัวเลข") from e
+    if price < 0 or price >= Decimal("10000000"):
+        raise ValidationError("ราคาต้องอยู่ระหว่าง 0 – 9,999,999.99")
+    return price
+
+
+def prices_for_fault(fault_type_id: int) -> dict[int, Decimal]:
+    rows = db.session.execute(
+        select(ModelFaultPrice.model_id, ModelFaultPrice.price).where(ModelFaultPrice.fault_type_id == fault_type_id)
+    )
+    return {m: p for m, p in rows}
+
+
+def price_map(model_id: int | None) -> dict[int, str]:
+    """ราคาแนะนำของรุ่นหนึ่ง {fault_type_id: "1500.00"} สำหรับหน้ารับเครื่อง"""
+    if not model_id:
+        return {}
+    rows = db.session.execute(
+        select(ModelFaultPrice.fault_type_id, ModelFaultPrice.price).where(ModelFaultPrice.model_id == model_id)
+    )
+    return {f: str(p) for f, p in rows}
+
+
+def save_prices(fault_type_id: int, raw: dict[int, str], actor_id: int) -> int:
+    """บันทึกราคาของอาการหนึ่งหลายรุ่นพร้อมกัน ช่องว่าง = ลบราคา คืนจำนวนรุ่นที่เปลี่ยน"""
+    fault = db.session.get(FaultType, fault_type_id)
+    if fault is None:
+        raise NotFound("ไม่พบอาการเสีย")
+    wanted = {int(m): parse_price(v) for m, v in raw.items()}
+    valid = set(db.session.execute(select(DeviceModel.id).where(DeviceModel.id.in_(wanted))).scalars())
+    with transaction():
+        current = {
+            p.model_id: p for p in db.session.execute(
+                select(ModelFaultPrice).where(ModelFaultPrice.fault_type_id == fault.id,
+                                              ModelFaultPrice.model_id.in_(valid)).with_for_update()
+            ).scalars()
+        }
+        before, after = {}, {}
+        for model_id in valid:
+            new, row = wanted[model_id], current.get(model_id)
+            old = row.price if row else None
+            if old == new:
+                continue
+            before[str(model_id)], after[str(model_id)] = old, new
+            if new is None:
+                db.session.delete(row)
+            elif row:
+                row.price, row.updated_by_id = new, actor_id
+            else:
+                db.session.add(ModelFaultPrice(model_id=model_id, fault_type_id=fault.id, price=new,
+                                               updated_by_id=actor_id))
+        if after:
+            audit.log(AuditAction.UPDATE, "model_fault_price", fault.id, before=before, after=after,
+                      summary=f"แก้ราคาซ่อม '{fault.name}' {len(after)} รุ่น", actor_id=actor_id, only_changes=False)
+    return len(after)
+
+
+# ---------------------------------------------------------------- สถานะงานซ่อม
+STATUS_COLORS = {
+    "secondary": "เทา", "primary": "น้ำเงิน", "info": "ฟ้า", "warning": "เหลือง",
+    "orange": "ส้ม", "success": "เขียว", "danger": "แดง", "dark": "ดำ",
+}
+DEFAULT_STATUSES = [
+    # code, name, color, initial, closed
+    ("RECEIVED", "รับเครื่องแล้ว", "info", True, False),
+    ("REPAIRING", "กำลังซ่อม", "primary", False, False),
+    ("WAIT_APPROVAL", "รออนุมัติราคา", "warning", False, False),
+    ("WAIT_PARTS", "รออะไหล่", "orange", False, False),
+    ("CLOSED_PASS", "ซ่อมสำเร็จ / ปิดงาน", "success", False, True),
+    ("CLOSED_FAIL", "ซ่อมไม่สำเร็จ / ปิดงาน", "danger", False, True),
+]
+STATUS_FIELDS = ["code", "name", "color", "sort_order", "is_closed", "is_active"]
+
+
+def seed_statuses() -> int:
+    added = 0
+    with transaction():
+        existing = set(db.session.execute(select(RepairStatus.code)).scalars())
+        for i, (code, name, color, initial, closed) in enumerate(DEFAULT_STATUSES):
+            if code not in existing:
+                db.session.add(RepairStatus(code=code, name=name, color=color, sort_order=(i + 1) * 10,
+                                            is_initial=initial, is_closed=closed, is_system=True))
+                added += 1
+    return added
+
+
+def statuses(active_only: bool = False) -> list[RepairStatus]:
+    stmt = select(RepairStatus).order_by(RepairStatus.sort_order, RepairStatus.id)
+    if active_only:
+        stmt = stmt.where(RepairStatus.is_active.is_(True))
+    return list(db.session.execute(stmt).scalars())
+
+
+def initial_status() -> RepairStatus:
+    status = db.session.execute(select(RepairStatus).where(RepairStatus.is_initial.is_(True))).scalars().first()
+    if status is None:
+        raise ValidationError("ยังไม่ได้ตั้งค่าสถานะเริ่มต้น (รัน flask rbac sync)")
+    return status
+
+
+def _status_values(name: str, color: str, sort_order) -> dict:
+    if color not in STATUS_COLORS:
+        raise ValidationError("สีไม่ถูกต้อง", field="color")
+    try:
+        order = int(sort_order)
+    except (TypeError, ValueError) as e:
+        raise ValidationError("ลำดับต้องเป็นตัวเลข", field="sort_order") from e
+    return {"name": _name(name), "color": color, "sort_order": order}
+
+
+def create_status(code: str, name: str, color: str, is_closed: bool, actor_id: int) -> RepairStatus:
+    code = (code or "").strip().upper()
+    if not re.fullmatch(r"[A-Z][A-Z0-9_]{1,29}", code):
+        raise ValidationError("รหัสใช้ A-Z, 0-9, _ (2–30 ตัว)", field="code")
+    values = _status_values(name, color, _next_order(RepairStatus.sort_order))
+    try:
+        with transaction():
+            status = RepairStatus(code=code, is_closed=is_closed, **values)
+            db.session.add(status)
+            db.session.flush()
+            audit.log(AuditAction.CREATE, "repair_status", status.id, after=audit.snapshot(status, STATUS_FIELDS),
+                      summary=f"เพิ่มสถานะ {code}", only_changes=False, actor_id=actor_id)
+    except IntegrityError as e:
+        raise DuplicateError("มีรหัสสถานะนี้อยู่แล้ว", field="code") from e
+    return status
+
+
+def update_status(status_id: int, name: str, color: str, sort_order, is_active: bool, actor_id: int) -> RepairStatus:
+    values = _status_values(name, color, sort_order)
+    with transaction():
+        status = db.session.get(RepairStatus, status_id)
+        if status is None:
+            raise NotFound("ไม่พบสถานะ")
+        if status.is_system and not is_active:
+            raise ValidationError("สถานะของระบบปิดใช้งานไม่ได้")
+        before = audit.snapshot(status, STATUS_FIELDS)
+        for k, v in values.items():
+            setattr(status, k, v)
+        status.is_active = is_active
+        db.session.flush()
+        audit.log(AuditAction.UPDATE, "repair_status", status.id, before=before,
+                  after=audit.snapshot(status, STATUS_FIELDS), summary=f"แก้ไขสถานะ {status.code}", actor_id=actor_id)
+    return status

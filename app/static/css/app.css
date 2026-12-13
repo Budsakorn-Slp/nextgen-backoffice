@@ -249,3 +249,16 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ---------- Repair status badges (สีจาก Master Data) ---------- */
+.status-secondary { background: #eceef5; color: #4a4f6a; }
+.status-primary { background: #e6e9ff; color: #3f3fc9; }
+.status-info { background: #e2f3fb; color: #0b6b91; }
+.status-warning { background: #fff3d6; color: #8a5a00; }
+.status-orange { background: #fdeee5; color: #b4501a; }
+.status-success { background: #e3f6ea; color: #17733b; }
+.status-danger { background: #fde7e7; color: #b42828; }
+.status-dark { background: #2b2f45; color: #fff; }
+.price-col { width: 12rem; }
+.thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #eef0f7; }
+.timeline-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: .45rem; flex-shrink: 0; background: var(--app-primary); }

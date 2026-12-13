@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, pager %}
+{% from "repairs/_status.html" import status_pill, money %}
+{% block title %}งานซ่อม{% endblock %}
+{% block content %}
+{% call page_header('งานซ่อม') %}
+  {% if can('repairs', 'create') %}<a class="btn btn-primary" href="{{ url_for('repairs.create') }}"><i class="bi bi-plus-lg"></i> รับเครื่อง</a>{% endif %}
+{% endcall %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-4"><input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="เลขที่งาน / ชื่อ / เบอร์ / IMEI / Serial"></div>
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="state" aria-label="งานเปิด/ปิด">
+      <option value="open" {% if filters.state == 'open' %}selected{% endif %}>งานที่ยังไม่ปิด</option>
+      <option value="closed" {% if filters.state == 'closed' %}selected{% endif %}>งานที่ปิดแล้ว</option>
+      <option value="all" {% if filters.state == 'all' %}selected{% endif %}>ทั้งหมด</option>
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="status_id" aria-label="สถานะ">
+      <option value="">ทุกสถานะ</option>
+      {% for s in statuses %}<option value="{{ s.id }}" {% if filters.status_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="shop_id" aria-label="ร้านซ่อม">
+      <option value="">ทุกร้าน</option>
+      {% for s in shops %}<option value="{{ s.id }}" {% if filters.shop_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> ค้นหา</button></div>
+</form>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>เลขที่งาน</th><th>ลูกค้า / เครื่อง</th><th class="d-none d-lg-table-cell">อาการ</th><th>สถานะ</th><th class="d-none d-md-table-cell text-end">ราคาประเมิน</th><th class="d-none d-md-table-cell">รับเมื่อ</th></tr></thead>
+      <tbody>
+      {% for r in pagination.items %}
+        <tr>
+          <td class="text-nowrap"><a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
+            {% if r.repair_shop %}<div class="small text-secondary">{{ r.repair_shop.name }}</div>{% endif %}</td>
+          <td>{{ r.customer.full_name }}<div class="small text-secondary">{{ r.device.title }}</div></td>
+          <td class="d-none d-lg-table-cell small text-truncate-2">{{ r.problem_description | truncate(80) }}</td>
+          <td>{{ status_pill(r.status) }}</td>
+          <td class="d-none d-md-table-cell text-end">{{ money(r.estimated_price) }}</td>
+          <td class="d-none d-md-table-cell small text-nowrap">{{ r.received_at | thai_date }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-secondary py-4">ไม่พบงานซ่อม</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer">{{ pager(pagination) }}</div>
+</div>
+{% endblock %}

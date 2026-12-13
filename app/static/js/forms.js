@@ -55,3 +55,9 @@
     });
   });
 })(jQuery);
+
+/* เปลี่ยนตัวเลือกแล้วส่งฟอร์ม GET ทันที */
+(function ($) {
+  "use strict";
+  $(document).on("change", "select[data-autosubmit]", function () { this.form.submit(); });
+})(jQuery);

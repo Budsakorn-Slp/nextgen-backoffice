@@ -1,0 +1,418 @@
+"""Repair service — รับเครื่อง, แก้ไข, เปลี่ยนสถานะ, ราคา, หมายเหตุ, รูปภาพ
+
+กติกาสำคัญ
+- ทุกการเปลี่ยนแปลงอยู่ใน transaction เดียวกับ audit log / ประวัติสถานะ
+- ล็อกแถวงานซ่อม (SELECT ... FOR UPDATE) + ตรวจ version กันสองคนบันทึกทับกัน
+- งานที่ปิดแล้ว: แก้ไข/เปิดกลับมา/แก้ราคาจริง ต้องมีสิทธิ์อนุมัติ (repairs.approve)
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import Decimal
+
+from flask import current_app
+from sqlalchemy import Select, or_, select
+
+from app.core import audit
+from app.core.audit import AuditAction
+from app.core.db import transaction
+from app.core.exceptions import NotFound, PermissionDenied, ValidationError
+from app.core.normalize import normalize_phone, normalize_serial
+from app.core.sequences import be_year, next_value
+from app.core.timeutil import to_local, utcnow
+from app.core.warnings import Warn, require_ack
+from app.extensions import db
+from app.modules.customers.models import Customer
+from app.modules.devices.models import Device, DeviceIdentifier
+from app.modules.master_data import services as master
+from app.modules.master_data.models import FaultType, RepairShop, RepairStatus
+from app.modules.repairs import images
+from app.modules.repairs.models import Repair, RepairAttachment, RepairItem, RepairNote, RepairStatusHistory
+from app.modules.users.models import User
+from app.services.storage import get_storage, new_key
+
+log = logging.getLogger(__name__)
+
+ACCESSORY_CHOICES = ["ซิมการ์ด", "ถาดซิม", "เคส", "สายชาร์จ", "หัวชาร์จ", "กล่อง", "ฟิล์ม/กระจกกันรอย"]
+MAX_ITEMS = 20
+MAX_ATTACHMENTS = 30
+AUDIT_FIELDS = ["received_at", "problem_description", "accessories", "condition_note", "repair_shop_id",
+                "technician_id", "estimated_price"]
+
+
+class StaleVersion(ValidationError):
+    def __init__(self):
+        super().__init__("งานนี้ถูกแก้ไขโดยผู้ใช้อื่นระหว่างที่คุณเปิดหน้าอยู่ กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง")
+
+
+@dataclass
+class ItemData:
+    description: str
+    fault_type_id: int | None = None
+    price: str | None = None
+
+
+@dataclass
+class RepairData:
+    problem_description: str
+    received_at: datetime | None = None
+    accessories: str | None = None
+    condition_note: str | None = None
+    repair_shop_id: int | None = None
+    technician_id: int | None = None
+    estimated_price: str | None = None
+    items: list[ItemData] = field(default_factory=list)
+
+
+# ---------------------------------------------------------------- helpers
+def next_repair_code(now: datetime | None = None) -> str:
+    """R6912-0001 — ปี พ.ศ. 2 หลัก + เดือน, เริ่มนับใหม่ทุกเดือน"""
+    local = to_local(now or utcnow())
+    period = f"{be_year(now) % 100:02d}{local.month:02d}"
+    return f"R{period}-{next_value('repair', period):04d}"
+
+
+def _text(value: str | None, limit: int, label: str, field_name: str, required: bool = False) -> str | None:
+    text = (value or "").strip()
+    if required and not text:
+        raise ValidationError(f"กรุณากรอก{label}", field=field_name)
+    if len(text) > limit:
+        raise ValidationError(f"{label}ยาวเกิน {limit} ตัวอักษร", field=field_name)
+    return text or None
+
+
+def _clean(data: RepairData) -> tuple[dict, list[dict]]:
+    values = {
+        "problem_description": _text(data.problem_description, 5000, "อาการเสีย", "problem_description", True),
+        "accessories": _text(data.accessories, 500, "อุปกรณ์ที่ให้มา", "accessories"),
+        "condition_note": _text(data.condition_note, 5000, "สภาพเครื่อง", "condition_note"),
+        "repair_shop_id": data.repair_shop_id or None,
+        "technician_id": data.technician_id or None,
+        "estimated_price": master.parse_price(data.estimated_price),
+    }
+    received = data.received_at or utcnow()
+    if received > utcnow():
+        raise ValidationError("วันรับเครื่องต้องไม่เป็นวันในอนาคต", field="received_at")
+    values["received_at"] = received
+    if values["repair_shop_id"]:
+        shop = db.session.get(RepairShop, values["repair_shop_id"])
+        if shop is None:
+            raise ValidationError("ไม่พบร้านซ่อม", field="repair_shop_id")
+    if values["technician_id"]:
+        tech = db.session.get(User, values["technician_id"])
+        if tech is None:
+            raise ValidationError("ไม่พบผู้ดูแลงาน", field="technician_id")
+
+    items = []
+    for i, item in enumerate(data.items[:MAX_ITEMS + 1]):
+        desc = (item.description or "").strip()
+        fault = db.session.get(FaultType, item.fault_type_id) if item.fault_type_id else None
+        if item.fault_type_id and fault is None:
+            raise ValidationError("ไม่พบประเภทอาการเสีย")
+        if not desc and fault is not None:
+            desc = fault.name
+        price = master.parse_price(item.price)
+        if not desc and price is None:
+            continue  # แถวว่าง
+        if not desc:
+            raise ValidationError("กรุณาระบุรายการซ่อมของแถวที่มีราคา")
+        items.append({"description": desc[:255], "fault_type_id": fault.id if fault else None, "price": price,
+                      "sort_order": (i + 1) * 10})
+    if len(items) > MAX_ITEMS:
+        raise ValidationError(f"รายการซ่อมได้ไม่เกิน {MAX_ITEMS} รายการ")
+    return values, items
+
+
+def _items_snapshot(items) -> list[str]:
+    return [f"{i['description'] if isinstance(i, dict) else i.description}: "
+            f"{(i['price'] if isinstance(i, dict) else i.price) or '-'}" for i in items]
+
+
+def _locked(repair_id: int, version: int | None) -> Repair:
+    repair = db.session.execute(
+        select(Repair).where(Repair.id == repair_id).with_for_update()
+    ).unique().scalar_one_or_none()
+    if repair is None:
+        raise NotFound("ไม่พบงานซ่อม")
+    if version is not None and repair.version != version:
+        raise StaleVersion()
+    return repair
+
+
+def _bump(repair: Repair, actor_id: int) -> None:
+    repair.version += 1
+    repair.updated_by_id = actor_id
+
+
+# ---------------------------------------------------------------- queries
+def get(repair_id: int) -> Repair | None:
+    return db.session.get(Repair, repair_id)
+
+
+def open_repairs_for_device(device_id: int, exclude_id: int | None = None) -> list[Repair]:
+    stmt = (select(Repair).join(Repair.status).where(Repair.device_id == device_id, RepairStatus.is_closed.is_(False))
+            .order_by(Repair.id.desc()))
+    if exclude_id:
+        stmt = stmt.where(Repair.id != exclude_id)
+    return list(db.session.execute(stmt).unique().scalars())
+
+
+def for_customer(customer_id: int) -> list[Repair]:
+    return list(db.session.execute(
+        select(Repair).where(Repair.customer_id == customer_id).order_by(Repair.received_at.desc())
+    ).unique().scalars())
+
+
+def for_device(device_id: int) -> list[Repair]:
+    return list(db.session.execute(
+        select(Repair).where(Repair.device_id == device_id).order_by(Repair.received_at.desc())
+    ).unique().scalars())
+
+
+def search_stmt(q: str | None = None, status_id: int | None = None, state: str | None = None,
+                shop_id: int | None = None, technician_id: int | None = None) -> Select:
+    stmt = select(Repair).join(Repair.status).join(Customer, Customer.id == Repair.customer_id)
+    q = (q or "").strip()
+    if q:
+        conds = [Repair.repair_code.startswith(q.upper(), autoescape=True),
+                 Repair.external_ref == q,
+                 Customer.full_name.contains(q, autoescape=True),
+                 Customer.customer_code.startswith(q, autoescape=True)]
+        if all(ch.isdigit() or ch in " +-()" for ch in q):
+            phone = normalize_phone(q)
+            if phone and len(phone) >= 3:
+                conds += [Customer.phone_normalized.contains(phone), Customer.alt_phone_normalized.contains(phone)]
+        ident = normalize_serial(q)
+        if ident and len(ident) >= 4:
+            conds.append(Repair.device_id.in_(
+                select(DeviceIdentifier.device_id).where(DeviceIdentifier.value_normalized.contains(ident))))
+        stmt = stmt.where(or_(*conds))
+    if status_id:
+        stmt = stmt.where(Repair.status_id == status_id)
+    if state == "open":
+        stmt = stmt.where(RepairStatus.is_closed.is_(False))
+    elif state == "closed":
+        stmt = stmt.where(RepairStatus.is_closed.is_(True))
+    if shop_id:
+        stmt = stmt.where(Repair.repair_shop_id == shop_id)
+    if technician_id:
+        stmt = stmt.where(Repair.technician_id == technician_id)
+    return stmt.order_by(Repair.received_at.desc(), Repair.id.desc())
+
+
+def status_history(repair_id: int) -> list[RepairStatusHistory]:
+    return list(db.session.execute(
+        select(RepairStatusHistory).where(RepairStatusHistory.repair_id == repair_id)
+        .order_by(RepairStatusHistory.id.desc())
+    ).unique().scalars())
+
+
+def notes(repair_id: int) -> list[RepairNote]:
+    return list(db.session.execute(
+        select(RepairNote).where(RepairNote.repair_id == repair_id).order_by(RepairNote.id.desc())
+    ).unique().scalars())
+
+
+def attachments(repair_id: int) -> list[RepairAttachment]:
+    return list(db.session.execute(
+        select(RepairAttachment).where(RepairAttachment.repair_id == repair_id, RepairAttachment.deleted_at.is_(None))
+        .order_by(RepairAttachment.id)
+    ).unique().scalars())
+
+
+def technicians() -> list[User]:
+    return list(db.session.execute(
+        select(User).where(User.is_active.is_(True)).order_by(User.full_name)
+    ).unique().scalars())
+
+
+# ---------------------------------------------------------------- commands
+def create_repair(customer_id: int, device_id: int, data: RepairData, actor_id: int,
+                  acked: set[str] | None = None) -> Repair:
+    values, items = _clean(data)
+    with transaction():
+        customer = db.session.get(Customer, customer_id)
+        device = db.session.get(Device, device_id)
+        if customer is None or not customer.is_active:
+            raise ValidationError("กรุณาเลือกลูกค้าที่ใช้งานอยู่")
+        if device is None or device.customer_id != customer.id:
+            raise ValidationError("อุปกรณ์ไม่ใช่ของลูกค้ารายนี้")
+        if not device.is_active:
+            raise ValidationError("อุปกรณ์นี้ถูกปิดการใช้งาน")
+        if values["repair_shop_id"] and not db.session.get(RepairShop, values["repair_shop_id"]).is_active:
+            raise ValidationError("ร้านซ่อมนี้ถูกปิดใช้งาน", field="repair_shop_id")
+        # เครื่องเดิมยังมีงานค้าง → เตือนและต้องยืนยัน (ไม่บล็อก)
+        warnings = [Warn(f"open:{r.id}", f"เครื่องนี้มีงานที่ยังไม่ปิด {r.repair_code} ({r.status.name})",
+                         f"/repairs/{r.id}") for r in open_repairs_for_device(device.id)]
+        require_ack(warnings, acked or set())
+
+        status = master.initial_status()
+        now = utcnow()
+        repair = Repair(repair_code=next_repair_code(), customer_id=customer.id, device_id=device.id,
+                        received_by_id=actor_id, status_id=status.id, status_changed_at=now,
+                        created_by_id=actor_id, updated_by_id=actor_id, version=1, **values)
+        repair.items = [RepairItem(**i) for i in items]
+        db.session.add(repair)
+        db.session.flush()
+        db.session.add(RepairStatusHistory(repair_id=repair.id, from_status_id=None, to_status_id=status.id,
+                                           changed_by_id=actor_id, changed_at=now, note="รับเครื่อง"))
+        after = audit.snapshot(repair, AUDIT_FIELDS) | {"repair_code": repair.repair_code, "customer_id": customer.id,
+                                                        "device_id": device.id, "items": _items_snapshot(items)}
+        audit.log(AuditAction.CREATE, "repair", repair.id, after=after, only_changes=False, actor_id=actor_id,
+                  summary=f"รับเครื่อง {repair.repair_code} ({customer.customer_code})"
+                          + (" ยืนยันแม้มีงานค้าง" if warnings else ""))
+    return repair
+
+
+def update_repair(repair_id: int, data: RepairData, version: int, actor_id: int, can_approve: bool) -> Repair:
+    values, items = _clean(data)
+    with transaction():
+        repair = _locked(repair_id, version)
+        if repair.is_closed and not can_approve:
+            raise PermissionDenied("งานที่ปิดแล้ว แก้ไขได้เฉพาะผู้มีสิทธิ์อนุมัติ")
+        before = audit.snapshot(repair, AUDIT_FIELDS) | {"items": _items_snapshot(repair.items)}
+        for k, v in values.items():
+            setattr(repair, k, v)
+        if _items_snapshot(repair.items) != _items_snapshot(items) or \
+                [i.fault_type_id for i in repair.items] != [i["fault_type_id"] for i in items]:
+            repair.items = [RepairItem(**i) for i in items]
+        after = audit.snapshot(repair, AUDIT_FIELDS) | {"items": _items_snapshot(items)}
+        if audit.diff(before, after) != ({}, {}):
+            _bump(repair, actor_id)
+            db.session.flush()
+            audit.log(AuditAction.UPDATE, "repair", repair.id, before=before, after=after, actor_id=actor_id,
+                      summary=f"แก้ไขงานซ่อม {repair.repair_code}")
+    return repair
+
+
+def change_status(repair_id: int, to_status_id: int, note: str | None, version: int, actor_id: int,
+                  can_approve: bool) -> Repair:
+    note = _text(note, 500, "หมายเหตุ", "note")
+    with transaction():
+        repair = _locked(repair_id, version)
+        target = db.session.get(RepairStatus, to_status_id)
+        if target is None or not target.is_active:
+            raise ValidationError("สถานะไม่ถูกต้อง")
+        current = repair.status
+        if target.id == current.id:
+            raise ValidationError("งานอยู่ในสถานะนี้อยู่แล้ว")
+        reopening = current.is_closed and not target.is_closed
+        if reopening:
+            if not can_approve:
+                raise PermissionDenied("เปิดงานที่ปิดแล้วได้เฉพาะผู้มีสิทธิ์อนุมัติ")
+            if not note:
+                raise ValidationError("กรุณาระบุเหตุผลที่เปิดงานอีกครั้ง", field="note")
+        if current.is_closed and target.is_closed and not can_approve:
+            raise PermissionDenied("เปลี่ยนผลของงานที่ปิดแล้วได้เฉพาะผู้มีสิทธิ์อนุมัติ")
+        now = utcnow()
+        repair.status_id = target.id
+        repair.status = target
+        repair.status_changed_at = now
+        repair.closed_at = now if target.is_closed else None
+        _bump(repair, actor_id)
+        db.session.add(RepairStatusHistory(repair_id=repair.id, from_status_id=current.id, to_status_id=target.id,
+                                           changed_by_id=actor_id, changed_at=now, note=note))
+        audit.log(AuditAction.STATUS_CHANGE, "repair", repair.id, before={"status": current.code},
+                  after={"status": target.code, "note": note}, actor_id=actor_id, only_changes=False,
+                  summary=f"{repair.repair_code}: {current.name} → {target.name}"
+                          + (" (เปิดงานอีกครั้ง)" if reopening else ""))
+    return repair
+
+
+def set_actual_price(repair_id: int, price: str | None, version: int, actor_id: int, can_approve: bool) -> Repair:
+    if not can_approve:
+        raise PermissionDenied("แก้ราคาซ่อมจริงได้เฉพาะผู้มีสิทธิ์อนุมัติ")
+    value = master.parse_price(price)
+    with transaction():
+        repair = _locked(repair_id, version)
+        if repair.actual_price != value:
+            old = repair.actual_price
+            repair.actual_price = value
+            _bump(repair, actor_id)
+            audit.log(AuditAction.UPDATE, "repair", repair.id, before={"actual_price": old},
+                      after={"actual_price": value}, actor_id=actor_id,
+                      summary=f"แก้ราคาซ่อมจริง {repair.repair_code}: {old or '-'} → {value or '-'}")
+    return repair
+
+
+def add_note(repair_id: int, body: str, actor_id: int) -> RepairNote:
+    text = _text(body, 5000, "หมายเหตุ", "body", True)
+    with transaction():
+        if db.session.get(Repair, repair_id) is None:
+            raise NotFound("ไม่พบงานซ่อม")
+        note = RepairNote(repair_id=repair_id, body=text, created_by_id=actor_id)
+        db.session.add(note)
+    return note
+
+
+def add_attachments(repair_id: int, files: list[tuple[str | None, bytes]], actor_id: int) -> int:
+    """files = [(ชื่อไฟล์เดิม, เนื้อไฟล์)] — แปลงทั้งหมดก่อน ถ้ามีไฟล์ใดผิด จะไม่บันทึกเลย"""
+    if not files:
+        raise ValidationError("กรุณาเลือกรูปภาพ")
+    limit = current_app.config["UPLOAD_MAX_BYTES"]
+    processed = []
+    for name, raw in files:
+        if len(raw) > limit:
+            raise ValidationError(f"ไฟล์ {name or ''} ใหญ่เกิน {limit // (1024 * 1024)} MB")
+        try:
+            processed.append((name, len(raw), images.process(raw)))
+        except ValidationError as e:
+            raise ValidationError(f"{name or 'ไฟล์'}: {e.message}") from e
+
+    storage = get_storage()
+    saved_keys: list[str] = []
+    try:
+        with transaction():
+            repair = _locked(repair_id, None)
+            existing = len(attachments(repair.id))
+            if existing + len(processed) > MAX_ATTACHMENTS:
+                raise ValidationError(f"แนบรูปได้ไม่เกิน {MAX_ATTACHMENTS} รูปต่องาน (มีแล้ว {existing})")
+            for name, _size, img in processed:
+                key = new_key("repairs", img.extension)
+                thumb_key = key.rsplit(".", 1)[0] + "_t." + img.extension
+                storage.save(key, img.data, img.content_type)
+                saved_keys.append(key)
+                storage.save(thumb_key, img.thumb, img.content_type)
+                saved_keys.append(thumb_key)
+                db.session.add(RepairAttachment(
+                    repair_id=repair.id, storage_key=key, thumb_key=thumb_key,
+                    original_name=(name or "")[:255] or None, content_type=img.content_type,
+                    size_bytes=len(img.data), width=img.width, height=img.height, uploaded_by_id=actor_id))
+            audit.log(AuditAction.CREATE, "repair_attachment", repair.id, actor_id=actor_id, only_changes=False,
+                      after={"count": len(processed)}, summary=f"แนบรูป {len(processed)} รูป {repair.repair_code}")
+    except Exception:
+        # DB ไม่สำเร็จ → ลบไฟล์ที่อัปโหลดไปแล้ว ไม่ให้มีไฟล์ค้าง
+        for key in saved_keys:
+            try:
+                storage.delete(key)
+            except Exception:  # pragma: no cover - log แล้วไปต่อ
+                log.exception("ลบไฟล์ค้างไม่สำเร็จ: %s", key)
+        raise
+    return len(processed)
+
+
+def delete_attachment(repair_id: int, attachment_id: int, actor_id: int) -> None:
+    """ลบแบบซ่อน (ไฟล์ยังอยู่ใน storage เพื่อตรวจสอบย้อนหลังได้)"""
+    with transaction():
+        att = db.session.get(RepairAttachment, attachment_id)
+        if att is None or att.repair_id != repair_id or att.deleted_at is not None:
+            raise NotFound("ไม่พบรูปภาพ")
+        att.deleted_at = utcnow()
+        att.deleted_by_id = actor_id
+        audit.log(AuditAction.DELETE, "repair_attachment", att.id, before={"repair_id": repair_id,
+                  "original_name": att.original_name}, actor_id=actor_id, only_changes=False,
+                  summary=f"ลบรูปของงานซ่อม #{repair_id}")
+
+
+def attachment_for(repair_id: int, attachment_id: int) -> RepairAttachment:
+    att = db.session.get(RepairAttachment, attachment_id)
+    if att is None or att.repair_id != repair_id or att.deleted_at is not None:
+        raise NotFound("ไม่พบรูปภาพ")
+    return att
+
+
+def total_items(items) -> Decimal | None:
+    prices = [i.price for i in items if i.price is not None]
+    return sum(prices, Decimal("0")) if prices else None

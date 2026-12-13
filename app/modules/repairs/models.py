@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import BigInteger, ForeignKey, Index, Integer, Numeric, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.models.base import TimestampMixin, UtcDateTime
+from app.core.timeutil import utcnow
+from app.extensions import db
+from app.modules.customers.models import Customer
+from app.modules.devices.models import Device
+from app.modules.master_data.models import FaultType, RepairShop, RepairStatus
+from app.modules.users.models import User
+
+
+class Repair(TimestampMixin, db.Model):
+    __tablename__ = "repairs"
+    __table_args__ = (
+        Index("ix_repairs_status_received", "status_id", "received_at"),
+        Index("ix_repairs_technician_status", "technician_id", "status_id"),
+        Index("ix_repairs_shop_status", "repair_shop_id", "status_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    repair_code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    received_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, index=True)
+    # ลูกค้า ณ วันรับเครื่อง (ย้ายเจ้าของเครื่องภายหลังไม่กระทบประวัติ)
+    customer_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("customers.id"), nullable=False, index=True)
+    device_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("devices.id"), nullable=False, index=True)
+    problem_description: Mapped[str] = mapped_column(Text, nullable=False)
+    accessories: Mapped[str | None] = mapped_column(String(500))
+    condition_note: Mapped[str | None] = mapped_column(Text)
+    received_by_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
+    repair_shop_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("repair_shops.id"))
+    technician_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    status_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repair_statuses.id"), nullable=False)
+    status_changed_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    closed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    estimated_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    actual_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    external_ref: Mapped[str | None] = mapped_column(String(100), unique=True)  # External ID จาก Google Sheets
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+
+    customer: Mapped[Customer] = relationship(lazy="joined")
+    device: Mapped[Device] = relationship(lazy="joined")
+    status: Mapped[RepairStatus] = relationship(lazy="joined")
+    repair_shop: Mapped[RepairShop | None] = relationship(lazy="joined")
+    technician: Mapped[User | None] = relationship(foreign_keys=[technician_id], lazy="joined")
+    received_by: Mapped[User] = relationship(foreign_keys=[received_by_id], lazy="select")
+    items: Mapped[list[RepairItem]] = relationship(
+        cascade="all, delete-orphan", order_by="RepairItem.sort_order", lazy="selectin"
+    )
+
+    @property
+    def is_closed(self) -> bool:
+        return self.status.is_closed
+
+
+class RepairItem(db.Model):
+    """อาการ/รายการซ่อม — ราคาเป็น snapshot ณ ตอนบันทึก"""
+
+    __tablename__ = "repair_items"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id", ondelete="CASCADE"), nullable=False,
+                                           index=True)
+    fault_type_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("fault_types.id"))
+    description: Mapped[str] = mapped_column(String(255), nullable=False)
+    price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    fault_type: Mapped[FaultType | None] = relationship(lazy="joined")
+
+
+class RepairStatusHistory(db.Model):
+    """ประวัติเปลี่ยนสถานะ (append-only ที่ระดับฐานข้อมูล)"""
+
+    __tablename__ = "repair_status_history"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id"), nullable=False, index=True)
+    from_status_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("repair_statuses.id"))
+    to_status_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repair_statuses.id"), nullable=False)
+    changed_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    changed_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+    note: Mapped[str | None] = mapped_column(String(500))
+
+    from_status: Mapped[RepairStatus | None] = relationship(foreign_keys=[from_status_id], lazy="joined")
+    to_status: Mapped[RepairStatus] = relationship(foreign_keys=[to_status_id], lazy="joined")
+    changed_by: Mapped[User | None] = relationship(lazy="joined")
+
+
+class RepairNote(db.Model):
+    """หมายเหตุภายใน (append-only — เพิ่มได้ แก้/ลบย้อนหลังไม่ได้)"""
+
+    __tablename__ = "repair_notes"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id"), nullable=False, index=True)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+
+    created_by: Mapped[User | None] = relationship(lazy="joined")
+
+
+class RepairAttachment(db.Model):
+    """รูปภาพประกอบ — เก็บเฉพาะ storage key (bucket private) ลบแบบซ่อน"""
+
+    __tablename__ = "repair_attachments"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id"), nullable=False, index=True)
+    storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    thumb_key: Mapped[str | None] = mapped_column(String(255))
+    original_name: Mapped[str | None] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    width: Mapped[int | None] = mapped_column(Integer)
+    height: Mapped[int | None] = mapped_column(Integer)
+    uploaded_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+    deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    deleted_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+
+    uploaded_by: Mapped[User | None] = relationship(foreign_keys=[uploaded_by_id], lazy="joined")

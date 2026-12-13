@@ -1,26 +1,10 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header %}
-{% block title %}ยี่ห้อและรุ่น{% endblock %}
-{% macro row_form(action, name, active, label) %}
-  <form class="d-flex flex-wrap align-items-center gap-2" method="post" action="{{ action }}">
-    {{ form.hidden_tag() }}
-    <input class="form-control form-control-sm flex-grow-1 w-auto" name="name" value="{{ name }}" maxlength="100" required aria-label="{{ label }}">
-    <select class="form-select form-select-sm w-auto" name="is_active" aria-label="สถานะ">
-      <option value="1" {% if active %}selected{% endif %}>ใช้งาน</option>
-      <option value="0" {% if not active %}selected{% endif %}>ปิดใช้งาน</option>
-    </select>
-    <button class="btn btn-sm btn-outline-primary" type="submit">บันทึก</button>
-  </form>
-{% endmacro %}
-{% macro add_form(action, placeholder) %}
-  <form class="d-flex gap-2" method="post" action="{{ action }}">
-    {{ form.hidden_tag() }}
-    <input class="form-control form-control-sm" name="name" maxlength="100" required placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
-    <button class="btn btn-sm btn-primary text-nowrap" type="submit"><i class="bi bi-plus-lg"></i> เพิ่ม</button>
-  </form>
-{% endmacro %}
+{% block title %}ข้อมูลหลัก{% endblock %}
+{% from "master_data/_macros.html" import row_form, add_form %}
 {% block content %}
-{{ page_header('ยี่ห้อและรุ่น', 'ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้') }}
+{{ page_header('ข้อมูลหลัก', 'ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้') }}
+{% include "master_data/_tabs.html" %}
 <div class="row g-4">
   <div class="col-lg-5">
     <div class="card">
@@ -33,11 +17,11 @@
                 {% if b.id == brand_id %}<i class="bi bi-chevron-right"></i>{% endif %} {{ b.name }}</a>
               {% if not b.is_active %}<span class="badge text-bg-secondary">ปิดใช้งาน</span>{% endif %}
             </div>
-            {% if can('master_data', 'edit') %}{{ row_form(url_for('master_data.update_brand', brand_id=b.id), b.name, b.is_active, 'ชื่อยี่ห้อ') }}{% endif %}
+            {% if can('master_data', 'edit') %}{{ row_form(form, url_for('master_data.update_brand', brand_id=b.id), b.name, b.is_active, 'ชื่อยี่ห้อ') }}{% endif %}
           </div>
         {% endfor %}
       </div>
-      {% if can('master_data', 'create') %}<div class="card-footer">{{ add_form(url_for('master_data.create_brand'), 'ชื่อยี่ห้อใหม่') }}</div>{% endif %}
+      {% if can('master_data', 'create') %}<div class="card-footer">{{ add_form(form, url_for('master_data.create_brand'), 'ชื่อยี่ห้อใหม่') }}</div>{% endif %}
     </div>
   </div>
   <div class="col-lg-7">
@@ -46,14 +30,14 @@
       <div class="list-group list-group-flush">
         {% for m in models %}
           <div class="list-group-item bg-transparent">
-            {% if can('master_data', 'edit') %}{{ row_form(url_for('master_data.update_model', model_id=m.id), m.name, m.is_active, 'ชื่อรุ่น') }}
+            {% if can('master_data', 'edit') %}{{ row_form(form, url_for('master_data.update_model', model_id=m.id), m.name, m.is_active, 'ชื่อรุ่น') }}
             {% else %}{{ m.name }}{% endif %}
           </div>
         {% else %}
           <div class="list-group-item bg-transparent text-secondary">ยังไม่มีรุ่น</div>
         {% endfor %}
       </div>
-      {% if brand_id and can('master_data', 'create') %}<div class="card-footer">{{ add_form(url_for('master_data.create_model', brand_id=brand_id), 'ชื่อรุ่นใหม่') }}</div>{% endif %}
+      {% if brand_id and can('master_data', 'create') %}<div class="card-footer">{{ add_form(form, url_for('master_data.create_model', brand_id=brand_id), 'ชื่อรุ่นใหม่') }}</div>{% endif %}
     </div>
   </div>
 </div>

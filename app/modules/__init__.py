@@ -10,8 +10,9 @@ def register_modules(app: Flask) -> None:
     from app.modules.home.routes import bp as home_bp
     from app.modules.master_data.routes import bp as master_bp
     from app.modules.rbac.routes import bp as rbac_bp
+    from app.modules.repairs.routes import bp as repairs_bp
     from app.modules.settings.routes import bp as settings_bp
     from app.modules.users.routes import bp as users_bp
 
-    for bp in (auth_bp, home_bp, users_bp, rbac_bp, settings_bp, audit_bp, customers_bp, devices_bp, master_bp):
+    for bp in (auth_bp, home_bp, users_bp, rbac_bp, settings_bp, audit_bp, customers_bp, devices_bp, master_bp, repairs_bp):
         app.register_blueprint(bp)

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% from "repairs/_status.html" import status_pill, money %}
+{% block title %}{{ repair.repair_code }}{% endblock %}
+{% block content %}
+{% call page_header(repair.repair_code, 'รับเครื่อง ' ~ (repair.received_at | thai_datetime)) %}
+  {{ status_pill(repair.status) }}
+  {% if can('repairs', 'edit') and (not repair.is_closed or can_approve) %}
+    <a class="btn btn-outline-primary" href="{{ url_for('repairs.edit', repair_id=repair.id) }}"><i class="bi bi-pencil"></i> แก้ไข</a>
+  {% endif %}
+{% endcall %}
+<div class="row g-4">
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <div class="row g-4">
+      <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <div class="small text-secondary">ลูกค้า</div>
+        <div class="fw-semibold">{% if can('customers', 'view') %}<a href="{{ url_for('customers.detail', customer_id=repair.customer_id) }}">{{ repair.customer.full_name }}</a>{% else %}{{ repair.customer.full_name }}{% endif %}</div>
+        <div class="small">{{ repair.customer.customer_code }} · <a href="tel:{{ repair.customer.phone_normalized }}">{{ repair.customer.phone }}</a></div>
+      </div></div></div>
+      <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <div class="small text-secondary">เครื่อง</div>
+        <div class="fw-semibold">{% if can('devices', 'view') %}<a href="{{ url_for('devices.detail', device_id=repair.device_id) }}">{{ repair.device.title }}</a>{% else %}{{ repair.device.title }}{% endif %}</div>
+        <div class="small font-monospace">{{ repair.device.imei1 or repair.device.serial_number or '-' }}{% if repair.device.tag_code %} · {{ repair.device.tag_code }}{% endif %}</div>
+        {% if repair.device.customer_id != repair.customer_id %}<div class="small text-warning-emphasis"><i class="bi bi-info-circle"></i> ปัจจุบันเครื่องนี้เป็นของ {{ repair.device.customer.full_name }}</div>{% endif %}
+      </div></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">อาการและรายการซ่อม</div>
+      <div class="card-body">
+        <p class="text-pre-line mb-3">{{ repair.problem_description }}</p>
+        {% if repair.items %}
+        <div class="table-responsive"><table class="table table-sm">
+          <thead><tr><th>รายการ</th><th class="text-end">ราคา (snapshot)</th></tr></thead>
+          <tbody>{% for it in repair.items %}<tr><td>{{ it.description }}</td><td class="text-end">{{ money(it.price) }}</td></tr>{% endfor %}</tbody>
+          <tfoot><tr><th>รวม</th><th class="text-end">{{ money(items_total) }}</th></tr></tfoot>
+        </table></div>
+        {% endif %}
+        <dl class="row mb-0 mt-3">
+          <dt class="col-sm-4">อุปกรณ์ที่ให้มา</dt><dd class="col-sm-8">{{ repair.accessories or '-' }}</dd>
+          <dt class="col-sm-4">สภาพเครื่อง</dt><dd class="col-sm-8 text-pre-line">{{ repair.condition_note or '-' }}</dd>
+          <dt class="col-sm-4">ร้านซ่อม</dt><dd class="col-sm-8">{{ repair.repair_shop.name if repair.repair_shop else '-' }}</dd>
+          <dt class="col-sm-4">ผู้ดูแลงาน</dt><dd class="col-sm-8">{{ repair.technician.full_name if repair.technician else '-' }}</dd>
+          <dt class="col-sm-4">ผู้รับเครื่อง</dt><dd class="col-sm-8 mb-0">{{ repair.received_by.full_name }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <div class="small text-secondary">ราคาประเมิน</div>
+        <div class="kpi-value">{{ money(repair.estimated_price) }}</div>
+        <div class="small text-secondary mt-3">ราคาซ่อมจริง</div>
+        <div class="kpi-value">{{ money(repair.actual_price) }}</div>
+        {% if can_approve %}
+        <form class="d-flex gap-2 mt-2" method="post" action="{{ url_for('repairs.set_price', repair_id=repair.id) }}">
+          {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}">
+          <input class="form-control form-control-sm text-end" name="actual_price" inputmode="decimal" value="{{ repair.actual_price if repair.actual_price is not none else '' }}" aria-label="ราคาซ่อมจริง">
+          <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">บันทึกราคา</button>
+        </form>
+        {% endif %}
+      </div></div></div>
+      <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <div class="small text-secondary mb-2">เปลี่ยนสถานะ</div>
+        {% if can('repairs', 'edit') and (not repair.is_closed or can_approve) %}
+        <form method="post" action="{{ url_for('repairs.change_status', repair_id=repair.id) }}">
+          {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}">
+          <select class="form-select mb-2" name="status_id" aria-label="สถานะใหม่" required>
+            {% for s in statuses %}<option value="{{ s.id }}">{{ s.name }}{% if s.is_closed %} (ปิดงาน){% endif %}</option>{% endfor %}
+          </select>
+          <input class="form-control mb-2" name="note" maxlength="500" placeholder="{{ 'เหตุผลที่เปิดงานอีกครั้ง (จำเป็น)' if repair.is_closed else 'หมายเหตุ (ถ้ามี)' }}" aria-label="หมายเหตุ">
+          <button class="btn btn-primary w-100" type="submit">เปลี่ยนสถานะ</button>
+        </form>
+        {% elif repair.is_closed %}
+          <p class="small text-secondary mb-0">งานปิดแล้ว — เปิดอีกครั้งได้เฉพาะผู้มีสิทธิ์อนุมัติ</p>
+        {% endif %}
+      </div></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center"><span>รูปภาพ ({{ attachments | length }})</span></div>
+      <div class="card-body">
+        <div class="row g-2">
+          {% for a in attachments %}
+            <div class="col-4 col-md-3 col-xl-2">
+              <a href="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id) }}" target="_blank" rel="noopener">
+                <img class="thumb" loading="lazy" alt="รูปงานซ่อม {{ loop.index }}" src="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id, thumb=1) }}">
+              </a>
+              {% if can('repairs', 'delete') %}
+              <form method="post" action="{{ url_for('repairs.delete_attachment', repair_id=repair.id, attachment_id=a.id) }}" data-confirm="ลบรูปนี้?">
+                {{ form.hidden_tag() }}<button class="btn btn-link btn-sm text-danger p-0" type="submit">ลบ</button>
+              </form>
+              {% endif %}
+            </div>
+          {% else %}
+            <div class="col-12 text-secondary small">ยังไม่มีรูป</div>
+          {% endfor %}
+        </div>
+        {% if can('repairs', 'edit') %}
+        <form class="mt-3" method="post" enctype="multipart/form-data" action="{{ url_for('repairs.upload', repair_id=repair.id) }}">
+          {{ form.hidden_tag() }}
+          <div class="input-group">
+            <input class="form-control" type="file" name="files" accept="image/jpeg,image/png,image/webp" multiple aria-label="เลือกรูป">
+            <button class="btn btn-outline-primary" type="submit"><i class="bi bi-upload"></i> อัปโหลด</button>
+          </div>
+          <div class="form-text">ถ่ายจากกล้องมือถือได้ · ไฟล์ละไม่เกิน {{ max_mb }} MB · ระบบลบข้อมูลตำแหน่ง (GPS) ในรูปให้อัตโนมัติ</div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">หมายเหตุภายใน</div>
+      <div class="card-body">
+        {% if can('repairs', 'edit') %}
+        <form class="mb-3" method="post" action="{{ url_for('repairs.add_note', repair_id=repair.id) }}">
+          {{ form.hidden_tag() }}
+          <textarea class="form-control mb-2" name="body" rows="2" maxlength="5000" required placeholder="เพิ่มหมายเหตุ (แก้ไข/ลบภายหลังไม่ได้)" aria-label="หมายเหตุ"></textarea>
+          <button class="btn btn-sm btn-outline-primary" type="submit">เพิ่มหมายเหตุ</button>
+        </form>
+        {% endif %}
+        {% for n in notes %}
+          <div class="feed-item">
+            <span class="avatar avatar-sm">{{ (n.created_by.full_name if n.created_by else 'S')[:1] }}</span>
+            <div><div class="text-pre-line small">{{ n.body }}</div>
+              <div class="feed-meta">{{ n.created_by.full_name if n.created_by else 'system' }} · {{ n.created_at | thai_datetime }}</div></div>
+          </div>
+        {% else %}
+          <div class="text-secondary small">ยังไม่มีหมายเหตุ</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <div class="card">
+      <div class="card-header">ประวัติสถานะ</div>
+      <div class="card-body py-2">
+        {% for h in status_history %}
+          <div class="feed-item">
+            <span class="timeline-dot"></span>
+            <div>
+              <div class="feed-title">{% if h.from_status %}{{ h.from_status.name }} → {% endif %}{{ status_pill(h.to_status) }}</div>
+              {% if h.note %}<div class="small">{{ h.note }}</div>{% endif %}
+              <div class="feed-meta">{{ h.changed_by.full_name if h.changed_by else 'system' }} · {{ h.changed_at | thai_datetime }}</div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% include "_history.html" %}
+  </div>
+</div>
+{% endblock %}

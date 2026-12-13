@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, field %}
+{% block title %}{{ 'แก้ไข ' ~ repair.repair_code if repair else 'รับเครื่อง' }}{% endblock %}
+{% block content %}
+{% if repair %}
+  {{ page_header('แก้ไขงาน ' ~ repair.repair_code, customer.customer_code ~ ' · ' ~ customer.full_name) }}
+{% else %}
+  {{ page_header('รับเครื่อง', 'ขั้นที่ 2 — เลือกเครื่องและกรอกอาการ') }}
+{% endif %}
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <input type="hidden" name="customer_id" value="{{ customer.id }}">
+  {% include "_confirm.html" %}
+  <div class="row g-4">
+    <div class="col-lg-4 d-flex flex-column gap-4">
+      <div class="card"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="small text-secondary">ลูกค้า</div>
+            <div class="fw-semibold">{{ customer.full_name }}</div>
+            <div class="small">{{ customer.customer_code }} · {{ customer.phone }}</div>
+          </div>
+          {% if not repair %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('repairs.create') }}">เปลี่ยน</a>{% endif %}
+        </div>
+      </div></div>
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>เครื่องที่รับซ่อม</span>
+          {% if not repair and can('devices', 'create') %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('devices.create', customer_id=customer.id, return_to='intake') }}"><i class="bi bi-plus-lg"></i> เครื่องใหม่</a>
+          {% endif %}
+        </div>
+        <div class="list-group list-group-flush">
+          {% for d in devices %}
+            {% if repair %}
+              <div class="list-group-item bg-transparent"><div class="fw-semibold">{{ d.title }}</div><div class="small text-secondary">{{ d.imei1 or d.serial_number or '' }}</div></div>
+            {% else %}
+              <label class="list-group-item list-group-item-action bg-transparent d-flex gap-2">
+                <input class="form-check-input mt-1" type="radio" name="device_id" value="{{ d.id }}" {% if device and device.id == d.id %}checked{% endif %} data-device-radio>
+                <span><span class="fw-semibold">{{ d.title }}</span>
+                  <span class="d-block small text-secondary">{{ d.brand.name }}{% if d.imei1 %} · IMEI {{ d.imei1 }}{% endif %}{% if d.tag_code %} · {{ d.tag_code }}{% endif %}</span></span>
+              </label>
+            {% endif %}
+          {% else %}
+            <div class="list-group-item bg-transparent text-secondary">ลูกค้ายังไม่มีเครื่องในระบบ — กด "เครื่องใหม่"</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8 d-flex flex-column gap-4">
+      <div class="card"><div class="card-header">อาการและรายการซ่อม</div><div class="card-body">
+        {{ field(form.problem_description, attrs={'rows': 3}) }}
+        <label class="form-label">รายการซ่อม <span class="text-secondary small">(เลือกอาการ ระบบจะใส่ราคาอ้างอิงตามรุ่นให้ แก้ได้)</span></label>
+        <div data-items data-prices="{{ price_map | tojson | forceescape }}">
+          <template data-item-template>
+            <div class="row g-2 mb-2 align-items-center" data-item-row>
+              <div class="col-12 col-md-4">
+                <select class="form-select form-select-sm" name="item_fault" aria-label="อาการ" data-item-fault>
+                  <option value="">— เลือกอาการ —</option>
+                  {% for f in faults %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-12 col-md-4"><input class="form-control form-control-sm" name="item_desc" maxlength="255" placeholder="รายละเอียด" aria-label="รายละเอียด" data-item-desc></div>
+              <div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" placeholder="ราคา" aria-label="ราคา" data-item-price></div>
+              <div class="col-3 col-md-1 d-grid"><button class="btn btn-sm btn-outline-secondary" type="button" data-item-remove aria-label="ลบแถว"><i class="bi bi-x-lg"></i></button></div>
+            </div>
+          </template>
+          <div data-item-list>
+            {% for it in items %}
+              <div class="row g-2 mb-2 align-items-center" data-item-row>
+                <div class="col-12 col-md-4">
+                  <select class="form-select form-select-sm" name="item_fault" aria-label="อาการ" data-item-fault>
+                    <option value="">— เลือกอาการ —</option>
+                    {% for f in faults %}<option value="{{ f.id }}" {% if it.fault_type_id == f.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+                  </select>
+                </div>
+                <div class="col-12 col-md-4"><input class="form-control form-control-sm" name="item_desc" maxlength="255" value="{{ it.description }}" placeholder="รายละเอียด" aria-label="รายละเอียด" data-item-desc></div>
+                <div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" value="{{ it.price }}" placeholder="ราคา" aria-label="ราคา" data-item-price></div>
+                <div class="col-3 col-md-1 d-grid"><button class="btn btn-sm btn-outline-secondary" type="button" data-item-remove aria-label="ลบแถว"><i class="bi bi-x-lg"></i></button></div>
+              </div>
+            {% endfor %}
+          </div>
+          <button class="btn btn-sm btn-outline-primary" type="button" data-item-add><i class="bi bi-plus-lg"></i> เพิ่มรายการ</button>
+        </div>
+        <div class="row mt-3">
+          <div class="col-sm-6">{{ field(form.estimated_price, attrs={'inputmode': 'decimal', 'data-estimate': '1'}, help='ว่างไว้ได้ — กรอกรายการซ่อมแล้วระบบรวมให้') }}</div>
+          <div class="col-sm-6">{{ field(form.received_at, attrs={'type': 'datetime-local'}) }}</div>
+        </div>
+      </div></div>
+
+      <div class="card"><div class="card-header">สภาพเครื่องและของที่ให้มา</div><div class="card-body">
+        <label class="form-label d-block">อุปกรณ์ที่ลูกค้าให้มาพร้อมเครื่อง</label>
+        <div class="d-flex flex-wrap gap-3 mb-2">
+          {% for a in accessory_choices %}
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="accessories" value="{{ a }}" id="acc{{ loop.index }}" {% if a in accessories %}checked{% endif %}>
+              <label class="form-check-label" for="acc{{ loop.index }}">{{ a }}</label></div>
+          {% endfor %}
+        </div>
+        {{ field(form.accessories_other) }}
+        {{ field(form.condition_note, attrs={'rows': 3, 'placeholder': 'เช่น จอร้าวมุมขวาบน ขอบมีรอยบุบ'}) }}
+      </div></div>
+
+      <div class="card"><div class="card-header">ผู้รับผิดชอบ</div><div class="card-body">
+        <div class="row">
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="repair_shop_id">ร้านซ่อม</label>
+            <select class="form-select" id="repair_shop_id" name="repair_shop_id">
+              <option value="">— ไม่ระบุ —</option>
+              {% for s in shops %}<option value="{{ s.id }}" {% if form.repair_shop_id.data == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+            </select>
+            {% for e in form.repair_shop_id.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="technician_id">ผู้ดูแลงาน / ช่าง</label>
+            <select class="form-select" id="technician_id" name="technician_id">
+              <option value="">— ไม่ระบุ —</option>
+              {% for u in techs %}<option value="{{ u.id }}" {% if form.technician_id.data == u.id %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}
+            </select>
+            {% for e in form.technician_id.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+      </div></div>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ 'บันทึก' if repair else 'รับเครื่อง' }}</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('repairs.detail', repair_id=repair.id) if repair else url_for('repairs.index') }}">ยกเลิก</a>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/repair_form.js') }}"></script>{% endblock %}

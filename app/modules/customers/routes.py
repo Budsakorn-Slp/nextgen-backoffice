@@ -18,6 +18,7 @@ from app.modules.customers import services
 from app.modules.customers.forms import CustomerForm
 from app.modules.customers.services import CustomerData
 from app.modules.devices import services as device_services
+from app.modules.repairs import services as repair_services
 
 bp = Blueprint("customers", __name__, template_folder="templates")
 
@@ -51,6 +52,8 @@ def _save(form, customer):
         if customer is None:
             saved = services.create_customer(_data(form), current_user.id, acked)
             flash(f"บันทึกลูกค้าใหม่แล้ว รหัส {saved.customer_code}", "success")
+            if request.values.get("return_to") == "intake" and can("repairs", "create"):
+                return redirect(url_for("repairs.create", customer_id=saved.id))
         else:
             saved = services.update_customer(customer.id, _data(form), current_user.id, acked)
             flash("บันทึกข้อมูลลูกค้าแล้ว", "success")
@@ -87,7 +90,8 @@ def detail(customer_id: int):
         select(AuditLog).where(AuditLog.entity_type == "customer", AuditLog.entity_id == str(customer.id))
         .order_by(AuditLog.id.desc()).limit(20)
     ).scalars().all()
-    return render_template("customers/detail.html", customer=customer, devices=devices, history=history,
+    repairs = repair_services.for_customer(customer.id) if can("repairs", "view") else []
+    return render_template("customers/detail.html", customer=customer, devices=devices, history=history, repairs=repairs,
                            types=services.TYPES, confirm_form=FlaskForm())
 
 

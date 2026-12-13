@@ -28,7 +28,8 @@ def test_every_non_public_route_requires_login(app, client):
     for rule in app.url_map.iter_rules():
         if rule.endpoint in PUBLIC_ENDPOINTS:
             continue
-        path = re.sub(r"<(?:int:)?[^>]+>", "1", rule.rule)
+        path = re.sub(r"<any\(([^,)]+)[^>]*>", r"\1", rule.rule)  # <any(a, b):x> → a
+        path = re.sub(r"<(?:int:)?[^>]+>", "1", path)
         for method in rule.methods - {"HEAD", "OPTIONS"}:
             r = client.open(path, method=method)
             assert r.status_code in (302, 400, 401), f"{method} {rule.rule} → {r.status_code}"

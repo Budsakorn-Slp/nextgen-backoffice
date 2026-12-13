@@ -1,0 +1,2 @@
+{% macro status_pill(s) -%}<span class="badge status-{{ s.color }}">{{ s.name }}</span>{%- endmacro %}
+{% macro money(v) -%}{{ '-' if v is none else '{:,.2f}'.format(v) }}{%- endmacro %}

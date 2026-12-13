@@ -5,6 +5,7 @@
 {{ page_header('แก้ไขลูกค้า ' ~ customer.customer_code if customer else 'เพิ่มลูกค้า') }}
 <form method="post" novalidate>
   {{ form.hidden_tag() }}
+  {% if request.values.get('return_to') == 'intake' %}<input type="hidden" name="return_to" value="intake">{% endif %}
   {% include "_confirm.html" %}
   <div class="row g-4">
     <div class="col-lg-6"><div class="card h-100"><div class="card-header">ข้อมูลติดต่อ</div><div class="card-body">

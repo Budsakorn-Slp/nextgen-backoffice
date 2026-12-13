@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, String, UniqueConstraint
+from decimal import Decimal
+
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.models.base import TimestampMixin
@@ -27,3 +29,54 @@ class DeviceModel(TimestampMixin, db.Model):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     brand: Mapped[Brand] = relationship(lazy="joined")
+
+
+class RepairShop(TimestampMixin, db.Model):
+    """ร้าน/ศูนย์ที่รับซ่อม (เช่น YB)"""
+
+    __tablename__ = "repair_shops"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class FaultType(TimestampMixin, db.Model):
+    """ประเภทอาการเสีย / รายการซ่อม"""
+
+    __tablename__ = "fault_types"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class ModelFaultPrice(TimestampMixin, db.Model):
+    """ราคาซ่อมตามรุ่น × อาการ (ราคาอ้างอิง — งานซ่อมเก็บ snapshot แยก)"""
+
+    __tablename__ = "model_fault_prices"
+    __table_args__ = (UniqueConstraint("model_id", "fault_type_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    model_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("device_models.id"), nullable=False)
+    fault_type_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("fault_types.id"), nullable=False, index=True)
+    price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+
+
+class RepairStatus(TimestampMixin, db.Model):
+    """สถานะงานซ่อม — สถานะระบบ (is_system) แก้ชื่อ/สีได้ แต่ห้ามเปลี่ยน code หรือปิดใช้งาน"""
+
+    __tablename__ = "repair_statuses"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String(30), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    color: Mapped[str] = mapped_column(String(20), nullable=False, default="secondary")
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_initial: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.core.exceptions import ServiceError
 from app.core.forms import apply_service_error
 from app.core.pagination import paginate
-from app.core.rbac import require_permission
+from app.core.rbac import can, require_permission
 from app.core.warnings import NeedsConfirmation, parse_ack
 from app.extensions import db
 from app.modules.audit.models import AuditLog
@@ -19,6 +19,7 @@ from app.modules.devices import services
 from app.modules.devices.forms import DeviceForm
 from app.modules.devices.services import DeviceData
 from app.modules.master_data import services as master
+from app.modules.repairs import services as repair_services
 
 bp = Blueprint("devices", __name__, template_folder="templates")
 
@@ -73,6 +74,8 @@ def _save(form, customer, device):
         apply_service_error(form, e)
         return _form_page(form, customer, device, status=400)
     flash("บันทึกข้อมูลอุปกรณ์แล้ว", "success")
+    if device is None and request.values.get("return_to") == "intake" and can("repairs", "create"):
+        return redirect(url_for("repairs.create", customer_id=customer.id, device_id=saved.id))
     return redirect(url_for("devices.detail", device_id=saved.id))
 
 
@@ -96,7 +99,9 @@ def detail(device_id: int):
         select(AuditLog).where(AuditLog.entity_type == "device", AuditLog.entity_id == str(device.id))
         .order_by(AuditLog.id.desc()).limit(20)
     ).scalars().all()
-    return render_template("devices/detail.html", device=device, history=history, confirm_form=FlaskForm())
+    repairs = repair_services.for_device(device.id) if can("repairs", "view") else []
+    return render_template("devices/detail.html", device=device, history=history, repairs=repairs,
+                           confirm_form=FlaskForm())
 
 
 @bp.route("/devices/<int:device_id>/edit", methods=["GET", "POST"])

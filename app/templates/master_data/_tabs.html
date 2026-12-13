@@ -1,0 +1,9 @@
+{% set tabs = [('master_data.index', 'ยี่ห้อและรุ่น', {}), ('master_data.named_index', 'อาการเสีย', {'kind': 'fault'}),
+               ('master_data.prices', 'ราคาซ่อม', {}), ('master_data.statuses', 'สถานะงานซ่อม', {}),
+               ('master_data.named_index', 'ร้านซ่อม', {'kind': 'shop'})] %}
+<ul class="nav nav-pills gap-1 mb-4 flex-nowrap overflow-auto">
+  {% for endpoint, label, args in tabs %}
+    {% set active = request.endpoint == endpoint and (not args or request.view_args.get('kind') == args.kind) %}
+    <li class="nav-item"><a class="nav-link text-nowrap {{ 'active' if active }}" href="{{ url_for(endpoint, **args) }}">{{ label }}</a></li>
+  {% endfor %}
+</ul>

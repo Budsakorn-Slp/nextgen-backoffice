@@ -26,6 +26,9 @@
         <dt class="col-sm-3">รายละเอียด</dt><dd class="col-sm-9 text-pre-line mb-0">{{ device.note or '-' }}</dd>
       </dl>
     </div></div>
+    {% if can('repairs', 'view') %}
+      {% with show_device=false, new_url=url_for('repairs.create', customer_id=device.customer_id, device_id=device.id) if device.is_active else none %}{% include "repairs/_list.html" %}{% endwith %}
+    {% endif %}
     {% if can('devices', 'edit') and can('customers', 'view') %}
     <div class="card">
       <div class="card-header">ย้ายเจ้าของเครื่อง</div>
