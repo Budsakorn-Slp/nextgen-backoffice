@@ -47,4 +47,4 @@ def test_no_inline_styles_or_scripts(client, super_admin):
 def test_search_redirects(client, super_admin):
     login(client, "root")
     r = client.get("/search?q=abc")
-    assert r.status_code == 302 and "/users?q=abc" in r.headers["Location"]
+    assert r.status_code == 302 and "/customers?q=abc" in r.headers["Location"]

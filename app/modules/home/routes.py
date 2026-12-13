@@ -48,8 +48,10 @@ def index():
 @bp.get("/search")
 @login_required
 def search():
-    """ค้นหาจากแถบด้านบน — Phase 2 จะเพิ่มลูกค้า/อุปกรณ์"""
+    """ค้นหาจากแถบด้านบน"""
     q = request.args.get("q", "").strip()
+    if can("customers", "view"):
+        return redirect(url_for("customers.index", q=q))
     if can("users", "view"):
         return redirect(url_for("users.index", q=q))
     return redirect(url_for("home.index"))

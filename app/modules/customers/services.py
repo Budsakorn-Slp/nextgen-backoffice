@@ -1,0 +1,176 @@
+"""Customer service: ค้นหา, กันข้อมูลซ้ำ, สร้าง/แก้ไข พร้อมประวัติการเปลี่ยนแปลง"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+
+from sqlalchemy import Select, or_, select
+
+from app.core import audit
+from app.core.audit import AuditAction
+from app.core.db import transaction
+from app.core.exceptions import NotFound, ValidationError
+from app.core.normalize import is_valid_phone, normalize_phone, normalize_tax_id, thai_tax_id_ok
+from app.core.sequences import next_customer_code
+from app.core.warnings import Warn, require_ack
+from app.extensions import db
+from app.modules.customers.models import Customer
+
+TYPES = {"INDIVIDUAL": "บุคคลธรรมดา", "CORPORATE": "นิติบุคคล"}
+
+
+@dataclass
+class CustomerData:
+    full_name: str
+    phone: str
+    customer_type: str = "INDIVIDUAL"
+    alt_phone: str | None = None
+    email: str | None = None
+    line_id: str | None = None
+    tax_id: str | None = None
+    branch_code: str | None = None
+    address: str | None = None
+    subdistrict: str | None = None
+    district: str | None = None
+    province: str | None = None
+    postal_code: str | None = None
+    note: str | None = None
+
+
+AUDIT_FIELDS = ["customer_code", "is_active", *CustomerData.__dataclass_fields__]
+
+
+def _clean(data: CustomerData) -> tuple[dict, dict]:
+    values = {k: ((v or "").strip() or None) for k, v in asdict(data).items()}
+    if values["customer_type"] not in TYPES:
+        raise ValidationError("ประเภทลูกค้าไม่ถูกต้อง", field="customer_type")
+    values["full_name"] = " ".join((values["full_name"] or "").split())
+    if not values["full_name"]:
+        raise ValidationError("กรุณากรอกชื่อลูกค้า", field="full_name")
+    if values["email"]:
+        values["email"] = values["email"].lower()
+
+    phone = normalize_phone(values["phone"])
+    if not is_valid_phone(phone):
+        raise ValidationError("เบอร์โทรศัพท์ไม่ถูกต้อง", field="phone")
+    alt = normalize_phone(values["alt_phone"])
+    if values["alt_phone"] and not is_valid_phone(alt):
+        raise ValidationError("เบอร์สำรองไม่ถูกต้อง", field="alt_phone")
+
+    if values["tax_id"]:
+        values["tax_id"] = normalize_tax_id(values["tax_id"])
+        if not values["tax_id"] or len(values["tax_id"]) != 13:
+            raise ValidationError("เลขผู้เสียภาษีต้องมี 13 หลัก", field="tax_id")
+    if values["customer_type"] != "CORPORATE":
+        values["branch_code"] = None
+    elif values["branch_code"] and not values["branch_code"].isdigit():
+        raise ValidationError("รหัสสาขาต้องเป็นตัวเลข (00000 = สำนักงานใหญ่)", field="branch_code")
+
+    return values, {"phone_normalized": phone, "alt_phone_normalized": alt}
+
+
+def _warnings(values: dict, normalized: dict, exclude_id: int | None, *, lock: bool) -> list[Warn]:
+    """ลูกค้าที่เบอร์หรือเลขภาษีตรงกัน (รวมรายที่ปิดใช้งาน) และเลขภาษีที่ผิดรูปแบบ"""
+    warnings: list[Warn] = []
+    phones = [p for p in (normalized["phone_normalized"], normalized["alt_phone_normalized"]) if p]
+    conditions = [Customer.phone_normalized.in_(phones), Customer.alt_phone_normalized.in_(phones)]
+    if values["tax_id"]:
+        conditions.append(Customer.tax_id == values["tax_id"])
+    stmt = select(Customer).where(or_(*conditions)).order_by(Customer.id).limit(10)
+    if exclude_id:
+        stmt = stmt.where(Customer.id != exclude_id)
+    if lock:
+        stmt = stmt.with_for_update(read=True)  # อ่านข้อมูลล่าสุดที่ commit แล้ว
+    for c in db.session.execute(stmt).scalars():
+        same = "เลขผู้เสียภาษี" if values["tax_id"] and c.tax_id == values["tax_id"] else "เบอร์โทร"
+        status = "" if c.is_active else " (ปิดใช้งาน)"
+        warnings.append(Warn(f"dup:{c.id}", f"{same}ตรงกับ {c.customer_code} {c.full_name} {c.phone}{status}",
+                             f"/customers/{c.id}"))
+    if values["tax_id"] and not thai_tax_id_ok(values["tax_id"]):
+        warnings.append(Warn(f"tax:{values['tax_id']}", "เลขผู้เสียภาษีไม่ผ่านการตรวจเลขท้าย อาจพิมพ์ผิด"))
+    return warnings
+
+
+def get(customer_id: int) -> Customer | None:
+    return db.session.get(Customer, customer_id)
+
+
+def search_stmt(q: str | None = None, status: str | None = None, customer_type: str | None = None) -> Select:
+    stmt = select(Customer)
+    q = (q or "").strip()
+    if q:
+        conditions = [Customer.full_name.contains(q, autoescape=True),
+                      Customer.customer_code.startswith(q, autoescape=True),
+                      Customer.email.contains(q, autoescape=True), Customer.line_id.contains(q, autoescape=True)]
+        phone = normalize_phone(q)
+        if phone and len(phone) >= 3 and all(ch.isdigit() or ch in " +-()" for ch in q):
+            conditions += [Customer.phone_normalized.contains(phone), Customer.alt_phone_normalized.contains(phone),
+                           Customer.tax_id.startswith(phone)]
+        stmt = stmt.where(or_(*conditions))
+    if status == "active":
+        stmt = stmt.where(Customer.is_active.is_(True))
+    elif status == "inactive":
+        stmt = stmt.where(Customer.is_active.is_(False))
+    if customer_type in TYPES:
+        stmt = stmt.where(Customer.customer_type == customer_type)
+    return stmt.order_by(Customer.id.desc())
+
+
+def create_customer(data: CustomerData, actor_id: int, acked: set[str] | None = None) -> Customer:
+    values, normalized = _clean(data)
+    with transaction():
+        # ออกรหัสก่อน: แถว sequence ถูกล็อก ทำให้การสร้างลูกค้าเข้าคิวกัน → ตรวจซ้ำได้ถูกต้อง
+        code = next_customer_code()
+        warnings = _warnings(values, normalized, None, lock=True)
+        require_ack(warnings, acked or set())
+        customer = Customer(**values, **normalized, customer_code=code, is_active=True,
+                            created_by_id=actor_id, updated_by_id=actor_id)
+        db.session.add(customer)
+        db.session.flush()
+        note = " (ยืนยันแม้มีข้อมูลซ้ำ)" if any(w.key.startswith("dup:") for w in warnings) else ""
+        audit.log(AuditAction.CREATE, "customer", customer.id, after=audit.snapshot(customer, AUDIT_FIELDS),
+                  summary=f"สร้างลูกค้า {code} {customer.full_name}{note}", only_changes=False, actor_id=actor_id)
+    return customer
+
+
+def _locked(customer_id: int) -> Customer:
+    customer = db.session.execute(
+        select(Customer).where(Customer.id == customer_id).with_for_update()
+    ).scalar_one_or_none()
+    if customer is None:
+        raise NotFound("ไม่พบลูกค้า")
+    return customer
+
+
+def update_customer(customer_id: int, data: CustomerData, actor_id: int, acked: set[str] | None = None) -> Customer:
+    values, normalized = _clean(data)
+    with transaction():
+        customer = _locked(customer_id)
+        phones_changed = (
+            {customer.phone_normalized, customer.alt_phone_normalized}
+            != {normalized["phone_normalized"], normalized["alt_phone_normalized"]}
+        )
+        # ถามยืนยันเฉพาะเมื่อแก้ข้อมูลที่ใช้ตรวจซ้ำ
+        if phones_changed or customer.tax_id != values["tax_id"]:
+            require_ack(_warnings(values, normalized, customer.id, lock=False), acked or set())
+        before = audit.snapshot(customer, AUDIT_FIELDS)
+        for key, value in {**values, **normalized}.items():
+            setattr(customer, key, value)
+        customer.updated_by_id = actor_id
+        db.session.flush()
+        audit.log(AuditAction.UPDATE, "customer", customer.id, before=before,
+                  after=audit.snapshot(customer, AUDIT_FIELDS),
+                  summary=f"แก้ไขลูกค้า {customer.customer_code}", actor_id=actor_id)
+    return customer
+
+
+def set_active(customer_id: int, active: bool, actor_id: int) -> Customer:
+    with transaction():
+        customer = _locked(customer_id)
+        if customer.is_active != active:
+            customer.is_active = active
+            customer.updated_by_id = actor_id
+            audit.log(AuditAction.ACTIVATE if active else AuditAction.DEACTIVATE, "customer", customer.id,
+                      before={"is_active": not active}, after={"is_active": active},
+                      summary=f"{'เปิด' if active else 'ปิด'}การใช้งานลูกค้า {customer.customer_code}",
+                      actor_id=actor_id)
+    return customer

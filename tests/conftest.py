@@ -16,6 +16,7 @@ from app.core.passwords import hash_password  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.modules.rbac.models import Role  # noqa: E402
 from app.modules.rbac.services import sync_catalog  # noqa: E402
+from app.modules.master_data.services import seed_defaults  # noqa: E402
 from app.modules.settings.services import sync_defaults  # noqa: E402
 from app.modules.users.models import User  # noqa: E402
 
@@ -59,6 +60,7 @@ def clean_db(app):
         db.session.commit()
         sync_catalog()
         sync_defaults()
+        seed_defaults()
         db.session.remove()
     yield
 

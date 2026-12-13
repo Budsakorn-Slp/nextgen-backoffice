@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, field %}
+{% block title %}{{ 'แก้ไขลูกค้า' if customer else 'เพิ่มลูกค้า' }}{% endblock %}
+{% block content %}
+{{ page_header('แก้ไขลูกค้า ' ~ customer.customer_code if customer else 'เพิ่มลูกค้า') }}
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {% include "_confirm.html" %}
+  <div class="row g-4">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">ข้อมูลติดต่อ</div><div class="card-body">
+      {{ field(form.customer_type) }}
+      {{ field(form.full_name) }}
+      <div class="row">
+        <div class="col-sm-6">{{ field(form.phone, attrs={'inputmode': 'tel'}) }}</div>
+        <div class="col-sm-6">{{ field(form.alt_phone, attrs={'inputmode': 'tel'}) }}</div>
+        <div class="col-sm-6">{{ field(form.email) }}</div>
+        <div class="col-sm-6">{{ field(form.line_id) }}</div>
+      </div>
+      {{ field(form.note, attrs={'rows': 3}) }}
+    </div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">ภาษีและที่อยู่</div><div class="card-body">
+      <div class="row">
+        <div class="col-sm-7">{{ field(form.tax_id, attrs={'inputmode': 'numeric'}) }}</div>
+        <div class="col-sm-5" data-corporate-only>{{ field(form.branch_code, attrs={'inputmode': 'numeric'}) }}</div>
+      </div>
+      {{ field(form.address) }}
+      <div class="row">
+        <div class="col-sm-6">{{ field(form.subdistrict) }}</div>
+        <div class="col-sm-6">{{ field(form.district) }}</div>
+        <div class="col-sm-6">{{ field(form.province) }}</div>
+        <div class="col-sm-6">{{ field(form.postal_code, attrs={'inputmode': 'numeric'}) }}</div>
+      </div>
+    </div></div></div>
+  </div>
+  <div class="d-flex gap-2 mt-4">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> บันทึก</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('customers.detail', customer_id=customer.id) if customer else url_for('customers.index') }}">ยกเลิก</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, pager, status_badge %}
+{% block title %}ลูกค้า{% endblock %}
+{% block content %}
+{% call page_header('ลูกค้า') %}
+  {% if can('customers', 'create') %}
+    <a class="btn btn-primary" href="{{ url_for('customers.create', q=filters.q or none) }}"><i class="bi bi-person-plus"></i> เพิ่มลูกค้า</a>
+  {% endif %}
+{% endcall %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-5"><input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="ค้นหา ชื่อ / เบอร์โทร / รหัสลูกค้า / LINE"></div>
+  <div class="col-6 col-md-3">
+    <select class="form-select" name="type">
+      <option value="">ทุกประเภท</option>
+      {% for k, v in types.items() %}<option value="{{ k }}" {% if filters.type == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="status">
+      <option value="">ทุกสถานะ</option>
+      <option value="active" {% if filters.status == 'active' %}selected{% endif %}>ใช้งาน</option>
+      <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>ปิดใช้งาน</option>
+    </select>
+  </div>
+  <div class="col-12 col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> ค้นหา</button></div>
+</form>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>รหัส</th><th>ชื่อ</th><th class="d-none d-md-table-cell">เบอร์โทร</th><th class="d-none d-lg-table-cell">ประเภท</th><th>สถานะ</th></tr></thead>
+      <tbody>
+      {% for c in pagination.items %}
+        <tr>
+          <td class="text-nowrap"><a class="fw-semibold" href="{{ url_for('customers.detail', customer_id=c.id) }}">{{ c.customer_code }}</a></td>
+          <td>{{ c.full_name }}<div class="d-md-none small text-secondary">{{ c.phone }}</div></td>
+          <td class="d-none d-md-table-cell">{{ c.phone }}</td>
+          <td class="d-none d-lg-table-cell">{{ types[c.customer_type] }}</td>
+          <td>{{ status_badge(c.is_active) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-secondary py-4">ไม่พบข้อมูล</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer">{{ pager(pagination) }}</div>
+</div>
+{% endblock %}

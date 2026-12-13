@@ -18,6 +18,16 @@ login_manager.login_message_category = "warning"
 login_manager.session_protection = "basic"
 
 
+@login_manager.unauthorized_handler
+def _unauthorized():
+    """API ตอบ 401 เป็น JSON, หน้าเว็บ redirect ไป login"""
+    if request.path.startswith("/api/"):
+        return {"error": "กรุณาเข้าสู่ระบบ"}, 401
+    flash("กรุณาเข้าสู่ระบบก่อนใช้งาน", "warning")
+    next_path = request.full_path if request.query_string else request.path
+    return redirect(url_for("auth.login", next=next_path))
+
+
 def _safe_next(target: str | None) -> str | None:
     """อนุญาตเฉพาะ path ภายในระบบ (กัน open redirect)"""
     if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:

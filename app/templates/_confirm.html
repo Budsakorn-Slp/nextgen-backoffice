@@ -1,0 +1,15 @@
+{# กล่องคำเตือนที่ต้องติ๊กยืนยันก่อนบันทึก — ต้องอยู่ภายใน <form> #}
+{% if warning %}
+<div class="alert alert-warning" role="alert">
+  <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle"></i> {{ warning.message }}</div>
+  <ul class="mb-2">
+    {% for w in warning.warnings %}
+      <li>{{ w.message }}{% if w.url %} · <a href="{{ w.url }}" target="_blank" rel="noopener">เปิดดู</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <div class="form-check">
+    <input class="form-check-input" type="checkbox" name="ack" id="ack" value="{{ warning.ack_value }}">
+    <label class="form-check-label fw-semibold" for="ack">ตรวจสอบแล้ว ยืนยันบันทึกข้อมูลนี้</label>
+  </div>
+</div>
+{% endif %}

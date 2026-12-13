@@ -13,11 +13,14 @@
 {% if current_user.is_authenticated and not current_user.must_change_password %}
   {% set nav = [
     ('home.index', 'bi-grid-1x2-fill', 'แดชบอร์ด', None, None),
+    ('customers.index', 'bi-person-vcard-fill', 'ลูกค้า', 'customers', 'view'),
+    ('devices.index', 'bi-phone-fill', 'อุปกรณ์', 'devices', 'view'),
     ('users.index', 'bi-people-fill', 'ผู้ใช้งาน', 'users', 'view'),
     ('rbac.index', 'bi-shield-lock-fill', 'บทบาทและสิทธิ์', 'roles', 'view'),
     ('audit.index', 'bi-journal-text', 'ประวัติการใช้งาน', 'audit', 'view'),
   ] %}
   {% set nav_bottom = [
+    ('master_data.index', 'bi-tags-fill', 'ยี่ห้อและรุ่น', 'master_data', 'view'),
     ('settings.index', 'bi-gear-fill', 'ตั้งค่าระบบ', 'settings', 'view'),
   ] %}
   {% set section = request.endpoint.split('.')[0] if request.endpoint else '' %}
@@ -66,7 +69,7 @@
         </div>
         <form class="header-search d-none d-md-flex" method="get" action="{{ url_for('home.search') }}" role="search">
           <i class="bi bi-search"></i>
-          <input type="search" name="q" placeholder="ค้นหา" aria-label="ค้นหา" value="{{ request.args.get('q', '') if request.endpoint == 'home.search' else '' }}">
+          <input type="search" name="q" placeholder="ค้นหาลูกค้า" aria-label="ค้นหา" value="{{ request.args.get('q', '') if request.endpoint == 'home.search' else '' }}">
         </form>
         <div class="d-flex align-items-center gap-2 ms-md-auto">
           {% if can('audit', 'view') %}
@@ -105,6 +108,7 @@
 <script src="{{ url_for('static', filename='vendor/jquery/jquery.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

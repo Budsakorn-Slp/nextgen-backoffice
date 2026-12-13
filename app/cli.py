@@ -21,11 +21,13 @@ storage_cli = AppGroup("storage", help="ตรวจสอบ storage")
 
 @rbac_cli.command("sync")
 def rbac_sync():
+    from app.modules.master_data.services import seed_defaults
     from app.modules.rbac.services import sync_catalog
     from app.modules.settings.services import sync_defaults
 
     stats = sync_catalog()
     added = sync_defaults()
+    click.echo(f"รุ่นอุปกรณ์เพิ่ม {seed_defaults()}")
     click.echo(f"permissions เพิ่ม {stats['permissions_added']}, roles เพิ่ม {stats['roles_added']}, settings เพิ่ม {added}")
 
 
