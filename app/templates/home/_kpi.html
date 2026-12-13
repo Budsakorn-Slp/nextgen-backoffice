@@ -1,0 +1,16 @@
+{% macro kpi(label, value, icon, tone, url, sub=None, series=None, title=None) -%}
+  <div class="col">
+    <a class="card kpi-card" href="{{ url }}" {% if title %}title="{{ title }}"{% endif %}>
+      <div class="d-flex justify-content-between align-items-start">
+        <span class="kpi-icon tone-{{ tone }}"><i class="bi {{ icon }}"></i></span>
+        {% if series %}<svg class="sparkline" data-sparkline="{{ series | join(',') }}" data-tone="{{ tone }}" role="img"
+             aria-label="แนวโน้ม: {{ series | join(', ') }}"></svg>{% endif %}
+      </div>
+      <div class="kpi-label">{{ label }}</div>
+      <div class="d-flex align-items-baseline gap-2">
+        <div class="kpi-value">{{ "{:,}".format(value) }}</div>
+        {% if sub %}<span class="kpi-delta flat">{{ sub }}</span>{% endif %}
+      </div>
+    </a>
+  </div>
+{%- endmacro %}

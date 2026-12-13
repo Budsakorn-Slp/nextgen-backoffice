@@ -11,7 +11,8 @@
     violet: css.getPropertyValue("--tone-violet").trim(),
     blue: css.getPropertyValue("--tone-blue").trim(),
     orange: css.getPropertyValue("--tone-orange").trim(),
-    teal: css.getPropertyValue("--tone-teal").trim()
+    teal: css.getPropertyValue("--tone-teal").trim(),
+    red: css.getPropertyValue("--tone-red").trim()
   };
 
   function el(name, attrs, parent) {
@@ -155,18 +156,18 @@
     requestAnimationFrame(function () { b.style.width = b.getAttribute("data-width") + "%"; });
   });
 
-  var chartEl = document.getElementById("login-chart");
-  var dataEl = document.getElementById("login-chart-data");
-  if (chartEl && dataEl) {
+  // กราฟเส้น: <div data-line-chart="id-ของ-script-json">
+  document.querySelectorAll("[data-line-chart]").forEach(function (chartEl) {
+    var dataEl = document.getElementById(chartEl.getAttribute("data-line-chart"));
+    if (!dataEl) return;
     var data = JSON.parse(dataEl.textContent);
-    var draw = function () { lineChart(chartEl, data); };
     // วาดใหม่ทุกครั้งที่ความกว้างของกรอบเปลี่ยน (หน้าต่าง, เมนู, แถบเลื่อน)
     var lastWidth = 0;
     new ResizeObserver(function () {
       if (chartEl.clientWidth && chartEl.clientWidth !== lastWidth) {
         lastWidth = chartEl.clientWidth;
-        draw();
+        lineChart(chartEl, data);
       }
     }).observe(chartEl);
-  }
+  });
 })();

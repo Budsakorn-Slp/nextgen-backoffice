@@ -19,13 +19,17 @@ from app.modules.customers import services as customer_services
 from app.modules.devices import services as device_services
 from app.modules.master_data import services as master
 from app.modules.repairs import services
+from app.modules.repairs.filters import RepairFilter, base_stmt
 from app.modules.repairs.forms import RepairForm
+from app.modules.settings import services as settings_services
 from app.modules.repairs.services import ACCESSORY_CHOICES, ItemData, RepairData
 from app.services.storage import get_storage
 from sqlalchemy import or_, select
 
 bp = Blueprint("repairs", __name__, template_folder="templates")
 LOCAL_INPUT_FMT = "%Y-%m-%dT%H:%M"
+SORT_LABELS = {"received_desc": "รับล่าสุดก่อน", "received_asc": "รับเก่าสุดก่อน",
+               "status_changed": "สถานะไม่ขยับนานสุด", "code_desc": "เลขที่งาน"}
 
 
 def _get_or_404(repair_id: int):
@@ -121,11 +125,13 @@ def _selected_accessories(repair) -> tuple[list[str], str]:
 @bp.get("/repairs")
 @require_permission("repairs", "view")
 def index():
-    f = {"q": request.args.get("q", "").strip(), "state": request.args.get("state", "open"),
-         "status_id": request.args.get("status_id", type=int), "shop_id": request.args.get("shop_id", type=int)}
-    pagination = paginate(services.search_stmt(f["q"], f["status_id"], f["state"], f["shop_id"]))
-    return render_template("repairs/index.html", pagination=pagination, filters=f, statuses=master.statuses(),
-                           shops=master.named_list("shop"))
+    f = RepairFilter.from_args(request.args)
+    stale_days = settings_services.get("repair.stale_days")
+    pagination = paginate(f.order(f.apply(base_stmt(), current_user.id, stale_days)))
+    brands = master.brands()
+    return render_template("repairs/index.html", pagination=pagination, f=f, statuses=master.statuses(),
+                           shops=master.named_list("shop"), techs=services.technicians(), brands=brands,
+                           models=master.models(), stale_days=stale_days, sorts=SORT_LABELS)
 
 
 # ---------------------------------------------------------------- intake

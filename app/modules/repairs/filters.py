@@ -1,0 +1,185 @@
+"""ตัวกรองงานซ่อมกลาง — ใช้ทั้งหน้ารายการและ Dashboard (ตัวเลขจึงตรงกันเสมอ)
+
+ทุกค่าที่รับจาก query string ถูก parse เป็นชนิดที่ถูกต้อง ค่าผิดถูกตัดทิ้งเงียบ ๆ
+(ไม่ error) และส่งเข้า SQL ผ่าน parameter binding เท่านั้น
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, fields
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from flask import current_app
+from sqlalchemy import Select, or_, select
+
+from app.core.normalize import normalize_phone, normalize_serial
+from app.core.timeutil import parse_thai_date, to_local, utcnow
+from app.modules.customers.models import Customer
+from app.modules.devices.models import Device, DeviceIdentifier
+from app.modules.master_data.models import RepairStatus
+from app.modules.repairs.models import Repair
+
+STATES = ("open", "closed", "all")
+SORTS = {
+    "received_desc": (Repair.received_at.desc(), Repair.id.desc()),
+    "received_asc": (Repair.received_at.asc(), Repair.id.asc()),
+    "code_desc": (Repair.repair_code.desc(),),
+    "status_changed": (Repair.status_changed_at.asc(), Repair.id.asc()),
+}
+MAX_RANGE_DAYS = 366
+
+
+def _int(value) -> int | None:
+    try:
+        n = int(value)
+        return n if n > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _date(value) -> date | None:
+    try:
+        return parse_thai_date(value) if value else None
+    except (ValueError, TypeError):
+        return None
+
+
+def tz() -> ZoneInfo:
+    return ZoneInfo(current_app.config["APP_TIMEZONE"])
+
+
+def local_today() -> date:
+    return to_local(utcnow()).date()
+
+
+def utc_bounds(start: date, end: date) -> tuple[datetime, datetime]:
+    """ช่วงวันตามเวลาไทย [start 00:00, end+1 00:00) → UTC naive"""
+    z = tz()
+    lo = datetime.combine(start, time.min, tzinfo=z).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+    hi = datetime.combine(end + timedelta(days=1), time.min, tzinfo=z).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+    return lo, hi
+
+
+def stale_cutoff(days: int) -> datetime:
+    """รับเครื่องก่อนเวลานี้ = ค้างนาน (นับจากวันรับเครื่อง)"""
+    return utcnow() - timedelta(days=days)
+
+
+@dataclass
+class RepairFilter:
+    q: str = ""
+    state: str = "open"
+    status_id: int | None = None
+    shop_id: int | None = None
+    technician_id: int | None = None
+    brand_id: int | None = None
+    model_id: int | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    closed_from: date | None = None
+    closed_to: date | None = None
+    stale: bool = False
+    mine: bool = False
+    sort: str = "received_desc"
+
+    @classmethod
+    def from_args(cls, args, default_state: str = "open") -> RepairFilter:
+        f = cls(
+            q=(args.get("q") or "").strip()[:100],
+            state=args.get("state") if args.get("state") in STATES else default_state,
+            status_id=_int(args.get("status_id")),
+            shop_id=_int(args.get("shop_id")),
+            technician_id=_int(args.get("technician_id")),
+            brand_id=_int(args.get("brand_id")),
+            model_id=_int(args.get("model_id")),
+            date_from=_date(args.get("date_from")),
+            date_to=_date(args.get("date_to")),
+            closed_from=_date(args.get("closed_from")),
+            closed_to=_date(args.get("closed_to")),
+            stale=args.get("stale") == "1",
+            mine=args.get("mine") == "1",
+            sort=args.get("sort") if args.get("sort") in SORTS else "received_desc",
+        )
+        if f.date_from and f.date_to and f.date_from > f.date_to:
+            f.date_from, f.date_to = f.date_to, f.date_from
+        if f.closed_from or f.closed_to:
+            f.state = "closed"
+        if f.status_id or f.stale:
+            # เลือกสถานะเจาะจง/งานค้าง → ไม่ต้องจำกัดงานเปิด/ปิดซ้ำ (งานค้างเป็นงานเปิดอยู่แล้ว)
+            f.state = "all" if f.status_id else "open"
+        return f
+
+    @property
+    def advanced_count(self) -> int:
+        """จำนวนตัวกรองขั้นสูงที่ใช้อยู่ (แสดงบนปุ่ม)"""
+        return sum(bool(v) for v in (self.technician_id, self.brand_id, self.model_id, self.date_from, self.date_to,
+                                     self.closed_from, self.closed_to, self.stale, self.mine))
+
+    def to_args(self, **override) -> dict:
+        """dict สำหรับ url_for (ตัดค่าว่างออก)"""
+        out = {}
+        for fld in fields(self):
+            v = override.get(fld.name, getattr(self, fld.name))
+            if isinstance(v, bool):
+                v = "1" if v else None
+            elif isinstance(v, date):
+                v = v.isoformat()
+            if v not in (None, "") and not (fld.name == "sort" and v == "received_desc"):
+                out[fld.name] = v
+        return out
+
+    def apply(self, stmt: Select, user_id: int | None, stale_days: int) -> Select:
+        """เพิ่มเงื่อนไขให้ statement ที่ select จาก Repair แล้ว join RepairStatus และ Customer ไว้"""
+        if self.q:
+            q = self.q
+            conds = [Repair.repair_code.startswith(q.upper(), autoescape=True), Repair.external_ref == q,
+                     Customer.full_name.contains(q, autoescape=True),
+                     Customer.customer_code.startswith(q, autoescape=True)]
+            if all(ch.isdigit() or ch in " +-()" for ch in q):
+                phone = normalize_phone(q)
+                if phone and len(phone) >= 3:
+                    conds += [Customer.phone_normalized.contains(phone),
+                              Customer.alt_phone_normalized.contains(phone)]
+            ident = normalize_serial(q)
+            if ident and len(ident) >= 4:
+                conds.append(Repair.device_id.in_(
+                    select(DeviceIdentifier.device_id).where(DeviceIdentifier.value_normalized.contains(ident))))
+            stmt = stmt.where(or_(*conds))
+        if self.state == "open":
+            stmt = stmt.where(RepairStatus.is_closed.is_(False))
+        elif self.state == "closed":
+            stmt = stmt.where(RepairStatus.is_closed.is_(True))
+        if self.status_id:
+            stmt = stmt.where(Repair.status_id == self.status_id)
+        if self.shop_id:
+            stmt = stmt.where(Repair.repair_shop_id == self.shop_id)
+        if self.technician_id:
+            stmt = stmt.where(Repair.technician_id == self.technician_id)
+        if self.brand_id or self.model_id:
+            dev = select(Device.id)
+            if self.brand_id:
+                dev = dev.where(Device.brand_id == self.brand_id)
+            if self.model_id:
+                dev = dev.where(Device.model_id == self.model_id)
+            stmt = stmt.where(Repair.device_id.in_(dev))
+        if self.date_from or self.date_to:
+            start = self.date_from or (self.date_to - timedelta(days=MAX_RANGE_DAYS))
+            end = self.date_to or local_today()
+            lo, hi = utc_bounds(start, end)
+            stmt = stmt.where(Repair.received_at >= lo, Repair.received_at < hi)
+        if self.closed_from or self.closed_to:
+            start = self.closed_from or (self.closed_to - timedelta(days=MAX_RANGE_DAYS))
+            lo, hi = utc_bounds(start, self.closed_to or local_today())
+            stmt = stmt.where(RepairStatus.is_closed.is_(True), Repair.closed_at >= lo, Repair.closed_at < hi)
+        if self.stale:
+            stmt = stmt.where(RepairStatus.is_closed.is_(False), Repair.received_at < stale_cutoff(stale_days))
+        if self.mine and user_id:
+            stmt = stmt.where(or_(Repair.technician_id == user_id, Repair.received_by_id == user_id))
+        return stmt
+
+    def order(self, stmt: Select) -> Select:
+        return stmt.order_by(*SORTS[self.sort])
+
+
+def base_stmt() -> Select:
+    return select(Repair).join(Repair.status).join(Customer, Customer.id == Repair.customer_id)

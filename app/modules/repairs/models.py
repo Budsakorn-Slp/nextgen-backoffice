@@ -21,6 +21,7 @@ class Repair(TimestampMixin, db.Model):
         Index("ix_repairs_status_received", "status_id", "received_at"),
         Index("ix_repairs_technician_status", "technician_id", "status_id"),
         Index("ix_repairs_shop_status", "repair_shop_id", "status_id"),
+        Index("ix_repairs_closed_at", "closed_at"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)

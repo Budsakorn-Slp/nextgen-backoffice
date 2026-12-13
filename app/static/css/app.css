@@ -24,6 +24,7 @@
   --tone-blue: #257de0;    --tone-blue-bg: #e6f0fd;
   --tone-orange: #e2621f;  --tone-orange-bg: #fdeee5;
   --tone-teal: #00a383;    --tone-teal-bg: #e0f6f1;
+  --tone-red: #c9372c;     --tone-red-bg: #fde8e6;
 
   --bs-body-font-family: "Noto Sans Thai", "Leelawadee UI", "Sarabun", Tahoma, system-ui, sans-serif;
   --bs-body-color: var(--app-text);
@@ -175,6 +176,7 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .tone-blue { color: var(--tone-blue); background: var(--tone-blue-bg); }
 .tone-orange { color: var(--tone-orange); background: var(--tone-orange-bg); }
 .tone-teal { color: var(--tone-teal); background: var(--tone-teal-bg); }
+.tone-red { color: var(--tone-red); background: var(--tone-red-bg); }
 .kpi-label { font-size: .8rem; color: var(--app-muted); margin-top: .7rem; }
 .kpi-value { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
 .kpi-delta { font-size: .78rem; font-weight: 600; }

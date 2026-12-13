@@ -95,4 +95,13 @@ def logins():
     if end:
         stmt = stmt.where(LoginLog.created_at < end)
     pagination = paginate(stmt.order_by(LoginLog.id.desc()))
-    return render_template("audit/logins.html", pagination=pagination, filters=request.args)
+    from app.core.timeutil import BE_OFFSET
+    from app.modules.home import services as home_services
+
+    days = home_services.days_back(30)
+    series = home_services.login_series(days)
+    chart = {"labels": [f"{d.day:02d}/{d.month:02d}" for d in days],
+             "full_labels": [f"{d.day:02d}/{d.month:02d}/{d.year + BE_OFFSET}" for d in days],
+             "series": [{"key": "success", "name": "สำเร็จ", "values": series["success"]},
+                        {"key": "failed", "name": "ไม่สำเร็จ", "values": series["failed"]}]}
+    return render_template("audit/logins.html", pagination=pagination, filters=request.args, chart=chart)

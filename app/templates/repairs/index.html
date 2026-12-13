@@ -6,46 +6,95 @@
 {% call page_header('งานซ่อม') %}
   {% if can('repairs', 'create') %}<a class="btn btn-primary" href="{{ url_for('repairs.create') }}"><i class="bi bi-plus-lg"></i> รับเครื่อง</a>{% endif %}
 {% endcall %}
-<form class="row g-2 mb-3" method="get">
-  <div class="col-12 col-md-4"><input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="เลขที่งาน / ชื่อ / เบอร์ / IMEI / Serial"></div>
-  <div class="col-6 col-md-2">
-    <select class="form-select" name="state" aria-label="งานเปิด/ปิด">
-      <option value="open" {% if filters.state == 'open' %}selected{% endif %}>งานที่ยังไม่ปิด</option>
-      <option value="closed" {% if filters.state == 'closed' %}selected{% endif %}>งานที่ปิดแล้ว</option>
-      <option value="all" {% if filters.state == 'all' %}selected{% endif %}>ทั้งหมด</option>
-    </select>
+<form class="card mb-3" method="get" id="repair-filters">
+  <div class="card-body">
+    <div class="row g-2">
+      <div class="col-12 col-lg-4"><input class="form-control" type="search" name="q" value="{{ f.q }}" placeholder="เลขที่งาน / ชื่อ / เบอร์ / IMEI / Serial" aria-label="ค้นหา"></div>
+      <div class="col-6 col-lg-2">
+        <select class="form-select" name="state" aria-label="งานเปิด/ปิด">
+          <option value="open" {% if f.state == 'open' %}selected{% endif %}>งานที่ยังไม่ปิด</option>
+          <option value="closed" {% if f.state == 'closed' %}selected{% endif %}>งานที่ปิดแล้ว</option>
+          <option value="all" {% if f.state == 'all' %}selected{% endif %}>ทั้งหมด</option>
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <select class="form-select" name="status_id" aria-label="สถานะ">
+          <option value="">ทุกสถานะ</option>
+          {% for s in statuses %}<option value="{{ s.id }}" {% if f.status_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <select class="form-select" name="shop_id" aria-label="ร้านซ่อม">
+          <option value="">ทุกร้าน</option>
+          {% for s in shops %}<option value="{{ s.id }}" {% if f.shop_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2 d-flex gap-2">
+        <button class="btn btn-primary flex-grow-1" type="submit"><i class="bi bi-search"></i> ค้นหา</button>
+        <button class="btn btn-outline-secondary position-relative" type="button" data-bs-toggle="collapse" data-bs-target="#more-filters"
+                aria-expanded="{{ 'true' if f.advanced_count else 'false' }}" aria-controls="more-filters" aria-label="ตัวกรองเพิ่มเติม">
+          <i class="bi bi-sliders"></i>{% if f.advanced_count %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-primary">{{ f.advanced_count }}</span>{% endif %}
+        </button>
+      </div>
+    </div>
+    <div class="collapse {{ 'show' if f.advanced_count }}" id="more-filters">
+      <div class="row g-2 mt-1">
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="date_from">รับเครื่องตั้งแต่</label>
+          <input class="form-control" type="date" id="date_from" name="date_from" value="{{ f.date_from.isoformat() if f.date_from else '' }}"></div>
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="date_to">ถึง</label>
+          <input class="form-control" type="date" id="date_to" name="date_to" value="{{ f.date_to.isoformat() if f.date_to else '' }}"></div>
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="closed_from">ปิดงานตั้งแต่</label>
+          <input class="form-control" type="date" id="closed_from" name="closed_from" value="{{ f.closed_from.isoformat() if f.closed_from else '' }}"></div>
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="closed_to">ถึง</label>
+          <input class="form-control" type="date" id="closed_to" name="closed_to" value="{{ f.closed_to.isoformat() if f.closed_to else '' }}"></div>
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="technician_id">ผู้ดูแลงาน</label>
+          <select class="form-select" id="technician_id" name="technician_id">
+            <option value="">ทุกคน</option>
+            {% for u in techs %}<option value="{{ u.id }}" {% if f.technician_id == u.id %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}
+          </select></div>
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="brand_id">ยี่ห้อ</label>
+          <select class="form-select" id="brand_id" name="brand_id" data-brand-select>
+            <option value="">ทุกยี่ห้อ</option>
+            {% for b in brands %}<option value="{{ b.id }}" {% if f.brand_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+          </select></div>
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="model_id">รุ่น</label>
+          <select class="form-select" id="model_id" name="model_id" data-model-select>
+            <option value="">ทุกรุ่น</option>
+            {% for m in models %}<option value="{{ m.id }}" data-brand="{{ m.brand_id }}" {% if f.model_id == m.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+          </select></div>
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="sort">เรียงตาม</label>
+          <select class="form-select" id="sort" name="sort">
+            {% for k, v in sorts.items() %}<option value="{{ k }}" {% if f.sort == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+          </select></div>
+        <div class="col-12 d-flex flex-wrap gap-3 align-items-center">
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="stale" name="stale" value="1" {% if f.stale %}checked{% endif %}>
+            <label class="form-check-label" for="stale">ค้างนานเกิน {{ stale_days }} วัน</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="mine" name="mine" value="1" {% if f.mine %}checked{% endif %}>
+            <label class="form-check-label" for="mine">งานของฉัน (รับเครื่อง / ดูแล)</label></div>
+          <a class="small ms-auto" href="{{ url_for('repairs.index') }}">ล้างตัวกรอง</a>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="col-6 col-md-2">
-    <select class="form-select" name="status_id" aria-label="สถานะ">
-      <option value="">ทุกสถานะ</option>
-      {% for s in statuses %}<option value="{{ s.id }}" {% if filters.status_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
-    </select>
-  </div>
-  <div class="col-6 col-md-2">
-    <select class="form-select" name="shop_id" aria-label="ร้านซ่อม">
-      <option value="">ทุกร้าน</option>
-      {% for s in shops %}<option value="{{ s.id }}" {% if filters.shop_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
-    </select>
-  </div>
-  <div class="col-6 col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> ค้นหา</button></div>
 </form>
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover">
-      <thead><tr><th>เลขที่งาน</th><th>ลูกค้า / เครื่อง</th><th class="d-none d-lg-table-cell">อาการ</th><th>สถานะ</th><th class="d-none d-md-table-cell text-end">ราคาประเมิน</th><th class="d-none d-md-table-cell">รับเมื่อ</th></tr></thead>
+      <thead><tr><th>เลขที่งาน</th><th>ลูกค้า / เครื่อง</th><th class="d-none d-lg-table-cell">อาการ</th><th>สถานะ</th><th class="d-none d-xl-table-cell">ผู้ดูแล</th><th class="d-none d-md-table-cell text-end">ราคาประเมิน</th><th class="d-none d-md-table-cell">รับเมื่อ</th></tr></thead>
       <tbody>
       {% for r in pagination.items %}
         <tr>
           <td class="text-nowrap"><a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
             {% if r.repair_shop %}<div class="small text-secondary">{{ r.repair_shop.name }}</div>{% endif %}</td>
           <td>{{ r.customer.full_name }}<div class="small text-secondary">{{ r.device.title }}</div></td>
-          <td class="d-none d-lg-table-cell small text-truncate-2">{{ r.problem_description | truncate(80) }}</td>
+          <td class="d-none d-lg-table-cell small">{{ r.problem_description | truncate(80) }}</td>
           <td>{{ status_pill(r.status) }}</td>
+          <td class="d-none d-xl-table-cell small">{{ r.technician.full_name if r.technician else '-' }}</td>
           <td class="d-none d-md-table-cell text-end">{{ money(r.estimated_price) }}</td>
           <td class="d-none d-md-table-cell small text-nowrap">{{ r.received_at | thai_date }}</td>
         </tr>
       {% else %}
-        <tr><td colspan="6" class="text-center text-secondary py-4">ไม่พบงานซ่อม</td></tr>
+        <tr><td colspan="7" class="text-center text-secondary py-4">ไม่พบงานซ่อม</td></tr>
       {% endfor %}
       </tbody>
     </table>

@@ -173,33 +173,12 @@ def for_device(device_id: int) -> list[Repair]:
 
 def search_stmt(q: str | None = None, status_id: int | None = None, state: str | None = None,
                 shop_id: int | None = None, technician_id: int | None = None) -> Select:
-    stmt = select(Repair).join(Repair.status).join(Customer, Customer.id == Repair.customer_id)
-    q = (q or "").strip()
-    if q:
-        conds = [Repair.repair_code.startswith(q.upper(), autoescape=True),
-                 Repair.external_ref == q,
-                 Customer.full_name.contains(q, autoescape=True),
-                 Customer.customer_code.startswith(q, autoescape=True)]
-        if all(ch.isdigit() or ch in " +-()" for ch in q):
-            phone = normalize_phone(q)
-            if phone and len(phone) >= 3:
-                conds += [Customer.phone_normalized.contains(phone), Customer.alt_phone_normalized.contains(phone)]
-        ident = normalize_serial(q)
-        if ident and len(ident) >= 4:
-            conds.append(Repair.device_id.in_(
-                select(DeviceIdentifier.device_id).where(DeviceIdentifier.value_normalized.contains(ident))))
-        stmt = stmt.where(or_(*conds))
-    if status_id:
-        stmt = stmt.where(Repair.status_id == status_id)
-    if state == "open":
-        stmt = stmt.where(RepairStatus.is_closed.is_(False))
-    elif state == "closed":
-        stmt = stmt.where(RepairStatus.is_closed.is_(True))
-    if shop_id:
-        stmt = stmt.where(Repair.repair_shop_id == shop_id)
-    if technician_id:
-        stmt = stmt.where(Repair.technician_id == technician_id)
-    return stmt.order_by(Repair.received_at.desc(), Repair.id.desc())
+    """ค้นหาแบบง่าย (คงไว้ให้โค้ดเดิม) — ใช้ RepairFilter เดียวกับหน้ารายการ"""
+    from app.modules.repairs.filters import RepairFilter, base_stmt
+
+    f = RepairFilter(q=(q or "").strip(), state=state if state in ("open", "closed") else "all",
+                     status_id=status_id, shop_id=shop_id, technician_id=technician_id)
+    return f.order(f.apply(base_stmt(), None, 0))
 
 
 def status_history(repair_id: int) -> list[RepairStatusHistory]:
@@ -416,3 +395,10 @@ def attachment_for(repair_id: int, attachment_id: int) -> RepairAttachment:
 def total_items(items) -> Decimal | None:
     prices = [i.price for i in items if i.price is not None]
     return sum(prices, Decimal("0")) if prices else None
+
+
+def oldest_open(scope, limit: int = 5) -> list[Repair]:
+    """งานที่ยังไม่ปิดและรับเครื่องมานานที่สุด (ใช้ขอบเขตเดียวกับ Dashboard)"""
+    stmt = (select(Repair).join(Repair.status).where(RepairStatus.is_closed.is_(False), *scope.conditions())
+            .order_by(Repair.received_at.asc()).limit(limit))
+    return list(db.session.execute(stmt).unique().scalars())

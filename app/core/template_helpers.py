@@ -22,6 +22,11 @@ def init_template_helpers(app: Flask) -> None:
     def _thai_datetime(value, seconds=False):
         return timeutil.format_thai_datetime(value, tz(), seconds=seconds)
 
+    @app.template_filter("local_date")
+    def _local_date(value):
+        """datetime UTC → date ตามเวลาไทย (ใช้คำนวณอายุงาน)"""
+        return timeutil.to_local(value).date() if value else None
+
     @app.template_filter("audit_value")
     def _audit_value(value):
         if value is None or value == "":

@@ -5,6 +5,23 @@
 {% call page_header('ประวัติการเข้าระบบ') %}
   <a class="btn btn-outline-secondary" href="{{ url_for('audit.index') }}"><i class="bi bi-journal-text"></i> Audit Log</a>
 {% endcall %}
+<div class="card chart-card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div>
+      <h2 class="h6 fw-bold mb-1">การเข้าระบบ 30 วันล่าสุด</h2>
+      <div class="legend"><span><span class="legend-swatch swatch-1"></span>สำเร็จ</span><span><span class="legend-swatch swatch-2"></span>ไม่สำเร็จ</span></div>
+    </div>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#login-table"
+            aria-expanded="false" aria-controls="login-table"><i class="bi bi-table"></i><span class="d-none d-sm-inline ms-1">ตาราง</span></button>
+  </div>
+  <div class="chart" data-line-chart="login-chart-data" role="img" aria-label="จำนวนการเข้าระบบสำเร็จและไม่สำเร็จรายวัน 30 วันล่าสุด"></div>
+  <script type="application/json" id="login-chart-data">{{ chart | tojson }}</script>
+  <div class="collapse" id="login-table"><div class="table-responsive mt-3"><table class="table table-sm">
+    <thead><tr><th>วันที่</th><th class="text-end">สำเร็จ</th><th class="text-end">ไม่สำเร็จ</th></tr></thead>
+    <tbody>{% for label in chart.full_labels | reverse %}{% set i = chart.full_labels | length - loop.index %}
+      <tr><td>{{ label }}</td><td class="text-end">{{ chart.series[0]['values'][i] }}</td><td class="text-end">{{ chart.series[1]['values'][i] }}</td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</div></div>
 <form class="row g-2 mb-3" method="get">
   <div class="col-6 col-md-3"><input class="form-control" name="username" value="{{ filters.username or '' }}" placeholder="ชื่อผู้ใช้"></div>
   <div class="col-6 col-md-2">
@@ -39,3 +56,4 @@
   <div class="card-footer bg-body">{{ pager(pagination) }}</div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}
