@@ -3,7 +3,8 @@ name: Build and publish image
 on:
   push:
     branches:
-      - main
+      - main            
+      - feature/create-new-pipeline-for-deploy
     tags:
       - "v*"
   workflow_dispatch:
