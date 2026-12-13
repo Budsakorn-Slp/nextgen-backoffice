@@ -14,8 +14,8 @@ class Customer(TimestampMixin, db.Model):
     customer_code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     customer_type: Mapped[str] = mapped_column(String(20), nullable=False, default="INDIVIDUAL")
     full_name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
-    phone: Mapped[str] = mapped_column(String(30), nullable=False)
-    phone_normalized: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    phone: Mapped[str | None] = mapped_column(String(30))  # บริษัทไม่บังคับ
+    phone_normalized: Mapped[str | None] = mapped_column(String(20), index=True)
     alt_phone: Mapped[str | None] = mapped_column(String(30))
     alt_phone_normalized: Mapped[str | None] = mapped_column(String(20), index=True)
     email: Mapped[str | None] = mapped_column(String(255))

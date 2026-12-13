@@ -91,7 +91,7 @@ def test_must_change_password_forces_redirect(client, make_user):
 def test_password_policy_enforced(client, staff):
     login(client, "staff1")
     r = post(client, "/account/password", {
-        "current_password": PASSWORD, "new_password": "short1", "confirm_password": "short1",
+        "current_password": PASSWORD, "new_password": "a1", "confirm_password": "a1",
     }, token_page="/account/password")
     assert r.status_code == 400
     assert "อย่างน้อย" in r.get_data(as_text=True)

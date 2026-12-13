@@ -1,3 +1,21 @@
+/* ฟอนต์ Sarabun (SIL Open Font License 1.1) โฮสต์เอง — CSP อนุญาตเฉพาะ font-src 'self' */
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("../fonts/sarabun/sarabun-thai-400-normal.woff2") format("woff2"); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("../fonts/sarabun/sarabun-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("../fonts/sarabun/sarabun-thai-500-normal.woff2") format("woff2"); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("../fonts/sarabun/sarabun-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("../fonts/sarabun/sarabun-thai-600-normal.woff2") format("woff2"); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("../fonts/sarabun/sarabun-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("../fonts/sarabun/sarabun-thai-700-normal.woff2") format("woff2"); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Sarabun"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("../fonts/sarabun/sarabun-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 /* =========================================================================
    NextGen Backoffice theme — soft light dashboard
    พื้นหลังโทนลาเวนเดอร์อ่อน, การ์ดสีขาวมุมโค้ง, เมนูไอคอนด้านซ้าย
@@ -26,7 +44,7 @@
   --tone-teal: #00a383;    --tone-teal-bg: #e0f6f1;
   --tone-red: #c9372c;     --tone-red-bg: #fde8e6;
 
-  --bs-body-font-family: "Noto Sans Thai", "Leelawadee UI", "Sarabun", Tahoma, system-ui, sans-serif;
+  --bs-body-font-family: "Sarabun", "TH Sarabun New", "Leelawadee UI", Tahoma, system-ui, sans-serif;
   --bs-body-color: var(--app-text);
   --bs-body-bg: var(--app-bg);
   --bs-primary: var(--app-primary);
@@ -264,3 +282,28 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .price-col { width: 12rem; }
 .thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #eef0f7; }
 .timeline-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: .45rem; flex-shrink: 0; background: var(--app-primary); }
+
+/* ---------- หน้ารับเครื่อง ---------- */
+.intake { padding-bottom: 5.5rem; }
+.step-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: .6rem; }
+.step-no { width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--tone-blue); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; font-size: .9rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { border: 1px solid #d9dcef; background: #fff; border-radius: 999px; padding: .45rem .9rem; font-size: .92rem; }
+.chip-price { color: var(--app-muted); font-size: .82rem; margin-left: .25rem; }
+.chip-price:not(:empty)::before { content: "฿"; }
+.btn-check:checked + .chip { background: var(--tone-blue); border-color: var(--tone-blue); color: #fff; }
+.btn-check:checked + .chip .chip-price { color: #e6f0fd; }
+.btn-check:checked + .chip-muted { background: var(--tone-orange); border-color: var(--tone-orange); }
+.btn-check:focus-visible + .chip { outline: 2px solid var(--tone-blue); outline-offset: 2px; }
+.photo-box { border: 1px dashed #cfd3ea; border-radius: 1rem; padding: 1rem; height: 100%; }
+.photo-box .btn { margin-right: .35rem; }
+.thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.thumbs .thumb { width: 72px; height: 72px; object-fit: cover; border-radius: .6rem; }
+.video-wrap { position: relative; margin-bottom: 1rem; }
+.video-wrap video { width: 100%; max-height: 320px; border-radius: 1rem; background: #000; object-fit: cover; }
+.video-wrap .btn { position: absolute; top: .5rem; right: .5rem; }
+.intake-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1020; display: flex; align-items: center; gap: .5rem;
+  padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -6px 24px rgba(40, 40, 90, .08); }
+@media (min-width: 992px) { .intake-bar { left: var(--app-rail-width); } }
+.price-input { width: 8rem; font-weight: 700; font-size: 1.05rem; }

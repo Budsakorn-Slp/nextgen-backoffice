@@ -40,7 +40,10 @@
           <dt class="col-sm-4">อุปกรณ์ที่ให้มา</dt><dd class="col-sm-8">{{ repair.accessories or '-' }}</dd>
           <dt class="col-sm-4">สภาพเครื่อง</dt><dd class="col-sm-8 text-pre-line">{{ repair.condition_note or '-' }}</dd>
           <dt class="col-sm-4">ร้านซ่อม</dt><dd class="col-sm-8">{{ repair.repair_shop.name if repair.repair_shop else '-' }}</dd>
+          <dt class="col-sm-4">QC</dt><dd class="col-sm-8">{{ repair.qc.name if repair.qc else '-' }}</dd>
           <dt class="col-sm-4">ผู้ดูแลงาน</dt><dd class="col-sm-8">{{ repair.technician.full_name if repair.technician else '-' }}</dd>
+          {% if repair.battery_health is not none %}<dt class="col-sm-4">SOH</dt><dd class="col-sm-8">{{ repair.battery_health }}%</dd>{% endif %}
+          {% if repair.conditions %}<dt class="col-sm-4">สภาพที่ตรวจพบ</dt><dd class="col-sm-8">{% for c in repair.conditions %}<span class="badge text-bg-warning me-1">{{ c }}</span>{% endfor %}</dd>{% endif %}
           <dt class="col-sm-4">ผู้รับเครื่อง</dt><dd class="col-sm-8 mb-0">{{ repair.received_by.full_name }}</dd>
         </dl>
       </div>

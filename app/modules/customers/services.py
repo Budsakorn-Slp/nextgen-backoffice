@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, and_, or_, select
 
 from app.core import audit
 from app.core.audit import AuditAction
@@ -50,7 +50,11 @@ def _clean(data: CustomerData) -> tuple[dict, dict]:
         values["email"] = values["email"].lower()
 
     phone = normalize_phone(values["phone"])
-    if not is_valid_phone(phone):
+    if not values["phone"] and values["customer_type"] == "CORPORATE":
+        phone = None  # บริษัทไม่บังคับเบอร์
+    elif not values["phone"]:
+        raise ValidationError("กรุณากรอกเบอร์โทรศัพท์", field="phone")
+    elif not is_valid_phone(phone):
         raise ValidationError("เบอร์โทรศัพท์ไม่ถูกต้อง", field="phone")
     alt = normalize_phone(values["alt_phone"])
     if values["alt_phone"] and not is_valid_phone(alt):
@@ -75,15 +79,18 @@ def _warnings(values: dict, normalized: dict, exclude_id: int | None, *, lock: b
     conditions = [Customer.phone_normalized.in_(phones), Customer.alt_phone_normalized.in_(phones)]
     if values["tax_id"]:
         conditions.append(Customer.tax_id == values["tax_id"])
+    if values["customer_type"] == "CORPORATE":
+        conditions.append(and_(Customer.customer_type == "CORPORATE", Customer.full_name == values["full_name"]))
     stmt = select(Customer).where(or_(*conditions)).order_by(Customer.id).limit(10)
     if exclude_id:
         stmt = stmt.where(Customer.id != exclude_id)
     if lock:
         stmt = stmt.with_for_update(read=True)  # อ่านข้อมูลล่าสุดที่ commit แล้ว
     for c in db.session.execute(stmt).scalars():
-        same = "เลขผู้เสียภาษี" if values["tax_id"] and c.tax_id == values["tax_id"] else "เบอร์โทร"
+        same = ("เลขผู้เสียภาษี" if values["tax_id"] and c.tax_id == values["tax_id"]
+                else "ชื่อบริษัท" if c.full_name == values["full_name"] and c.customer_type == "CORPORATE" else "เบอร์โทร")
         status = "" if c.is_active else " (ปิดใช้งาน)"
-        warnings.append(Warn(f"dup:{c.id}", f"{same}ตรงกับ {c.customer_code} {c.full_name} {c.phone}{status}",
+        warnings.append(Warn(f"dup:{c.id}", f"{same}ตรงกับ {c.customer_code} {c.full_name} {c.phone or ''}{status}",
                              f"/customers/{c.id}"))
     if values["tax_id"] and not thai_tax_id_ok(values["tax_id"]):
         warnings.append(Warn(f"tax:{values['tax_id']}", "เลขผู้เสียภาษีไม่ผ่านการตรวจเลขท้าย อาจพิมพ์ผิด"))

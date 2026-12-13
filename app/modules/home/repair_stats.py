@@ -7,16 +7,17 @@
 """
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from decimal import Decimal
 
 from sqlalchemy import and_, case, func, or_, select
 
 from app.extensions import db
-from app.modules.master_data.models import RepairStatus
+from app.modules.master_data.models import QcPerson, RepairStatus
 from app.modules.repairs.filters import MAX_RANGE_DAYS, local_today, stale_cutoff, utc_bounds
-from app.modules.repairs.models import Repair
-from app.modules.users.models import User
+from app.modules.repairs.models import Repair, RepairItem
 
 THAI_OFFSET = "+07:00"
 DAILY_MAX_DAYS = 62
@@ -27,6 +28,7 @@ PRESETS = {"7": "7 วัน", "30": "30 วัน", "90": "90 วัน", "mont
 class Scope:
     shop_id: int | None = None
     technician_id: int | None = None
+    qc_id: int | None = None
     mine_user_id: int | None = None
 
     def conditions(self) -> list:
@@ -35,6 +37,8 @@ class Scope:
             conds.append(Repair.repair_shop_id == self.shop_id)
         if self.technician_id:
             conds.append(Repair.technician_id == self.technician_id)
+        if self.qc_id:
+            conds.append(Repair.qc_id == self.qc_id)
         if self.mine_user_id:
             conds.append(or_(Repair.technician_id == self.mine_user_id, Repair.received_by_id == self.mine_user_id))
         return conds
@@ -82,7 +86,12 @@ class Stats:
     closed_period: int = 0
     closed_period_by_status: list[tuple[RepairStatus, int]] = field(default_factory=list)
     series: dict = field(default_factory=dict)
-    by_technician: list[dict] = field(default_factory=list)
+    by_qc: list[dict] = field(default_factory=list)
+    top_faults: list[dict] = field(default_factory=list)       # สาเหตุหลัก (งานที่รับในช่วง)
+    top_conditions: list[tuple[str, int]] = field(default_factory=list)
+    open_value: Decimal = Decimal(0)                            # มูลค่าประเมินของงานที่กำลังทำ
+    closed_value: Decimal = Decimal(0)                          # ยอดงานเสร็จ (ผ่าน) ในช่วง
+    avg_price: Decimal | None = None                            # ราคาเฉลี่ยต่องานที่รับในช่วง
 
 
 def _local(col):
@@ -164,25 +173,53 @@ def compute(scope: Scope, period: Period, stale_days: int) -> Stats:
         "closed": [closed.get(b, 0) for b in buckets],
     }
 
-    # ---- ตามผู้ดูแลงาน
+    # ---- ตาม QC
     closed_ids = [s.id for s in statuses.values() if s.is_closed] or [0]
     is_open = Repair.status_id.notin_(closed_ids)
-    tech_rows = db.session.execute(
-        select(Repair.technician_id,
+    qc_rows = db.session.execute(
+        select(Repair.qc_id,
                func.sum(case((is_open, 1), else_=0)),
                func.sum(case((and_(is_open, Repair.received_at < cutoff), 1), else_=0)),
                func.sum(case((and_(Repair.received_at >= lo, Repair.received_at < hi), 1), else_=0)),
                func.sum(case((and_(Repair.status_id.in_(closed_ids), Repair.closed_at >= lo,
                                    Repair.closed_at < hi), 1), else_=0)))
-        .where(*conds).group_by(Repair.technician_id)
+        .where(*conds).group_by(Repair.qc_id)
     ).all()
-    users = {u.id: u for u in db.session.execute(
-        select(User).where(User.id.in_([r[0] for r in tech_rows if r[0]]))).scalars()}
-    for tech_id, open_n, stale_n, recv_n, closed_n in tech_rows:
-        row = {"id": tech_id, "name": users[tech_id].full_name if tech_id in users else "ยังไม่ระบุผู้ดูแล",
+    names = {q.id: q.name for q in db.session.execute(
+        select(QcPerson).where(QcPerson.id.in_([r[0] for r in qc_rows if r[0]] or [0]))).scalars()}
+    for qc_id, open_n, stale_n, recv_n, closed_n in qc_rows:
+        row = {"id": qc_id, "name": names.get(qc_id, "ยังไม่ระบุ QC"),
                "open": int(open_n or 0), "stale": int(stale_n or 0), "received": int(recv_n or 0),
                "closed": int(closed_n or 0)}
         if any(row[k] for k in ("open", "stale", "received", "closed")):
-            st.by_technician.append(row)
-    st.by_technician.sort(key=lambda r: (r["id"] is None, -r["open"], r["name"]))
+            st.by_qc.append(row)
+    st.by_qc.sort(key=lambda r: (r["id"] is None, -r["open"], r["name"]))
+
+    # ---- ราคา
+    price = func.coalesce(Repair.actual_price, Repair.estimated_price)
+    st.open_value = db.session.execute(
+        select(func.coalesce(func.sum(Repair.estimated_price), 0)).where(is_open, *conds)).scalar_one()
+    pass_ids = [s.id for s in statuses.values() if s.is_closed and s.code != "CLOSED_FAIL"] or [0]
+    st.closed_value = db.session.execute(
+        select(func.coalesce(func.sum(price), 0)).where(Repair.status_id.in_(pass_ids), Repair.closed_at >= lo,
+                                                        Repair.closed_at < hi, *conds)).scalar_one()
+    st.avg_price = db.session.execute(
+        select(func.avg(price)).where(Repair.received_at >= lo, Repair.received_at < hi, price.is_not(None),
+                                      *conds)).scalar_one()
+
+    # ---- สาเหตุหลัก: รายการซ่อมของงานที่รับในช่วง (นับงาน, รวมราคา)
+    label = func.coalesce(RepairItem.description, "")
+    fault_rows = db.session.execute(
+        select(label, func.count(func.distinct(RepairItem.repair_id)), func.coalesce(func.sum(RepairItem.price), 0))
+        .join(Repair, Repair.id == RepairItem.repair_id)
+        .where(Repair.received_at >= lo, Repair.received_at < hi, *conds)
+        .group_by(label).order_by(func.count(func.distinct(RepairItem.repair_id)).desc()).limit(8)
+    ).all()
+    st.top_faults = [{"name": n, "count": int(c), "value": v} for n, c, v in fault_rows]
+    counter: Counter = Counter()
+    for (conds_json,) in db.session.execute(
+            select(Repair.conditions).where(Repair.received_at >= lo, Repair.received_at < hi,
+                                            Repair.conditions.is_not(None), *conds)):
+        counter.update(conds_json or [])
+    st.top_conditions = counter.most_common(6)
     return st

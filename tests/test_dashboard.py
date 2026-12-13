@@ -69,8 +69,8 @@ def test_stats_snapshot_and_period(ctx, jobs):
     assert st.closed_period == 1            # ปิดเมื่อวาน; ปิด 35 วันก่อนอยู่นอกช่วง
     assert sum(st.series["received"]) == 5 and sum(st.series["closed"]) == 1
     assert len(st.series["buckets"]) == 30 and not st.series["monthly"]
-    techs = {r["name"]: r for r in st.by_technician}
-    assert techs["ยังไม่ระบุผู้ดูแล"]["open"] == 3 and techs["ยังไม่ระบุผู้ดูแล"]["stale"] == 2
+    qcs = {r["name"]: r for r in st.by_qc}
+    assert qcs["ยังไม่ระบุ QC"]["open"] == 4 and qcs["ยังไม่ระบุ QC"]["stale"] == 2
 
 
 def test_stats_match_list_filters(ctx, jobs):
@@ -117,7 +117,7 @@ def test_dashboard_page_and_links(client, jobs, super_admin):
         r = client.get(f"/?range={rng}")
         assert r.status_code == 200
         html = r.get_data(as_text=True)
-        assert 'id="repair-chart-data"' in html and "สรุปตามผู้ดูแลงาน" in html
+        assert 'id="repair-chart-data"' in html and "สาเหตุหลักของการซ่อม" in html
         assert 'style="' not in html and "<script>" not in html
     html = client.get("/?date_from=2025-01-01&date_to=2025-12-31&mine=1").get_data(as_text=True)
     assert "รายเดือน" in html
@@ -129,7 +129,7 @@ def test_dashboard_page_and_links(client, jobs, super_admin):
 def test_dashboard_staff_sees_repairs_not_admin_widgets(client, jobs):
     login(client, "staff1")
     html = client.get("/").get_data(as_text=True)
-    assert "สรุปตามผู้ดูแลงาน" in html          # staff เห็นทุกงาน
+    assert "สรุปตาม QC" in html          # staff เห็นทุกงาน
     assert "การแจ้งเตือนบัญชีผู้ใช้" not in html
     assert "บัญชีของฉัน" in html
 
@@ -161,3 +161,21 @@ def test_search_redirects(client, super_admin):
     assert r.status_code == 302 and "/customers?q=abc" in r.headers["Location"]
     r = client.get("/search?q=R6912-0001")
     assert r.status_code == 302 and "/repairs?" in r.headers["Location"]
+
+
+def test_stats_causes_and_prices(ctx, jobs, super_admin):
+    from app.modules.master_data.models import FaultType
+    from app.modules.repairs.services import ItemData
+    screen = db.session.execute(select(FaultType).where(FaultType.name == "เปลี่ยนหน้าจอ")).scalar_one()
+    # งาน 0 (เปิด) ใส่รายการซ่อม + ราคา + สภาพ; งาน 4 (ปิดผ่าน) ใส่ราคาจริง
+    r0 = rs.get(jobs["ids"][0])
+    rs.update_repair(r0.id, RepairData(problem_description="จอ", technician_id=jobs["staff"], estimated_price="2600",
+                                       items=[ItemData(description="", fault_type_id=screen.id, price="2600")],
+                                       conditions=["ติด iCloud"]), r0.version, super_admin, True)
+    db.session.execute(update(Repair).where(Repair.id == jobs["ids"][4]).values(actual_price=1500))
+    db.session.commit()
+    st = repair_stats.compute(Scope(), Period.from_args("30", None, None), 7)
+    assert st.top_faults[0]["name"] == "เปลี่ยนหน้าจอ" and st.top_faults[0]["count"] == 1
+    assert int(st.top_faults[0]["value"]) == 2600
+    assert st.top_conditions == [("ติด iCloud", 1)]
+    assert int(st.open_value) == 2600 and int(st.closed_value) == 1500

@@ -13,7 +13,7 @@ class CustomerForm(FlaskForm):
     customer_type = SelectField("ประเภทลูกค้า", choices=list(TYPES.items()), default="INDIVIDUAL")
     full_name = StringField("ชื่อ-นามสกุล / ชื่อบริษัท",
                             validators=[DataRequired("กรุณากรอกชื่อลูกค้า"), Length(max=200)])
-    phone = StringField("เบอร์โทรศัพท์", validators=[DataRequired("กรุณากรอกเบอร์โทรศัพท์"), Length(max=30)])
+    phone = StringField("เบอร์โทรศัพท์", validators=[Optional(), Length(max=30)])  # บุคคล: บังคับที่ service
     alt_phone = _opt("เบอร์สำรอง", 30)
     email = EmailField("อีเมล", validators=[Optional(), Email("รูปแบบอีเมลไม่ถูกต้อง"), Length(max=255)])
     line_id = _opt("LINE ID", 100)

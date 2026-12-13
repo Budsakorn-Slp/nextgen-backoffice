@@ -54,8 +54,8 @@ DEFAULT_ROLES: dict[str, dict] = {
         "permissions": [p for p in _ALL if p not in {("roles", "create"), ("roles", "edit"), ("settings", "edit")}],
     },
     STAFF: {
-        "name": "พนักงาน",
-        "description": "รับเครื่อง บันทึกงานซ่อม และออกใบเสนอราคา",
+        "name": "คนรับงาน/QC",
+        "description": "รับเครื่อง ตรวจสภาพ (QC) บันทึกงานซ่อม และออกใบเสนอราคา",
         "permissions": [
             ("dashboard", "view"),
             ("customers", "view"), ("customers", "create"), ("customers", "edit"),

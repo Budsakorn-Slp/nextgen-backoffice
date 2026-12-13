@@ -31,6 +31,7 @@
         <div class="col-sm-6">{{ field(form.capacity, attrs={'list': 'capacities'}) }}</div>
         <div class="col-sm-6">{{ field(form.color) }}</div>
       </div>
+      {{ field(form.model_number, attrs={'placeholder': 'เช่น MTP03TH/A'}) }}
       <datalist id="capacities">{% for c in capacities %}<option value="{{ c }}">{% endfor %}</datalist>
     </div></div></div>
     <div class="col-lg-6"><div class="card h-100"><div class="card-header">หมายเลขเครื่อง</div><div class="card-body">

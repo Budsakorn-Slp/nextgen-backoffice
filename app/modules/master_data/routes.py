@@ -66,10 +66,11 @@ def update_model(model_id: int):
 
 
 # ---------------------------------------------------------------- ร้านซ่อม / อาการเสีย
-NAMED_TITLES = {"shop": "ร้านซ่อม", "fault": "ประเภทอาการเสีย"}
+NAMED_TITLES = {"shop": "ร้านซ่อม", "fault": "ประเภทอาการเสีย", "condition": "สภาพเครื่องที่ตรวจพบ (ไม่มีราคา)",
+                "qc": "คนรับงาน / QC"}
 
 
-@bp.get("/<any(shop, fault):kind>")
+@bp.get("/<any(shop, fault, condition, qc):kind>")
 @require_permission("master_data", "view")
 def named_index(kind: str):
     return render_template("master_data/named.html", kind=kind, title=NAMED_TITLES[kind],
@@ -88,13 +89,13 @@ def _run_named(action, success: str, kind: str):
     return redirect(url_for("master_data.named_index", kind=kind))
 
 
-@bp.post("/<any(shop, fault):kind>")
+@bp.post("/<any(shop, fault, condition, qc):kind>")
 @require_permission("master_data", "create")
 def named_create(kind: str):
     return _run_named(lambda: services.create_named(kind, request.form.get("name", "")), "เพิ่มแล้ว", kind)
 
 
-@bp.post("/<any(shop, fault):kind>/<int:item_id>")
+@bp.post("/<any(shop, fault, condition, qc):kind>/<int:item_id>")
 @require_permission("master_data", "edit")
 def named_update(kind: str, item_id: int):
     return _run_named(

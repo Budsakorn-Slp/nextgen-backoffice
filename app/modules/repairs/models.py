@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, ForeignKey, Index, Integer, Numeric, String, Text
+from sqlalchemy import JSON, BigInteger, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.models.base import TimestampMixin, UtcDateTime
@@ -11,7 +11,7 @@ from app.core.timeutil import utcnow
 from app.extensions import db
 from app.modules.customers.models import Customer
 from app.modules.devices.models import Device
-from app.modules.master_data.models import FaultType, RepairShop, RepairStatus
+from app.modules.master_data.models import FaultType, QcPerson, RepairShop, RepairStatus
 from app.modules.users.models import User
 
 
@@ -33,9 +33,12 @@ class Repair(TimestampMixin, db.Model):
     problem_description: Mapped[str] = mapped_column(Text, nullable=False)
     accessories: Mapped[str | None] = mapped_column(String(500))
     condition_note: Mapped[str | None] = mapped_column(Text)
+    battery_health: Mapped[int | None] = mapped_column(SmallInteger)  # SOH % ตอนรับเครื่อง
+    conditions: Mapped[list | None] = mapped_column(JSON)  # สภาพที่ตรวจพบ (ชื่อ ณ วันรับ)
     received_by_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
     repair_shop_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("repair_shops.id"))
     technician_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    qc_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("qc_people.id"), index=True)
     status_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repair_statuses.id"), nullable=False)
     status_changed_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
     closed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
@@ -51,6 +54,7 @@ class Repair(TimestampMixin, db.Model):
     status: Mapped[RepairStatus] = relationship(lazy="joined")
     repair_shop: Mapped[RepairShop | None] = relationship(lazy="joined")
     technician: Mapped[User | None] = relationship(foreign_keys=[technician_id], lazy="joined")
+    qc: Mapped[QcPerson | None] = relationship(lazy="joined")
     received_by: Mapped[User] = relationship(foreign_keys=[received_by_id], lazy="select")
     items: Mapped[list[RepairItem]] = relationship(
         cascade="all, delete-orphan", order_by="RepairItem.sort_order", lazy="selectin"
@@ -116,6 +120,7 @@ class RepairAttachment(db.Model):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="PHOTO", server_default="PHOTO")  # STICKER / PHOTO
     storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
     thumb_key: Mapped[str | None] = mapped_column(String(255))
     original_name: Mapped[str | None] = mapped_column(String(255))

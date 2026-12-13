@@ -198,16 +198,14 @@ def test_attachment_processing_strips_exif_and_rejects_fakes(ctx, setup):
 # ---------------------------------------------------------------- routes
 def test_intake_flow_via_routes(app, client, setup):
     login(client, "root")
-    page = client.get("/repairs/new?q=0811111111").get_data(as_text=True)
-    assert "สมชาย" in page
-    page = client.get(f"/repairs/new?customer_id={setup['customer']}").get_data(as_text=True)
-    assert 'name="device_id"' in page and "checked" in page  # มีเครื่องเดียว เลือกให้อัตโนมัติ
+    page = client.get(f"/repairs/new?device_id={setup['device']}").get_data(as_text=True)
+    assert "สมชาย" in page and "เครื่องเดิม" in page  # เปิดจากหน้าเครื่อง → เลือกบริษัทและเครื่องให้
     with app.app_context():
         fault_id = _fault().id
-    data = {"customer_id": setup["customer"], "device_id": setup["device"], "problem_description": "จอแตก",
-            "item_fault": [str(fault_id)], "item_desc": [""], "item_price": ["2500"],
+    data = {"customer_id": setup["customer"], "device_id": setup["device"], "model_id": setup["model"],
+            "imei1": "490154203237518", "problem_description": "จอแตก", "fault_ids": [str(fault_id)],
             "accessories": ["เคส", "ปลอม"], "accessories_other": "สายคล้อง", "estimated_price": "2500",
-            "received_at": "2569-01-01T10:00"}
+            "received_at": "2569-01-01T10:00", "then": "view"}
     r = post(client, "/repairs/new", data, token_page="/repairs")
     assert r.status_code == 400  # วันที่ผิดรูปแบบ
     data["received_at"] = ""

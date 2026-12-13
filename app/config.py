@@ -70,7 +70,7 @@ class BaseConfig:
     # ---- Login policy ----
     LOGIN_MAX_FAILED = _int("LOGIN_MAX_FAILED", 5)
     LOGIN_LOCK_MINUTES = _int("LOGIN_LOCK_MINUTES", 15)
-    PASSWORD_MIN_LENGTH = _int("PASSWORD_MIN_LENGTH", 10)
+    PASSWORD_MIN_LENGTH = _int("PASSWORD_MIN_LENGTH", 4)  # ผู้ใช้ขอ 4 ตัวขึ้นไป (13/12/2569)
     ARGON2_TIME_COST = 3
     ARGON2_MEMORY_COST = 65536  # KiB
     ARGON2_PARALLELISM = 4

@@ -21,6 +21,7 @@
         <dt class="col-sm-3">เจ้าของ</dt><dd class="col-sm-9">{% if can('customers', 'view') %}<a href="{{ url_for('customers.detail', customer_id=device.customer_id) }}">{{ device.customer.customer_code }} {{ device.customer.full_name }}</a>{% else %}{{ device.customer.full_name }}{% endif %}</dd>
         <dt class="col-sm-3">IMEI 1</dt><dd class="col-sm-9 font-monospace">{{ device.imei1 or '-' }}</dd>
         <dt class="col-sm-3">IMEI 2</dt><dd class="col-sm-9 font-monospace">{{ device.imei2 or '-' }}</dd>
+        <dt class="col-sm-3">Model Number</dt><dd class="col-sm-9 font-monospace">{{ device.model_number or '-' }}</dd>
         <dt class="col-sm-3">Serial</dt><dd class="col-sm-9 font-monospace">{{ device.serial_number or '-' }}</dd>
         <dt class="col-sm-3">เลขสติกเกอร์</dt><dd class="col-sm-9">{{ device.tag_code or '-' }}</dd>
         <dt class="col-sm-3">รายละเอียด</dt><dd class="col-sm-9 text-pre-line mb-0">{{ device.note or '-' }}</dd>

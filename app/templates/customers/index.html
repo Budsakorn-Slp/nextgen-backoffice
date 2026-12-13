@@ -32,8 +32,8 @@
       {% for c in pagination.items %}
         <tr>
           <td class="text-nowrap"><a class="fw-semibold" href="{{ url_for('customers.detail', customer_id=c.id) }}">{{ c.customer_code }}</a></td>
-          <td>{{ c.full_name }}<div class="d-md-none small text-secondary">{{ c.phone }}</div></td>
-          <td class="d-none d-md-table-cell">{{ c.phone }}</td>
+          <td>{{ c.full_name }}<div class="d-md-none small text-secondary">{{ c.phone or '-' }}</div></td>
+          <td class="d-none d-md-table-cell">{{ c.phone or '-' }}</td>
           <td class="d-none d-lg-table-cell">{{ types[c.customer_type] }}</td>
           <td>{{ status_badge(c.is_active) }}</td>
         </tr>

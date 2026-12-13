@@ -17,6 +17,7 @@ class DeviceForm(FlaskForm):
     model_id = SelectField("รุ่น", coerce=_int_or_none, validate_choice=False, choices=[])
     model_text = _opt("รุ่นอื่น (กรณีไม่มีในรายการ)", 100)
     capacity = _opt("ความจุ", 20)
+    model_number = _opt("Model Number", 30)
     color = _opt("สี", 50)
     imei1 = _opt("IMEI 1", 25)
     imei2 = _opt("IMEI 2", 25)

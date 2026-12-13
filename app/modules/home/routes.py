@@ -31,15 +31,13 @@ def _labels(series: dict) -> tuple[list[str], list[str]]:
 @bp.get("/")
 @login_required
 def index():
-    ctx = {"my_logins": services.my_login_count(current_user.id), "my_perm_count": len(user_permissions()),
-           "alerts": services.alerts() if can("users", "view") else [],
-           "activity": services.recent_activity(6) if can("audit", "view") else []}
+    ctx = {"my_logins": services.my_login_count(current_user.id), "my_perm_count": len(user_permissions())}
     if not can("repairs", "view"):
         return render_template("home/index.html", stats=None, **ctx)
 
     args = request.args
     period = Period.from_args(args.get("range"), _date(args.get("date_from")), _date(args.get("date_to")))
-    scope = Scope(shop_id=_int(args.get("shop_id")), technician_id=_int(args.get("technician_id")),
+    scope = Scope(shop_id=_int(args.get("shop_id")), qc_id=_int(args.get("qc_id")),
                   mine_user_id=current_user.id if args.get("mine") == "1" else None)
     stale_days = settings_services.get("repair.stale_days")
     stats = repair_stats.compute(scope, period, stale_days)
@@ -49,7 +47,7 @@ def index():
         {"key": "closed", "name": "ปิดงาน", "values": stats.series["closed"]},
     ]}
     # ฐานของลิงก์ไปหน้ารายการ: ขอบเขตเดียวกับ Dashboard
-    base = RepairFilter(shop_id=scope.shop_id, technician_id=scope.technician_id, mine=bool(scope.mine_user_id),
+    base = RepairFilter(shop_id=scope.shop_id, qc_id=scope.qc_id, mine=bool(scope.mine_user_id),
                         state="all")
     status_ids = {s.code: s.id for s in master.statuses()}
     today = local_today()
@@ -57,7 +55,7 @@ def index():
     return render_template(
         "home/index.html", stats=stats, chart=chart, period=period, presets=PRESETS, scope=scope,
         stale_days=stale_days, base=base, status_ids=status_ids, today=today, oldest=oldest,
-        shops=master.named_list("shop"), techs=repair_services.technicians(),
+        shops=master.named_list("shop"), qcs=master.named_list("qc"),
         **ctx)
 
 

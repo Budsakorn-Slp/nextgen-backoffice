@@ -11,24 +11,33 @@
 </head>
 <body class="app-bg {% block body_class %}{% endblock %}">
 {% if current_user.is_authenticated and not current_user.must_change_password %}
+  {# (endpoint, icon, label, module, action, url args) #}
   {% set nav = [
-    ('home.index', 'bi-grid-1x2-fill', 'แดชบอร์ด', None, None),
-    ('repairs.index', 'bi-wrench-adjustable', 'งานซ่อม', 'repairs', 'view'),
-    ('customers.index', 'bi-person-vcard-fill', 'ลูกค้า', 'customers', 'view'),
-    ('devices.index', 'bi-phone-fill', 'อุปกรณ์', 'devices', 'view'),
-    ('users.index', 'bi-people-fill', 'ผู้ใช้งาน', 'users', 'view'),
-    ('rbac.index', 'bi-shield-lock-fill', 'บทบาทและสิทธิ์', 'roles', 'view'),
-    ('audit.index', 'bi-journal-text', 'ประวัติการใช้งาน', 'audit', 'view'),
+    ('home.index', 'bi-grid-1x2-fill', 'แดชบอร์ด', None, None, {}),
+    ('repairs.index', 'bi-wrench-adjustable', 'งานซ่อม', 'repairs', 'view', {}),
+    ('customers.companies', 'bi-building', 'บริษัท', 'customers', 'view', {}),
+    ('customers.index', 'bi-person-vcard-fill', 'ลูกค้า', 'customers', 'view', {}),
+    ('devices.index', 'bi-phone-fill', 'อุปกรณ์', 'devices', 'view', {}),
+    ('master_data.named_index', 'bi-person-check-fill', 'คนรับงาน/QC', 'master_data', 'view', {'kind': 'qc'}),
+    ('users.index', 'bi-people-fill', 'ผู้ใช้งาน', 'users', 'view', {}),
+    ('rbac.index', 'bi-shield-lock-fill', 'บทบาทและสิทธิ์', 'roles', 'view', {}),
+    ('audit.index', 'bi-journal-text', 'ประวัติการใช้งาน', 'audit', 'view', {}),
   ] %}
   {% set nav_bottom = [
-    ('master_data.index', 'bi-tags-fill', 'ข้อมูลหลัก', 'master_data', 'view'),
-    ('settings.index', 'bi-gear-fill', 'ตั้งค่าระบบ', 'settings', 'view'),
+    ('master_data.index', 'bi-tags-fill', 'ข้อมูลหลัก', 'master_data', 'view', {}),
+    ('settings.index', 'bi-gear-fill', 'ตั้งค่าระบบ', 'settings', 'view', {}),
   ] %}
   {% set section = request.endpoint.split('.')[0] if request.endpoint else '' %}
+  {% set view_kind = (request.view_args or {}).get('kind') %}
+  {# หน้าที่มีเมนูของตัวเอง ไม่ให้เมนูหมวดใหญ่ active ซ้ำ #}
+  {% set own_page = request.endpoint == 'customers.companies' or view_kind == 'qc' %}
   {% macro nav_link(item, with_label=false) -%}
-    {% set endpoint, icon, label, module, action = item %}
+    {% set endpoint, icon, label, module, action, args = item %}
     {% if module is none or can(module, action) %}
-      <a class="rail-link {% if section == endpoint.split('.')[0] %}active{% endif %}" href="{{ url_for(endpoint) }}"
+      {% if args %}{% set active = request.endpoint == endpoint and view_kind == args.kind %}
+      {% elif endpoint == 'customers.companies' %}{% set active = request.endpoint == endpoint %}
+      {% else %}{% set active = section == endpoint.split('.')[0] and not own_page %}{% endif %}
+      <a class="rail-link {% if active %}active{% endif %}" href="{{ url_for(endpoint, **args) }}"
          {% if not with_label %}data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="{{ label }}"{% endif %}
          aria-label="{{ label }}">
         <i class="bi {{ icon }}"></i>{% if with_label %}<span>{{ label }}</span>{% endif %}

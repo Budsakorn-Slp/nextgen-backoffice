@@ -53,6 +53,17 @@ class FaultType(TimestampMixin, db.Model):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 
+class ConditionCheck(TimestampMixin, db.Model):
+    """รายการสภาพเครื่องที่ตรวจพบตอนรับ (ไม่มีราคา) เช่น ติด iCloud, Body มีรอย"""
+
+    __tablename__ = "condition_checks"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
 class ModelFaultPrice(TimestampMixin, db.Model):
     """ราคาซ่อมตามรุ่น × อาการ (ราคาอ้างอิง — งานซ่อมเก็บ snapshot แยก)"""
 
@@ -79,4 +90,16 @@ class RepairStatus(TimestampMixin, db.Model):
     is_initial: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+
+class QcPerson(TimestampMixin, db.Model):
+    """รายชื่อคนรับงาน / QC (ไม่ต้องมีบัญชีเข้าระบบ) เลือกตอนรับเครื่อง"""
+
+    __tablename__ = "qc_people"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

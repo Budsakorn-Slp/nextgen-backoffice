@@ -7,7 +7,7 @@
   <div class="col-12 col-xl-9">
   {% if stats %}
     {# ---------------- ตัวกรอง ---------------- #}
-    {% set keep = {'shop_id': scope.shop_id, 'technician_id': scope.technician_id, 'mine': '1' if scope.mine_user_id else none} %}
+    {% set keep = {'shop_id': scope.shop_id, 'qc_id': scope.qc_id, 'mine': '1' if scope.mine_user_id else none} %}
     <form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get" id="dash-filters">
       <div class="seg" role="group" aria-label="ช่วงเวลา">
         {% for k, v in presets.items() %}
@@ -21,26 +21,31 @@
         <option value="">ทุกร้าน</option>
         {% for s in shops %}<option value="{{ s.id }}" {% if scope.shop_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
       </select>
-      <select class="form-select form-select-sm w-auto" name="technician_id" aria-label="ผู้ดูแลงาน">
-        <option value="">ผู้ดูแลทุกคน</option>
-        {% for u in techs %}<option value="{{ u.id }}" {% if scope.technician_id == u.id %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}
+      <select class="form-select form-select-sm w-auto" name="qc_id" aria-label="QC">
+        <option value="">QC ทุกคน</option>
+        {% for q in qcs %}<option value="{{ q.id }}" {% if scope.qc_id == q.id %}selected{% endif %}>{{ q.name }}</option>{% endfor %}
       </select>
       <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="mine" value="1" id="mine" {% if scope.mine_user_id %}checked{% endif %}>
         <label class="form-check-label small" for="mine">งานของฉัน</label></div>
       <button class="btn btn-sm btn-primary" type="submit">แสดง</button>
     </form>
 
-    {# ---------------- KPI ---------------- #}
-    {% set p_from, p_to = period.start.isoformat(), period.end.isoformat() %}
-    <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
-      {{ kpi('งานทั้งหมด', stats.total, 'bi-collection', 'violet', url_for('repairs.index', **base.to_args(state='all')), 'เปิดอยู่ ' ~ stats.open_total) }}
-      {{ kpi('รับเข้าวันนี้', stats.received_today, 'bi-box-arrow-in-down', 'blue', url_for('repairs.index', **base.to_args(date_from=today, date_to=today))) }}
-      {{ kpi('กำลังซ่อม', stats.by_code.get('REPAIRING', 0), 'bi-wrench-adjustable', 'blue', url_for('repairs.index', **base.to_args(status_id=status_ids.get('REPAIRING')))) }}
-      {{ kpi('รออนุมัติราคา', stats.by_code.get('WAIT_APPROVAL', 0), 'bi-hourglass-split', 'orange', url_for('repairs.index', **base.to_args(status_id=status_ids.get('WAIT_APPROVAL')))) }}
-      {{ kpi('รออะไหล่', stats.by_code.get('WAIT_PARTS', 0), 'bi-box-seam', 'orange', url_for('repairs.index', **base.to_args(status_id=status_ids.get('WAIT_PARTS')))) }}
+    {# ---------------- KPI: งาน ---------------- #}
+    {% set baht = '฿{:,.0f}' %}
+    <div class="row row-cols-2 row-cols-md-4 g-3 mb-3">
+      {{ kpi('กำลังซ่อม (ยังไม่ปิด)', stats.open_total, 'bi-wrench-adjustable', 'blue', url_for('repairs.index', **base.to_args(state='open')),
+             'รออนุมัติ ' ~ stats.by_code.get('WAIT_APPROVAL', 0) ~ ' · รออะไหล่ ' ~ stats.by_code.get('WAIT_PARTS', 0)) }}
+      {{ kpi('เสร็จแล้ว (ช่วงที่เลือก)', stats.closed_period, 'bi-check2-circle', 'teal', url_for('repairs.index', **base.to_args(closed_from=period.start, closed_to=period.end, state='closed')),
+             series=stats.series.closed) }}
+      {{ kpi('รับเข้า (ช่วงที่เลือก)', stats.received_period, 'bi-box-arrow-in-down', 'violet', url_for('repairs.index', **base.to_args(date_from=period.start, date_to=period.end)),
+             'วันนี้ ' ~ stats.received_today, series=stats.series.received) }}
       {{ kpi('ค้างเกิน ' ~ stale_days ~ ' วัน', stats.stale, 'bi-exclamation-triangle', 'red', url_for('repairs.index', **base.to_args(stale=true, state='open')), title='งานที่ยังไม่ปิด และรับเครื่องมาเกิน ' ~ stale_days ~ ' วัน') }}
-      {{ kpi('รับเข้า (ช่วงที่เลือก)', stats.received_period, 'bi-inbox', 'blue', url_for('repairs.index', **base.to_args(date_from=period.start, date_to=period.end)), series=stats.series.received) }}
-      {{ kpi('ปิดงาน (ช่วงที่เลือก)', stats.closed_period, 'bi-check2-circle', 'teal', url_for('repairs.index', **base.to_args(closed_from=period.start, closed_to=period.end, state='closed')), series=stats.series.closed) }}
+    </div>
+    {# ---------------- KPI: ราคา ---------------- #}
+    <div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+      {{ kpi('มูลค่างานที่กำลังซ่อม', baht.format(stats.open_value), 'bi-cash-stack', 'orange', url_for('repairs.index', **base.to_args(state='open')), 'ราคาประเมิน') }}
+      {{ kpi('ยอดงานซ่อมเสร็จ (ผ่าน)', baht.format(stats.closed_value), 'bi-cash-coin', 'teal', url_for('repairs.index', **base.to_args(closed_from=period.start, closed_to=period.end, state='closed')), 'ช่วงที่เลือก') }}
+      {{ kpi('ราคาเฉลี่ยต่องาน', baht.format(stats.avg_price) if stats.avg_price is not none else '-', 'bi-calculator', 'violet', url_for('repairs.index', **base.to_args(date_from=period.start, date_to=period.end)), 'งานที่รับในช่วง') }}
     </div>
 
     {# ---------------- กราฟตามช่วงเวลา ---------------- #}
@@ -75,6 +80,36 @@
       </div></div>
     </div></div>
 
+    {# ---------------- สาเหตุหลักของการซ่อม ---------------- #}
+    <div class="card mb-4"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-baseline mb-3">
+        <h2 class="h6 fw-bold mb-0">สาเหตุหลักของการซ่อม</h2>
+        <span class="small text-secondary">งานที่รับในช่วงที่เลือก</span>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-7">
+          {% set max_f = (stats.top_faults | map(attribute='count') | max) if stats.top_faults else 1 %}
+          {% for f in stats.top_faults %}
+            <div class="py-1">
+              <div class="d-flex justify-content-between small mb-1"><span>{{ f.name }}</span>
+                <span><b>{{ f.count }}</b> งาน · <span class="text-secondary">฿{{ '{:,.0f}'.format(f.value) }}</span></span></div>
+              <div class="role-bar"><span data-width="{{ (f.count * 100 / max_f) | round(0) | int }}"></span></div>
+            </div>
+          {% else %}
+            <div class="text-secondary small">ยังไม่มีรายการซ่อมในช่วงนี้</div>
+          {% endfor %}
+        </div>
+        <div class="col-lg-5">
+          <div class="small fw-semibold mb-2">สภาพเครื่องที่พบบ่อย</div>
+          {% for name, n in stats.top_conditions %}
+            <div class="d-flex justify-content-between small py-1 border-bottom"><span>{{ name }}</span><b>{{ n }}</b></div>
+          {% else %}
+            <div class="text-secondary small">ยังไม่มีข้อมูล</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div></div>
+
     <div class="row g-4">
       {# ---------------- งานเปิดตามสถานะ ---------------- #}
       <div class="col-lg-5"><div class="card h-100"><div class="card-body">
@@ -98,14 +133,14 @@
 
       {# ---------------- ตามผู้ดูแลงาน ---------------- #}
       <div class="col-lg-7"><div class="card h-100">
-        <div class="card-header">สรุปตามผู้ดูแลงาน</div>
+        <div class="card-header">สรุปตาม QC</div>
         <div class="table-responsive">
           <table class="table table-hover">
-            <thead><tr><th>ผู้ดูแล</th><th class="text-end">เปิดอยู่</th><th class="text-end">ค้างนาน</th><th class="text-end">รับเข้า*</th><th class="text-end">ปิดงาน*</th></tr></thead>
+            <thead><tr><th>QC</th><th class="text-end">เปิดอยู่</th><th class="text-end">ค้างนาน</th><th class="text-end">รับเข้า*</th><th class="text-end">ปิดงาน*</th></tr></thead>
             <tbody>
-            {% for r in stats.by_technician %}
+            {% for r in stats.by_qc %}
               <tr>
-                <td>{% if r.id %}<a href="{{ url_for('repairs.index', **base.to_args(technician_id=r.id, state='open')) }}">{{ r.name }}</a>{% else %}<span class="text-secondary">{{ r.name }}</span>{% endif %}</td>
+                <td>{% if r.id %}<a href="{{ url_for('repairs.index', **base.to_args(qc_id=r.id, state='open')) }}">{{ r.name }}</a>{% else %}<span class="text-secondary">{{ r.name }}</span>{% endif %}</td>
                 <td class="text-end">{{ r.open }}</td>
                 <td class="text-end {{ 'text-danger fw-semibold' if r.stale }}">{{ r.stale }}</td>
                 <td class="text-end">{{ r.received }}</td>
@@ -127,24 +162,6 @@
     </div></div>
   {% endif %}
 
-  {% if activity %}
-    <div class="card mt-4">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <span>กิจกรรมล่าสุด</span><a class="small fw-semibold text-decoration-none" href="{{ url_for('audit.index') }}">ดูทั้งหมด</a>
-      </div>
-      <div class="table-responsive"><table class="table table-hover">
-        <tbody>
-        {% for log in activity %}
-          <tr>
-            <td class="text-nowrap"><span class="fw-semibold">{{ log.actor.username if log.actor else 'system' }}</span></td>
-            <td><a class="text-decoration-none" href="{{ url_for('audit.detail', log_id=log.id) }}">{{ log.summary or log.action }}</a></td>
-            <td class="text-end small text-secondary text-nowrap">{{ log.created_at | thai_datetime }}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table></div>
-    </div>
-  {% endif %}
   </div>
 
   {# ================= คอลัมน์ขวา ================= #}
@@ -179,20 +196,6 @@
     </div></div>
     {% endif %}
 
-    {% if alerts %}
-    <div class="card"><div class="card-body">
-      <h2 class="h6 fw-bold mb-1">การแจ้งเตือนบัญชีผู้ใช้</h2>
-      {% for a in alerts %}
-        <div class="feed-item">
-          <span class="feed-icon tone-{{ 'orange' if a.tone == 'warning' else 'blue' }}"><i class="bi {{ a.icon }}"></i></span>
-          <div>
-            <div class="feed-title"><a class="text-decoration-none text-reset" href="{{ url_for('users.detail', user_id=a.user_id) if a.user_id else url_for('users.index') }}">{{ a.title }}</a></div>
-            <div class="feed-meta">{{ a.detail }}{% if a.at %} · ถึง {{ a.at | thai_datetime }}{% endif %}</div>
-          </div>
-        </div>
-      {% endfor %}
-    </div></div>
-    {% endif %}
   </div>
 </div>
 {% endblock %}

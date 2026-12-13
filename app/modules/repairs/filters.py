@@ -72,6 +72,7 @@ class RepairFilter:
     status_id: int | None = None
     shop_id: int | None = None
     technician_id: int | None = None
+    qc_id: int | None = None
     brand_id: int | None = None
     model_id: int | None = None
     date_from: date | None = None
@@ -90,6 +91,7 @@ class RepairFilter:
             status_id=_int(args.get("status_id")),
             shop_id=_int(args.get("shop_id")),
             technician_id=_int(args.get("technician_id")),
+            qc_id=_int(args.get("qc_id")),
             brand_id=_int(args.get("brand_id")),
             model_id=_int(args.get("model_id")),
             date_from=_date(args.get("date_from")),
@@ -112,7 +114,7 @@ class RepairFilter:
     @property
     def advanced_count(self) -> int:
         """จำนวนตัวกรองขั้นสูงที่ใช้อยู่ (แสดงบนปุ่ม)"""
-        return sum(bool(v) for v in (self.technician_id, self.brand_id, self.model_id, self.date_from, self.date_to,
+        return sum(bool(v) for v in (self.technician_id, self.qc_id, self.brand_id, self.model_id, self.date_from, self.date_to,
                                      self.closed_from, self.closed_to, self.stale, self.mine))
 
     def to_args(self, **override) -> dict:
@@ -155,6 +157,8 @@ class RepairFilter:
             stmt = stmt.where(Repair.repair_shop_id == self.shop_id)
         if self.technician_id:
             stmt = stmt.where(Repair.technician_id == self.technician_id)
+        if self.qc_id:
+            stmt = stmt.where(Repair.qc_id == self.qc_id)
         if self.brand_id or self.model_id:
             dev = select(Device.id)
             if self.brand_id:

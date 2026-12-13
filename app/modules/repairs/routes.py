@@ -17,9 +17,12 @@ from app.extensions import db
 from app.modules.audit.models import AuditLog
 from app.modules.customers import services as customer_services
 from app.modules.devices import services as device_services
+from app.modules.devices.services import CAPACITIES, DeviceData
+from app.modules.master_data.models import DeviceModel
 from app.modules.master_data import services as master
 from app.modules.repairs import services
 from app.modules.repairs.filters import RepairFilter, base_stmt
+from app.modules.repairs import intake
 from app.modules.repairs.forms import RepairForm
 from app.modules.settings import services as settings_services
 from app.modules.repairs.services import ACCESSORY_CHOICES, ItemData, RepairData
@@ -49,6 +52,8 @@ def _version() -> int:
 def _parse_local(text: str | None) -> datetime | None:
     if not text:
         return None
+    if isinstance(text, datetime):  # ไม่ได้ส่งช่องนี้มา → ค่าเดิมจากงาน (UTC อยู่แล้ว)
+        return text
     try:
         local = datetime.strptime(text.strip(), LOCAL_INPUT_FMT)
     except ValueError as e:
@@ -86,8 +91,11 @@ def _data(form: RepairForm) -> RepairData:
         condition_note=form.condition_note.data,
         repair_shop_id=form.repair_shop_id.data,
         technician_id=form.technician_id.data,
+        qc_id=form.qc_id.data,
         estimated_price=form.estimated_price.data,
         items=_items(),
+        battery_health=form.battery_health.data,
+        conditions=request.form.getlist("conditions"),
     )
 
 
@@ -99,7 +107,16 @@ def _form_context(device, repair=None) -> dict:
     if repair and repair.technician and repair.technician not in techs:
         techs.append(repair.technician)
     faults = master.named_list("fault", active_only=True)
+    qcs = master.named_list("qc", active_only=True)
+    if repair and repair.qc and repair.qc not in qcs:
+        qcs.append(repair.qc)
+    conditions = [c.name for c in master.named_list("condition", active_only=True)]
+    for c in (repair.conditions or []) if repair else []:
+        if c not in conditions:
+            conditions.append(c)
+    picked = request.form.getlist("conditions") if request.method == "POST" else (repair.conditions or [] if repair else [])
     return {"shops": shops, "techs": techs, "faults": faults, "accessory_choices": ACCESSORY_CHOICES,
+            "qcs": qcs, "condition_names": conditions, "picked_conditions": picked,
             "price_map": master.price_map(device.model_id if device else None)}
 
 
@@ -131,57 +148,131 @@ def index():
     brands = master.brands()
     return render_template("repairs/index.html", pagination=pagination, f=f, statuses=master.statuses(),
                            shops=master.named_list("shop"), techs=services.technicians(), brands=brands,
-                           models=master.models(), stale_days=stale_days, sorts=SORT_LABELS)
+                           models=master.models(), stale_days=stale_days, sorts=SORT_LABELS,
+                           qcs=master.named_list("qc"))
 
 
-# ---------------------------------------------------------------- intake
+# ---------------------------------------------------------------- intake (หน้าเดียว)
+DEVICE_FIELDS = ("model_id", "model_text", "capacity", "model_number", "color", "imei1", "imei2", "serial_number",
+                 "tag_code")
+
+
+def _ids(name: str) -> list[int]:
+    return [int(v) for v in request.form.getlist(name) if v.isdigit()]
+
+
+def _intake_values(device) -> dict:
+    """ค่าที่จะแสดงในฟอร์ม: ข้อมูลที่ส่งมา (POST) หรือข้อมูลเครื่องเดิม (GET ?device_id=)"""
+    if request.method == "POST":
+        v = request.form.to_dict(flat=True)
+        v["fault_ids"] = _ids("fault_ids")
+        v["conditions"] = request.form.getlist("conditions")
+        v["accessories"] = request.form.getlist("accessories")
+        return v
+    v = {"customer_id": request.args.get("customer_id", ""), "qc_id": request.args.get("qc_id", ""),
+         "fault_ids": [], "conditions": [], "accessories": [],
+         "received_at": to_local(utcnow()).strftime(LOCAL_INPUT_FMT)}
+    if device is not None:
+        v |= {k: getattr(device, k) or "" for k in DEVICE_FIELDS} | {"device_id": device.id,
+                                                                    "brand_id": device.brand_id}
+    return v
+
+
+def _intake_data(v: dict, shops) -> tuple[DeviceData, RepairData]:
+    model_id = int(v["model_id"]) if str(v.get("model_id", "")).isdigit() else None
+    model = db.session.get(DeviceModel, model_id) if model_id else None
+    brand_id = model.brand_id if model else (int(v["brand_id"]) if str(v.get("brand_id", "")).isdigit() else 0)
+    device = DeviceData(brand_id=brand_id, model_id=model_id,
+                        **{k: v.get(k) for k in DEVICE_FIELDS if k != "model_id"})
+    items = intake.build_items(model_id, v["fault_ids"])
+    problem = (v.get("problem_description") or "").strip()
+    if not problem:  # ไม่ได้พิมพ์อาการ → ใช้รายการที่ติ๊ก
+        problem = ", ".join([i.description for i in items] + v["conditions"])
+    estimated = (v.get("estimated_price") or "").strip()
+    if not estimated and items:
+        estimated = str(sum(master.parse_price(i.price) or 0 for i in items))
+    shop_id = int(v["repair_shop_id"]) if str(v.get("repair_shop_id", "")).isdigit() else None
+    if shop_id is None and len(shops) == 1:
+        shop_id = shops[0].id
+    qc_id = int(v["qc_id"]) if str(v.get("qc_id", "")).isdigit() else None
+    repair = RepairData(problem_description=problem, received_at=_parse_local(v.get("received_at")),
+                        accessories=_accessories(), condition_note=v.get("condition_note"), repair_shop_id=shop_id,
+                        qc_id=qc_id, estimated_price=estimated, items=items,
+                        battery_health=v.get("battery_health"), conditions=v["conditions"])
+    return device, repair
+
+
+def _files(name: str) -> list[tuple[str, bytes]]:
+    return [(f.filename, f.read()) for f in request.files.getlist(name) if f and f.filename]
+
+
 @bp.route("/repairs/new", methods=["GET", "POST"])
 @require_permission("repairs", "create")
 def create():
-    customer_id = request.values.get("customer_id", type=int)
-    customer = customer_services.get(customer_id) if customer_id else None
-    if customer is None:
-        # ขั้นที่ 1: ค้นหาลูกค้า
-        q = request.args.get("q", "").strip()
-        results = []
-        if q:
-            results = db.session.execute(customer_services.search_stmt(q, "active").limit(20)).scalars().all()
-        return render_template("repairs/pick_customer.html", q=q, results=results)
+    device = None
+    if request.method == "GET" and request.args.get("device_id", type=int):
+        device = device_services.get(request.args.get("device_id", type=int))
+    v = _intake_values(device)
+    if device is not None and not v.get("customer_id"):
+        v["customer_id"] = device.customer_id
+    shops = master.named_list("shop", active_only=True)
+    warning, error, status = None, None, 200
 
-    devices = [d for d in device_services.for_customer(customer.id) if d.is_active]
-    device_id = request.values.get("device_id", type=int)
-    device = next((d for d in devices if d.id == device_id), None)
-    if device is None and len(devices) == 1 and request.method == "GET" and not device_id:
-        device = devices[0]
-
-    form = RepairForm()
-    if request.method == "GET":
-        form.received_at.data = to_local(utcnow()).strftime(LOCAL_INPUT_FMT)
-    warning = None
-    status = 200
     if request.method == "POST":
-        if device is None:
-            flash("กรุณาเลือกเครื่องที่รับซ่อม", "danger")
-            status = 400
-        elif form.validate_on_submit():
+        if not FlaskForm().validate_on_submit():
+            error, status = ServiceError("แบบฟอร์มหมดอายุ กรุณาลองใหม่"), 400
+        else:
             try:
-                repair = services.create_repair(customer.id, device.id, _data(form), current_user.id,
-                                                parse_ack(request.form.getlist("ack")))
-                flash(f"รับเครื่องแล้ว เลขที่งาน {repair.repair_code}", "success")
-                return redirect(url_for("repairs.detail", repair_id=repair.id))
+                device_data, repair_data = _intake_data(v, shops)
+                device_id = int(v["device_id"]) if str(v.get("device_id", "")).isdigit() else None
+                result = intake.run(int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None,
+                                    device_id, device_data, repair_data, current_user.id,
+                                    parse_ack(request.form.getlist("ack")))
             except NeedsConfirmation as e:
                 warning, status = e, 409
             except ServiceError as e:
-                apply_service_error(form, e)
-                status = 400
-        else:
-            status = 400
-    accessories, accessories_other = _selected_accessories(None)
-    if request.method == "GET":
-        form.accessories_other.data = accessories_other
-    return render_template("repairs/form.html", form=form, customer=customer, devices=devices, device=device,
-                           repair=None, warning=warning, items=_form_items(None), accessories=accessories,
-                           **_form_context(device)), status
+                error, status = e, 400
+            else:
+                repair = result.repair
+                photo_errors = []
+                for field_name, kind in (("sticker_photos", "STICKER"), ("photos", "PHOTO")):
+                    files = _files(field_name)
+                    if files:
+                        try:
+                            services.add_attachments(repair.id, files, current_user.id, kind)
+                        except ServiceError as e:
+                            photo_errors.append(e.message)
+                flash(f"รับเครื่องแล้ว เลขที่งาน {repair.repair_code}", "success")
+                for msg in photo_errors:
+                    flash(f"บันทึกงานแล้ว แต่รูปยังไม่ได้แนบ: {msg} — อัปโหลดใหม่ได้ที่หน้างาน", "warning")
+                if request.form.get("then") == "next":
+                    return redirect(url_for("repairs.create", customer_id=repair.customer_id,
+                                            qc_id=repair.qc_id or None))
+                return redirect(url_for("repairs.detail", repair_id=repair.id))
+
+    customer_id = int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None
+    found = device or (device_services.get(int(v["device_id"])) if str(v.get("device_id", "")).isdigit() else None)
+    return render_template(
+        "repairs/intake.html", v=v, form=FlaskForm(), warning=warning, error=error, found=found,
+        companies=intake.companies(customer_id), qcs=master.named_list("qc", active_only=True), shops=shops,
+        models=master.models(active_only=True), brands=master.brands(), capacities=CAPACITIES,
+        faults=master.named_list("fault", active_only=True), conditions=master.named_list("condition", active_only=True),
+        prices=master.price_matrix(), accessory_choices=ACCESSORY_CHOICES,
+        today_jobs=intake.recent_for(customer_id) if customer_id else [],
+    ), status
+
+
+@bp.get("/repairs/api/lookup")
+@require_permission("repairs", "create")
+def api_lookup():
+    """สแกน/พิมพ์ SN, IMEI, Barcode → ข้อมูลเครื่องเดิมสำหรับเติมฟอร์ม"""
+    out = []
+    for d in intake.lookup(request.args.get("q", "")):
+        out.append({"id": d.id, "title": d.title, "customer_id": d.customer_id, "customer": d.customer.full_name,
+                    "brand_id": d.brand_id, **{k: getattr(d, k) or "" for k in DEVICE_FIELDS},
+                    "open": [{"code": r.repair_code, "status": r.status.name, "url": url_for("repairs.detail", repair_id=r.id)}
+                             for r in services.open_repairs_for_device(d.id)]})
+    return {"items": out}
 
 
 # ---------------------------------------------------------------- detail / edit
@@ -216,6 +307,7 @@ def edit(repair_id: int):
         form.received_at.data = to_local(repair.received_at).strftime(LOCAL_INPUT_FMT)
         form.estimated_price.data = "" if repair.estimated_price is None else str(repair.estimated_price)
         form.version.data = repair.version
+        form.battery_health.data = "" if repair.battery_health is None else str(repair.battery_health)
     status = 200
     if request.method == "POST":
         if form.validate_on_submit():

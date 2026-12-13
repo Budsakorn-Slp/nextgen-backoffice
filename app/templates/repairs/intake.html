@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% block title %}รับเครื่อง{% endblock %}
+{% macro sel(value, current) %}{{ 'selected' if value|string == (current or '')|string }}{% endmacro %}
+{% block content %}
+{% call page_header('รับเครื่องงานซ่อม') %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('repairs.index') }}">รายการซ่อม</a>
+{% endcall %}
+
+<form method="post" enctype="multipart/form-data" id="intake-form" class="intake" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ form.csrf_token.current_token }}">
+  <input type="hidden" name="device_id" id="device_id" value="{{ v.device_id or '' }}">
+  {% if error %}<div class="alert alert-danger" role="alert"><i class="bi bi-x-circle"></i> {{ error.message }}</div>{% endif %}
+  {% include "_confirm.html" %}
+  {% if warning or error %}<div class="alert alert-info small py-2"><i class="bi bi-images"></i> ถ้าแนบรูปไว้ กรุณาเลือกรูปอีกครั้งก่อนบันทึก</div>{% endif %}
+
+  {# ---------------- 1. ส่งซ่อมจาก ---------------- #}
+  <section class="card mb-3"><div class="card-body">
+    <h2 class="step-title"><span class="step-no">1</span>ส่งซ่อมจาก</h2>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="customer_id">บริษัท <span class="text-danger">*</span></label>
+        <select class="form-select form-select-lg" id="customer_id" name="customer_id" required>
+          <option value="">— เลือกบริษัท —</option>
+          {% for c in companies %}<option value="{{ c.id }}" {{ sel(c.id, v.customer_id) }}>{{ c.full_name }}</option>{% endfor %}
+        </select>
+        {% if can('customers', 'create') %}<a class="small" href="{{ url_for('customers.create', customer_type='CORPORATE', return_to='intake') }}"><i class="bi bi-plus"></i> เพิ่มบริษัทใหม่</a>
+        {% elif not companies %}<div class="small text-secondary">ยังไม่มีบริษัท — ให้ผู้ดูแลเพิ่มที่เมนู บริษัท</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="qc_id">QC (ผู้ตรวจงาน)</label>
+        <select class="form-select form-select-lg" id="qc_id" name="qc_id">
+          <option value="">— เลือก QC —</option>
+          {% for q in qcs %}<option value="{{ q.id }}" {{ sel(q.id, v.qc_id) }}>{{ q.name }}</option>{% endfor %}
+        </select>
+        {% if can('master_data', 'edit') %}<a class="small" href="{{ url_for('master_data.named_index', kind='qc') }}"><i class="bi bi-plus"></i> เพิ่ม / แก้รายชื่อ QC</a>
+        {% elif not qcs %}<div class="small text-secondary">ยังไม่มีรายชื่อ QC — ให้ผู้ดูแลเพิ่มที่เมนู คนรับงาน/QC</div>{% endif %}
+      </div>
+    </div>
+    {% if today_jobs %}
+      <div class="small text-secondary mt-3">รับจากบริษัทนี้วันนี้:
+        {% for r in today_jobs %}<a class="badge text-bg-light text-decoration-none" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }} · {{ r.device.model_name }}</a> {% endfor %}
+      </div>
+    {% endif %}
+  </div></section>
+
+  {# ---------------- 2. ตัวเครื่อง ---------------- #}
+  <section class="card mb-3"><div class="card-body">
+    <h2 class="step-title"><span class="step-no">2</span>ตัวเครื่อง</h2>
+    <div class="input-group input-group-lg mb-2">
+      <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+      <input class="form-control font-monospace" id="lookup" type="search" autocomplete="off" inputmode="text"
+             placeholder="สแกน หรือพิมพ์ SN / IMEI แล้วกด Enter" aria-label="สแกน หรือพิมพ์ SN / IMEI">
+      <button class="btn btn-outline-secondary d-none" type="button" id="scan-btn" aria-label="สแกนด้วยกล้อง"><i class="bi bi-camera"></i></button>
+      <button class="btn btn-primary" type="button" id="lookup-btn">ค้นหา</button>
+    </div>
+    <div id="lookup-result" class="lookup-result small mb-3" aria-live="polite">
+      {% if found %}
+        <div class="alert alert-success py-2 mb-0"><i class="bi bi-check-circle"></i> เครื่องเดิม: <b>{{ found.title }}</b> · {{ found.customer.full_name }}
+          <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-clear-device>ไม่ใช่เครื่องนี้</button></div>
+      {% else %}<span class="text-secondary">ระบบจะหาเครื่องเดิมให้ ถ้าไม่พบให้กรอกรายละเอียดด้านล่าง</span>{% endif %}
+    </div>
+    <div class="video-wrap d-none" id="scan-wrap"><video id="scan-video" playsinline muted></video>
+      <button type="button" class="btn btn-sm btn-light" id="scan-stop">ปิดกล้อง</button></div>
+
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <label class="form-label" for="model_id">รุ่น <span class="text-danger">*</span></label>
+        <select class="form-select" id="model_id" name="model_id">
+          <option value="">— เลือกรุ่น —</option>
+          {% for b in brands %}<optgroup label="{{ b.name }}">
+            {% for m in models if m.brand_id == b.id %}<option value="{{ m.id }}" {{ sel(m.id, v.model_id) }}>{{ m.name }}</option>{% endfor %}
+          </optgroup>{% endfor %}
+        </select>
+        <details class="mt-1 small" {{ 'open' if v.model_text }}><summary>ไม่มีในรายการ</summary>
+          <div class="d-flex gap-2 mt-1">
+            <select class="form-select form-select-sm w-auto" name="brand_id" aria-label="ยี่ห้อ">
+              {% for b in brands %}<option value="{{ b.id }}" {{ sel(b.id, v.brand_id) }}>{{ b.name }}</option>{% endfor %}</select>
+            <input class="form-control form-control-sm" name="model_text" id="model_text" value="{{ v.model_text or '' }}" placeholder="พิมพ์ชื่อรุ่น" aria-label="ชื่อรุ่น">
+          </div></details>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="capacity">ความจุ</label>
+        <select class="form-select" id="capacity" name="capacity"><option value="">—</option>
+          {% for c in capacities %}<option {{ sel(c, v.capacity) }}>{{ c }}</option>{% endfor %}</select>
+      </div>
+      <div class="col-6 col-md-3"><label class="form-label" for="color">สี</label>
+        <input class="form-control" id="color" name="color" value="{{ v.color or '' }}" list="colors" autocomplete="off">
+        <datalist id="colors">{% for c in ['Black', 'White', 'Blue', 'Green', 'Pink', 'Purple', 'Red', 'Yellow', 'Midnight', 'Starlight', 'Natural Titanium', 'Black Titanium', 'White Titanium', 'Desert Titanium', 'Blue Titanium'] %}<option value="{{ c }}">{% endfor %}</datalist></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="battery_health">SOH (%)</label>
+        <input class="form-control" id="battery_health" name="battery_health" value="{{ v.battery_health or '' }}" inputmode="numeric" maxlength="3" placeholder="เช่น 87"></div>
+      <div class="col-6 col-md-4"><label class="form-label" for="serial_number">SN</label>
+        <input class="form-control font-monospace" id="serial_number" name="serial_number" value="{{ v.serial_number or '' }}" autocapitalize="characters"></div>
+      <div class="col-12 col-md-4"><label class="form-label" for="imei1">IMEI</label>
+        <input class="form-control font-monospace" id="imei1" name="imei1" value="{{ v.imei1 or '' }}" inputmode="numeric" maxlength="20"></div>
+      <div class="col-6 col-md-2"><label class="form-label" for="model_number">Model Number</label>
+        <input class="form-control font-monospace" id="model_number" name="model_number" value="{{ v.model_number or '' }}" placeholder="MTP03TH/A"></div>
+      <div class="col-6 col-md-2"><label class="form-label" for="tag_code">Barcode / CNE</label>
+        <input class="form-control font-monospace" id="tag_code" name="tag_code" value="{{ v.tag_code or '' }}"></div>
+      <input type="hidden" name="imei2" id="imei2" value="{{ v.imei2 or '' }}">
+    </div>
+
+    <div class="row g-3 mt-1">
+      <div class="col-md-6">
+        <div class="photo-box">
+          <div class="fw-semibold"><i class="bi bi-sticky"></i> รูปสติ๊กเกอร์หลังเครื่อง</div>
+          <div class="small text-secondary mb-2">เก็บไว้อ้างอิง (ระบบอ่านอัตโนมัติจะมาใน Phase 6)</div>
+          <label class="btn btn-light"><i class="bi bi-camera"></i> ถ่ายรูป
+            <input class="visually-hidden" type="file" name="sticker_photos" accept="image/*" capture="environment" data-preview="sticker-prev"></label>
+          <label class="btn btn-light"><i class="bi bi-image"></i> เลือกไฟล์
+            <input class="visually-hidden" type="file" name="sticker_photos" accept="image/*" multiple data-preview="sticker-prev"></label>
+          <div class="thumbs" id="sticker-prev"></div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="photo-box">
+          <div class="fw-semibold"><i class="bi bi-phone"></i> รูปสภาพตัวเครื่อง</div>
+          <div class="small text-secondary mb-2">หน้า / หลัง / ขอบ / จุดที่มีรอย</div>
+          <label class="btn btn-light"><i class="bi bi-camera"></i> ถ่ายรูป
+            <input class="visually-hidden" type="file" name="photos" accept="image/*" capture="environment" data-preview="photo-prev"></label>
+          <label class="btn btn-light"><i class="bi bi-images"></i> เลือกไฟล์
+            <input class="visually-hidden" type="file" name="photos" accept="image/*" multiple data-preview="photo-prev"></label>
+          <div class="thumbs" id="photo-prev"></div>
+        </div>
+      </div>
+    </div>
+  </div></section>
+
+  {# ---------------- 3. อาการ ---------------- #}
+  <section class="card mb-3"><div class="card-body">
+    <h2 class="step-title"><span class="step-no">3</span>อาการและรายการซ่อม</h2>
+    <label class="form-label" for="problem_description">อาการที่บริษัทแจ้ง</label>
+    <textarea class="form-control mb-3" id="problem_description" name="problem_description" rows="2"
+              placeholder="ว่างไว้ได้ ระบบจะใช้รายการที่ติ๊กด้านล่าง">{{ v.problem_description or '' }}</textarea>
+
+    <div class="d-flex justify-content-between align-items-baseline">
+      <div class="form-label mb-1">รายการซ่อม <span class="small text-secondary">ราคาตามใบราคา YB ของรุ่นที่เลือก</span></div>
+      {% if can('master_data', 'view') %}<a class="small" href="{{ url_for('master_data.prices') }}">ดูใบราคา</a>{% endif %}
+    </div>
+    <div class="chips mb-3" id="fault-chips">
+      {% for f in faults %}
+        <input type="checkbox" class="btn-check" name="fault_ids" value="{{ f.id }}" id="fault-{{ f.id }}" autocomplete="off" {{ 'checked' if f.id in v.fault_ids }}>
+        <label class="btn chip" for="fault-{{ f.id }}">{{ f.name }} <span class="chip-price" data-fault="{{ f.id }}"></span></label>
+      {% endfor %}
+    </div>
+
+    <div class="form-label mb-1">สภาพเครื่องที่ตรวจพบ <span class="small text-secondary">ไม่มีราคา</span></div>
+    <div class="chips mb-3">
+      {% for c in conditions %}
+        <input type="checkbox" class="btn-check" name="conditions" value="{{ c.name }}" id="cond-{{ c.id }}" autocomplete="off" {{ 'checked' if c.name in v.conditions }}>
+        <label class="btn chip chip-muted" for="cond-{{ c.id }}">{{ c.name }}</label>
+      {% endfor %}
+    </div>
+
+    <label class="form-label" for="condition_note">หมายเหตุเพิ่มเติม</label>
+    <textarea class="form-control" id="condition_note" name="condition_note" rows="2">{{ v.condition_note or '' }}</textarea>
+
+    <details class="mt-3" {{ 'open' if v.accessories or (v.repair_shop_id and shops|length > 1) }}>
+      <summary class="small fw-semibold">เพิ่มเติม (อุปกรณ์ที่ให้มา, วันเวลารับ{{ ', ร้านซ่อม' if shops|length > 1 }})</summary>
+      <div class="row g-3 mt-1">
+        <div class="col-md-6"><div class="form-label">อุปกรณ์ที่ให้มา</div>
+          {% for a in accessory_choices %}<div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="accessories" value="{{ a }}" id="acc-{{ loop.index }}" {{ 'checked' if a in v.accessories }}>
+            <label class="form-check-label" for="acc-{{ loop.index }}">{{ a }}</label></div>{% endfor %}
+          <input class="form-control form-control-sm mt-1" name="accessories_other" value="{{ v.accessories_other or '' }}" placeholder="อื่น ๆ" aria-label="อุปกรณ์อื่น ๆ">
+        </div>
+        <div class="col-6 col-md-3"><label class="form-label" for="received_at">วันเวลารับ</label>
+          <input class="form-control" type="datetime-local" id="received_at" name="received_at" value="{{ v.received_at or '' }}"></div>
+        {% if shops|length > 1 %}<div class="col-6 col-md-3"><label class="form-label" for="repair_shop_id">ร้านซ่อม</label>
+          <select class="form-select" id="repair_shop_id" name="repair_shop_id"><option value="">—</option>
+            {% for s in shops %}<option value="{{ s.id }}" {{ sel(s.id, v.repair_shop_id) }}>{{ s.name }}</option>{% endfor %}</select></div>{% endif %}
+      </div>
+    </details>
+  </div></section>
+
+  {# ---------------- แถบบันทึก (ติดล่างจอ) ---------------- #}
+  <div class="intake-bar">
+    <div class="me-auto">
+      <div class="small text-secondary">ราคาประเมิน</div>
+      <div class="d-flex align-items-center gap-2">
+        <input class="form-control form-control-sm price-input" name="estimated_price" id="estimated_price" value="{{ v.estimated_price or '' }}"
+               inputmode="decimal" placeholder="0" aria-label="ราคาประเมิน (บาท)"><span class="small">บาท</span>
+      </div>
+    </div>
+    <button class="btn btn-outline-primary" type="submit" name="then" value="next"><i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline"> บันทึก + รับเครื่องต่อ</span><span class="d-sm-none"> + ต่อ</span></button>
+    <button class="btn btn-primary" type="submit" name="then" value="view"><i class="bi bi-check-lg"></i> บันทึก</button>
+  </div>
+</form>
+<script type="application/json" id="price-data">{{ prices | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/intake.js') }}"></script>{% endblock %}

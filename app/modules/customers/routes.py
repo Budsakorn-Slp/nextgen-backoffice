@@ -70,6 +70,8 @@ def _save(form, customer):
 def create():
     form = CustomerForm()
     if request.method == "GET":
+        if request.args.get("customer_type") in services.TYPES:
+            form.customer_type.data = request.args["customer_type"]
         # เติมจากคำค้นหา (ค้นหาแล้วไม่พบ → เพิ่มใหม่)
         q = request.args.get("q", "").strip()
         if q and all(ch.isdigit() or ch in " +-()" for ch in q):
@@ -125,3 +127,34 @@ def api_search():
         return {"items": []}
     rows = db.session.execute(services.search_stmt(q, "active").limit(10)).scalars()
     return {"items": [{"id": c.id, "code": c.customer_code, "name": c.full_name, "phone": c.phone} for c in rows]}
+
+
+# ---------------------------------------------------------------- บริษัทที่ส่งซ่อม (เมนูลัด)
+@bp.route("/companies", methods=["GET", "POST"])
+@require_permission("customers", "view")
+def companies():
+    """รายชื่อบริษัท (ลูกค้านิติบุคคล) + เพิ่มด่วนด้วยชื่อ (เบอร์ไม่บังคับ) — ใช้ในช่อง "บริษัท" ของหน้ารับเครื่อง"""
+    form = FlaskForm()
+    warning, status = None, 200
+    if request.method == "POST":
+        if not can("customers", "create"):
+            abort(403)
+        if form.validate_on_submit():
+            data = CustomerData(full_name=request.form.get("full_name", ""), phone=request.form.get("phone", ""),
+                                customer_type="CORPORATE")
+            try:
+                saved = services.create_customer(data, current_user.id, parse_ack(request.form.getlist("ack")))
+                flash(f"เพิ่มบริษัท {saved.full_name} แล้ว ({saved.customer_code})", "success")
+                return redirect(url_for("customers.companies"))
+            except NeedsConfirmation as e:
+                warning, status = e, 409
+            except ServiceError as e:
+                flash(e.message, "danger")
+                status = 400
+        else:
+            flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+            status = 400
+    rows = db.session.execute(services.search_stmt(request.args.get("q"), None, "CORPORATE")).scalars().all()
+    open_counts = repair_services.open_count_by_customer([c.id for c in rows])
+    return render_template("customers/companies.html", rows=rows, form=form, warning=warning,
+                           open_counts=open_counts), status

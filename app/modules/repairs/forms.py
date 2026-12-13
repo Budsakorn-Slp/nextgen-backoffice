@@ -15,5 +15,7 @@ class RepairForm(FlaskForm):
     condition_note = TextAreaField("สภาพเครื่องก่อนรับซ่อม", validators=[Optional(), Length(max=5000)])
     repair_shop_id = SelectField("ร้านซ่อม", coerce=_int_or_none, validate_choice=False, choices=[])
     technician_id = SelectField("ผู้ดูแลงาน / ช่าง", coerce=_int_or_none, validate_choice=False, choices=[])
+    qc_id = SelectField("QC (ผู้ตรวจงาน)", coerce=_int_or_none, validate_choice=False, choices=[])
+    battery_health = StringField("SOH (%)", validators=[Optional(), Length(max=4)])
     estimated_price = StringField("ราคาประเมิน (บาท)", validators=[Optional(), Length(max=20)])
     version = HiddenField()

@@ -25,6 +25,7 @@ class DeviceData:
     model_id: int | None = None
     model_text: str | None = None
     capacity: str | None = None
+    model_number: str | None = None
     color: str | None = None
     imei1: str | None = None
     imei2: str | None = None

@@ -20,6 +20,7 @@ class Device(TimestampMixin, db.Model):
     model_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("device_models.id"), index=True)
     model_text: Mapped[str | None] = mapped_column(String(100))
     capacity: Mapped[str | None] = mapped_column(String(20))
+    model_number: Mapped[str | None] = mapped_column(String(30))  # เช่น MTP03TH/A
     color: Mapped[str | None] = mapped_column(String(50))
     imei1: Mapped[str | None] = mapped_column(String(20))
     imei2: Mapped[str | None] = mapped_column(String(20))

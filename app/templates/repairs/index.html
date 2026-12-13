@@ -52,6 +52,11 @@
             <option value="">ทุกคน</option>
             {% for u in techs %}<option value="{{ u.id }}" {% if f.technician_id == u.id %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}
           </select></div>
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="qc_id">QC</label>
+          <select class="form-select" id="qc_id" name="qc_id">
+            <option value="">ทุกคน</option>
+            {% for q in qcs %}<option value="{{ q.id }}" {% if f.qc_id == q.id %}selected{% endif %}>{{ q.name }}</option>{% endfor %}
+          </select></div>
         <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="brand_id">ยี่ห้อ</label>
           <select class="form-select" id="brand_id" name="brand_id" data-brand-select>
             <option value="">ทุกยี่ห้อ</option>

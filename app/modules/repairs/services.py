@@ -13,7 +13,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from flask import current_app
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, func, or_, select
 
 from app.core import audit
 from app.core.audit import AuditAction
@@ -27,7 +27,7 @@ from app.extensions import db
 from app.modules.customers.models import Customer
 from app.modules.devices.models import Device, DeviceIdentifier
 from app.modules.master_data import services as master
-from app.modules.master_data.models import FaultType, RepairShop, RepairStatus
+from app.modules.master_data.models import FaultType, QcPerson, RepairShop, RepairStatus
 from app.modules.repairs import images
 from app.modules.repairs.models import Repair, RepairAttachment, RepairItem, RepairNote, RepairStatusHistory
 from app.modules.users.models import User
@@ -38,8 +38,9 @@ log = logging.getLogger(__name__)
 ACCESSORY_CHOICES = ["ซิมการ์ด", "ถาดซิม", "เคส", "สายชาร์จ", "หัวชาร์จ", "กล่อง", "ฟิล์ม/กระจกกันรอย"]
 MAX_ITEMS = 20
 MAX_ATTACHMENTS = 30
+ATTACHMENT_KINDS = {"STICKER": "สติ๊กเกอร์หลังเครื่อง", "PHOTO": "สภาพเครื่อง"}
 AUDIT_FIELDS = ["received_at", "problem_description", "accessories", "condition_note", "repair_shop_id",
-                "technician_id", "estimated_price"]
+                "technician_id", "qc_id", "estimated_price", "battery_health", "conditions"]
 
 
 class StaleVersion(ValidationError):
@@ -62,8 +63,11 @@ class RepairData:
     condition_note: str | None = None
     repair_shop_id: int | None = None
     technician_id: int | None = None
+    qc_id: int | None = None
     estimated_price: str | None = None
     items: list[ItemData] = field(default_factory=list)
+    battery_health: str | int | None = None
+    conditions: list[str] | None = None
 
 
 # ---------------------------------------------------------------- helpers
@@ -83,6 +87,15 @@ def _text(value: str | None, limit: int, label: str, field_name: str, required: 
     return text or None
 
 
+def _soh(value) -> int | None:
+    text = str(value if value is not None else "").replace("%", "").strip()
+    if not text:
+        return None
+    if not text.isdigit() or not 0 <= int(text) <= 100:
+        raise ValidationError("SOH ต้องเป็นตัวเลข 0–100", field="battery_health")
+    return int(text)
+
+
 def _clean(data: RepairData) -> tuple[dict, list[dict]]:
     values = {
         "problem_description": _text(data.problem_description, 5000, "อาการเสีย", "problem_description", True),
@@ -90,7 +103,10 @@ def _clean(data: RepairData) -> tuple[dict, list[dict]]:
         "condition_note": _text(data.condition_note, 5000, "สภาพเครื่อง", "condition_note"),
         "repair_shop_id": data.repair_shop_id or None,
         "technician_id": data.technician_id or None,
+        "qc_id": data.qc_id or None,
         "estimated_price": master.parse_price(data.estimated_price),
+        "battery_health": _soh(data.battery_health),
+        "conditions": [c.strip()[:100] for c in dict.fromkeys(data.conditions or []) if c and c.strip()][:30] or None,
     }
     received = data.received_at or utcnow()
     if received > utcnow():
@@ -100,6 +116,8 @@ def _clean(data: RepairData) -> tuple[dict, list[dict]]:
         shop = db.session.get(RepairShop, values["repair_shop_id"])
         if shop is None:
             raise ValidationError("ไม่พบร้านซ่อม", field="repair_shop_id")
+    if values["qc_id"] and db.session.get(QcPerson, values["qc_id"]) is None:
+        raise ValidationError("ไม่พบรายชื่อ QC", field="qc_id")
     if values["technician_id"]:
         tech = db.session.get(User, values["technician_id"])
         if tech is None:
@@ -326,10 +344,12 @@ def add_note(repair_id: int, body: str, actor_id: int) -> RepairNote:
     return note
 
 
-def add_attachments(repair_id: int, files: list[tuple[str | None, bytes]], actor_id: int) -> int:
+def add_attachments(repair_id: int, files: list[tuple[str | None, bytes]], actor_id: int, kind: str = "PHOTO") -> int:
     """files = [(ชื่อไฟล์เดิม, เนื้อไฟล์)] — แปลงทั้งหมดก่อน ถ้ามีไฟล์ใดผิด จะไม่บันทึกเลย"""
     if not files:
         raise ValidationError("กรุณาเลือกรูปภาพ")
+    if kind not in ATTACHMENT_KINDS:
+        raise ValidationError("ประเภทรูปไม่ถูกต้อง")
     limit = current_app.config["UPLOAD_MAX_BYTES"]
     processed = []
     for name, raw in files:
@@ -356,7 +376,7 @@ def add_attachments(repair_id: int, files: list[tuple[str | None, bytes]], actor
                 storage.save(thumb_key, img.thumb, img.content_type)
                 saved_keys.append(thumb_key)
                 db.session.add(RepairAttachment(
-                    repair_id=repair.id, storage_key=key, thumb_key=thumb_key,
+                    repair_id=repair.id, kind=kind, storage_key=key, thumb_key=thumb_key,
                     original_name=(name or "")[:255] or None, content_type=img.content_type,
                     size_bytes=len(img.data), width=img.width, height=img.height, uploaded_by_id=actor_id))
             audit.log(AuditAction.CREATE, "repair_attachment", repair.id, actor_id=actor_id, only_changes=False,
@@ -402,3 +422,12 @@ def oldest_open(scope, limit: int = 5) -> list[Repair]:
     stmt = (select(Repair).join(Repair.status).where(RepairStatus.is_closed.is_(False), *scope.conditions())
             .order_by(Repair.received_at.asc()).limit(limit))
     return list(db.session.execute(stmt).unique().scalars())
+
+
+def open_count_by_customer(customer_ids: list[int]) -> dict[int, int]:
+    if not customer_ids:
+        return {}
+    rows = db.session.execute(
+        select(Repair.customer_id, func.count(Repair.id)).join(Repair.status)
+        .where(Repair.customer_id.in_(customer_ids), RepairStatus.is_closed.is_(False)).group_by(Repair.customer_id))
+    return {c: n for c, n in rows}

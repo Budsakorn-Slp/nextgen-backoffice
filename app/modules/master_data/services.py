@@ -12,7 +12,8 @@ from app.core.audit import AuditAction
 from app.core.db import transaction
 from app.core.exceptions import DuplicateError, NotFound, ValidationError
 from app.extensions import db
-from app.modules.master_data.models import Brand, DeviceModel, FaultType, ModelFaultPrice, RepairShop, RepairStatus
+from app.modules.master_data.models import (Brand, ConditionCheck, DeviceModel, FaultType, ModelFaultPrice,
+                                            QcPerson, RepairShop, RepairStatus)
 
 AUDIT_FIELDS = ["name", "sort_order", "is_active"]
 
@@ -124,6 +125,7 @@ def seed_defaults() -> int:
     added = _seed_brands()
     seed_statuses()
     _seed_named(FaultType, DEFAULT_FAULTS)
+    _seed_named(ConditionCheck, DEFAULT_CONDITIONS)
     _seed_named(RepairShop, DEFAULT_SHOPS)
     return added
 
@@ -138,7 +140,13 @@ DEFAULT_FAULTS = [
     "ซ่อมบอร์ด เสียหายปานกลาง (Connector, Flash, ROM, RAM, Touch IC, เปลี่ยนอะไหล่)",
     "ซ่อมบอร์ด เสียหายหนัก (เปลี่ยนยกบอร์ด)", "ลำโพง / ไมค์", "ปุ่มกด", "ตกน้ำ", "อื่น ๆ",
 ]
-NAMED = {"shop": (RepairShop, "ร้านซ่อม"), "fault": (FaultType, "อาการเสีย")}
+NAMED = {"shop": (RepairShop, "ร้านซ่อม"), "fault": (FaultType, "อาการเสีย"),
+         "condition": (ConditionCheck, "สภาพเครื่องที่ตรวจพบ"), "qc": (QcPerson, "คนรับงาน/QC")}
+DEFAULT_CONDITIONS = [
+    "หน้าจอเบิร์น", "จอแตก", "จอ/ฝาหลังแตก", "Body มีรอย", "ติด iCloud", "Face ID / Touch ID ใช้ไม่ได้",
+    "พอร์ตชาร์จมีปัญหา", "กล้องไม่โฟกัส", "ลำโพง/ไมโครโฟนมีปัญหา", "ปุ่มกดใช้งานไม่ได้", "เครื่องค้างบ่อย",
+    "เครื่องเปิดไม่ติด",
+]
 
 
 def _seed_named(cls, names: list[str]) -> None:
@@ -358,3 +366,12 @@ def load_price_list(rows: list[list[str]], actor_id: int | None = None, brand_na
         result["prices_changed"] += save_prices(
             fault.id, {m: ("" if p is None else str(p)) for m, p in prices.items()}, actor_id)
     return result
+
+
+def price_matrix() -> dict[int, dict[int, str]]:
+    """ราคาทุกรุ่น {model_id: {fault_type_id: "1500"}} — หน้ารับเครื่องใช้เปลี่ยนราคาทันทีเมื่อเลือกรุ่น"""
+    out: dict[int, dict[int, str]] = {}
+    for model_id, fault_id, price in db.session.execute(
+            select(ModelFaultPrice.model_id, ModelFaultPrice.fault_type_id, ModelFaultPrice.price)):
+        out.setdefault(model_id, {})[fault_id] = f"{price:.0f}" if price == price.to_integral() else str(price)
+    return out

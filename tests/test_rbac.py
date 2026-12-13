@@ -74,7 +74,7 @@ def test_super_admin_grants_permission_effective_immediately(app, super_admin, s
 
     staff_role = _role_id(app, "STAFF")
     keys = _perm_keys(app, "STAFF") | {"users:view"}
-    r = post(sa, f"/roles/{staff_role}", {"name": "พนักงาน", "is_active": "y", "perm": sorted(keys)})
+    r = post(sa, f"/roles/{staff_role}", {"name": "คนรับงาน/QC", "is_active": "y", "perm": sorted(keys)})
     assert r.status_code == 302
     assert st.get("/users").status_code == 200      # มีผลทันที ไม่ต้อง login ใหม่
 
@@ -103,7 +103,7 @@ def test_unknown_permission_rejected(app, client, super_admin):
     login(client, "root")
     staff_role = _role_id(app, "STAFF")
     before = _perm_keys(app, "STAFF")
-    r = post(client, f"/roles/{staff_role}", {"name": "พนักงาน", "is_active": "y", "perm": ["users:hack"]})
+    r = post(client, f"/roles/{staff_role}", {"name": "คนรับงาน/QC", "is_active": "y", "perm": ["users:hack"]})
     assert r.status_code == 400
     assert _perm_keys(app, "STAFF") == before
 
@@ -111,7 +111,7 @@ def test_unknown_permission_rejected(app, client, super_admin):
 def test_cannot_deactivate_role_in_use(app, client, super_admin, staff):
     login(client, "root")
     staff_role = _role_id(app, "STAFF")
-    r = post(client, f"/roles/{staff_role}", {"name": "พนักงาน", "perm": sorted(_perm_keys(app, "STAFF"))})
+    r = post(client, f"/roles/{staff_role}", {"name": "คนรับงาน/QC", "perm": sorted(_perm_keys(app, "STAFF"))})
     assert r.status_code == 400
     assert "ยังมีผู้ใช้" in r.get_data(as_text=True)
 
