@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, pager, status_badge %}
+{% block title %}ผู้ใช้งาน{% endblock %}
+{% block content %}
+{% call page_header('ผู้ใช้งาน') %}
+  {% if can('users', 'create') %}
+    <a class="btn btn-primary" href="{{ url_for('users.create') }}"><i class="bi bi-person-plus"></i> เพิ่มผู้ใช้</a>
+  {% endif %}
+{% endcall %}
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-5">
+    <input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="ค้นหา ชื่อผู้ใช้ / ชื่อ / อีเมล / เบอร์โทร">
+  </div>
+  <div class="col-6 col-md-3">
+    <select class="form-select" name="role_id">
+      <option value="">ทุกบทบาท</option>
+      {% for r in roles %}<option value="{{ r.id }}" {% if filters.role_id == r.id %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="status">
+      <option value="">ทุกสถานะ</option>
+      <option value="active" {% if filters.status == 'active' %}selected{% endif %}>ใช้งาน</option>
+      <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>ปิดใช้งาน</option>
+    </select>
+  </div>
+  <div class="col-12 col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> ค้นหา</button></div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>ชื่อผู้ใช้</th><th>ชื่อ-นามสกุล</th><th class="d-none d-md-table-cell">บทบาท</th>
+            <th class="d-none d-lg-table-cell">เข้าระบบล่าสุด</th><th>สถานะ</th></tr>
+      </thead>
+      <tbody>
+      {% for u in pagination.items %}
+        <tr>
+          <td><a href="{{ url_for('users.detail', user_id=u.id) }}">{{ u.username }}</a></td>
+          <td>{{ u.full_name }}<div class="d-md-none small text-muted">{{ u.role.name }}</div></td>
+          <td class="d-none d-md-table-cell">{{ u.role.name }}</td>
+          <td class="d-none d-lg-table-cell small">{{ u.last_login_at | thai_datetime }}</td>
+          <td>{{ status_badge(u.is_active) }}
+            {% if u.locked_until and u.locked_until > now_utc %}<span class="badge text-bg-warning">ล็อก</span>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">ไม่พบข้อมูล</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-body">{{ pager(pagination) }}</div>
+</div>
+{% endblock %}

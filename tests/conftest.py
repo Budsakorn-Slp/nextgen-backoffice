@@ -1,0 +1,128 @@
+"""Test fixtures — ใช้ MySQL ฐานข้อมูลทดสอบจริง (TEST_DB_NAME) สร้าง schema ผ่าน migration"""
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+import pytest
+from flask_migrate import upgrade
+from sqlalchemy import inspect, select, text
+
+os.environ["FLASK_ENV"] = "testing"
+
+from app import create_app  # noqa: E402
+from app.core.passwords import hash_password  # noqa: E402
+from app.extensions import db  # noqa: E402
+from app.modules.rbac.models import Role  # noqa: E402
+from app.modules.rbac.services import sync_catalog  # noqa: E402
+from app.modules.settings.services import sync_defaults  # noqa: E402
+from app.modules.users.models import User  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+PASSWORD = "Passw0rd-Test-1"
+CSRF_RE = re.compile(r'<meta name="csrf-token" content="([^"]+)"')
+
+
+def _drop_all_tables():
+    db.session.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+    for table in inspect(db.engine).get_table_names():
+        db.session.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
+    db.session.execute(text("SET FOREIGN_KEY_CHECKS=1"))
+    db.session.commit()
+
+
+@pytest.fixture(scope="session")
+def app(tmp_path_factory):
+    app = create_app("testing")
+    app.config["LOCAL_STORAGE_PATH"] = str(tmp_path_factory.mktemp("uploads"))
+    assert app.config["SQLALCHEMY_DATABASE_URI"].rsplit("/", 1)[-1].startswith("backoffice_test"), \
+        "ห้ามรัน test กับฐานข้อมูลจริง"
+    with app.app_context():
+        _drop_all_tables()
+        upgrade(directory=str(ROOT / "migrations"))
+    yield app
+    with app.app_context():
+        db.session.remove()
+        db.engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def clean_db(app):
+    """ล้างข้อมูลทุกตารางก่อนแต่ละ test (TRUNCATE ไม่ trigger BEFORE DELETE)"""
+    with app.app_context():
+        db.session.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+        for table in inspect(db.engine).get_table_names():
+            if table != "alembic_version":
+                db.session.execute(text(f"TRUNCATE TABLE `{table}`"))
+        db.session.execute(text("SET FOREIGN_KEY_CHECKS=1"))
+        db.session.commit()
+        sync_catalog()
+        sync_defaults()
+        db.session.remove()
+    yield
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+@pytest.fixture
+def ctx(app):
+    with app.app_context():
+        yield
+        db.session.remove()
+
+
+@pytest.fixture
+def make_user(app):
+    def _make(username: str, role_code: str = "STAFF", *, password: str = PASSWORD, active: bool = True,
+              must_change: bool = False, full_name: str | None = None) -> int:
+        with app.app_context():
+            role = db.session.execute(select(Role).where(Role.code == role_code)).scalar_one()
+            user = User(username=username, full_name=full_name or username.title(), role_id=role.id,
+                        password_hash=hash_password(password), is_active=active,
+                        must_change_password=must_change)
+            db.session.add(user)
+            db.session.commit()
+            uid = user.id
+            db.session.remove()
+            return uid
+
+    return _make
+
+
+def csrf_token(client, path: str = "/login") -> str:
+    html = client.get(path).get_data(as_text=True)
+    match = CSRF_RE.search(html)
+    assert match, f"ไม่พบ csrf token ในหน้า {path}"
+    return match.group(1)
+
+
+def login(client, username: str, password: str = PASSWORD, next_url: str | None = None):
+    token = csrf_token(client)
+    url = "/login" + (f"?next={next_url}" if next_url else "")
+    return client.post(url, data={"username": username, "password": password, "csrf_token": token})
+
+
+def post(client, path: str, data: dict | None = None, token_page: str = "/"):
+    """POST พร้อม CSRF token (ดึง token จากหน้าที่ login แล้ว)"""
+    payload = dict(data or {})
+    payload.setdefault("csrf_token", csrf_token(client, token_page))
+    return client.post(path, data=payload)
+
+
+@pytest.fixture
+def super_admin(make_user):
+    return make_user("root", "SUPER_ADMIN")
+
+
+@pytest.fixture
+def admin(make_user):
+    return make_user("admin1", "ADMIN")
+
+
+@pytest.fixture
+def staff(make_user):
+    return make_user("staff1", "STAFF")

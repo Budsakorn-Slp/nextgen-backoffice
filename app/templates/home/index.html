@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% block title %}หน้าหลัก{% endblock %}
+{% block content %}
+{{ page_header('สวัสดี, ' ~ current_user.full_name, current_user.role.name) }}
+<div class="alert alert-light border">
+  <i class="bi bi-info-circle"></i>
+  แดชบอร์ดสรุปงานซ่อมจะเปิดใช้งานใน Phase 4 ตอนนี้ใช้ทางลัดด้านล่างได้
+</div>
+<div class="row g-3">
+  {% set tiles = [
+    ('users.index', 'bi-people', 'ผู้ใช้งาน', 'จัดการบัญชีผู้ใช้', 'users', 'view'),
+    ('rbac.index', 'bi-shield-lock', 'บทบาทและสิทธิ์', 'กำหนดสิทธิ์ราย Module / Action', 'roles', 'view'),
+    ('settings.index', 'bi-gear', 'ตั้งค่าระบบ', 'ข้อมูลกิจการ ภาษี และค่าพื้นฐาน', 'settings', 'view'),
+    ('audit.index', 'bi-journal-text', 'ประวัติการใช้งาน', 'ใครทำอะไร เมื่อไร', 'audit', 'view'),
+  ] %}
+  {% for endpoint, icon, title, desc, module, action in tiles if can(module, action) %}
+    <div class="col-12 col-sm-6 col-xl-3">
+      <a class="card h-100 text-decoration-none tile" href="{{ url_for(endpoint) }}">
+        <div class="card-body">
+          <i class="bi {{ icon }} fs-3 text-primary"></i>
+          <h2 class="h6 mt-2 mb-1">{{ title }}</h2>
+          <p class="small text-muted mb-0">{{ desc }}</p>
+        </div>
+      </a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

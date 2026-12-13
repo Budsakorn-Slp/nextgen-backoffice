@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, page_header %}
+{% block title %}เพิ่มบทบาท{% endblock %}
+{% block content %}
+{{ page_header('เพิ่มบทบาท') }}
+<div class="row"><div class="col-12 col-lg-6">
+  <div class="card"><div class="card-body">
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.code, help='ภาษาอังกฤษตัวใหญ่ ตัวเลข และ _ เช่น TECHNICIAN (แก้ไขภายหลังไม่ได้)',
+               attrs={'autocapitalize': 'characters'}) }}
+      {{ field(form.name) }}
+      {{ field(form.description, attrs={'rows': 2}) }}
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit">สร้างแล้วกำหนดสิทธิ์</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('rbac.index') }}">ยกเลิก</a>
+      </div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

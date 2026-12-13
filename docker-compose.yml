@@ -1,0 +1,30 @@
+# MySQL สำหรับการพัฒนา (dev) เท่านั้น ค่า credentials อ่านจาก .env
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: backoffice-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --log-bin-trust-function-creators=1   # อนุญาตให้ user ของแอปสร้าง trigger ผ่าน migration ได้
+    ports:
+      - "127.0.0.1:${DB_PORT:-3306}:3306"      # เปิดให้เชื่อมได้จากเครื่องนี้เท่านั้น
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  mysql_data:

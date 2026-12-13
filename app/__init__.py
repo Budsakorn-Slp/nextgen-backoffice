@@ -1,0 +1,55 @@
+"""App factory"""
+from __future__ import annotations
+
+import os
+
+from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from app.config import get_config
+from app.extensions import csrf, db, limiter, login_manager, migrate
+
+
+def create_app(config_name: str | None = None) -> Flask:
+    app = Flask(__name__, instance_relative_config=True)
+    app.config.from_object(get_config(config_name))
+
+    if not app.config.get("SECRET_KEY"):
+        raise RuntimeError("SECRET_KEY ยังไม่ได้ตั้งค่าใน .env")
+
+    # อยู่หลัง Nginx: เชื่อ X-Forwarded-* ตามจำนวน proxy ที่กำหนด
+    proxies = int(os.getenv("TRUSTED_PROXY_COUNT", "0") or 0)
+    if proxies:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxies, x_proto=proxies, x_host=proxies)
+
+    # ---- extensions ----
+    db.init_app(app)
+    from app import models as _models  # noqa: F401  (ลงทะเบียน model ทั้งหมด)
+
+    migrate.init_app(app, db, compare_type=True)
+    csrf.init_app(app)
+    limiter.init_app(app)
+    login_manager.init_app(app)
+
+    # ---- core ----
+    from app.core.errors import init_errors
+    from app.core.logging_setup import init_logging
+    from app.core.security import init_security
+    from app.core.template_helpers import init_template_helpers
+
+    init_logging(app)
+    init_security(app)
+    init_errors(app)
+    init_template_helpers(app)
+
+    # ---- modules ----
+    from app.modules import register_modules
+
+    register_modules(app)
+
+    # ---- CLI ----
+    from app.cli import register_cli
+
+    register_cli(app)
+
+    return app

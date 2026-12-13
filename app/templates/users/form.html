@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, page_header %}
+{% block title %}{{ 'แก้ไขผู้ใช้' if user else 'เพิ่มผู้ใช้' }}{% endblock %}
+{% block content %}
+{{ page_header('แก้ไขผู้ใช้: ' ~ user.username if user else 'เพิ่มผู้ใช้') }}
+<div class="row">
+  <div class="col-12 col-lg-8 col-xl-6">
+    <div class="card"><div class="card-body">
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {% if not user %}
+          {{ field(form.username, autocomplete='off', help='ภาษาอังกฤษตัวเล็ก ตัวเลข . _ - (แก้ไขภายหลังไม่ได้)',
+                   attrs={'autocapitalize': 'none'}) }}
+        {% endif %}
+        {{ field(form.full_name) }}
+        <div class="row">
+          <div class="col-md-6">{{ field(form.email, autocomplete='off') }}</div>
+          <div class="col-md-6">{{ field(form.phone, attrs={'inputmode': 'tel'}) }}</div>
+        </div>
+        {{ field(form.role_id) }}
+        {% if not user %}
+          <div class="row">
+            <div class="col-md-6">{{ field(form.password, autocomplete='new-password',
+                help='ผู้ใช้ต้องเปลี่ยนเมื่อเข้าระบบครั้งแรก') }}</div>
+            <div class="col-md-6">{{ field(form.confirm_password, autocomplete='new-password') }}</div>
+          </div>
+        {% endif %}
+        <div class="d-flex gap-2">
+          <button class="btn btn-primary" type="submit">บันทึก</button>
+          <a class="btn btn-outline-secondary" href="{{ url_for('users.detail', user_id=user.id) if user else url_for('users.index') }}">ยกเลิก</a>
+        </div>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}ระบบงานซ่อม{% endblock %} · Backoffice</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% if current_user.is_authenticated and not current_user.must_change_password %}
+  {% set nav = [
+    ('home.index', 'bi-house', 'หน้าหลัก', None, None),
+    ('users.index', 'bi-people', 'ผู้ใช้งาน', 'users', 'view'),
+    ('rbac.index', 'bi-shield-lock', 'บทบาทและสิทธิ์', 'roles', 'view'),
+    ('settings.index', 'bi-gear', 'ตั้งค่าระบบ', 'settings', 'view'),
+    ('audit.index', 'bi-journal-text', 'ประวัติการใช้งาน', 'audit', 'view'),
+  ] %}
+  <nav class="navbar navbar-dark bg-dark sticky-top app-topbar">
+    <div class="container-fluid">
+      <button class="btn btn-outline-light d-lg-none me-2" type="button" data-bs-toggle="offcanvas"
+              data-bs-target="#sidebar" aria-controls="sidebar" aria-label="เมนู">
+        <i class="bi bi-list"></i>
+      </button>
+      <a class="navbar-brand me-auto" href="{{ url_for('home.index') }}"><i class="bi bi-tools"></i> ระบบงานซ่อม</a>
+      <div class="dropdown">
+        <button class="btn btn-outline-light btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-person-circle"></i>
+          <span class="d-none d-sm-inline">{{ current_user.full_name }}</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><span class="dropdown-item-text small text-muted">{{ current_user.username }} · {{ current_user.role.name }}</span></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key"></i> เปลี่ยนรหัสผ่าน</a></li>
+          <li>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="dropdown-item text-danger" type="submit"><i class="bi bi-box-arrow-right"></i> ออกจากระบบ</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+  <div class="app-shell">
+    <aside class="offcanvas-lg offcanvas-start app-sidebar bg-body-tertiary" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel">
+      <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="sidebarLabel">เมนู</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="ปิด"></button>
+      </div>
+      <div class="offcanvas-body p-0">
+        <ul class="nav nav-pills flex-column w-100 p-2 gap-1">
+          {% for endpoint, icon, label, module, action in nav %}
+            {% if module is none or can(module, action) %}
+              <li class="nav-item">
+                <a class="nav-link {% if request.endpoint and request.endpoint.split('.')[0] == endpoint.split('.')[0] %}active{% endif %}"
+                   href="{{ url_for(endpoint) }}"><i class="bi {{ icon }} me-2"></i>{{ label }}</a>
+              </li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </div>
+    </aside>
+    <main class="app-main">
+      {% include "_flash.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% else %}
+  <main class="container py-4">
+    {% include "_flash.html" %}
+    {% block bare_content %}{% endblock %}
+  </main>
+{% endif %}
+<script src="{{ url_for('static', filename='vendor/jquery/jquery.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

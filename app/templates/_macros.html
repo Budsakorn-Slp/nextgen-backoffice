@@ -1,0 +1,59 @@
+{% macro field(f, type=None, help=None, autocomplete=None, attrs={}) -%}
+  <div class="mb-3">
+    {% if f.type == 'BooleanField' %}
+      <div class="form-check form-switch">
+        {{ f(class_='form-check-input' ~ (' is-invalid' if f.errors else ''), role='switch', **attrs) }}
+        {{ f.label(class_='form-check-label') }}
+      </div>
+    {% else %}
+      {{ f.label(class_='form-label') }}
+      {% set cls = ('form-select' if f.type == 'SelectField' else 'form-control') ~ (' is-invalid' if f.errors else '') %}
+      {% if autocomplete %}
+        {{ f(class_=cls, autocomplete=autocomplete, **attrs) }}
+      {% else %}
+        {{ f(class_=cls, **attrs) }}
+      {% endif %}
+    {% endif %}
+    {% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+    {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro pager(p) -%}
+  {% if p.pages > 1 %}
+  <nav aria-label="หน้า" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <small class="text-muted">ทั้งหมด {{ "{:,}".format(p.total) }} รายการ · หน้า {{ p.page }} / {{ p.pages }}</small>
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item {% if not p.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_with(page=p.prev_num) if p.has_prev else '#' }}">&laquo;</a>
+      </li>
+      {% for n in p.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if n %}
+          <li class="page-item {% if n == p.page %}active{% endif %}"><a class="page-link" href="{{ url_with(page=n) }}">{{ n }}</a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+      <li class="page-item {% if not p.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_with(page=p.next_num) if p.has_next else '#' }}">&raquo;</a>
+      </li>
+    </ul>
+  </nav>
+  {% else %}
+    <small class="text-muted">ทั้งหมด {{ "{:,}".format(p.total) }} รายการ</small>
+  {% endif %}
+{%- endmacro %}
+
+{% macro status_badge(active) -%}
+  {% if active %}<span class="badge text-bg-success">ใช้งาน</span>{% else %}<span class="badge text-bg-secondary">ปิดใช้งาน</span>{% endif %}
+{%- endmacro %}
+
+{% macro page_header(title, subtitle=None) -%}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-0">{{ title }}</h1>
+      {% if subtitle %}<div class="text-muted small">{{ subtitle }}</div>{% endif %}
+    </div>
+    <div class="d-flex gap-2">{{ caller() if caller else '' }}</div>
+  </div>
+{%- endmacro %}

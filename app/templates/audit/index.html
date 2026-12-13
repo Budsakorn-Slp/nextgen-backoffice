@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, pager %}
+{% block title %}ประวัติการใช้งาน{% endblock %}
+{% block content %}
+{% call page_header('ประวัติการใช้งาน (Audit Log)', 'บันทึกแบบเพิ่มได้อย่างเดียว แก้ไขหรือลบย้อนหลังไม่ได้') %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('audit.logins') }}"><i class="bi bi-door-open"></i> ประวัติการเข้าระบบ</a>
+{% endcall %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="entity_type"><option value="">ทุกประเภท</option>
+      {% for t in entity_types %}<option {% if filters.entity_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="action"><option value="">ทุกการกระทำ</option>
+      {% for a in actions %}<option {% if filters.action == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+  </div>
+  <div class="col-6 col-md-2"><input class="form-control" name="actor" value="{{ filters.actor or '' }}" placeholder="ผู้ดำเนินการ (username)"></div>
+  <div class="col-6 col-md-2"><input class="form-control" name="date_from" value="{{ filters.date_from or '' }}" placeholder="ตั้งแต่ วว/ดด/ปปปป"></div>
+  <div class="col-6 col-md-2"><input class="form-control" name="date_to" value="{{ filters.date_to or '' }}" placeholder="ถึง วว/ดด/ปปปป"></div>
+  <div class="col-6 col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-funnel"></i> กรอง</button></div>
+</form>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>เวลา</th><th>ผู้ดำเนินการ</th><th>การกระทำ</th><th class="d-none d-md-table-cell">ประเภท</th><th>รายละเอียด</th></tr></thead>
+      <tbody>
+      {% for log in pagination.items %}
+        <tr>
+          <td class="small text-nowrap">{{ log.created_at | thai_datetime(seconds=true) }}</td>
+          <td>{{ log.actor.username if log.actor else 'system' }}</td>
+          <td><span class="badge text-bg-light border">{{ log.action }}</span></td>
+          <td class="d-none d-md-table-cell small">{{ log.entity_type }}{% if log.entity_id %} #{{ log.entity_id }}{% endif %}</td>
+          <td><a href="{{ url_for('audit.detail', log_id=log.id) }}">{{ log.summary or 'ดูรายละเอียด' }}</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">ไม่พบข้อมูล</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-body">{{ pager(pagination) }}</div>
+</div>
+{% endblock %}

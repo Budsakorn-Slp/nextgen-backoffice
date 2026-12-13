@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% block title %}ตั้งค่าระบบ{% endblock %}
+{% block content %}
+{{ page_header('ตั้งค่าระบบ') }}
+{% set editable = can('settings', 'edit') %}
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="row g-3">
+  {% for group, items in groups.items() %}
+    <div class="col-12 col-xl-6">
+      <div class="card h-100">
+        <div class="card-header">{{ group }}</div>
+        <div class="card-body">
+        {% for d, value in items %}
+          {% set v = submitted[d.key] if submitted and d.key in submitted else value %}
+          {% set err = errors.get(d.key) %}
+          <div class="mb-3">
+            {% if d.type == 'bool' %}
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="s-{{ loop.index }}-{{ d.key }}" name="{{ d.key }}" value="1"
+                       {% if v in [true, '1', 'on'] %}checked{% endif %} {% if not editable %}disabled{% endif %}>
+                <label class="form-check-label" for="s-{{ loop.index }}-{{ d.key }}">{{ d.label }}</label>
+              </div>
+            {% else %}
+              <label class="form-label" for="s-{{ d.key }}">{{ d.label }}</label>
+              {% if d.type == 'text' %}
+                <textarea class="form-control {% if err %}is-invalid{% endif %}" id="s-{{ d.key }}" name="{{ d.key }}" rows="3"
+                          maxlength="{{ d.max_length }}" {% if not editable %}disabled{% endif %}>{{ v }}</textarea>
+              {% else %}
+                <input class="form-control {% if err %}is-invalid{% endif %}" id="s-{{ d.key }}" name="{{ d.key }}" value="{{ v }}"
+                       {% if d.type in ['int', 'decimal'] %}inputmode="decimal"{% else %}maxlength="{{ d.max_length }}"{% endif %}
+                       {% if not editable %}disabled{% endif %}>
+              {% endif %}
+            {% endif %}
+            {% if err %}<div class="invalid-feedback d-block">{{ err }}</div>{% endif %}
+            {% if d.help %}<div class="form-text">{{ d.help }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+  {% if editable %}<button class="btn btn-primary mt-3" type="submit">บันทึกการตั้งค่า</button>{% endif %}
+</form>
+{% endblock %}

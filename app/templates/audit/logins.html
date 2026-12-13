@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, pager %}
+{% block title %}ประวัติการเข้าระบบ{% endblock %}
+{% block content %}
+{% call page_header('ประวัติการเข้าระบบ') %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('audit.index') }}"><i class="bi bi-journal-text"></i> Audit Log</a>
+{% endcall %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-6 col-md-3"><input class="form-control" name="username" value="{{ filters.username or '' }}" placeholder="ชื่อผู้ใช้"></div>
+  <div class="col-6 col-md-2">
+    <select class="form-select" name="result"><option value="">ทุกผลลัพธ์</option>
+      <option value="success" {% if filters.result == 'success' %}selected{% endif %}>สำเร็จ</option>
+      <option value="failed" {% if filters.result == 'failed' %}selected{% endif %}>ไม่สำเร็จ</option></select>
+  </div>
+  <div class="col-6 col-md-2"><input class="form-control" name="date_from" value="{{ filters.date_from or '' }}" placeholder="ตั้งแต่ วว/ดด/ปปปป"></div>
+  <div class="col-6 col-md-2"><input class="form-control" name="date_to" value="{{ filters.date_to or '' }}" placeholder="ถึง วว/ดด/ปปปป"></div>
+  <div class="col-12 col-md-3 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-funnel"></i> กรอง</button></div>
+</form>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light"><tr><th>เวลา</th><th>ชื่อผู้ใช้</th><th>เหตุการณ์</th><th>ผล</th><th class="d-none d-md-table-cell">สาเหตุ</th><th class="d-none d-lg-table-cell">IP</th></tr></thead>
+      <tbody>
+      {% for l in pagination.items %}
+        <tr>
+          <td class="small text-nowrap">{{ l.created_at | thai_datetime(seconds=true) }}</td>
+          <td>{{ l.username_attempted }}</td>
+          <td>{{ l.event }}</td>
+          <td>{% if l.success %}<span class="text-success">สำเร็จ</span>{% else %}<span class="text-danger">ไม่สำเร็จ</span>{% endif %}</td>
+          <td class="d-none d-md-table-cell small">{{ l.failure_reason or '' }}</td>
+          <td class="d-none d-lg-table-cell small">{{ l.ip_address or '' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">ไม่พบข้อมูล</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-body">{{ pager(pagination) }}</div>
+</div>
+{% endblock %}

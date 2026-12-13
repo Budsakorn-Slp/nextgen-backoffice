@@ -1,0 +1,77 @@
+"""รายการสิทธิ์ทั้งหมดของระบบ (source of truth)
+
+- `flask rbac sync` จะเพิ่ม permission ที่ยังไม่มีในฐานข้อมูลตามรายการนี้
+- สิทธิ์ของ role ที่สร้างไว้แล้วจะไม่ถูกเขียนทับ (แก้ได้จากหน้า Admin)
+- รวมโมดูลของ Phase ถัดไปไว้ด้วย เพื่อให้ตารางสิทธิ์พร้อมใช้ตั้งแต่แรก
+"""
+from __future__ import annotations
+
+ACTION_LABELS: dict[str, str] = {
+    "view": "ดู",
+    "create": "สร้าง",
+    "edit": "แก้ไข",
+    "delete": "ลบ",
+    "import": "นำเข้า",
+    "export": "ส่งออก",
+    "approve": "อนุมัติ",
+}
+
+ACTION_ORDER = list(ACTION_LABELS)
+
+# module code → (ชื่อที่แสดง, [actions])
+MODULES: dict[str, tuple[str, list[str]]] = {
+    "dashboard": ("แดชบอร์ด", ["view"]),
+    "customers": ("ลูกค้า", ["view", "create", "edit", "delete", "export"]),
+    "devices": ("อุปกรณ์", ["view", "create", "edit", "delete", "export"]),
+    "repairs": ("งานซ่อม", ["view", "create", "edit", "delete", "export", "approve"]),
+    "imports": ("นำเข้า Google Sheets", ["view", "import"]),
+    "ocr": ("OCR", ["view", "create"]),
+    "quotations": ("ใบเสนอราคา", ["view", "create", "edit", "delete", "export", "approve"]),
+    "master_data": ("ข้อมูลหลัก (Master Data)", ["view", "create", "edit", "delete"]),
+    "reports": ("รายงาน", ["view", "export"]),
+    "users": ("ผู้ใช้งาน", ["view", "create", "edit"]),
+    "roles": ("บทบาทและสิทธิ์", ["view", "create", "edit"]),
+    "settings": ("ตั้งค่าระบบ", ["view", "edit"]),
+    "audit": ("ประวัติการใช้งาน (Audit Log)", ["view", "export"]),
+}
+
+SUPER_ADMIN = "SUPER_ADMIN"
+ADMIN = "ADMIN"
+STAFF = "STAFF"
+
+_ALL = [(m, a) for m, (_, actions) in MODULES.items() for a in actions]
+
+# สิทธิ์เริ่มต้น (ใช้ตอนสร้าง role ครั้งแรกเท่านั้น) — SUPER_ADMIN ผ่านทุกสิทธิ์โดยไม่ต้องกำหนด
+DEFAULT_ROLES: dict[str, dict] = {
+    SUPER_ADMIN: {
+        "name": "ผู้ดูแลระบบสูงสุด",
+        "description": "เข้าถึงได้ทุกส่วนของระบบ",
+        "permissions": [],
+    },
+    ADMIN: {
+        "name": "ผู้ดูแลระบบ",
+        "description": "จัดการข้อมูลและผู้ใช้ ยกเว้นการแก้สิทธิ์และตั้งค่าระบบ",
+        "permissions": [p for p in _ALL if p not in {("roles", "create"), ("roles", "edit"), ("settings", "edit")}],
+    },
+    STAFF: {
+        "name": "พนักงาน",
+        "description": "รับเครื่อง บันทึกงานซ่อม และออกใบเสนอราคา",
+        "permissions": [
+            ("dashboard", "view"),
+            ("customers", "view"), ("customers", "create"), ("customers", "edit"),
+            ("devices", "view"), ("devices", "create"), ("devices", "edit"),
+            ("repairs", "view"), ("repairs", "create"), ("repairs", "edit"),
+            ("ocr", "view"), ("ocr", "create"),
+            ("quotations", "view"), ("quotations", "create"),
+        ],
+    },
+}
+
+
+def all_permission_keys() -> list[tuple[str, str]]:
+    return list(_ALL)
+
+
+def describe(module: str, action: str) -> str:
+    label = MODULES.get(module, (module, []))[0]
+    return f"{ACTION_LABELS.get(action, action)} {label}"

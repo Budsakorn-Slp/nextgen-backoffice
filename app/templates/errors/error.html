@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% macro body() %}
+  <div class="text-center py-5">
+    <div class="display-4 fw-bold text-muted">{{ code }}</div>
+    <p class="lead">{{ message }}</p>
+    {% if request_id %}<p class="small text-muted">รหัสอ้างอิง: <code>{{ request_id }}</code></p>{% endif %}
+    <a class="btn btn-primary" href="{{ url_for('home.index') }}">กลับหน้าหลัก</a>
+  </div>
+{% endmacro %}
+{% block content %}{{ body() }}{% endblock %}
+{% block bare_content %}{{ body() }}{% endblock %}
