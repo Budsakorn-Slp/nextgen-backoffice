@@ -51,7 +51,7 @@
 {% macro page_header(title, subtitle=None) -%}
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-      <h1 class="h4 mb-0">{{ title }}</h1>
+      <h1 class="page-title mb-0">{{ title }}</h1>
       {% if subtitle %}<div class="text-muted small">{{ subtitle }}</div>{% endif %}
     </div>
     <div class="d-flex gap-2">{{ caller() if caller else '' }}</div>

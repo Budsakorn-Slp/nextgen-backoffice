@@ -5,7 +5,7 @@ from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from flask import Blueprint, abort, current_app, flash, render_template, request
-from sqlalchemy import distinct, select
+from sqlalchemy import select
 
 from app.core.pagination import paginate
 from app.core.rbac import require_permission
@@ -61,8 +61,8 @@ def index():
         stmt = stmt.where(AuditLog.created_at < end)
 
     pagination = paginate(stmt.order_by(AuditLog.id.desc()))
-    entity_types = db.session.execute(select(distinct(AuditLog.entity_type)).order_by(AuditLog.entity_type)).scalars().all()
-    actions = db.session.execute(select(distinct(AuditLog.action)).order_by(AuditLog.action)).scalars().all()
+    entity_types = db.session.execute(select(AuditLog.entity_type).distinct().order_by(AuditLog.entity_type)).scalars().all()
+    actions = db.session.execute(select(AuditLog.action).distinct().order_by(AuditLog.action)).scalars().all()
     return render_template("audit/index.html", pagination=pagination, entity_types=entity_types, actions=actions,
                            filters=request.args)
 

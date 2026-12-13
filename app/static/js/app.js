@@ -27,6 +27,11 @@
     setTimeout(function () { $btn.prop("disabled", true); }, 0);
   });
 
+  // Tooltip ของเมนูไอคอน
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (node) {
+    bootstrap.Tooltip.getOrCreateInstance(node);
+  });
+
   // Permission matrix: เลือกทั้งหมด / ล้าง / สลับทั้งแถว
   $(document).on("click", "[data-perm-all]", function () {
     var on = $(this).data("perm-all") === 1;

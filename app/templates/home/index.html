@@ -1,29 +1,176 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header %}
-{% block title %}หน้าหลัก{% endblock %}
+{% block title %}แดชบอร์ด{% endblock %}
 {% block content %}
-{{ page_header('สวัสดี, ' ~ current_user.full_name, current_user.role.name) }}
-<div class="alert alert-light border">
-  <i class="bi bi-info-circle"></i>
-  แดชบอร์ดสรุปงานซ่อมจะเปิดใช้งานใน Phase 4 ตอนนี้ใช้ทางลัดด้านล่างได้
-</div>
-<div class="row g-3">
-  {% set tiles = [
-    ('users.index', 'bi-people', 'ผู้ใช้งาน', 'จัดการบัญชีผู้ใช้', 'users', 'view'),
-    ('rbac.index', 'bi-shield-lock', 'บทบาทและสิทธิ์', 'กำหนดสิทธิ์ราย Module / Action', 'roles', 'view'),
-    ('settings.index', 'bi-gear', 'ตั้งค่าระบบ', 'ข้อมูลกิจการ ภาษี และค่าพื้นฐาน', 'settings', 'view'),
-    ('audit.index', 'bi-journal-text', 'ประวัติการใช้งาน', 'ใครทำอะไร เมื่อไร', 'audit', 'view'),
-  ] %}
-  {% for endpoint, icon, title, desc, module, action in tiles if can(module, action) %}
-    <div class="col-12 col-sm-6 col-xl-3">
-      <a class="card h-100 text-decoration-none tile" href="{{ url_for(endpoint) }}">
-        <div class="card-body">
-          <i class="bi {{ icon }} fs-3 text-primary"></i>
-          <h2 class="h6 mt-2 mb-1">{{ title }}</h2>
-          <p class="small text-muted mb-0">{{ desc }}</p>
+<div class="row g-4">
+  {# ================= คอลัมน์หลัก ================= #}
+  <div class="col-12 col-xl-9">
+
+    {# ---- KPI ---- #}
+    {% if kpis %}
+    <div class="row g-3 mb-4">
+      {% for k in kpis %}
+        <div class="col-12 col-sm-6 col-lg-3">
+          <a class="card kpi-card" href="{{ url_for(k.url) if k.url else '#' }}">
+            <div class="d-flex justify-content-between align-items-start">
+              <span class="kpi-icon tone-{{ k.tone }}"><i class="bi {{ k.icon }}"></i></span>
+              {% if k.series %}
+                <svg class="sparkline" data-sparkline="{{ k.series | join(',') }}" data-tone="{{ k.tone }}"
+                     role="img" aria-label="แนวโน้ม 7 วัน: {{ k.series | join(', ') }}"></svg>
+              {% endif %}
+            </div>
+            <div class="kpi-label">{{ k.label }}</div>
+            <div class="d-flex align-items-baseline gap-2">
+              <div class="kpi-value">{{ "{:,}".format(k.value) }}</div>
+              {% if k.delta_pct is not none %}
+                {% set dir = 'up' if k.delta_pct > 0 else ('down' if k.delta_pct < 0 else 'flat') %}
+                <span class="kpi-delta {{ dir }}">
+                  <i class="bi {{ 'bi-arrow-up-right' if dir == 'up' else ('bi-arrow-down-right' if dir == 'down' else 'bi-dash') }}"></i>
+                  {{ '%+.1f' | format(k.delta_pct) }}%
+                </span>
+              {% elif k.series %}
+                <span class="kpi-delta flat">เมื่อวาน {{ k.series[-2] }}</span>
+              {% endif %}
+            </div>
+          </a>
         </div>
-      </a>
+      {% endfor %}
     </div>
-  {% endfor %}
+    {% endif %}
+
+    {# ---- กราฟการเข้าระบบ ---- #}
+    {% if chart %}
+    <div class="card chart-card mb-4">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div>
+            <h2 class="h6 fw-bold mb-1">การเข้าใช้งานระบบ</h2>
+            <div class="legend">
+              <span><span class="legend-swatch swatch-1"></span>สำเร็จ</span>
+              <span><span class="legend-swatch swatch-2"></span>ไม่สำเร็จ</span>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <div class="seg" role="group" aria-label="ช่วงเวลา">
+              <a href="{{ url_for('home.index', range=7) }}" class="{{ 'active' if range_key == '7' }}">7 วัน</a>
+              <a href="{{ url_for('home.index', range=30) }}" class="{{ 'active' if range_key == '30' }}">30 วัน</a>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#chart-table" aria-expanded="false" aria-controls="chart-table">
+              <i class="bi bi-table"></i><span class="d-none d-sm-inline ms-1">ตาราง</span>
+            </button>
+          </div>
+        </div>
+        <div class="chart" id="login-chart" role="img"
+             aria-label="จำนวนการเข้าระบบสำเร็จและไม่สำเร็จรายวัน {{ range_key }} วันล่าสุด"></div>
+        <script type="application/json" id="login-chart-data">{{ chart | tojson }}</script>
+        <div class="collapse" id="chart-table">
+          <div class="table-responsive mt-3">
+            <table class="table table-sm">
+              <thead><tr><th>วันที่</th><th class="text-end">สำเร็จ</th><th class="text-end">ไม่สำเร็จ</th></tr></thead>
+              <tbody>
+              {% for label in chart.full_labels | reverse %}
+                {% set i = chart.full_labels | length - loop.index %}
+                <tr><td>{{ label }}</td><td class="text-end">{{ chart.series[0]['values'][i] }}</td>
+                  <td class="text-end">{{ chart.series[1]['values'][i] }}</td></tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {# ---- กิจกรรมล่าสุด ---- #}
+    {% if activity %}
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>กิจกรรมล่าสุด</span>
+        <a class="small fw-semibold text-decoration-none" href="{{ url_for('audit.index') }}">ดูทั้งหมด</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>ผู้ดำเนินการ</th><th>การกระทำ</th><th class="d-none d-md-table-cell">ประเภท</th><th>รายละเอียด</th><th class="text-end">เวลา</th></tr></thead>
+          <tbody>
+          {% for log in activity %}
+            <tr>
+              <td><div class="d-flex align-items-center gap-2">
+                <span class="avatar avatar-sm">{{ (log.actor.full_name if log.actor else 'S')[:1] }}</span>
+                <span class="fw-semibold">{{ log.actor.username if log.actor else 'system' }}</span></div></td>
+              <td><span class="badge text-bg-light border">{{ log.action }}</span></td>
+              <td class="d-none d-md-table-cell text-secondary small">{{ log.entity_type }}</td>
+              <td><a class="text-decoration-none" href="{{ url_for('audit.detail', log_id=log.id) }}">{{ log.summary or 'ดูรายละเอียด' }}</a></td>
+              <td class="text-end small text-secondary text-nowrap">{{ log.created_at | thai_datetime }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    {# ---- ผู้ใช้ที่ไม่มีสิทธิ์ดูภาพรวม: ทางลัด ---- #}
+    {% if not kpis %}
+    <div class="card"><div class="card-body p-4">
+      <h2 class="h5 fw-bold">สวัสดี, {{ current_user.full_name }}</h2>
+      <p class="text-secondary mb-0">เมนูงานลูกค้า อุปกรณ์ และงานซ่อม จะปรากฏที่นี่เมื่อเปิดใช้งานในเฟสถัดไป</p>
+    </div></div>
+    {% endif %}
+  </div>
+
+  {# ================= คอลัมน์ขวา ================= #}
+  <div class="col-12 col-xl-3 d-flex flex-column gap-4">
+    <div class="card profile-card"><div class="card-body p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fw-semibold">บัญชีของฉัน</span>
+        <a class="btn btn-sm btn-light rounded-3" href="{{ url_for('auth.change_password') }}" aria-label="เปลี่ยนรหัสผ่าน"><i class="bi bi-key"></i></a>
+      </div>
+      <div class="label">เข้าระบบใน 30 วัน</div>
+      <div class="big">{{ my_logins }} ครั้ง</div>
+      <div class="mt-3 d-flex justify-content-between small">
+        <div><div class="label">บทบาท</div><div class="fw-semibold">{{ current_user.role.name }}</div></div>
+        <div class="text-end"><div class="label">สิทธิ์</div><div class="fw-semibold">{{ 'ทั้งหมด' if current_user.role.code == 'SUPER_ADMIN' else my_perm_count ~ ' รายการ' }}</div></div>
+      </div>
+      <div class="small mt-2"><span class="label">เข้าระบบล่าสุด</span> {{ current_user.last_login_at | thai_datetime }}</div>
+    </div></div>
+
+    {% if roles %}
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-bold mb-0">ผู้ใช้ตามบทบาท</h2>
+        <a class="small text-decoration-none" href="{{ url_for('rbac.index') }}">จัดการ</a>
+      </div>
+      {% set max_n = (roles | map(attribute=1) | max) or 1 %}
+      {% for name, n in roles %}
+        <div class="py-2">
+          <div class="d-flex justify-content-between small mb-1"><span>{{ name }}</span><span class="fw-semibold">{{ n }}</span></div>
+          <div class="role-bar"><span data-width="{{ (n * 100 / max_n) | round(0) | int }}"></span></div>
+        </div>
+      {% endfor %}
+    </div></div>
+    {% endif %}
+
+    {% if roles %}
+    <div class="card"><div class="card-body">
+      <h2 class="h6 fw-bold mb-1">การแจ้งเตือน</h2>
+      {% for a in alerts %}
+        <div class="feed-item">
+          <span class="feed-icon tone-{{ 'orange' if a.tone == 'warning' else 'blue' }}"><i class="bi {{ a.icon }}"></i></span>
+          <div>
+            <div class="feed-title">
+              {% if a.user_id %}<a class="text-decoration-none text-reset" href="{{ url_for('users.detail', user_id=a.user_id) }}">{{ a.title }}</a>
+              {% else %}<a class="text-decoration-none text-reset" href="{{ url_for('users.index') }}">{{ a.title }}</a>{% endif %}
+            </div>
+            <div class="feed-meta">{{ a.detail }}{% if a.at %} · ถึง {{ a.at | thai_datetime }}{% endif %}</div>
+          </div>
+        </div>
+      {% else %}
+        <div class="feed-item"><span class="feed-icon tone-teal"><i class="bi bi-check2"></i></span>
+          <div><div class="feed-title">ไม่มีเรื่องที่ต้องดำเนินการ</div><div class="feed-meta">บัญชีทั้งหมดปกติ</div></div></div>
+      {% endfor %}
+    </div></div>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}
