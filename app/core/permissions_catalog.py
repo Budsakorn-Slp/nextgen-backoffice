@@ -56,8 +56,8 @@ DEFAULT_ROLES: dict[str, dict] = {
     STAFF: {
         "name": "คนรับงาน/QC",
         "description": "รับเครื่อง ตรวจสภาพ (QC) บันทึกงานซ่อม และออกใบเสนอราคา",
+        # ไม่มี dashboard.view → หน้าภาพรวมเป็นตารางสถานะเครื่องแทนแดชบอร์ด
         "permissions": [
-            ("dashboard", "view"),
             ("customers", "view"), ("customers", "create"), ("customers", "edit"),
             ("devices", "view"), ("devices", "create"), ("devices", "edit"),
             ("repairs", "view"), ("repairs", "create"), ("repairs", "edit"),

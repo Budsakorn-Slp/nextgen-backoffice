@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% block title %}นำเข้าจาก Google Sheet{% endblock %}
+{% block content %}
+{% call page_header('รับเครื่องงานซ่อม') %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('repairs.index') }}"><i class="bi bi-list-ul"></i> รายการซ่อม</a>
+{% endcall %}
+{% include "repairs/_intake_tabs.html" %}
+<section class="card"><div class="card-body py-5 text-center">
+  <i class="bi bi-table display-6 text-secondary"></i>
+  <h2 class="h5 mt-3">เพิ่มหลายเครื่องจาก Google Sheet</h2>
+  <p class="text-secondary mb-0">ส่วนนี้กำลังทำ (Phase 5) — รอรูปแบบคอลัมน์ของชีตจริง เพื่อจับคู่ข้อมูลให้ถูกต้อง<br>
+    ระหว่างนี้ใช้แท็บ <a href="{{ url_for('repairs.create') }}">เพิ่มทีละเครื่อง</a> ได้ตามปกติ</p>
+</div></section>
+{% endblock %}

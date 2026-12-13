@@ -1,11 +1,25 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header, pager %}
 {% from "repairs/_status.html" import status_pill, money %}
-{% block title %}งานซ่อม{% endblock %}
+{% block title %}รายการรับเครื่องซ่อม{% endblock %}
 {% block content %}
-{% call page_header('งานซ่อม') %}
-  {% if can('repairs', 'create') %}<a class="btn btn-primary" href="{{ url_for('repairs.create') }}"><i class="bi bi-plus-lg"></i> รับเครื่อง</a>{% endif %}
+{% call page_header('รายการรับเครื่องซ่อม', 'กดที่แถวเพื่อดูรายละเอียด') %}
+  {% if can('repairs', 'export') %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('repairs.export_list', fmt='csv', **f.to_args()) }}"><i class="bi bi-filetype-csv"></i> Export CSV</a>
+  <a class="btn btn-outline-secondary" href="{{ url_for('repairs.export_list', fmt='pdf', **f.to_args()) }}"><i class="bi bi-filetype-pdf"></i> Export PDF</a>
+  {% endif %}
+  {% if can('repairs', 'create') %}<a class="btn btn-primary" href="{{ url_for('repairs.create') }}"><i class="bi bi-plus-lg"></i> เพิ่มรายการซ่อม</a>{% endif %}
 {% endcall %}
+
+<nav class="status-tabs mb-3" aria-label="กรองตามสถานะ">
+  <a class="status-tab {% if not f.status_id and f.state == 'open' %}active{% endif %}" href="{{ url_for('repairs.index', **f.to_args(status_id=None, state='open')) }}">
+    ยังไม่ปิดงาน <span class="status-count">{{ open_total }}</span></a>
+  {% for s, n in status_counts %}
+  <a class="status-tab {% if f.status_id == s.id %}active{% endif %}" href="{{ url_for('repairs.index', **f.to_args(status_id=s.id, state=None)) }}">
+    <span class="status-dot status-{{ s.color }}"></span>{{ s.name }} <span class="status-count">{{ n }}</span></a>
+  {% endfor %}
+  <a class="status-tab {% if not f.status_id and f.state == 'all' %}active{% endif %}" href="{{ url_for('repairs.index', **f.to_args(status_id=None, state='all')) }}">ทั้งหมด</a>
+</nav>
 <form class="card mb-3" method="get" id="repair-filters">
   <div class="card-body">
     <div class="row g-2">
@@ -84,22 +98,21 @@
 </form>
 <div class="card">
   <div class="table-responsive">
-    <table class="table table-hover">
-      <thead><tr><th>เลขที่งาน</th><th>ลูกค้า / เครื่อง</th><th class="d-none d-lg-table-cell">อาการ</th><th>สถานะ</th><th class="d-none d-xl-table-cell">ผู้ดูแล</th><th class="d-none d-md-table-cell text-end">ราคาประเมิน</th><th class="d-none d-md-table-cell">รับเมื่อ</th></tr></thead>
+    <table class="table table-hover align-middle repair-table">
+      <thead><tr><th>เลขที่</th><th>บริษัท</th><th>ช่างซ่อม</th><th>รุ่น / สี</th><th>SN / IMEI</th><th>สถานะ</th></tr></thead>
       <tbody>
       {% for r in pagination.items %}
-        <tr>
-          <td class="text-nowrap"><a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
-            {% if r.repair_shop %}<div class="small text-secondary">{{ r.repair_shop.name }}</div>{% endif %}</td>
-          <td>{{ r.customer.full_name }}<div class="small text-secondary">{{ r.device.title }}</div></td>
-          <td class="d-none d-lg-table-cell small">{{ r.problem_description | truncate(80) }}</td>
-          <td>{{ status_pill(r.status) }}</td>
-          <td class="d-none d-xl-table-cell small">{{ r.technician.full_name if r.technician else '-' }}</td>
-          <td class="d-none d-md-table-cell text-end">{{ money(r.estimated_price) }}</td>
-          <td class="d-none d-md-table-cell small text-nowrap">{{ r.received_at | thai_date }}</td>
+        <tr class="position-relative">
+          <td class="text-nowrap"><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
+            <div class="small text-secondary">{{ r.received_at | thai_date }}</div></td>
+          <td>{{ r.customer.full_name }}{% if r.qc %}<div class="small text-secondary">QC {{ r.qc.name }}</div>{% endif %}</td>
+          <td>{{ r.repair_shop.name if r.repair_shop else '-' }}{% if r.technician %}<div class="small text-secondary">{{ r.technician.full_name }}</div>{% endif %}</td>
+          <td>{{ r.device.model_name }}<div class="small text-secondary">{{ [r.device.capacity, r.device.color] | select | join(' · ') or '-' }}</div></td>
+          <td class="font-monospace small">{{ r.device.serial_number or '-' }}<div class="text-secondary">{{ r.device.imei1 or '' }}</div></td>
+          <td class="text-nowrap">{{ status_pill(r.status) }}<div class="small text-secondary">{{ r.status_changed_at | thai_date }}</div></td>
         </tr>
       {% else %}
-        <tr><td colspan="7" class="text-center text-secondary py-4">ไม่พบงานซ่อม</td></tr>
+        <tr><td colspan="6" class="text-center text-secondary py-4">ไม่พบรายการ</td></tr>
       {% endfor %}
       </tbody>
     </table>

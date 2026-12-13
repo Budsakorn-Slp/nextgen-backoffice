@@ -80,8 +80,12 @@ class BaseConfig:
 
     # ---- Upload / Storage ----
     UPLOAD_MAX_BYTES = _int("UPLOAD_MAX_BYTES", 15 * 1024 * 1024)
-    MAX_CONTENT_LENGTH = UPLOAD_MAX_BYTES + 1024 * 1024
+    # ทั้งคำขอ (หน้ารับเครื่องแนบรูปจากมือถือได้หลายรูปพร้อมกัน) — ขนาดต่อไฟล์ยังจำกัดด้วย UPLOAD_MAX_BYTES
+    MAX_CONTENT_LENGTH = _int("MAX_REQUEST_BYTES", 80 * 1024 * 1024)
     STORAGE_BACKEND = _env("STORAGE_BACKEND", "local")
+    # ---- OCR (Tesseract) — ว่าง = หาใน PATH / ตำแหน่งติดตั้งมาตรฐานของ Windows
+    TESSERACT_CMD = _env("TESSERACT_CMD")
+    OCR_TIMEOUT = _int("OCR_TIMEOUT", 30)
     LOCAL_STORAGE_PATH = str((BASE_DIR / (_env("LOCAL_STORAGE_PATH", "./instance/uploads") or "")).resolve())
     R2_ENDPOINT = _env("R2_ENDPOINT")
     R2_ACCESS_KEY_ID = _env("R2_ACCESS_KEY_ID")

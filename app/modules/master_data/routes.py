@@ -66,15 +66,16 @@ def update_model(model_id: int):
 
 
 # ---------------------------------------------------------------- ร้านซ่อม / อาการเสีย
-NAMED_TITLES = {"shop": "ร้านซ่อม", "fault": "ประเภทอาการเสีย", "condition": "สภาพเครื่องที่ตรวจพบ (ไม่มีราคา)",
+NAMED_TITLES = {"shop": "ร้านซ่อม", "fault": "รายการซ่อม (ใบราคา)", "condition": "อาการที่ติ๊กตอนรับเครื่อง",
                 "qc": "คนรับงาน / QC"}
 
 
 @bp.get("/<any(shop, fault, condition, qc):kind>")
 @require_permission("master_data", "view")
 def named_index(kind: str):
+    faults = services.named_list("fault", active_only=True) if kind == "condition" else []
     return render_template("master_data/named.html", kind=kind, title=NAMED_TITLES[kind],
-                           items=services.named_list(kind), form=FlaskForm())
+                           items=services.named_list(kind), form=FlaskForm(), faults=faults)
 
 
 def _run_named(action, success: str, kind: str):
@@ -102,6 +103,13 @@ def named_update(kind: str, item_id: int):
         lambda: services.update_named(kind, item_id, request.form.get("name", ""), request.form.get("is_active") == "1"),
         "บันทึกแล้ว", kind,
     )
+
+
+@bp.post("/condition/<int:item_id>/fault")
+@require_permission("master_data", "edit")
+def condition_fault(item_id: int):
+    return _run_named(lambda: services.set_condition_fault(item_id, request.form.get("fault_type_id", type=int)),
+                      "บันทึกการผูกราคาแล้ว", "condition")
 
 
 # ---------------------------------------------------------------- ราคาตามรุ่น × อาการ

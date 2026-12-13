@@ -38,6 +38,8 @@ def base(app, super_admin):
         incover = cs.create_customer(CustomerData(full_name="Incover", customer_type="CORPORATE", phone="022222222"),
                                      super_admin)
         qc = ms.create_named("qc", "พี่โป้ง")
+        bat = ms.create_named("condition", "แบตเสื่อม")
+        ms.set_condition_fault(bat.id, battery.id)
         return {"qc": qc.id, "brand": apple.id, "m15": m15.id, "screen": screen.id, "battery": battery.id,
                 "louin": louin.id, "incover": incover.id, "user": super_admin}
 
@@ -57,23 +59,26 @@ def _submit(client, data, files=None):
 def test_new_device_with_prices_conditions_and_photos(app, client, base):
     login(client, "root")
     page = client.get("/repairs/new").get_data(as_text=True)
-    assert "LOUIN" in page and "สภาพเครื่องที่ตรวจพบ" in page and 'id="price-data"' in page
+    assert "LOUIN" in page and "ผลการตรวจสอบอาการจริง" in page and 'id="price-data"' in page
+    assert f'data-fault="{base["screen"]}"' in page and 'id="fault-chips"' not in page
     assert 'style="' not in page and "<script>" not in page
     r = _submit(client, {
         "customer_id": base["louin"], "qc_id": base["qc"], "model_id": base["m15"], "capacity": "128GB",
         "color": "Pink", "serial_number": "fpqq796t1g", "imei1": "352748300326061", "model_number": "MU163TH/A",
-        "battery_health": "87%", "fault_ids": [str(base["screen"]), str(base["battery"])],
-        "conditions": ["Body มีรอย", "ติด iCloud"], "then": "next"},
+        "battery_health": "87%",
+        "conditions": ["หน้าจอเบิร์น", "จอแตก", "แบตเสื่อม", "Body มีรอย", "ติด iCloud"], "then": "next"},
         {"sticker_photos": [(io.BytesIO(_png()), "sticker.png")], "photos": [(io.BytesIO(_png()), "front.png")]})
     assert r.status_code == 302, r.get_data(as_text=True)[:800]
     assert f"customer_id={base['louin']}" in r.headers["Location"]  # รับเครื่องต่อ: จำบริษัท + QC
     assert f"qc_id={base['qc']}" in r.headers["Location"]
     with app.app_context():
         rep = db.session.execute(select(Repair)).unique().scalar_one()
-        assert rep.problem_description == "เปลี่ยนหน้าจอ, เปลี่ยนแบตเตอรี่, Body มีรอย, ติด iCloud"
-        assert [str(i.price) for i in rep.items] == ["2600.00", "1000.00"]
+        assert rep.problem_description == "หน้าจอเบิร์น, จอแตก, แบตเสื่อม, Body มีรอย, ติด iCloud"
+        # จอเบิร์น + จอแตก ผูก "เปลี่ยนหน้าจอ" เหมือนกัน → คิดครั้งเดียว; อาการที่ไม่ผูกไม่มีราคา
+        assert [(i.description, str(i.price)) for i in rep.items] == [("เปลี่ยนหน้าจอ", "2600.00"),
+                                                                     ("เปลี่ยนแบตเตอรี่", "1000.00")]
         assert str(rep.estimated_price) == "3600.00"
-        assert rep.battery_health == 87 and rep.conditions == ["Body มีรอย", "ติด iCloud"]
+        assert rep.battery_health == 87 and "ติด iCloud" in rep.conditions
         assert rep.qc.name == "พี่โป้ง" and rep.repair_shop.name == "YB"
         dev = db.session.get(Device, rep.device_id)
         assert dev.customer_id == base["louin"] and dev.model_number == "MU163TH/A" and dev.serial_number == "fpqq796t1g"
@@ -175,3 +180,22 @@ def test_qc_list_menu_and_edit_keeps_intake_fields(app, client, base):
         assert rep.battery_health == 90 and rep.conditions == ["ติด iCloud"] and rep.qc_id == base["qc"]
     html = client.get(f"/repairs/{rid}").get_data(as_text=True)
     assert "พี่โป้ง" in html and "SOH" in html
+
+
+def test_condition_price_link_page(app, client, base):
+    login(client, "root")
+    html = client.get("/master-data/condition").get_data(as_text=True)
+    assert "ราคาตาม" in html and "เปลี่ยนหน้าจอ" in html and 'style="' not in html
+    with app.app_context():
+        from app.modules.master_data.models import ConditionCheck
+        icloud = db.session.execute(select(ConditionCheck).where(ConditionCheck.name == "ติด iCloud")).scalar_one()
+        assert icloud.fault_type_id is None
+        cid = icloud.id
+    page = client.get("/master-data/condition").get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    r = client.post(f"/master-data/condition/{cid}/fault", data={"csrf_token": token, "fault_type_id": base["battery"]})
+    assert r.status_code == 302
+    with app.app_context():
+        assert db.session.get(ConditionCheck, cid).fault_type_id == base["battery"]
+    assert "เพิ่มหลายเครื่อง" in client.get("/repairs/new").get_data(as_text=True)
+    assert client.get("/repairs/import").status_code == 200

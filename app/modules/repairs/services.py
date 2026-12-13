@@ -431,3 +431,11 @@ def open_count_by_customer(customer_ids: list[int]) -> dict[int, int]:
         select(Repair.customer_id, func.count(Repair.id)).join(Repair.status)
         .where(Repair.customer_id.in_(customer_ids), RepairStatus.is_closed.is_(False)).group_by(Repair.customer_id))
     return {c: n for c, n in rows}
+
+
+def status_counts() -> tuple[list[tuple[RepairStatus, int]], int]:
+    """[(สถานะ, จำนวนงาน)] เรียงตามลำดับสถานะ + จำนวนงานที่ยังไม่ปิด (ใช้ทำแท็บสถานะ)"""
+    counts = dict(db.session.execute(select(Repair.status_id, func.count(Repair.id)).group_by(Repair.status_id)).all())
+    statuses = db.session.execute(select(RepairStatus).order_by(RepairStatus.sort_order, RepairStatus.id)).scalars()
+    rows = [(st, counts.get(st.id, 0)) for st in statuses if st.is_active or counts.get(st.id)]
+    return rows, sum(n for st, n in rows if not st.is_closed)

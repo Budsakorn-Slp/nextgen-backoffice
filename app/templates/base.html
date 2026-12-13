@@ -13,10 +13,10 @@
 {% if current_user.is_authenticated and not current_user.must_change_password %}
   {# (endpoint, icon, label, module, action, url args) #}
   {% set nav = [
-    ('home.index', 'bi-grid-1x2-fill', 'แดชบอร์ด', None, None, {}),
-    ('repairs.index', 'bi-wrench-adjustable', 'งานซ่อม', 'repairs', 'view', {}),
+    ('home.index', 'bi-grid-1x2-fill', 'แดชบอร์ด' if can('dashboard', 'view') else 'สถานะเครื่อง', None, None, {}),
+    ('repairs.index', 'bi-list-check', 'รายการรับเครื่องซ่อม', 'repairs', 'view', {}),
+    ('repairs.create', 'bi-plus-square-fill', 'เพิ่มรายการซ่อม', 'repairs', 'create', {}),
     ('customers.companies', 'bi-building', 'บริษัท', 'customers', 'view', {}),
-    ('customers.index', 'bi-person-vcard-fill', 'ลูกค้า', 'customers', 'view', {}),
     ('devices.index', 'bi-phone-fill', 'อุปกรณ์', 'devices', 'view', {}),
     ('master_data.named_index', 'bi-person-check-fill', 'คนรับงาน/QC', 'master_data', 'view', {'kind': 'qc'}),
     ('users.index', 'bi-people-fill', 'ผู้ใช้งาน', 'users', 'view', {}),
@@ -30,12 +30,14 @@
   {% set section = request.endpoint.split('.')[0] if request.endpoint else '' %}
   {% set view_kind = (request.view_args or {}).get('kind') %}
   {# หน้าที่มีเมนูของตัวเอง ไม่ให้เมนูหมวดใหญ่ active ซ้ำ #}
-  {% set own_page = request.endpoint == 'customers.companies' or view_kind == 'qc' %}
+  {% set intake_pages = ['repairs.create', 'repairs.import_sheet'] %}
+  {% set own_page = request.endpoint == 'customers.companies' or view_kind == 'qc' or request.endpoint in intake_pages %}
   {% macro nav_link(item, with_label=false) -%}
     {% set endpoint, icon, label, module, action, args = item %}
     {% if module is none or can(module, action) %}
       {% if args %}{% set active = request.endpoint == endpoint and view_kind == args.kind %}
       {% elif endpoint == 'customers.companies' %}{% set active = request.endpoint == endpoint %}
+      {% elif endpoint == 'repairs.create' %}{% set active = request.endpoint in intake_pages %}
       {% else %}{% set active = section == endpoint.split('.')[0] and not own_page %}{% endif %}
       <a class="rail-link {% if active %}active{% endif %}" href="{{ url_for(endpoint, **args) }}"
          {% if not with_label %}data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="{{ label }}"{% endif %}
@@ -79,7 +81,7 @@
         </div>
         <form class="header-search d-none d-md-flex" method="get" action="{{ url_for('home.search') }}" role="search">
           <i class="bi bi-search"></i>
-          <input type="search" name="q" placeholder="ค้นหาลูกค้า" aria-label="ค้นหา" value="{{ request.args.get('q', '') if request.endpoint == 'home.search' else '' }}">
+          <input type="search" name="q" placeholder="ค้นหาเลขที่งาน / SN / IMEI / บริษัท" aria-label="ค้นหา" value="{{ request.args.get('q', '') if request.endpoint == 'home.search' else '' }}">
         </form>
         <div class="d-flex align-items-center gap-2 ms-md-auto">
           {% if can('audit', 'view') %}

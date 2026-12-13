@@ -125,7 +125,8 @@ def seed_defaults() -> int:
     added = _seed_brands()
     seed_statuses()
     _seed_named(FaultType, DEFAULT_FAULTS)
-    _seed_named(ConditionCheck, DEFAULT_CONDITIONS)
+    if _seed_named(ConditionCheck, DEFAULT_CONDITIONS):
+        _link_default_conditions()
     _seed_named(RepairShop, DEFAULT_SHOPS)
     return added
 
@@ -149,12 +150,63 @@ DEFAULT_CONDITIONS = [
 ]
 
 
-def _seed_named(cls, names: list[str]) -> None:
+# อาการเริ่มต้น → รายการในใบราคา YB (เหมือนใน migration 7d2e4c1a9f30)
+DEFAULT_CONDITION_LINKS = {
+    "หน้าจอเบิร์น": "เปลี่ยนหน้าจอ", "จอแตก": "เปลี่ยนหน้าจอ", "จอ/ฝาหลังแตก": "เปลี่ยนกระจกหลัง",
+    "Face ID / Touch ID ใช้ไม่ได้": "เปลี่ยนสแกนใบหน้า", "พอร์ตชาร์จมีปัญหา": "เปลี่ยนพอร์ตชาร์จ",
+    "กล้องไม่โฟกัส": "เปลี่ยนกล้องหลัง", "ลำโพง/ไมโครโฟนมีปัญหา": "ลำโพง / ไมค์", "ปุ่มกดใช้งานไม่ได้": "ปุ่มกด",
+}
+
+
+def _seed_named(cls, names: list[str]) -> bool:
     with transaction():
         if db.session.execute(select(func.count(cls.id))).scalar_one():
-            return
+            return False
         for i, name in enumerate(names):
             db.session.add(cls(name=name, sort_order=(i + 1) * 10))
+    return True
+
+
+def _link_default_conditions() -> None:
+    with transaction():
+        faults = {f.name: f.id for f in db.session.execute(select(FaultType)).scalars()}
+        for c in db.session.execute(select(ConditionCheck)).scalars():
+            fault = DEFAULT_CONDITION_LINKS.get(c.name)
+            if fault in faults and c.fault_type_id is None:
+                c.fault_type_id = faults[fault]
+
+
+def set_condition_fault(condition_id: int, fault_type_id: int | None) -> ConditionCheck:
+    """ผูก/เลิกผูก อาการ → รายการซ่อมในใบราคา"""
+    with transaction():
+        cond = db.session.get(ConditionCheck, condition_id)
+        if cond is None:
+            raise NotFound("ไม่พบอาการ")
+        if fault_type_id is not None:
+            fault = db.session.get(FaultType, fault_type_id)
+            if fault is None or not fault.is_active:
+                raise ValidationError("รายการซ่อมไม่ถูกต้อง")
+        before = {"fault_type_id": cond.fault_type_id}
+        cond.fault_type_id = fault_type_id
+        db.session.flush()
+        audit.log(AuditAction.UPDATE, "condition_check", cond.id, before=before,
+                  after={"fault_type_id": fault_type_id}, summary=f"ผูกราคาอาการ {cond.name}")
+    return cond
+
+
+def condition_faults(names: list[str]) -> list[int]:
+    """อาการที่ติ๊ก → fault_type_id ที่ผูกไว้ (ไม่ซ้ำ ตามลำดับที่ติ๊ก)"""
+    if not names:
+        return []
+    rows = db.session.execute(select(ConditionCheck.name, ConditionCheck.fault_type_id)
+                              .where(ConditionCheck.name.in_(names), ConditionCheck.fault_type_id.is_not(None)))
+    by_name = dict(rows.all())
+    out: list[int] = []
+    for n in names:
+        f = by_name.get(n)
+        if f and f not in out:
+            out.append(f)
+    return out
 
 
 def named_list(kind: str, active_only: bool = False) -> list:

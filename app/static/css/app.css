@@ -284,7 +284,6 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .timeline-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: .45rem; flex-shrink: 0; background: var(--app-primary); }
 
 /* ---------- หน้ารับเครื่อง ---------- */
-.intake { padding-bottom: 5.5rem; }
 .step-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: .6rem; }
 .step-no { width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--tone-blue); color: #fff;
   display: inline-flex; align-items: center; justify-content: center; font-size: .9rem; }
@@ -303,7 +302,72 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .video-wrap { position: relative; margin-bottom: 1rem; }
 .video-wrap video { width: 100%; max-height: 320px; border-radius: 1rem; background: #000; object-fit: cover; }
 .video-wrap .btn { position: absolute; top: .5rem; right: .5rem; }
-.intake-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1020; display: flex; align-items: center; gap: .5rem;
-  padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -6px 24px rgba(40, 40, 90, .08); }
-@media (min-width: 992px) { .intake-bar { left: var(--app-rail-width); } }
-.price-input { width: 8rem; font-weight: 700; font-size: 1.05rem; }
+.price-input { font-weight: 700; font-size: 1.1rem; }
+.form-hint { font-size: .82rem; color: var(--app-muted); margin-top: .25rem; }
+.step-no-alt { background: var(--tone-orange); font-size: .75rem; }
+.photo-box-alt { border-color: #f0d2bd; }
+.lookup-box { background: #f5f6fb; border: 1px solid #e3e6f2; border-radius: 1rem; padding: .9rem; }
+.lookup-input { flex: 1 1 14rem; width: auto; }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .5rem; }
+.check-tile { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; border: 1px solid #dfe2ef; border-radius: .7rem;
+  background: #fff; cursor: pointer; margin: 0; }
+.check-tile .form-check-input { margin: 0; flex-shrink: 0; }
+.check-tile:hover { border-color: var(--tone-orange); }
+.check-tile:has(input:checked) { background: #fff4ec; border-color: var(--tone-orange); }
+.check-tile:has(input:checked) .form-check-input { background-color: var(--tone-orange); border-color: var(--tone-orange); }
+
+/* แถบสรุป + ปุ่มบันทึก ติดล่างจอ */
+.intake { padding-bottom: 6rem; }
+.intake-summary { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1020; display: flex; align-items: flex-end; gap: .75rem;
+  padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -6px 24px rgba(40, 40, 90, .08); }
+.intake-summary .summary-text { flex: 1 1 auto; min-width: 0; align-self: center; font-size: .9rem; color: var(--app-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.intake-summary .summary-text b { color: var(--bs-body-color); }
+.intake-summary .summary-price { width: 8.5rem; flex-shrink: 0; margin-left: auto; }
+.intake-summary .summary-actions { display: flex; gap: .5rem; }
+@media (min-width: 992px) { .intake-summary { left: var(--app-rail-width); padding-left: 1.5rem; padding-right: 1.5rem; } }
+
+/* แท็บวิธีรับเครื่อง */
+.intake-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.intake-tab { display: flex; align-items: center; gap: .75rem; padding: .8rem 1rem; border-radius: 1rem; background: #fff;
+  border: 2px solid transparent; color: var(--bs-body-color); text-decoration: none; box-shadow: 0 6px 24px rgba(40, 40, 90, .05); }
+.intake-tab i { font-size: 1.4rem; color: var(--app-muted); }
+.intake-tab span { display: flex; flex-direction: column; line-height: 1.3; }
+.intake-tab small { color: var(--app-muted); }
+.intake-tab:hover { border-color: #d9dcef; }
+.intake-tab.active { border-color: var(--tone-blue); }
+.intake-tab.active i { color: var(--tone-blue); }
+
+/* OCR */
+.ocr-status:empty { display: none; }
+.ocr-filled { background-color: #eef6ff !important; border-color: var(--tone-blue) !important; }
+
+/* ---------- สถานะเครื่อง (ภาพรวมของคนรับงาน/QC) ---------- */
+.status-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.status-tab { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .8rem; border-radius: 999px;
+  background: #fff; border: 1px solid var(--bs-border-color); color: var(--bs-body-color); text-decoration: none; font-size: .925rem; }
+.status-tab:hover { border-color: var(--bs-primary); color: var(--bs-primary); }
+.status-tab.active { background: var(--bs-primary); border-color: var(--bs-primary); color: #fff; }
+.status-tab .status-dot { width: .6rem; height: .6rem; border-radius: 50%; display: inline-block; background: currentColor; }
+.status-tab.active .status-dot { box-shadow: 0 0 0 2px #fff; }
+.status-count { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- โฟลว์งานซ่อม (หน้ารายละเอียดงาน) ---------- */
+.flow-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: .25rem;
+  background: #fff; border-radius: 1rem; padding: 1rem; box-shadow: 0 6px 24px rgba(40, 40, 90, .05); }
+.flow-step { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .35rem; }
+.flow-step:not(:last-child)::after { content: ""; position: absolute; top: 1rem; left: calc(50% + 1.2rem); right: calc(-50% + 1.2rem);
+  height: 2px; background: #e1e4f0; }
+.flow-step.done:not(:last-child)::after { background: var(--tone-blue); }
+.flow-dot { width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: #eef0f7; color: var(--app-muted); font-weight: 600; font-size: .9rem; }
+.flow-step.done .flow-dot { background: var(--tone-blue); color: #fff; }
+.flow-step.current .flow-dot { background: #fff; color: var(--tone-blue); box-shadow: 0 0 0 2px var(--tone-blue); }
+.flow-label { font-size: .85rem; font-weight: 600; line-height: 1.25; }
+.flow-label small { display: block; font-weight: 400; color: var(--app-muted); font-size: .75rem; }
+@media (max-width: 767.98px) {
+  .flow-steps { grid-template-columns: 1fr; gap: .6rem; }
+  .flow-step { flex-direction: row; text-align: left; }
+  .flow-step:not(:last-child)::after { display: none; }
+}
+.close-card { border-left: 4px solid var(--tone-blue); }

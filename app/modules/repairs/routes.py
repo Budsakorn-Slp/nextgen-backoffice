@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from flask_wtf import FlaskForm
 
@@ -22,7 +22,14 @@ from app.modules.master_data.models import DeviceModel
 from app.modules.master_data import services as master
 from app.modules.repairs import services
 from app.modules.repairs.filters import RepairFilter, base_stmt
-from app.modules.repairs import intake
+from app.modules.repairs import export, intake
+from app.modules.repairs.models import Repair
+from app.extensions import limiter
+from app.services import ocr
+from app.core import audit
+from app.core.audit import AuditAction
+from app.core.db import transaction
+from app.core.timeutil import format_thai_date
 from app.modules.repairs.forms import RepairForm
 from app.modules.settings import services as settings_services
 from app.modules.repairs.services import ACCESSORY_CHOICES, ItemData, RepairData
@@ -146,10 +153,76 @@ def index():
     stale_days = settings_services.get("repair.stale_days")
     pagination = paginate(f.order(f.apply(base_stmt(), current_user.id, stale_days)))
     brands = master.brands()
+    counts, open_total = services.status_counts()
     return render_template("repairs/index.html", pagination=pagination, f=f, statuses=master.statuses(),
                            shops=master.named_list("shop"), techs=services.technicians(), brands=brands,
                            models=master.models(), stale_days=stale_days, sorts=SORT_LABELS,
-                           qcs=master.named_list("qc"))
+                           qcs=master.named_list("qc"), status_counts=counts, open_total=open_total)
+
+
+# ---------------------------------------------------------------- export CSV / PDF
+STATE_LABELS = {"open": "งานที่ยังไม่ปิด", "closed": "งานที่ปิดแล้ว", "all": "ทุกงาน"}
+
+
+def _export_query():
+    f = RepairFilter.from_args(request.args)
+    stale_days = settings_services.get("repair.stale_days")
+    stmt = f.order(f.apply(base_stmt(), current_user.id, stale_days)).limit(export.MAX_EXPORT_ROWS + 1)
+    return f, list(db.session.execute(stmt).unique().scalars())
+
+
+def _describe(f: RepairFilter, n: int) -> str:
+    parts = [STATE_LABELS.get(f.state, "")]
+    if f.status_id:
+        s = next((s for s in master.statuses() if s.id == f.status_id), None)
+        parts = [f"สถานะ {s.name}" if s else ""]
+    if f.date_from or f.date_to:
+        parts.append(f"รับเครื่อง {format_thai_date(f.date_from) if f.date_from else '...'} – "
+                     f"{format_thai_date(f.date_to) if f.date_to else '...'}")
+    if f.closed_from or f.closed_to:
+        parts.append(f"ปิดงาน {format_thai_date(f.closed_from) if f.closed_from else '...'} – "
+                     f"{format_thai_date(f.closed_to) if f.closed_to else '...'}")
+    if f.qc_id:
+        q = next((q for q in master.named_list("qc") if q.id == f.qc_id), None)
+        parts.append(f"QC {q.name}" if q else "")
+    if f.q:
+        parts.append(f"ค้นหา \"{f.q}\"")
+    parts.append(f"{n:,} งาน")
+    return " · ".join(p for p in parts if p)
+
+
+def _download(data: bytes, mimetype: str, name: str) -> Response:
+    return Response(data, mimetype=mimetype, headers={"Content-Disposition": f'attachment; filename="{name}"',
+                                                      "Cache-Control": "no-store"})
+
+
+def _log_export(fmt: str, n: int, f: RepairFilter | None = None, repair: Repair | None = None) -> None:
+    with transaction():
+        audit.log(AuditAction.EXPORT, "repair", repair.id if repair else None, actor_id=current_user.id,
+                  only_changes=False, after={"format": fmt, "count": n, "filters": f.to_args() if f else None},
+                  summary=f"Export {fmt.upper()} " + (repair.repair_code if repair else f"งานซ่อม {n} งาน"))
+
+
+@bp.get("/repairs/export.<any(csv, pdf):fmt>")
+@require_permission("repairs", "export")
+def export_list(fmt: str):
+    f, rows = _export_query()
+    if len(rows) > export.MAX_EXPORT_ROWS:
+        flash(f"ข้อมูลเกิน {export.MAX_EXPORT_ROWS:,} งาน กรุณากรองให้แคบลงก่อน Export", "warning")
+        return redirect(url_for("repairs.index", **f.to_args()))
+    _log_export(fmt, len(rows), f)
+    if fmt == "csv":
+        return _download(export.to_csv(rows), "text/csv", export.filename("repairs", "csv"))
+    return _download(export.list_pdf(rows, _describe(f, len(rows))), "application/pdf",
+                     export.filename("repairs", "pdf"))
+
+
+@bp.get("/repairs/<int:repair_id>/export.pdf")
+@require_permission("repairs", "export")
+def export_job(repair_id: int):
+    repair = _get_or_404(repair_id)
+    _log_export("pdf", 1, repair=repair)
+    return _download(export.job_pdf(repair), "application/pdf", f"{repair.repair_code}.pdf")
 
 
 # ---------------------------------------------------------------- intake (หน้าเดียว)
@@ -165,13 +238,12 @@ def _intake_values(device) -> dict:
     """ค่าที่จะแสดงในฟอร์ม: ข้อมูลที่ส่งมา (POST) หรือข้อมูลเครื่องเดิม (GET ?device_id=)"""
     if request.method == "POST":
         v = request.form.to_dict(flat=True)
-        v["fault_ids"] = _ids("fault_ids")
         v["conditions"] = request.form.getlist("conditions")
+        v["fault_ids"] = master.condition_faults(v["conditions"])  # ราคาตามอาการที่ติ๊ก
         v["accessories"] = request.form.getlist("accessories")
         return v
     v = {"customer_id": request.args.get("customer_id", ""), "qc_id": request.args.get("qc_id", ""),
-         "fault_ids": [], "conditions": [], "accessories": [],
-         "received_at": to_local(utcnow()).strftime(LOCAL_INPUT_FMT)}
+         "fault_ids": [], "conditions": [], "accessories": []}  # เวลารับ = ตอนกดบันทึก
     if device is not None:
         v |= {k: getattr(device, k) or "" for k in DEVICE_FIELDS} | {"device_id": device.id,
                                                                     "brand_id": device.brand_id}
@@ -186,8 +258,8 @@ def _intake_data(v: dict, shops) -> tuple[DeviceData, RepairData]:
                         **{k: v.get(k) for k in DEVICE_FIELDS if k != "model_id"})
     items = intake.build_items(model_id, v["fault_ids"])
     problem = (v.get("problem_description") or "").strip()
-    if not problem:  # ไม่ได้พิมพ์อาการ → ใช้รายการที่ติ๊ก
-        problem = ", ".join([i.description for i in items] + v["conditions"])
+    if not problem:  # ไม่ได้พิมพ์อาการ → ใช้อาการที่ติ๊ก
+        problem = ", ".join(v["conditions"])
     estimated = (v.get("estimated_price") or "").strip()
     if not estimated and items:
         estimated = str(sum(master.parse_price(i.price) or 0 for i in items))
@@ -257,9 +329,16 @@ def create():
         companies=intake.companies(customer_id), qcs=master.named_list("qc", active_only=True), shops=shops,
         models=master.models(active_only=True), brands=master.brands(), capacities=CAPACITIES,
         faults=master.named_list("fault", active_only=True), conditions=master.named_list("condition", active_only=True),
-        prices=master.price_matrix(), accessory_choices=ACCESSORY_CHOICES,
+        prices=master.price_matrix(), accessory_choices=ACCESSORY_CHOICES, colors=ocr.COLORS,
         today_jobs=intake.recent_for(customer_id) if customer_id else [],
     ), status
+
+
+@bp.get("/repairs/import")
+@require_permission("repairs", "create")
+def import_sheet():
+    """แท็บ 2: เพิ่มหลายเครื่องจาก Google Sheet (Phase 5)"""
+    return render_template("repairs/import_sheet.html")
 
 
 @bp.get("/repairs/api/lookup")
@@ -273,6 +352,28 @@ def api_lookup():
                     "open": [{"code": r.repair_code, "status": r.status.name, "url": url_for("repairs.detail", repair_id=r.id)}
                              for r in services.open_repairs_for_device(d.id)]})
     return {"items": out}
+
+
+@bp.post("/repairs/api/ocr")
+@require_permission("repairs", "create")
+@limiter.limit("30/minute")
+def api_ocr():
+    """อ่านรูปสติ๊กเกอร์หลังเครื่อง → ค่าที่จะเติมในฟอร์ม (รูปไม่ถูกเก็บในขั้นนี้ — เก็บตอนกดบันทึก)"""
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return {"error": "กรุณาเลือกรูป"}, 400
+    raw = f.read(current_app.config["UPLOAD_MAX_BYTES"] + 1)
+    if len(raw) > current_app.config["UPLOAD_MAX_BYTES"]:
+        return {"error": "ไฟล์ใหญ่เกินกำหนด"}, 413
+    models = [(m.id, m.name) for m in master.models(active_only=True)]
+    try:
+        data, text = ocr.read_sticker(raw, models)
+    except ocr.OcrUnavailable as e:
+        return {"error": e.message}, 503
+    except ServiceError as e:
+        return {"error": e.message}, 422
+    fields = data.to_dict()
+    return {"fields": fields, "found": len(fields), "text": text[:2000]}
 
 
 # ---------------------------------------------------------------- detail / edit
@@ -290,7 +391,7 @@ def detail(repair_id: int):
     return render_template(
         "repairs/detail.html", repair=repair, history=audit_rows, status_history=services.status_history(repair.id),
         notes=services.notes(repair.id), attachments=services.attachments(repair.id), statuses=statuses,
-        items_total=services.total_items(repair.items), form=FlaskForm(),
+        items_total=services.total_items(repair.items), final_price=export.final_price(repair), form=FlaskForm(),
         can_approve=can("repairs", "approve"), max_mb=current_app.config["UPLOAD_MAX_BYTES"] // (1024 * 1024),
     )
 

@@ -1,0 +1,59 @@
+# Production: Nginx → Gunicorn (web) → MySQL 8.4
+#   cp .env.example .env.production   แล้วแก้ค่า (SECRET_KEY, รหัสผ่านฐานข้อมูล ฯลฯ)
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?ต้องตั้ง MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-backoffice}
+      MYSQL_USER: ${DB_USER:?ต้องตั้ง DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?ต้องตั้ง DB_PASSWORD}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --log-bin-trust-function-creators=1   # migration สร้าง trigger กันแก้ audit log
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    # ไม่เปิด port ออกนอก — เข้าได้เฉพาะ container ใน network นี้
+
+  web:
+    build: .
+    image: backoffice:latest
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      FLASK_ENV: production
+      DB_HOST: db
+      DB_PORT: "3306"
+      TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-1}
+      LOCAL_STORAGE_PATH: /app/instance/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/instance/uploads   # รูปงานซ่อม (ถ้าใช้ STORAGE_BACKEND=local)
+      - app_logs:/app/logs
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  db_data:
+  uploads:
+  app_logs:
