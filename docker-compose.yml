@@ -1,4 +1,4 @@
-# MySQL สำหรับการพัฒนา (dev) เท่านั้น ค่า credentials อ่านจาก .env
+# แอปและ MySQL สำหรับการใช้งานผ่าน Docker Compose
 services:
   mysql:
     image: mysql:8.4
@@ -14,17 +14,49 @@ services:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_0900_ai_ci
       - --default-time-zone=+00:00
-      - --log-bin-trust-function-creators=1   # อนุญาตให้ user ของแอปสร้าง trigger ผ่าน migration ได้
+      - --log-bin-trust-function-creators=1 # อนุญาตให้ user ของแอปสร้าง trigger ผ่าน migration ได้
     ports:
-      - "127.0.0.1:${DB_PORT:-3306}:3306"      # เปิดให้เชื่อมได้จากเครื่องนี้เท่านั้น
+      - "127.0.0.1:${DB_PORT:-3306}:3306" # เปิดให้เชื่อมได้จากเครื่องนี้เท่านั้น
     volumes:
       - mysql_data:/var/lib/mysql
       - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "127.0.0.1",
+          "-uroot",
+          "-p${MYSQL_ROOT_PASSWORD}",
+        ]
       interval: 5s
       timeout: 5s
       retries: 30
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nextgen-backoffice:local
+    container_name: backoffice-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - flask db upgrade && exec gunicorn -w 4 -b 0.0.0.0:8000 wsgi:app
 
 volumes:
   mysql_data:
