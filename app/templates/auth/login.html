@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import field %}
-{% block title %}เข้าสู่ระบบ{% endblock %}
+{% block title %}{{ _('เข้าสู่ระบบ') }}{% endblock %}
 {% block bare_content %}
 <div class="card auth-shell">
   <div class="row g-0">
@@ -10,23 +10,23 @@
         <span class="fw-bold">NextGen Backoffice</span>
       </div>
       <div>
-        <h2 class="h3 fw-bold">ระบบบริหารงานซ่อม</h2>
-        <p class="mb-0 opacity-75">รับเครื่อง ติดตามงานซ่อม และออกใบเสนอราคา ในที่เดียว</p>
+        <h2 class="h3 fw-bold">{{ _('ระบบบริหารงานซ่อม') }}</h2>
+        <p class="mb-0 opacity-75">{{ _('รับเครื่อง ติดตามงานซ่อม และออกใบเสนอราคา ในที่เดียว') }}</p>
       </div>
-      <div class="small opacity-75"><i class="bi bi-shield-lock"></i> การเข้าถึงทั้งหมดถูกบันทึกไว้ตรวจสอบได้</div>
+      <div class="small opacity-75"><i class="bi bi-shield-lock"></i> {{ _('การเข้าถึงทั้งหมดถูกบันทึกไว้ตรวจสอบได้') }}</div>
     </div>
     <div class="col-md-7">
       <div class="p-4 p-md-5">
         <div class="d-md-none text-center mb-3"><span class="rail-logo mb-2"><i class="bi bi-tools"></i></span></div>
-        <h1 class="h4 fw-bold mb-1">เข้าสู่ระบบ</h1>
-        <p class="text-secondary mb-4">กรอกชื่อผู้ใช้และรหัสผ่านของคุณ</p>
+        <h1 class="h4 fw-bold mb-1">{{ _('เข้าสู่ระบบ') }}</h1>
+        <p class="text-secondary mb-4">{{ _('กรอกชื่อผู้ใช้และรหัสผ่านของคุณ') }}</p>
         <form method="post" novalidate>
           {{ form.hidden_tag() }}
           {{ field(form.username, autocomplete='username', attrs={'autofocus': true, 'autocapitalize': 'none'}) }}
           {{ field(form.password, autocomplete='current-password') }}
-          <button class="btn btn-primary w-100 py-2 mt-2" type="submit">เข้าสู่ระบบ</button>
+          <button class="btn btn-primary w-100 py-2 mt-2" type="submit">{{ _('เข้าสู่ระบบ') }}</button>
         </form>
-        <p class="text-secondary small mt-4 mb-0"><i class="bi bi-info-circle"></i> หากใส่รหัสผ่านผิดติดกันหลายครั้ง บัญชีจะถูกล็อกชั่วคราว</p>
+        <p class="text-secondary small mt-4 mb-0"><i class="bi bi-info-circle"></i> {{ _('หากใส่รหัสผ่านผิดติดกันหลายครั้ง บัญชีจะถูกล็อกชั่วคราว') }}</p>
       </div>
     </div>
   </div>

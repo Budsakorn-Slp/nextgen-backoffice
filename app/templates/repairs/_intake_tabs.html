@@ -1,8 +1,8 @@
-<nav class="intake-tabs mb-3" aria-label="วิธีรับเครื่อง">
+<nav class="intake-tabs mb-3" aria-label="{{ _('วิธีรับเครื่อง') }}">
   <a class="intake-tab {{ 'active' if request.endpoint == 'repairs.create' }}" href="{{ url_for('repairs.create') }}"
      {% if request.endpoint == 'repairs.create' %}aria-current="page"{% endif %}>
-    <i class="bi bi-phone"></i><span><b>เพิ่มทีละเครื่อง</b><small>ถ่ายรูปให้ระบบอ่าน หรือกรอกเอง</small></span></a>
+    <i class="bi bi-phone"></i><span><b>{{ _('เพิ่มทีละเครื่อง') }}</b><small>{{ _('ถ่ายรูปให้ระบบอ่าน หรือกรอกเอง') }}</small></span></a>
   <a class="intake-tab {{ 'active' if request.endpoint == 'repairs.import_sheet' }}" href="{{ url_for('repairs.import_sheet') }}"
      {% if request.endpoint == 'repairs.import_sheet' %}aria-current="page"{% endif %}>
-    <i class="bi bi-table"></i><span><b>เพิ่มหลายเครื่อง</b><small>นำเข้าจาก Google Sheet</small></span></a>
+    <i class="bi bi-table"></i><span><b>{{ _('เพิ่มหลายเครื่อง') }}</b><small>{{ _('นำเข้าจาก Google Sheet') }}</small></span></a>
 </nav>

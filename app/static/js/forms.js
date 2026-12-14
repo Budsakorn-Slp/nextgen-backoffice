@@ -43,7 +43,7 @@
         $.getJSON($root.data("url"), { q: q }).done(function (res) {
           if (mine !== seq) { return; }   // ทิ้งผลที่ตอบช้ากว่าคำค้นล่าสุด
           $list.empty();
-          if (!res.items.length) { $list.append($('<div class="list-group-item text-secondary">').text("ไม่พบลูกค้า")); }
+          if (!res.items.length) { $list.append($('<div class="list-group-item text-secondary">').text(t("ไม่พบลูกค้า"))); }
           res.items.forEach(function (c) {
             var label = c.code + " · " + c.name + " · " + c.phone;
             $('<button type="button" class="list-group-item list-group-item-action">').text(label)

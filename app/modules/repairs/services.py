@@ -417,13 +417,6 @@ def total_items(items) -> Decimal | None:
     return sum(prices, Decimal("0")) if prices else None
 
 
-def oldest_open(scope, limit: int = 5) -> list[Repair]:
-    """งานที่ยังไม่ปิดและรับเครื่องมานานที่สุด (ใช้ขอบเขตเดียวกับ Dashboard)"""
-    stmt = (select(Repair).join(Repair.status).where(RepairStatus.is_closed.is_(False), *scope.conditions())
-            .order_by(Repair.received_at.asc()).limit(limit))
-    return list(db.session.execute(stmt).unique().scalars())
-
-
 def open_count_by_customer(customer_ids: list[int]) -> dict[int, int]:
     if not customer_ids:
         return {}

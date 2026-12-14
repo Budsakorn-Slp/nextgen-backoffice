@@ -1,0 +1,3586 @@
+{
+ "(ปิดใช้งาน)": {
+  "en": "(inactive)",
+  "zh": "（已停用）"
+ },
+ "(ยืนยันแม้มีข้อมูลซ้ำ)": {
+  "en": "(confirmed despite duplicates)",
+  "zh": "（确认存在重复仍保存）"
+ },
+ "(ราคาที่ใช้สรุป": {
+  "en": "(price used in summary",
+  "zh": "（汇总所用价格"
+ },
+ "(เปิดงานอีกครั้ง)": {
+  "en": "(reopened)",
+  "zh": "（重新打开）"
+ },
+ "13 หลัก (เว้นว่างได้)": {
+  "en": "13 digits (optional)",
+  "zh": "13 位（可留空）"
+ },
+ "Body มีรอย": {
+  "en": "Body scratched",
+  "zh": "机身有划痕"
+ },
+ "Export {fmt} งานซ่อม {n} งาน": {
+  "en": "Export {fmt} {n} repair jobs",
+  "zh": "导出 {fmt} {n} 个维修工单"
+ },
+ "Face ID / Touch ID ใช้ไม่ได้": {
+  "en": "Face ID / Touch ID not working",
+  "zh": "Face ID / Touch ID 失灵"
+ },
+ "IMEI 1 และ IMEI 2 ต้องไม่เหมือนกัน": {
+  "en": "IMEI 1 and IMEI 2 must differ",
+  "zh": "IMEI 1 和 IMEI 2 不能相同"
+ },
+ "IMEI ต้องมี 15 หลัก (กรอกมา {len} หลัก)": {
+  "en": "IMEI must have 15 digits ({len} entered)",
+  "zh": "IMEI 必须为 15 位（已输入 {len} 位）"
+ },
+ "IMEI ต้องเป็นตัวเลข": {
+  "en": "IMEI must be numeric",
+  "zh": "IMEI 必须为数字"
+ },
+ "IMEI ไม่ผ่านการตรวจเลขท้าย (checksum) อาจพิมพ์ผิด": {
+  "en": "IMEI failed the checksum — possibly mistyped",
+  "zh": "IMEI 校验位不通过，可能输入有误"
+ },
+ "QC (ผู้ตรวจงาน)": {
+  "en": "QC (inspector)",
+  "zh": "QC（检验员）"
+ },
+ "SN หรือ IMEI": {
+  "en": "SN or IMEI",
+  "zh": "SN 或 IMEI"
+ },
+ "SN/IMEI ซ้ำกับแถว {v1}": {
+  "en": "SN/IMEI duplicates row {v1}",
+  "zh": "SN/IMEI 与第 {v1} 行重复"
+ },
+ "SOH ต้องเป็นตัวเลข 0–100": {
+  "en": "SOH must be a number 0–100",
+  "zh": "SOH 必须为 0–100 的数字"
+ },
+ "{code}: {from} → {to}": {
+  "en": "{code}: {from} → {to}",
+  "zh": "{code}：{from} → {to}"
+ },
+ "{label}: ต้องเป็นตัวเลข": {
+  "en": "{label}: must be a number",
+  "zh": "{label}：必须为数字"
+ },
+ "{label}: ต้องเป็นตัวเลขจำนวนเต็ม": {
+  "en": "{label}: must be a whole number",
+  "zh": "{label}：必须为整数"
+ },
+ "{label}: ต้องไม่น้อยกว่า {min}": {
+  "en": "{label}: must be at least {min}",
+  "zh": "{label}：不能小于 {min}"
+ },
+ "{label}: ต้องไม่เกิน {max}": {
+  "en": "{label}: must be at most {max}",
+  "zh": "{label}：不能大于 {max}"
+ },
+ "{label}: ยาวเกิน {max_length} ตัวอักษร": {
+  "en": "{label}: longer than {max_length} characters",
+  "zh": "{label}：超过 {max_length} 个字符"
+ },
+ "{label}: รูปแบบไม่ถูกต้อง": {
+  "en": "{label}: invalid format",
+  "zh": "{label}：格式不正确"
+ },
+ "{label}ยาวเกิน {limit} ตัวอักษร": {
+  "en": "{label} is longer than {limit} characters",
+  "zh": "{label}超过 {limit} 个字符"
+ },
+ "{n} งาน": {
+  "en": "{n} jobs",
+  "zh": "{n} 个工单"
+ },
+ "{same}ตรงกับ {customer_code} {full_name} {v4}{status}": {
+  "en": "{same}matches {customer_code} {full_name} {v4}{status}",
+  "zh": "{same}与 {customer_code} {full_name} {v4}{status} 相同"
+ },
+ "{username} เปลี่ยนรหัสผ่าน": {
+  "en": "{username} changed password",
+  "zh": "{username} 修改了密码"
+ },
+ "{v1}การใช้งาน {username}": {
+  "en": "{v1} {username}",
+  "zh": "{v1} {username}"
+ },
+ "{v1}การใช้งาน {username} แล้ว": {
+  "en": "{v1} {username}",
+  "zh": "已{v1} {username}"
+ },
+ "{v1}การใช้งานลูกค้า {customer_code}": {
+  "en": "{v1} customer {customer_code}",
+  "zh": "{v1}客户 {customer_code}"
+ },
+ "{v1}การใช้งานอุปกรณ์ #{id}": {
+  "en": "{v1} device #{id}",
+  "zh": "{v1}设备 #{id}"
+ },
+ "{value} ตรงกับเครื่อง {title} ของ {full_name}": {
+  "en": "{value} matches device {title} of {full_name}",
+  "zh": "{value} 与 {full_name} 的设备 {title} 相同"
+ },
+ "ก.ค.": {
+  "en": "Jul",
+  "zh": "7月"
+ },
+ "ก.พ.": {
+  "en": "Feb",
+  "zh": "2月"
+ },
+ "ก.ย.": {
+  "en": "Sep",
+  "zh": "9月"
+ },
+ "กดที่แถวเพื่อดูรายละเอียด": {
+  "en": "Click a row for details",
+  "zh": "点击行查看详情"
+ },
+ "กรอก SN หรือ IMEI เพื่อค้นหา": {
+  "en": "Enter SN or IMEI to search",
+  "zh": "输入 SN 或 IMEI 搜索"
+ },
+ "กรอกข้อมูลเครื่องให้ครบก่อน:": {
+  "en": "Complete the device details first:",
+  "zh": "请先填写完整设备信息："
+ },
+ "กรอกชื่อผู้ใช้และรหัสผ่านของคุณ": {
+  "en": "Enter your username and password",
+  "zh": "请输入用户名和密码"
+ },
+ "กรอง": {
+  "en": "Filter",
+  "zh": "筛选"
+ },
+ "กรองตามสถานะ": {
+  "en": "Filter by status",
+  "zh": "按状态筛选"
+ },
+ "กรุณากรอก{label}": {
+  "en": "Please enter {label}",
+  "zh": "请填写{label}"
+ },
+ "กรุณากรอกชื่อ (ไม่เกิน 100 ตัวอักษร)": {
+  "en": "Please enter a name (max 100 characters)",
+  "zh": "请输入名称（不超过 100 个字符）"
+ },
+ "กรุณากรอกชื่อ-นามสกุล": {
+  "en": "Please enter the full name",
+  "zh": "请输入姓名"
+ },
+ "กรุณากรอกชื่อบทบาท": {
+  "en": "Please enter a role name",
+  "zh": "请输入角色名称"
+ },
+ "กรุณากรอกชื่อผู้ใช้": {
+  "en": "Please enter a username",
+  "zh": "请输入用户名"
+ },
+ "กรุณากรอกชื่อลูกค้า": {
+  "en": "Please enter the customer name",
+  "zh": "请输入客户名称"
+ },
+ "กรุณากรอกรหัสบทบาท": {
+  "en": "Please enter a role code",
+  "zh": "请输入角色编号"
+ },
+ "กรุณากรอกรหัสผ่าน": {
+  "en": "Please enter a password",
+  "zh": "请输入密码"
+ },
+ "กรุณากรอกรหัสผ่านปัจจุบัน": {
+  "en": "Please enter the current password",
+  "zh": "请输入当前密码"
+ },
+ "กรุณากรอกรหัสผ่านใหม่": {
+  "en": "Please enter a new password",
+  "zh": "请输入新密码"
+ },
+ "กรุณากรอกอาการเสีย": {
+  "en": "Please enter the fault",
+  "zh": "请填写故障"
+ },
+ "กรุณากรอกเบอร์โทรศัพท์": {
+  "en": "Please enter a phone number",
+  "zh": "请输入电话号码"
+ },
+ "กรุณาตรวจสอบคำเตือนและยืนยันก่อนบันทึก": {
+  "en": "Please review the warnings and confirm before saving",
+  "zh": "请核对提醒并确认后再保存"
+ },
+ "กรุณาตั้งรหัสผ่านใหม่ก่อนเริ่มใช้งาน": {
+  "en": "Please set a new password before you start",
+  "zh": "开始使用前请设置新密码"
+ },
+ "กรุณาตั้งรหัสผ่านใหม่ก่อนเริ่มใช้งานระบบ": {
+  "en": "Please set a new password before using the system",
+  "zh": "使用系统前请先设置新密码"
+ },
+ "กรุณาถ่ายหรือเลือกรูป": {
+  "en": "Please take or choose a photo",
+  "zh": "请拍摄或选择照片"
+ },
+ "กรุณายืนยันรหัสผ่าน": {
+  "en": "Please confirm the password",
+  "zh": "请确认密码"
+ },
+ "กรุณาระบุรายการซ่อมของแถวที่มีราคา": {
+  "en": "Please name the repair item for rows with a price",
+  "zh": "请为有价格的行填写维修项目"
+ },
+ "กรุณาระบุเหตุผลที่เปิดงานอีกครั้ง": {
+  "en": "Please give a reason for reopening",
+  "zh": "请填写重新打开的原因"
+ },
+ "กรุณาเข้าสู่ระบบ": {
+  "en": "Please sign in",
+  "zh": "请登录"
+ },
+ "กรุณาเข้าสู่ระบบก่อนใช้งาน": {
+  "en": "Please sign in to continue",
+  "zh": "请先登录"
+ },
+ "กรุณาเปลี่ยนรหัสผ่านของตัวเองที่เมนู 'เปลี่ยนรหัสผ่าน'": {
+  "en": "Change your own password from the 'Change password' menu",
+  "zh": "请在“修改密码”菜单中修改自己的密码"
+ },
+ "กรุณาเลือกบทบาท": {
+  "en": "Please choose a role",
+  "zh": "请选择角色"
+ },
+ "กรุณาเลือกบทบาทที่ใช้งานอยู่": {
+  "en": "Please choose an active role",
+  "zh": "请选择启用中的角色"
+ },
+ "กรุณาเลือกบริษัทที่ส่งมาซ่อม": {
+  "en": "Please choose the client company",
+  "zh": "请选择送修公司"
+ },
+ "กรุณาเลือกยี่ห้อ": {
+  "en": "Please choose a brand",
+  "zh": "请选择品牌"
+ },
+ "กรุณาเลือกรุ่น หรือพิมพ์ชื่อรุ่น": {
+  "en": "Please choose a model or type its name",
+  "zh": "请选择型号或输入型号名称"
+ },
+ "กรุณาเลือกรูป": {
+  "en": "Please choose a photo",
+  "zh": "请选择照片"
+ },
+ "กรุณาเลือกรูปภาพ": {
+  "en": "Please choose an image",
+  "zh": "请选择图片"
+ },
+ "กรุณาเลือกลูกค้าที่ใช้งานอยู่": {
+  "en": "Please choose an active customer",
+  "zh": "请选择启用中的客户"
+ },
+ "กลับหน้าหลัก": {
+  "en": "Back to home",
+  "zh": "返回首页"
+ },
+ "กล่อง": {
+  "en": "Box",
+  "zh": "包装盒"
+ },
+ "กล้องไม่โฟกัส": {
+  "en": "Camera won't focus",
+  "zh": "相机无法对焦"
+ },
+ "การกระทำ": {
+  "en": "Action",
+  "zh": "操作"
+ },
+ "การเข้าถึงทั้งหมดถูกบันทึกไว้ตรวจสอบได้": {
+  "en": "All access is logged for audit",
+  "zh": "所有访问均有记录可查"
+ },
+ "การเข้าระบบ 30 วันล่าสุด": {
+  "en": "Sign-ins, last 30 days",
+  "zh": "最近 30 天登录"
+ },
+ "การเข้าสู่ระบบล่าสุด": {
+  "en": "Recent sign-ins",
+  "zh": "最近登录记录"
+ },
+ "การใช้งาน": {
+  "en": "Usage",
+  "zh": "使用"
+ },
+ "กำลังค้นหา…": {
+  "en": "Searching…",
+  "zh": "搜索中…"
+ },
+ "กำลังซ่อม": {
+  "en": "Repairing",
+  "zh": "维修中"
+ },
+ "กำลังอ่านรูป…": {
+  "en": "Reading photo…",
+  "zh": "正在识别照片…"
+ },
+ "กำลังอ่านสติ๊กเกอร์และค้นหาเครื่อง…": {
+  "en": "Reading the sticker and searching…",
+  "zh": "正在识别标签并查找设备…"
+ },
+ "กำหนดว่าแต่ละบทบาททำอะไรได้บ้างในแต่ละโมดูล": {
+  "en": "Define what each role can do in each module",
+  "zh": "设置每个角色在各模块中可执行的操作"
+ },
+ "กำหนดสิทธิ์": {
+  "en": "Permissions",
+  "zh": "权限设置"
+ },
+ "กำหนดส่ง": {
+  "en": "Due",
+  "zh": "交付期限"
+ },
+ "ก่อน": {
+  "en": "Before",
+  "zh": "之前"
+ },
+ "ก่อนหน้า": {
+  "en": "Previous",
+  "zh": "上一页"
+ },
+ "ของหน้ารับเครื่อง (เก็บเป็นลูกค้าประเภทนิติบุคคล)": {
+  "en": "field on the intake page (stored as corporate customers)",
+  "zh": "（收机页面，按企业客户保存）"
+ },
+ "ขั้นตอนงาน": {
+  "en": "Job progress",
+  "zh": "工单进度"
+ },
+ "ขั้นที่ 2 — เลือกเครื่องและกรอกอาการ": {
+  "en": "Step 2 — choose the device and enter faults",
+  "zh": "第 2 步 — 选择设备并填写故障"
+ },
+ "ข้อความที่มีชื่อร้าน เช่น": {
+  "en": "Text containing the shop name, e.g.",
+  "zh": "包含店名的文字，例如"
+ },
+ "ข้อมูลกิจการ": {
+  "en": "Business",
+  "zh": "企业信息"
+ },
+ "ข้อมูลก่อน / หลัง": {
+  "en": "Before / after",
+  "zh": "变更前 / 后"
+ },
+ "ข้อมูลติดต่อ": {
+  "en": "Contact",
+  "zh": "联系方式"
+ },
+ "ข้อมูลที่ใช้กับทุกเครื่องในชุดนี้": {
+  "en": "Applies to every device in this batch",
+  "zh": "适用于本批所有设备"
+ },
+ "ข้อมูลบริษัท": {
+  "en": "Companies",
+  "zh": "公司资料"
+ },
+ "ข้อมูลผู้ใช้": {
+  "en": "User details",
+  "zh": "用户信息"
+ },
+ "ข้อมูลรุ่นเครื่อง": {
+  "en": "Device models",
+  "zh": "机型资料"
+ },
+ "ข้อมูลหลัก": {
+  "en": "Master data",
+  "zh": "基础资料"
+ },
+ "ข้อมูลหลัก (Master Data)": {
+  "en": "Master data",
+  "zh": "基础资料"
+ },
+ "ข้อมูลเกิน": {
+  "en": "More than",
+  "zh": "数据超过"
+ },
+ "ข้อมูลเกิน {MAX_EXPORT_ROWS} งาน กรุณากรองให้แคบลงก่อน Export": {
+  "en": "More than {MAX_EXPORT_ROWS} jobs — narrow the filter before exporting",
+  "zh": "超过 {MAX_EXPORT_ROWS} 个工单，请先缩小筛选范围再导出"
+ },
+ "ข้อมูลเครื่อง": {
+  "en": "Device details",
+  "zh": "设备信息"
+ },
+ "ข้าม": {
+  "en": "Skipped",
+  "zh": "跳过"
+ },
+ "คนรับงาน / QC": {
+  "en": "Intake staff / QC",
+  "zh": "收机员 / QC"
+ },
+ "คนรับงาน/QC": {
+  "en": "Intake staff / QC",
+  "zh": "收机员 / QC"
+ },
+ "ครั้ง": {
+  "en": "times",
+  "zh": "次"
+ },
+ "ความจุ": {
+  "en": "Capacity",
+  "zh": "容量"
+ },
+ "ความจุ / สี": {
+  "en": "Capacity / colour",
+  "zh": "容量 / 颜色"
+ },
+ "คอลัมน์ที่ระบบอ่าน (เรียงตามนี้ หรือมีหัวตารางชื่อเดียวกันก็ได้)": {
+  "en": "Columns read (in this order, or with the same header names)",
+  "zh": "系统读取的列（按此顺序，或使用相同表头）"
+ },
+ "คำขอไม่ถูกต้อง": {
+  "en": "Bad request",
+  "zh": "请求无效"
+ },
+ "คำอธิบาย": {
+  "en": "Description",
+  "zh": "说明"
+ },
+ "คุณไม่มีสิทธิ์เข้าถึงส่วนนี้": {
+  "en": "You don't have access to this page",
+  "zh": "您无权访问此部分"
+ },
+ "ค่าซ่อม": {
+  "en": "Repair cost",
+  "zh": "维修费"
+ },
+ "ค่าใช้จ่าย": {
+  "en": "Pricing",
+  "zh": "费用"
+ },
+ "ค้นหา": {
+  "en": "Search",
+  "zh": "搜索"
+ },
+ "ค้นหา \"{q}\"": {
+  "en": "Search \"{q}\"",
+  "zh": "搜索“{q}”"
+ },
+ "ค้นหา IMEI / Serial / เลขสติกเกอร์ / ชื่อลูกค้า / รุ่น": {
+  "en": "Search IMEI / serial / sticker / customer / model",
+  "zh": "搜索 IMEI / 序列号 / 标签 / 客户 / 型号"
+ },
+ "ค้นหา ชื่อ / เบอร์โทร / รหัสลูกค้า / LINE": {
+  "en": "Search name / phone / customer code / LINE",
+  "zh": "搜索 姓名 / 电话 / 客户编号 / LINE"
+ },
+ "ค้นหา ชื่อผู้ใช้ / ชื่อ / อีเมล / เบอร์โทร": {
+  "en": "Search username / name / email / phone",
+  "zh": "搜索 用户名 / 姓名 / 邮箱 / 电话"
+ },
+ "ค้นหางาน / SN / IMEI / บริษัท": {
+  "en": "Search job / SN / IMEI / company",
+  "zh": "搜索工单 / SN / IMEI / 公司"
+ },
+ "ค้นหางานซ่อม": {
+  "en": "Search repair jobs",
+  "zh": "搜索维修工单"
+ },
+ "ค้นหาชื่อบริษัท": {
+  "en": "Search company name",
+  "zh": "搜索公司名称"
+ },
+ "ค้นหาด้วยรูปสติ๊กเกอร์": {
+  "en": "Search by sticker photo",
+  "zh": "按标签照片搜索"
+ },
+ "ค้นหาบริษัท": {
+  "en": "Search companies",
+  "zh": "搜索公司"
+ },
+ "ค้นหารายการ": {
+  "en": "Search items",
+  "zh": "搜索"
+ },
+ "ค้นหารายการ...": {
+  "en": "Search items...",
+  "zh": "搜索..."
+ },
+ "ค้นหาเจ้าของใหม่": {
+  "en": "Search new owner",
+  "zh": "搜索新所属"
+ },
+ "ค้นหาในรายการ": {
+  "en": "Search the list",
+  "zh": "在列表中搜索"
+ },
+ "ค้นหาไม่สำเร็จ ลองใหม่อีกครั้ง": {
+  "en": "Search failed, please try again",
+  "zh": "搜索失败，请重试"
+ },
+ "ค้างนานเกิน": {
+  "en": "Pending more than",
+  "zh": "滞留超过"
+ },
+ "ค้างโลโก้": {
+  "en": "Stuck on logo",
+  "zh": "卡在开机画面"
+ },
+ "งานของฉัน (รับเครื่อง / ดูแล)": {
+  "en": "My jobs (received / assigned)",
+  "zh": "我的工单（收机 / 负责）"
+ },
+ "งานค้าง": {
+  "en": "Open jobs",
+  "zh": "未结工单"
+ },
+ "งานซ่อม": {
+  "en": "Repair jobs",
+  "zh": "维修工单"
+ },
+ "งานซ่อม {n} งาน": {
+  "en": "{n} repair jobs",
+  "zh": "{n} 个维修工单"
+ },
+ "งานทั้งหมด": {
+  "en": "All jobs",
+  "zh": "全部工单"
+ },
+ "งานที่ปิดแล้ว": {
+  "en": "Closed jobs",
+  "zh": "已结工单"
+ },
+ "งานที่ปิดแล้ว (Export CSV / PDF)": {
+  "en": "Closed jobs (export CSV / PDF)",
+  "zh": "已结工单（导出 CSV / PDF）"
+ },
+ "งานที่ปิดแล้ว แก้ไขได้เฉพาะผู้มีสิทธิ์อนุมัติ": {
+  "en": "Closed jobs can only be edited by approvers",
+  "zh": "已结工单仅审批权限者可修改"
+ },
+ "งานที่ยังไม่ปิด": {
+  "en": "Open jobs",
+  "zh": "未结工单"
+ },
+ "งานนี้ถูกแก้ไขโดยผู้ใช้อื่นระหว่างที่คุณเปิดหน้าอยู่ กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง": {
+  "en": "Another user changed this job while you had it open — reload and try again",
+  "zh": "在您打开页面期间，此工单已被其他用户修改，请刷新后重试"
+ },
+ "งานปิดแล้ว — เปิดอีกครั้งได้เฉพาะผู้มีสิทธิ์อนุมัติ": {
+  "en": "Job closed — only approvers can reopen it",
+  "zh": "工单已结 — 仅审批权限者可重新打开"
+ },
+ "งานอยู่ในสถานะนี้อยู่แล้ว": {
+  "en": "The job is already in this status",
+  "zh": "工单已处于此状态"
+ },
+ "งานเปิด/ปิด": {
+  "en": "Open/closed",
+  "zh": "未结/已结"
+ },
+ "จอ/ฝาหลังแตก": {
+  "en": "Cracked screen/back",
+  "zh": "屏幕/后盖破裂"
+ },
+ "จอเป็นเส้น": {
+  "en": "Lines on screen",
+  "zh": "屏幕有线条"
+ },
+ "จอแตก": {
+  "en": "Cracked screen",
+  "zh": "屏幕碎裂"
+ },
+ "จะถูกข้าม — แก้ในช่องด้านบนแล้วกดตรวจสอบอีกครั้ง": {
+  "en": "will be skipped — fix them above and check again",
+  "zh": "的行将被跳过 — 请在上方修改后再次检查"
+ },
+ "จังหวัด": {
+  "en": "Province",
+  "zh": "府"
+ },
+ "จัดการบัญชี": {
+  "en": "Manage account",
+  "zh": "账户管理"
+ },
+ "จัดการผู้ใช้": {
+  "en": "Manage users",
+  "zh": "管理用户"
+ },
+ "จัดการผู้ใช้งาน": {
+  "en": "User management",
+  "zh": "用户管理"
+ },
+ "จัดการสิทธิ์": {
+  "en": "Manage permissions",
+  "zh": "管理权限"
+ },
+ "จำนวนการเข้าระบบสำเร็จและไม่สำเร็จรายวัน 30 วันล่าสุด": {
+  "en": "Daily successful and failed sign-ins, last 30 days",
+  "zh": "最近 30 天每日登录成功与失败次数"
+ },
+ "จำนวนวันที่ถือว่างานค้างนาน": {
+  "en": "Days before a job counts as overdue",
+  "zh": "工单视为逾期的天数"
+ },
+ "ชื่อ": {
+  "en": "Name",
+  "zh": "名称"
+ },
+ "ชื่อ-นามสกุล": {
+  "en": "Full name",
+  "zh": "姓名"
+ },
+ "ชื่อ-นามสกุล / ชื่อบริษัท": {
+  "en": "Full name / company name",
+  "zh": "姓名 / 公司名称"
+ },
+ "ชื่อบทบาท": {
+  "en": "Role name",
+  "zh": "角色名称"
+ },
+ "ชื่อบริษัท": {
+  "en": "Company name",
+  "zh": "公司名称"
+ },
+ "ชื่อผู้ใช้": {
+  "en": "Username",
+  "zh": "用户名"
+ },
+ "ชื่อผู้ใช้ (Username)": {
+  "en": "Username",
+  "zh": "用户名"
+ },
+ "ชื่อผู้ใช้ต้องยาว 3-50 ตัว ใช้ได้เฉพาะ a-z, 0-9, จุด, ขีดกลาง, ขีดล่าง": {
+  "en": "Username must be 3-50 chars: a-z, 0-9, dot, hyphen, underscore",
+  "zh": "用户名须为 3-50 位，仅可使用 a-z、0-9、点、连字符、下划线"
+ },
+ "ชื่อผู้ใช้นี้มีอยู่แล้ว": {
+  "en": "This username already exists",
+  "zh": "该用户名已存在"
+ },
+ "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือบัญชีถูกระงับการใช้งาน": {
+  "en": "Wrong username or password, or the account is suspended",
+  "zh": "用户名或密码错误，或账户已被停用"
+ },
+ "ชื่อผู้ใช้หรืออีเมลนี้มีอยู่แล้ว": {
+  "en": "This username or email already exists",
+  "zh": "该用户名或邮箱已存在"
+ },
+ "ชื่อยี่ห้อ": {
+  "en": "Brand name",
+  "zh": "品牌名称"
+ },
+ "ชื่อยี่ห้อใหม่": {
+  "en": "New brand name",
+  "zh": "新品牌名称"
+ },
+ "ชื่อรายการ": {
+  "en": "Item name",
+  "zh": "项目名称"
+ },
+ "ชื่อรุ่น": {
+  "en": "Model name",
+  "zh": "型号名称"
+ },
+ "ชื่อรุ่นใหม่": {
+  "en": "New model name",
+  "zh": "新型号名称"
+ },
+ "ชื่อร้าน / บริษัท": {
+  "en": "Shop / company name",
+  "zh": "店铺 / 公司名称"
+ },
+ "ชื่อสถานะ": {
+  "en": "Status name",
+  "zh": "状态名称"
+ },
+ "ช่างซ่อม": {
+  "en": "Repair shop",
+  "zh": "维修方"
+ },
+ "ซิมการ์ด": {
+  "en": "SIM card",
+  "zh": "SIM 卡"
+ },
+ "ซ่อม {n} รายการ": {
+  "en": "{n} repair items",
+  "zh": "维修 {n} 项"
+ },
+ "ซ่อมบอร์ด เสียหายน้อย (ไม่เปลี่ยนอะไหล่)": {
+  "en": "Board repair, minor (no parts)",
+  "zh": "主板维修，轻度（不换件）"
+ },
+ "ซ่อมบอร์ด เสียหายปานกลาง (Connector, Flash, ROM, RAM, Touch IC, เปลี่ยนอะไหล่)": {
+  "en": "Board repair, moderate (connector, flash, ROM, RAM, touch IC, parts)",
+  "zh": "主板维修，中度（排座、Flash、ROM、RAM、触摸 IC，换件）"
+ },
+ "ซ่อมบอร์ด เสียหายหนัก (เปลี่ยนยกบอร์ด)": {
+  "en": "Board repair, severe (board swap)",
+  "zh": "主板维修，重度（整板更换）"
+ },
+ "ซ่อมสำเร็จ / ปิดงาน": {
+  "en": "Repaired / closed",
+  "zh": "维修成功 / 结单"
+ },
+ "ซ่อมเสร็จ": {
+  "en": "Completed",
+  "zh": "已修好"
+ },
+ "ซ่อมเสร็จแล้ว เลือกผลการซ่อมเพื่อปิดงาน": {
+  "en": "Repair finished — choose the result to close the job",
+  "zh": "维修完成 — 选择结果以结单"
+ },
+ "ซ่อมไม่สำเร็จ / ปิดงาน": {
+  "en": "Not repaired / closed",
+  "zh": "维修失败 / 结单"
+ },
+ "ดาวน์โหลดเทมเพลต": {
+  "en": "Download template",
+  "zh": "下载模板"
+ },
+ "ดาวน์โหลดใบสรุปงานนี้ หรือไปหน้ารายการงานที่ปิดแล้วเพื่อ Export หลายงานพร้อมกัน": {
+  "en": "Download this job summary, or go to closed jobs to export many at once",
+  "zh": "下载此工单汇总，或前往已结工单列表批量导出"
+ },
+ "ดำ": {
+  "en": "Black",
+  "zh": "黑色"
+ },
+ "ดู": {
+  "en": "View",
+  "zh": "查看"
+ },
+ "ดูรายละเอียด": {
+  "en": "View details",
+  "zh": "查看详情"
+ },
+ "ต.ค.": {
+  "en": "Oct",
+  "zh": "10月"
+ },
+ "ตกน้ำ": {
+  "en": "Water damage",
+  "zh": "进水"
+ },
+ "ตรวจทาน / แก้ไขได้": {
+  "en": "Review / editable",
+  "zh": "可核对 / 修改"
+ },
+ "ตรวจสอบข้อมูล": {
+  "en": "Check data",
+  "zh": "检查数据"
+ },
+ "ตรวจสอบแล้ว ยืนยันบันทึกข้อมูลนี้": {
+  "en": "I have checked — save anyway",
+  "zh": "已核对，确认保存"
+ },
+ "ตรวจเรียบร้อย": {
+  "en": "All checked",
+  "zh": "检查完毕"
+ },
+ "ตอนนำเข้า": {
+  "en": "At import",
+  "zh": "导入时"
+ },
+ "ตัวกรองเพิ่มเติม": {
+  "en": "More filters",
+  "zh": "更多筛选"
+ },
+ "ตัวอย่างก่อนนำเข้า": {
+  "en": "Preview before import",
+  "zh": "导入前预览"
+ },
+ "ตัวอักษร มีทั้งตัวอักษรภาษาอังกฤษและตัวเลข และต้องไม่มีชื่อผู้ใช้อยู่ในรหัสผ่าน": {
+  "en": "characters, with both letters and numbers, and must not contain the username",
+  "zh": "个字符，须同时包含英文字母和数字，且不能包含用户名"
+ },
+ "ตัวเลข 15 หลัก สแกนบาร์โค้ดใส่ได้": {
+  "en": "15 digits — barcode scanning works",
+  "zh": "15 位数字，可扫码输入"
+ },
+ "ตั้งค่าระบบ": {
+  "en": "System settings",
+  "zh": "系统设置"
+ },
+ "ตั้งแต่": {
+  "en": "From",
+  "zh": "从"
+ },
+ "ตั้งแต่ วว/ดด/ปปปป": {
+  "en": "From dd/mm/yyyy",
+  "zh": "开始 日/月/年"
+ },
+ "ตามใบราคา YB ของรุ่นที่เลือก": {
+  "en": "per the YB price list for the chosen model",
+  "zh": "按所选型号的 YB 价目表"
+ },
+ "ตาราง": {
+  "en": "Table",
+  "zh": "表格"
+ },
+ "ตำบล / แขวง": {
+  "en": "Subdistrict",
+  "zh": "分区"
+ },
+ "ติด iCloud": {
+  "en": "iCloud locked",
+  "zh": "iCloud 锁"
+ },
+ "ติ๊ก {n} รายการ · รวม {total} บาท": {
+  "en": "{n} ticked · total {total} THB",
+  "zh": "已勾选 {n} 项 · 合计 {total} 泰铢"
+ },
+ "ติ๊กอาการ": {
+  "en": "Tick faults",
+  "zh": "勾选故障"
+ },
+ "ติ๊กอาการที่พบ ราคาขึ้นตามรุ่นที่เลือก": {
+  "en": "Tick the faults found; prices follow the chosen model",
+  "zh": "勾选发现的故障，价格按所选型号显示"
+ },
+ "ต่อ": {
+  "en": "next",
+  "zh": "继续"
+ },
+ "ต้องมีผู้ดูแลระบบสูงสุดที่ใช้งานอยู่อย่างน้อย 1 คน": {
+  "en": "There must be at least 1 active Super Admin",
+  "zh": "至少需要 1 位启用中的超级管理员"
+ },
+ "ถัดไป": {
+  "en": "Next",
+  "zh": "下一页"
+ },
+ "ถาดซิม": {
+  "en": "SIM tray",
+  "zh": "卡托"
+ },
+ "ถึง": {
+  "en": "To",
+  "zh": "至"
+ },
+ "ถึง วว/ดด/ปปปป": {
+  "en": "To dd/mm/yyyy",
+  "zh": "结束 日/月/年"
+ },
+ "ถ่ายจากกล้องมือถือได้ · ไฟล์ละไม่เกิน": {
+  "en": "Phone camera works · max per file",
+  "zh": "可用手机拍摄 · 单个文件不超过"
+ },
+ "ถ่ายรูป": {
+  "en": "Take photo",
+  "zh": "拍照"
+ },
+ "ถ่ายรูปสติ๊กเกอร์หลังเครื่องเพื่อค้นหา": {
+  "en": "Photograph the back sticker to search",
+  "zh": "拍摄机身背面标签进行搜索"
+ },
+ "ถ่ายรูปสติ๊กเกอร์เพื่อค้นหาเครื่อง": {
+  "en": "Photograph the sticker to find the device",
+  "zh": "拍摄标签以查找设备"
+ },
+ "ถ่ายรูปให้ระบบอ่าน หรือกรอกเอง": {
+  "en": "Photo auto-read, or type it in",
+  "zh": "拍照识别或手动填写"
+ },
+ "ถ่ายให้เห็นรุ่น สี SOH SN IMEI ชัด ๆ ระบบจะอ่านแล้วกรอกข้อมูลด้านขวาให้ ตรวจทานก่อนบันทึก": {
+  "en": "Make model, colour, SOH, SN and IMEI clearly visible; the system reads them and fills the right side — check before saving",
+  "zh": "请拍清型号、颜色、SOH、SN、IMEI，系统会识别并填入右侧，保存前请核对"
+ },
+ "ถ้าแนบรูปไว้ กรุณาเลือกรูปอีกครั้งก่อนบันทึก": {
+  "en": "If you attached photos, please choose them again before saving",
+  "zh": "如已附加照片，保存前请重新选择"
+ },
+ "ทั้งหมด": {
+  "en": "All",
+  "zh": "全部"
+ },
+ "ที่": {
+  "en": "No.",
+  "zh": "序号"
+ },
+ "ที่ตรงกับ": {
+  "en": "matching",
+  "zh": "匹配"
+ },
+ "ที่อยู่": {
+  "en": "Address",
+  "zh": "地址"
+ },
+ "ที่อยู่ / เลขผู้เสียภาษี เพิ่มภายหลังได้ที่ปุ่ม แก้ไข": {
+  "en": "Address / tax ID can be added later with Edit",
+  "zh": "地址 / 税号可稍后通过“编辑”添加"
+ },
+ "ทุกการกระทำ": {
+  "en": "All actions",
+  "zh": "全部操作"
+ },
+ "ทุกคน": {
+  "en": "Everyone",
+  "zh": "所有人"
+ },
+ "ทุกงาน": {
+  "en": "All jobs",
+  "zh": "全部工单"
+ },
+ "ทุกบทบาท": {
+  "en": "All roles",
+  "zh": "全部角色"
+ },
+ "ทุกประเภท": {
+  "en": "All types",
+  "zh": "全部类型"
+ },
+ "ทุกผลลัพธ์": {
+  "en": "All results",
+  "zh": "全部结果"
+ },
+ "ทุกยี่ห้อ": {
+  "en": "All brands",
+  "zh": "全部品牌"
+ },
+ "ทุกรุ่น": {
+  "en": "All models",
+  "zh": "全部型号"
+ },
+ "ทุกร้าน": {
+  "en": "All shops",
+  "zh": "全部维修店"
+ },
+ "ทุกสถานะ": {
+  "en": "All statuses",
+  "zh": "全部状态"
+ },
+ "ธ.ค.": {
+  "en": "Dec",
+  "zh": "12月"
+ },
+ "นำเข้า": {
+  "en": "Import",
+  "zh": "导入"
+ },
+ "นำเข้า Google Sheets": {
+  "en": "Google Sheets import",
+  "zh": "Google 表格导入"
+ },
+ "นำเข้าจาก Google Sheet": {
+  "en": "Import from Google Sheet",
+  "zh": "从 Google 表格导入"
+ },
+ "นำเข้าแล้ว": {
+  "en": "Imported",
+  "zh": "已导入"
+ },
+ "นำเข้าไม่ได้": {
+  "en": "Could not import",
+  "zh": "无法导入"
+ },
+ "นิติบุคคล": {
+  "en": "Company",
+  "zh": "企业"
+ },
+ "น้ำเงิน": {
+  "en": "Blue",
+  "zh": "蓝色"
+ },
+ "บทบาท": {
+  "en": "Role",
+  "zh": "角色"
+ },
+ "บทบาทนี้มีสิทธิ์ทุกอย่างในระบบโดยอัตโนมัติ": {
+  "en": "This role automatically has every permission",
+  "zh": "此角色自动拥有系统全部权限"
+ },
+ "บทบาทและสิทธิ์": {
+  "en": "Roles & permissions",
+  "zh": "角色与权限"
+ },
+ "บริษัท": {
+  "en": "Company",
+  "zh": "公司"
+ },
+ "บริษัทที่ส่งซ่อม": {
+  "en": "Client companies",
+  "zh": "送修公司"
+ },
+ "บัญชี {username} ถูกล็อก": {
+  "en": "Account {username} is locked",
+  "zh": "账户 {username} 已被锁定"
+ },
+ "บัญชีของคุณยังไม่มีสิทธิ์ดูงานซ่อม หากต้องใช้งาน กรุณาติดต่อผู้ดูแลระบบ": {
+  "en": "Your account cannot view repair jobs yet. Please contact an administrator.",
+  "zh": "您的账户暂无查看维修工单的权限，如需使用请联系管理员。"
+ },
+ "บัญชีของฉัน": {
+  "en": "My account",
+  "zh": "我的账户"
+ },
+ "บัญชีผู้ใช้": {
+  "en": "Account",
+  "zh": "账户"
+ },
+ "บันทึก": {
+  "en": "Save",
+  "zh": "保存"
+ },
+ "บันทึก + รับเครื่องต่อ": {
+  "en": "Save + next intake",
+  "zh": "保存并继续收机"
+ },
+ "บันทึกการตั้งค่า": {
+  "en": "Save settings",
+  "zh": "保存设置"
+ },
+ "บันทึกการตั้งค่าแล้ว ({changed} รายการที่เปลี่ยน)": {
+  "en": "Settings saved ({changed} changed)",
+  "zh": "设置已保存（{changed} 项变更）"
+ },
+ "บันทึกการผูกราคาแล้ว": {
+  "en": "Price link saved",
+  "zh": "价格关联已保存"
+ },
+ "บันทึกการเปลี่ยนแปลงบทบาทและสิทธิ์? มีผลกับผู้ใช้ทุกคนในบทบาทนี้ทันที": {
+  "en": "Save role and permission changes? This applies to all users in the role immediately.",
+  "zh": "保存角色和权限的修改？将立即作用于该角色的所有用户。"
+ },
+ "บันทึกข้อมูลผู้ใช้แล้ว": {
+  "en": "User saved",
+  "zh": "用户信息已保存"
+ },
+ "บันทึกข้อมูลลูกค้าแล้ว": {
+  "en": "Customer saved",
+  "zh": "客户信息已保存"
+ },
+ "บันทึกข้อมูลอุปกรณ์แล้ว": {
+  "en": "Device saved",
+  "zh": "设备信息已保存"
+ },
+ "บันทึกงานซ่อมแล้ว": {
+  "en": "Repair job saved",
+  "zh": "维修工单已保存"
+ },
+ "บันทึกงานแล้ว แต่รูปยังไม่ได้แนบ: {msg} — อัปโหลดใหม่ได้ที่หน้างาน": {
+  "en": "Job saved, but photos were not attached: {msg} — upload again on the job page",
+  "zh": "工单已保存，但照片未附加：{msg} — 可在工单页面重新上传"
+ },
+ "บันทึกบทบาทและสิทธิ์แล้ว": {
+  "en": "Role and permissions saved",
+  "zh": "角色与权限已保存"
+ },
+ "บันทึกยี่ห้อแล้ว": {
+  "en": "Brand saved",
+  "zh": "品牌已保存"
+ },
+ "บันทึกราคา": {
+  "en": "Save prices",
+  "zh": "保存价格"
+ },
+ "บันทึกราคาซ่อมจริงแล้ว": {
+  "en": "Actual price saved",
+  "zh": "实际维修价已保存"
+ },
+ "บันทึกราคาแล้ว ({n} รุ่นที่เปลี่ยน)": {
+  "en": "Prices saved ({n} models changed)",
+  "zh": "价格已保存（{n} 个型号有变更）"
+ },
+ "บันทึกรุ่นแล้ว": {
+  "en": "Model saved",
+  "zh": "型号已保存"
+ },
+ "บันทึกลูกค้าใหม่แล้ว รหัส {customer_code}": {
+  "en": "New customer saved, code {customer_code}",
+  "zh": "新客户已保存，编号 {customer_code}"
+ },
+ "บันทึกสถานะอุปกรณ์แล้ว": {
+  "en": "Device status saved",
+  "zh": "设备状态已保存"
+ },
+ "บันทึกสถานะแล้ว": {
+  "en": "Status saved",
+  "zh": "状态已保存"
+ },
+ "บันทึกเมื่อ": {
+  "en": "Created",
+  "zh": "创建时间"
+ },
+ "บันทึกแบบเพิ่มได้อย่างเดียว แก้ไขหรือลบย้อนหลังไม่ได้": {
+  "en": "Append-only — entries cannot be edited or deleted",
+  "zh": "仅可追加记录，不能修改或删除"
+ },
+ "บันทึกแล้ว": {
+  "en": "Saved",
+  "zh": "已保存"
+ },
+ "บันทึกไว้ในหมายเหตุสภาพเครื่อง · ครั้งละไม่เกิน": {
+  "en": "saved in the condition note · max per import",
+  "zh": "保存在设备状况备注中 · 每次最多"
+ },
+ "บาท": {
+  "en": "THB",
+  "zh": "泰铢"
+ },
+ "บาท)": {
+  "en": "THB)",
+  "zh": "泰铢）"
+ },
+ "บาท)? ระบบจะบันทึกว่าใครเป็นคนลบ": {
+  "en": "THB)? The system will record who deleted it",
+  "zh": "泰铢）？系统将记录删除人"
+ },
+ "บุคคลธรรมดา": {
+  "en": "Individual",
+  "zh": "个人"
+ },
+ "ประวัติการเข้าระบบ": {
+  "en": "Sign-in history",
+  "zh": "登录记录"
+ },
+ "ประวัติการเปลี่ยนแปลง": {
+  "en": "Change history",
+  "zh": "变更记录"
+ },
+ "ประวัติการแก้ / ลบราคา": {
+  "en": "Price edit / delete history",
+  "zh": "价格修改 / 删除记录"
+ },
+ "ประวัติการใช้งาน": {
+  "en": "Activity log",
+  "zh": "操作记录"
+ },
+ "ประวัติการใช้งาน (Audit Log)": {
+  "en": "Activity log (Audit Log)",
+  "zh": "操作记录（审计日志）"
+ },
+ "ประวัติงานซ่อม (": {
+  "en": "Repair history (",
+  "zh": "维修记录（"
+ },
+ "ประวัติสถานะ": {
+  "en": "Status history",
+  "zh": "状态记录"
+ },
+ "ประเภท": {
+  "en": "Type",
+  "zh": "类型"
+ },
+ "ประเภทรูปไม่ถูกต้อง": {
+  "en": "Invalid photo type",
+  "zh": "照片类型无效"
+ },
+ "ประเภทลูกค้า": {
+  "en": "Customer type",
+  "zh": "客户类型"
+ },
+ "ประเภทลูกค้าไม่ถูกต้อง": {
+  "en": "Invalid customer type",
+  "zh": "客户类型无效"
+ },
+ "ปลดล็อก": {
+  "en": "Unlock",
+  "zh": "解锁"
+ },
+ "ปลดล็อก {username}": {
+  "en": "Unlocked {username}",
+  "zh": "解锁 {username}"
+ },
+ "ปลดล็อกบัญชี {username} แล้ว": {
+  "en": "Account {username} unlocked",
+  "zh": "账户 {username} 已解锁"
+ },
+ "ปัจจุบันเครื่องนี้เป็นของ": {
+  "en": "This device now belongs to",
+  "zh": "此设备当前属于"
+ },
+ "ปิด": {
+  "en": "Close",
+  "zh": "关闭"
+ },
+ "ปิดกล้อง": {
+  "en": "Close camera",
+  "zh": "关闭相机"
+ },
+ "ปิดการใช้งาน": {
+  "en": "Deactivate",
+  "zh": "停用"
+ },
+ "ปิดการใช้งานบัญชีนี้? ผู้ใช้จะถูกออกจากระบบทันที": {
+  "en": "Deactivate this account? The user will be signed out immediately.",
+  "zh": "停用此账户？该用户将立即被登出。"
+ },
+ "ปิดการใช้งานลูกค้านี้?": {
+  "en": "Deactivate this customer?",
+  "zh": "停用此客户？"
+ },
+ "ปิดการใช้งานลูกค้าแล้ว": {
+  "en": "Customer deactivated",
+  "zh": "客户已停用"
+ },
+ "ปิดการใช้งานอุปกรณ์นี้?": {
+  "en": "Deactivate this device?",
+  "zh": "停用此设备？"
+ },
+ "ปิดงาน": {
+  "en": "Closes job",
+  "zh": "结单"
+ },
+ "ปิดงาน {v1} – {v2}": {
+  "en": "Closed {v1} – {v2}",
+  "zh": "结单 {v1} – {v2}"
+ },
+ "ปิดงาน)": {
+  "en": "closes job)",
+  "zh": "结单）"
+ },
+ "ปิดงานตั้งแต่": {
+  "en": "Closed from",
+  "zh": "结单起始"
+ },
+ "ปิดงานเป็น": {
+  "en": "Close job as",
+  "zh": "结单为"
+ },
+ "ปิดงานแล้ว": {
+  "en": "Job closed",
+  "zh": "已结单"
+ },
+ "ปิดเมนู": {
+  "en": "Close menu",
+  "zh": "关闭菜单"
+ },
+ "ปิดใช้งาน": {
+  "en": "Inactive",
+  "zh": "停用"
+ },
+ "ปิดใช้งาน)": {
+  "en": "inactive)",
+  "zh": "已停用）"
+ },
+ "ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้": {
+  "en": "Deactivate instead of deleting so history stays valid",
+  "zh": "以停用代替删除，保留历史引用"
+ },
+ "ปุ่มกด": {
+  "en": "Buttons",
+  "zh": "按键"
+ },
+ "ปุ่มกดใช้งานไม่ได้": {
+  "en": "Buttons not working",
+  "zh": "按键失灵"
+ },
+ "ผล": {
+  "en": "Result",
+  "zh": "结果"
+ },
+ "ผลการตรวจสอบอาการจริง": {
+  "en": "Actual fault check",
+  "zh": "实际故障检测"
+ },
+ "ผลตรวจ": {
+  "en": "Check",
+  "zh": "检查结果"
+ },
+ "ผูกราคาอาการ {name}": {
+  "en": "Linked price for condition {name}",
+  "zh": "关联状况价格 {name}"
+ },
+ "ผู้ดำเนินการ": {
+  "en": "Actor",
+  "zh": "操作人"
+ },
+ "ผู้ดำเนินการ (username)": {
+  "en": "Actor (username)",
+  "zh": "操作人（用户名）"
+ },
+ "ผู้ดูแลงาน": {
+  "en": "Assignee",
+  "zh": "负责人"
+ },
+ "ผู้ดูแลงาน / ช่าง": {
+  "en": "Assignee / technician",
+  "zh": "负责人 / 技师"
+ },
+ "ผู้ดูแลระบบสูงสุด": {
+  "en": "Super Admin",
+  "zh": "超级管理员"
+ },
+ "ผู้ตรวจงาน)": {
+  "en": "inspector)",
+  "zh": "检验员）"
+ },
+ "ผู้รับงาน": {
+  "en": "Intake staff",
+  "zh": "收机员"
+ },
+ "ผู้รับผิดชอบ": {
+  "en": "Assignee",
+  "zh": "负责人"
+ },
+ "ผู้รับผิดชอบ / QC": {
+  "en": "Owners / QC",
+  "zh": "负责人 / QC"
+ },
+ "ผู้รับเครื่อง": {
+  "en": "Received by",
+  "zh": "收机人"
+ },
+ "ผู้ใช้ {pending} คนยังไม่ได้ตั้งรหัสผ่านใหม่": {
+  "en": "{pending} users have not set a new password yet",
+  "zh": "有 {pending} 位用户尚未设置新密码"
+ },
+ "ผู้ใช้งาน": {
+  "en": "Users",
+  "zh": "用户"
+ },
+ "ผู้ใช้ต้องเปลี่ยนเมื่อเข้าระบบครั้งแรก": {
+  "en": "User must change it at first sign-in",
+  "zh": "用户首次登录时须修改"
+ },
+ "ผู้ใช้ที่ใช้งาน": {
+  "en": "Active users",
+  "zh": "活跃用户"
+ },
+ "พ.ค.": {
+  "en": "May",
+  "zh": "5月"
+ },
+ "พ.ย.": {
+  "en": "Nov",
+  "zh": "11月"
+ },
+ "พบ:": {
+  "en": "Found:",
+  "zh": "发现："
+ },
+ "พบข้อมูล {n} แถว": {
+  "en": "Found {n} rows",
+  "zh": "找到 {n} 行数据"
+ },
+ "พบสิทธิ์ที่ไม่รู้จัก:": {
+  "en": "Unknown permissions:",
+  "zh": "发现未知权限："
+ },
+ "พบหลายเครื่อง เลือกเครื่องที่ถูกต้อง:": {
+  "en": "Several devices found — choose the right one:",
+  "zh": "找到多台设备，请选择正确的一台："
+ },
+ "พบเครื่อง {ids} — กำลังเปิด…": {
+  "en": "Found {ids} — opening…",
+  "zh": "找到设备 {ids} — 正在打开…"
+ },
+ "พบเครื่องเดิม ระบบจะกรอกข้อมูลให้ · ไม่พบ ให้กรอกด้านล่าง": {
+  "en": "If found, details are filled in · if not, fill them in below",
+  "zh": "找到已有设备会自动填写 · 未找到请在下方填写"
+ },
+ "พร้อม": {
+  "en": "Ready",
+  "zh": "就绪"
+ },
+ "พร้อมนำเข้า": {
+  "en": "Ready",
+  "zh": "可导入"
+ },
+ "พอร์ตชาร์จมีปัญหา": {
+  "en": "Charging port issue",
+  "zh": "充电口故障"
+ },
+ "พิมพ์ชื่อ / เบอร์โทร / รหัสลูกค้า": {
+  "en": "Type name / phone / customer code",
+  "zh": "输入 姓名 / 电话 / 客户编号"
+ },
+ "พิมพ์ชื่อรุ่น": {
+  "en": "Type model name",
+  "zh": "输入型号名称"
+ },
+ "พิมพ์แบบย่อได้ เช่น 15Pro Max, 16 PLUS — ต้องตรงกับรุ่นในข้อมูลหลัก": {
+  "en": "Short forms OK, e.g. 15Pro Max, 16 PLUS — must match a model in master data",
+  "zh": "可简写，例如 15Pro Max、16 PLUS — 须与基础资料中的型号一致"
+ },
+ "ฟิลด์": {
+  "en": "Field",
+  "zh": "字段"
+ },
+ "ฟิล์ม/กระจกกันรอย": {
+  "en": "Screen protector",
+  "zh": "贴膜/钢化膜"
+ },
+ "ฟ้า": {
+  "en": "Light blue",
+  "zh": "浅蓝"
+ },
+ "ภาพรวม": {
+  "en": "Overview",
+  "zh": "总览"
+ },
+ "ภาพรวมงานซ่อม": {
+  "en": "Repair overview",
+  "zh": "维修总览"
+ },
+ "ภาพอ้างอิง": {
+  "en": "Reference",
+  "zh": "参考图"
+ },
+ "ภาพแนบอ้างอิง": {
+  "en": "Reference attachments",
+  "zh": "参考附图"
+ },
+ "ภาษาอังกฤษตัวเล็ก ตัวเลข . _ - (แก้ไขภายหลังไม่ได้)": {
+  "en": "Lowercase letters, digits . _ - (cannot be changed later)",
+  "zh": "小写英文、数字 . _ -（之后不可修改）"
+ },
+ "ภาษาอังกฤษตัวใหญ่ ตัวเลข และ _ เช่น TECHNICIAN (แก้ไขภายหลังไม่ได้)": {
+  "en": "Uppercase letters, digits and _, e.g. TECHNICIAN (cannot be changed later)",
+  "zh": "大写英文、数字和 _，例如 TECHNICIAN（之后不可修改）"
+ },
+ "ภาษี": {
+  "en": "Tax",
+  "zh": "税务"
+ },
+ "ภาษีและที่อยู่": {
+  "en": "Tax & address",
+  "zh": "税务与地址"
+ },
+ "ม.ค.": {
+  "en": "Jan",
+  "zh": "1月"
+ },
+ "มิ.ย.": {
+  "en": "Jun",
+  "zh": "6月"
+ },
+ "มี.ค.": {
+  "en": "Mar",
+  "zh": "3月"
+ },
+ "มี{label}ชื่อนี้อยู่แล้ว": {
+  "en": "This {label} name already exists",
+  "zh": "已存在同名的{label}"
+ },
+ "มีการเรียกใช้งานถี่เกินไป กรุณารอสักครู่แล้วลองใหม่": {
+  "en": "Too many requests — please wait a moment and try again",
+  "zh": "请求过于频繁，请稍后再试"
+ },
+ "มีคำเตือน": {
+  "en": "Warnings",
+  "zh": "有提醒"
+ },
+ "มีงานที่ยังไม่ปิด {code} ({status})": {
+  "en": "Open job {code} ({status})",
+  "zh": "有未结工单 {code}（{status}）"
+ },
+ "มีรหัส {code} อยู่แล้ว": {
+  "en": "Code {code} already exists",
+  "zh": "编号 {code} 已存在"
+ },
+ "มีรหัสสถานะนี้อยู่แล้ว": {
+  "en": "This status code already exists",
+  "zh": "该状态编号已存在"
+ },
+ "มีเครื่องนี้ในระบบแล้ว ({full_name}) — จะเปิดงานใหม่ให้เครื่องเดิม": {
+  "en": "Device already exists ({full_name}) — a new job will be opened for it",
+  "zh": "系统中已有此设备（{full_name}）— 将为原设备开新工单"
+ },
+ "ยกเลิก": {
+  "en": "Cancel",
+  "zh": "取消"
+ },
+ "ยอดสุทธิ": {
+  "en": "Net total",
+  "zh": "净额"
+ },
+ "ยังขาด:": {
+  "en": "Missing:",
+  "zh": "尚缺："
+ },
+ "ยังมีผู้ใช้ {in_use} คนใช้บทบาทนี้อยู่ กรุณาย้ายผู้ใช้ก่อนปิดการใช้งาน": {
+  "en": "{in_use} users still have this role — move them before deactivating",
+  "zh": "仍有 {in_use} 位用户使用此角色，请先转移用户再停用"
+ },
+ "ยังไม่ปิด": {
+  "en": "Open",
+  "zh": "未结单"
+ },
+ "ยังไม่ปิดงาน": {
+  "en": "Open",
+  "zh": "未结单"
+ },
+ "ยังไม่มีข้อมูล": {
+  "en": "No data yet",
+  "zh": "暂无数据"
+ },
+ "ยังไม่มีงานซ่อม": {
+  "en": "No repair jobs yet",
+  "zh": "暂无维修工单"
+ },
+ "ยังไม่มีบริษัท": {
+  "en": "No companies yet",
+  "zh": "暂无公司"
+ },
+ "ยังไม่มีประวัติ": {
+  "en": "No history yet",
+  "zh": "暂无记录"
+ },
+ "ยังไม่มีราคา": {
+  "en": "No price yet",
+  "zh": "暂无价格"
+ },
+ "ยังไม่มีรายการซ่อม": {
+  "en": "No repair items yet",
+  "zh": "暂无维修项目"
+ },
+ "ยังไม่มีรุ่น": {
+  "en": "No models yet",
+  "zh": "暂无型号"
+ },
+ "ยังไม่มีรูป": {
+  "en": "No photos yet",
+  "zh": "暂无照片"
+ },
+ "ยังไม่มีหมายเหตุ": {
+  "en": "No notes yet",
+  "zh": "暂无备注"
+ },
+ "ยังไม่มีอุปกรณ์": {
+  "en": "No devices yet",
+  "zh": "暂无设备"
+ },
+ "ยังไม่ได้ตั้งค่าสถานะเริ่มต้น (รัน flask rbac sync)": {
+  "en": "No initial status configured (run flask rbac sync)",
+  "zh": "尚未设置初始状态（运行 flask rbac sync）"
+ },
+ "ยังไม่ได้ติดตั้งโปรแกรมอ่านรูป (Tesseract) บนเซิร์ฟเวอร์ — กรอกข้อมูลเองได้": {
+  "en": "OCR (Tesseract) is not installed on the server — please type the details",
+  "zh": "服务器未安装识别程序（Tesseract）— 请手动填写"
+ },
+ "ยังไม่ได้ติ๊กอาการ": {
+  "en": "No faults ticked yet",
+  "zh": "尚未勾选故障"
+ },
+ "ยังไม่ได้เลือก": {
+  "en": "Not selected",
+  "zh": "未选择"
+ },
+ "ยังไม่ได้เลือกบริษัท": {
+  "en": "No company selected",
+  "zh": "尚未选择公司"
+ },
+ "ยังไม่ได้เลือกรุ่น": {
+  "en": "No model selected",
+  "zh": "尚未选择型号"
+ },
+ "ยี่ห้อ": {
+  "en": "Brand",
+  "zh": "品牌"
+ },
+ "ยี่ห้อและรุ่น": {
+  "en": "Brands & models",
+  "zh": "品牌与型号"
+ },
+ "ยืนยันย้ายเจ้าของเครื่อง?": {
+  "en": "Confirm transferring the owner?",
+  "zh": "确认转移设备所属？"
+ },
+ "ยืนยันรหัสผ่าน": {
+  "en": "Confirm password",
+  "zh": "确认密码"
+ },
+ "ยืนยันรหัสผ่านใหม่": {
+  "en": "Confirm new password",
+  "zh": "确认新密码"
+ },
+ "ยืนยันแม้มีงานค้าง": {
+  "en": "confirmed despite open job",
+  "zh": "确认存在未结工单仍继续"
+ },
+ "ย่อ / ขยายเมนู": {
+  "en": "Collapse / expand menu",
+  "zh": "收起 / 展开菜单"
+ },
+ "ย้ายอุปกรณ์ #{id} ไปยัง {customer_code}": {
+  "en": "Moved device #{id} to {customer_code}",
+  "zh": "将设备 #{id} 转移至 {customer_code}"
+ },
+ "ย้ายเจ้าของ": {
+  "en": "Transfer",
+  "zh": "转移"
+ },
+ "ย้ายเจ้าของอุปกรณ์แล้ว": {
+  "en": "Device owner transferred",
+  "zh": "设备所属已转移"
+ },
+ "ย้ายเจ้าของเครื่อง": {
+  "en": "Transfer device owner",
+  "zh": "转移设备所属"
+ },
+ "รวม": {
+  "en": "Total",
+  "zh": "合计"
+ },
+ "รวมตามรายการ": {
+  "en": "Item total",
+  "zh": "按项目合计"
+ },
+ "รหัส": {
+  "en": "Code",
+  "zh": "编号"
+ },
+ "รหัสบทบาท (เช่น TECHNICIAN)": {
+  "en": "Role code (e.g. TECHNICIAN)",
+  "zh": "角色编号（例如 TECHNICIAN）"
+ },
+ "รหัสบทบาทต้องเป็น A-Z, 0-9, _ และขึ้นต้นด้วยตัวอักษร (2-50 ตัว)": {
+  "en": "Role code must be A-Z, 0-9, _ and start with a letter (2-50 chars)",
+  "zh": "角色编号须为 A-Z、0-9、_ 且以字母开头（2-50 位）"
+ },
+ "รหัสบทบาทนี้มีอยู่แล้ว": {
+  "en": "This role code already exists",
+  "zh": "该角色编号已存在"
+ },
+ "รหัสผ่าน": {
+  "en": "Password",
+  "zh": "密码"
+ },
+ "รหัสผ่านชั่วคราว": {
+  "en": "Temporary password",
+  "zh": "临时密码"
+ },
+ "รหัสผ่านชั่วคราวใหม่": {
+  "en": "New temporary password",
+  "zh": "新临时密码"
+ },
+ "รหัสผ่านต้องมีทั้งตัวอักษรภาษาอังกฤษและตัวเลข": {
+  "en": "Password must contain both letters and numbers",
+  "zh": "密码须同时包含英文字母和数字"
+ },
+ "รหัสผ่านต้องมีอย่างน้อย {min_len} ตัวอักษร": {
+  "en": "Password must be at least {min_len} characters",
+  "zh": "密码至少需要 {min_len} 个字符"
+ },
+ "รหัสผ่านต้องไม่มีชื่อผู้ใช้อยู่ในนั้น": {
+  "en": "Password must not contain the username",
+  "zh": "密码不能包含用户名"
+ },
+ "รหัสผ่านปัจจุบัน": {
+  "en": "Current password",
+  "zh": "当前密码"
+ },
+ "รหัสผ่านปัจจุบันไม่ถูกต้อง": {
+  "en": "Current password is incorrect",
+  "zh": "当前密码不正确"
+ },
+ "รหัสผ่านยาวเกินไป (สูงสุด 128 ตัวอักษร)": {
+  "en": "Password is too long (max 128 characters)",
+  "zh": "密码过长（最多 128 个字符）"
+ },
+ "รหัสผ่านยืนยันไม่ตรงกัน": {
+  "en": "Passwords do not match",
+  "zh": "两次输入的密码不一致"
+ },
+ "รหัสผ่านใหม่": {
+  "en": "New password",
+  "zh": "新密码"
+ },
+ "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม": {
+  "en": "New password must differ from the old one",
+  "zh": "新密码不能与旧密码相同"
+ },
+ "รหัสรายการ": {
+  "en": "Record ID",
+  "zh": "记录编号"
+ },
+ "รหัสสาขา (00000 = สำนักงานใหญ่)": {
+  "en": "Branch code (00000 = head office)",
+  "zh": "分支代码（00000 = 总部）"
+ },
+ "รหัสสาขาต้องเป็นตัวเลข (00000 = สำนักงานใหญ่)": {
+  "en": "Branch code must be numeric (00000 = head office)",
+  "zh": "分支代码必须为数字（00000 = 总部）"
+ },
+ "รหัสอ้างอิง:": {
+  "en": "Reference:",
+  "zh": "参考编号："
+ },
+ "รหัสอ้างอิงใช้ได้เฉพาะ A-Z 0-9 และ - (ไม่เกิน 20 ตัว)": {
+  "en": "Reference code may only use A-Z 0-9 and - (max 20)",
+  "zh": "参考编号仅可使用 A-Z 0-9 和 -（最多 20 位）"
+ },
+ "รหัสใช้ A-Z, 0-9, _ (2–30 ตัว)": {
+  "en": "Code uses A-Z, 0-9, _ (2–30 chars)",
+  "zh": "编号使用 A-Z、0-9、_（2–30 位）"
+ },
+ "รหัสไปรษณีย์": {
+  "en": "Postcode",
+  "zh": "邮编"
+ },
+ "รองรับเฉพาะรูป JPG, PNG, WebP (ถ้าเป็น HEIC ให้ตั้งกล้องเป็น 'เข้ากันได้มากที่สุด')": {
+  "en": "Only JPG, PNG, WebP are supported (for HEIC, set the camera to 'Most Compatible')",
+  "zh": "仅支持 JPG、PNG、WebP（HEIC 请将相机设为“兼容性最佳”）"
+ },
+ "รอดำเนินการ": {
+  "en": "Pending",
+  "zh": "待处理"
+ },
+ "รออนุมัติราคา": {
+  "en": "Awaiting price approval",
+  "zh": "待审批价格"
+ },
+ "รออะไหล่": {
+  "en": "Waiting for parts",
+  "zh": "待配件"
+ },
+ "รอเข้าสู่ระบบครั้งแรก": {
+  "en": "Awaiting first sign-in",
+  "zh": "等待首次登录"
+ },
+ "รอเปลี่ยนรหัส": {
+  "en": "Must change password",
+  "zh": "待修改密码"
+ },
+ "ระบบ": {
+  "en": "System",
+  "zh": "系统"
+ },
+ "ระบบงานซ่อม": {
+  "en": "Repair System",
+  "zh": "维修系统"
+ },
+ "ระบบจะบันทึกว่าใครเป็นคนลบ": {
+  "en": "The system will record who deleted it",
+  "zh": "系统将记录删除人"
+ },
+ "ระบบบริหารงานซ่อม": {
+  "en": "Repair Management System",
+  "zh": "维修管理系统"
+ },
+ "ระบบลบข้อมูลตำแหน่ง (GPS) ในรูปให้อัตโนมัติ": {
+  "en": "Location (GPS) data is removed from photos automatically",
+  "zh": "系统会自动删除照片中的位置（GPS）信息"
+ },
+ "รับจากบริษัทนี้วันนี้": {
+  "en": "Received from this company today:",
+  "zh": "今日从该公司收机"
+ },
+ "รับล่าสุดก่อน": {
+  "en": "Newest first",
+  "zh": "最新收机优先"
+ },
+ "รับเก่าสุดก่อน": {
+  "en": "Oldest first",
+  "zh": "最早收机优先"
+ },
+ "รับเครื่อง": {
+  "en": "Intake",
+  "zh": "收机"
+ },
+ "รับเครื่อง {repair_code} ({customer_code})": {
+  "en": "Received {repair_code} ({customer_code})",
+  "zh": "收机 {repair_code}（{customer_code}）"
+ },
+ "รับเครื่อง {v1} – {v2}": {
+  "en": "Received {v1} – {v2}",
+  "zh": "收机 {v1} – {v2}"
+ },
+ "รับเครื่อง ตรวจสภาพ (QC) บันทึกงานซ่อม และออกใบเสนอราคา": {
+  "en": "Device intake, QC inspection, repair records and quotations",
+  "zh": "收机、检测（QC）、登记维修并出具报价"
+ },
+ "รับเครื่อง ติดตามงานซ่อม และออกใบเสนอราคา ในที่เดียว": {
+  "en": "Device intake, repair tracking and quotations in one place",
+  "zh": "收机、维修跟踪和报价，一站完成"
+ },
+ "รับเครื่องงานซ่อม": {
+  "en": "Repair intake",
+  "zh": "维修收机"
+ },
+ "รับเครื่องตั้งแต่": {
+  "en": "Received from",
+  "zh": "收机起始"
+ },
+ "รับเครื่องแล้ว": {
+  "en": "Received",
+  "zh": "已收机"
+ },
+ "รับเครื่องแล้ว เลขที่งาน {repair_code}": {
+  "en": "Device received, job no. {repair_code}",
+  "zh": "已收机，工单号 {repair_code}"
+ },
+ "รับเครื่องใหม่": {
+  "en": "New intake",
+  "zh": "新收机"
+ },
+ "รับเมื่อ": {
+  "en": "Received",
+  "zh": "收机时间"
+ },
+ "ราคา": {
+  "en": "Price",
+  "zh": "价格"
+ },
+ "ราคา (snapshot)": {
+  "en": "Price (snapshot)",
+  "zh": "价格（快照）"
+ },
+ "ราคา (บาท)": {
+  "en": "Price (THB)",
+  "zh": "价格（泰铢）"
+ },
+ "ราคาซ่อม": {
+  "en": "Repair prices",
+  "zh": "维修价格"
+ },
+ "ราคาซ่อมจริง": {
+  "en": "Actual price",
+  "zh": "实际维修价"
+ },
+ "ราคาตาม": {
+  "en": "Price per",
+  "zh": "价格按"
+ },
+ "ราคาตามรุ่น (บาท)": {
+  "en": "Price per model (THB)",
+  "zh": "按型号价格（泰铢）"
+ },
+ "ราคาตามรุ่น · แก้หรือลบได้ ระบบบันทึกประวัติทุกครั้ง": {
+  "en": "Price per model · editable or removable, every change is logged",
+  "zh": "按型号定价 · 可修改或删除，每次都有记录"
+ },
+ "ราคาต้องอยู่ระหว่าง 0 – 9,999,999.99": {
+  "en": "Price must be between 0 and 9,999,999.99",
+  "zh": "价格须在 0 – 9,999,999.99 之间"
+ },
+ "ราคาต้องเป็นตัวเลข": {
+  "en": "Price must be a number",
+  "zh": "价格必须为数字"
+ },
+ "ราคาที่กรอกรวม VAT แล้ว": {
+  "en": "Entered prices include VAT",
+  "zh": "填写的价格已含增值税"
+ },
+ "ราคาประเมิน": {
+  "en": "Estimate",
+  "zh": "估价"
+ },
+ "ราคาประเมิน (บาท)": {
+  "en": "Estimate (THB)",
+  "zh": "估价（泰铢）"
+ },
+ "ราคาอ้างอิงที่ระบบแนะนำตอนรับเครื่อง — งานซ่อมเก็บราคา ณ วันที่บันทึกแยกไว้ แก้ที่นี่ไม่กระทบงานเก่า": {
+  "en": "Reference prices suggested at intake — each job keeps its own price, so edits here don't affect old jobs",
+  "zh": "收机时建议的参考价格 — 工单单独保存当时价格，此处修改不影响旧工单"
+ },
+ "ราคาเป็นบาท · – = ไม่มีราคาสำหรับรุ่นนั้น · ราคาที่แก้มีผลกับงานที่รับใหม่เท่านั้น": {
+  "en": "Prices in THB · – = no price for that model · changes apply to new jobs only",
+  "zh": "价格单位泰铢 · – = 该型号无价格 · 修改仅对新工单生效"
+ },
+ "รายการ": {
+  "en": "items",
+  "zh": "条"
+ },
+ "รายการ · หน้า": {
+  "en": "items · page",
+  "zh": "条 · 第"
+ },
+ "รายการงานซ่อม": {
+  "en": "Repair jobs",
+  "zh": "维修工单"
+ },
+ "รายการซ่อม": {
+  "en": "Repair items",
+  "zh": "维修项目"
+ },
+ "รายการซ่อม (เปิด/ปิด)": {
+  "en": "Repair items (on/off)",
+  "zh": "维修项目（启用/停用）"
+ },
+ "รายการซ่อม (ใบราคา)": {
+  "en": "Repair items (price list)",
+  "zh": "维修项目（价目表）"
+ },
+ "รายการซ่อมที่ใช้คิดราคาของ": {
+  "en": "Repair items priced for",
+  "zh": "计价维修项目："
+ },
+ "รายการซ่อมและราคา": {
+  "en": "Repair items & prices",
+  "zh": "维修项目与价格"
+ },
+ "รายการซ่อมได้ไม่เกิน {MAX_ITEMS} รายการ": {
+  "en": "At most {MAX_ITEMS} repair items",
+  "zh": "维修项目最多 {MAX_ITEMS} 项"
+ },
+ "รายการซ่อมไม่ถูกต้อง": {
+  "en": "Invalid repair item",
+  "zh": "维修项目无效"
+ },
+ "รายการรับเครื่องซ่อม": {
+  "en": "Repair intake list",
+  "zh": "收机列表"
+ },
+ "รายงาน": {
+  "en": "Reports",
+  "zh": "报表"
+ },
+ "รายชื่อนี้คือตัวเลือกในช่อง": {
+  "en": "This list is the choices for the",
+  "zh": "此列表为以下字段的选项："
+ },
+ "รายละเอียด": {
+  "en": "Details",
+  "zh": "详情"
+ },
+ "รายละเอียดอื่น ๆ": {
+  "en": "Other details",
+  "zh": "其他说明"
+ },
+ "รีเซ็ตรหัสผ่าน": {
+  "en": "Reset password",
+  "zh": "重置密码"
+ },
+ "รีเซ็ตรหัสผ่าน {username}": {
+  "en": "Reset password {username}",
+  "zh": "重置密码 {username}"
+ },
+ "รีเซ็ตรหัสผ่านของ {username} แล้ว ผู้ใช้ต้องตั้งรหัสใหม่เมื่อเข้าสู่ระบบ": {
+  "en": "Password for {username} reset — they must set a new one at sign-in",
+  "zh": "已重置 {username} 的密码，用户登录时须设置新密码"
+ },
+ "รีเซ็ตรหัสผ่านของผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบและต้องตั้งรหัสใหม่": {
+  "en": "Reset this user's password? They will be signed out and must set a new one.",
+  "zh": "重置此用户的密码？用户将被登出并需设置新密码。"
+ },
+ "รุ่น": {
+  "en": "Model",
+  "zh": "型号"
+ },
+ "รุ่น (": {
+  "en": "Models (",
+  "zh": "型号（"
+ },
+ "รุ่น (Model)": {
+  "en": "Model",
+  "zh": "型号"
+ },
+ "รุ่น / สี": {
+  "en": "Model / colour",
+  "zh": "型号 / 颜色"
+ },
+ "รุ่นนี้ไม่อยู่ในใบราคา — ใส่ราคาประเมินเองที่แถบด้านล่าง": {
+  "en": "This model is not in the price list — enter an estimate in the bar below",
+  "zh": "该型号不在价目表中 — 请在下方栏填写估价"
+ },
+ "รุ่นอื่น (กรณีไม่มีในรายการ)": {
+  "en": "Other model (if not listed)",
+  "zh": "其他型号（列表中没有时）"
+ },
+ "รุ่นเครื่อง": {
+  "en": "Model",
+  "zh": "型号"
+ },
+ "รุ่นไม่ตรงกับยี่ห้อที่เลือก": {
+  "en": "Model does not match the chosen brand",
+  "zh": "型号与所选品牌不符"
+ },
+ "รูปงานซ่อม": {
+  "en": "Repair photos",
+  "zh": "维修照片"
+ },
+ "รูปภาพ (": {
+  "en": "Photos (",
+  "zh": "照片（"
+ },
+ "รูปมีความละเอียดสูงเกินไป": {
+  "en": "Image resolution is too high",
+  "zh": "图片分辨率过高"
+ },
+ "รูปแบบวันที่ไม่ถูกต้อง (วว/ดด/ปปปป)": {
+  "en": "Invalid date format (dd/mm/yyyy)",
+  "zh": "日期格式不正确（日/月/年）"
+ },
+ "รูปแบบวันเวลาไม่ถูกต้อง": {
+  "en": "Invalid date/time format",
+  "zh": "日期时间格式不正确"
+ },
+ "รูปแบบอีเมลไม่ถูกต้อง": {
+  "en": "Invalid email format",
+  "zh": "邮箱格式不正确"
+ },
+ "รูปแบบเบอร์โทรศัพท์ไม่ถูกต้อง": {
+  "en": "Invalid phone format",
+  "zh": "电话格式不正确"
+ },
+ "รูปใหญ่เกินไป": {
+  "en": "Image is too large",
+  "zh": "图片过大"
+ },
+ "ร้าน": {
+  "en": "Shop",
+  "zh": "维修店"
+ },
+ "ร้านซ่อม": {
+  "en": "Repair shop",
+  "zh": "维修店"
+ },
+ "ร้านซ่อม (ถ้าในชีตว่าง)": {
+  "en": "Repair shop (if blank in sheet)",
+  "zh": "维修店（表格为空时）"
+ },
+ "ร้านซ่อมนี้ถูกปิดใช้งาน": {
+  "en": "This repair shop is deactivated",
+  "zh": "此维修店已停用"
+ },
+ "ลบ": {
+  "en": "Delete",
+  "zh": "删除"
+ },
+ "ลบราคา": {
+  "en": "Delete price",
+  "zh": "删除价格"
+ },
+ "ลบราคา {name}: {text}": {
+  "en": "Deleted price {name}: {text}",
+  "zh": "删除价格 {name}：{text}"
+ },
+ "ลบราคาทุกรุ่น": {
+  "en": "Delete all model prices",
+  "zh": "删除全部型号价格"
+ },
+ "ลบราคาทุกรุ่นของ": {
+  "en": "Delete prices for all models of",
+  "zh": "删除所有型号的价格："
+ },
+ "ลบราคาแล้ว {n} รุ่น (บันทึกประวัติผู้ลบไว้แล้ว)": {
+  "en": "Deleted prices for {n} models (deleter recorded)",
+  "zh": "已删除 {n} 个型号的价格（已记录删除人）"
+ },
+ "ลบรูปของงานซ่อม #{repair_id}": {
+  "en": "Deleted photo of repair #{repair_id}",
+  "zh": "删除维修 #{repair_id} 的照片"
+ },
+ "ลบรูปนี้?": {
+  "en": "Delete this photo?",
+  "zh": "删除此照片？"
+ },
+ "ลบรูปแล้ว": {
+  "en": "Photo deleted",
+  "zh": "照片已删除"
+ },
+ "ลบแถว": {
+  "en": "Remove row",
+  "zh": "删除行"
+ },
+ "ลบไฟล์ไม่สำเร็จ": {
+  "en": "Could not delete the file",
+  "zh": "删除文件失败"
+ },
+ "ลำดับ": {
+  "en": "No.",
+  "zh": "序号"
+ },
+ "ลำดับ\tรุ่น\tความจุ\tสี\tSN\tIMEI\tอาการ\tORI/NON\tร้านซ่อม\tวันที่": {
+  "en": "No.\tModel\tCapacity\tColour\tSN\tIMEI\tFault\tORI/NON\tShop\tDate",
+  "zh": "序号\t型号\t容量\t颜色\tSN\tIMEI\t故障\tORI/NON\t维修店\t日期"
+ },
+ "ลำดับต้องเป็นตัวเลข": {
+  "en": "Order must be a number",
+  "zh": "序号必须为数字"
+ },
+ "ลำโพง / ไมค์": {
+  "en": "Speaker / mic",
+  "zh": "扬声器 / 麦克风"
+ },
+ "ลำโพง/ไมโครโฟนมีปัญหา": {
+  "en": "Speaker/microphone issue",
+  "zh": "扬声器/麦克风故障"
+ },
+ "ลูกค้า": {
+  "en": "Customers",
+  "zh": "客户"
+ },
+ "ลูกค้ายังไม่มีเครื่องในระบบ — กด": {
+  "en": "This customer has no devices yet — click",
+  "zh": "该客户暂无设备 — 请点击"
+ },
+ "ลูกค้ารายนี้ถูกปิดการใช้งาน": {
+  "en": "This customer is deactivated",
+  "zh": "该客户已停用"
+ },
+ "ล็อก": {
+  "en": "Locked",
+  "zh": "已锁定"
+ },
+ "ล็อกถึง": {
+  "en": "Locked until",
+  "zh": "锁定至"
+ },
+ "ล้าง": {
+  "en": "Clear",
+  "zh": "清除"
+ },
+ "ล้างตัวกรอง": {
+  "en": "Clear filters",
+  "zh": "清除筛选"
+ },
+ "วว/ดด/ปป พ.ศ. เช่น 14/11/69": {
+  "en": "dd/mm/yy Buddhist year, e.g. 14/11/69",
+  "zh": "日/月/佛历年，例如 14/11/69"
+ },
+ "วัน": {
+  "en": "days",
+  "zh": "天"
+ },
+ "วันที่": {
+  "en": "Date",
+  "zh": "日期"
+ },
+ "วันที่ปิดงาน": {
+  "en": "Closed date",
+  "zh": "结单日期"
+ },
+ "วันที่รับ": {
+  "en": "Received",
+  "zh": "收机日期"
+ },
+ "วันที่รับ (ถ้าในชีตว่าง)": {
+  "en": "Received date (if blank in sheet)",
+  "zh": "收机日期（表格为空时）"
+ },
+ "วันที่รับเก่ากว่า 1 ปี": {
+  "en": "Received date is over 1 year ago",
+  "zh": "收机日期早于 1 年前"
+ },
+ "วันที่รับเครื่อง": {
+  "en": "Received date",
+  "zh": "收机日期"
+ },
+ "วันที่รับเป็นวันในอนาคต": {
+  "en": "Received date is in the future",
+  "zh": "收机日期为未来日期"
+ },
+ "วันรับเครื่องต้องไม่เป็นวันในอนาคต": {
+  "en": "Received date cannot be in the future",
+  "zh": "收机日期不能是未来日期"
+ },
+ "วันเวลารับเครื่อง": {
+  "en": "Received at",
+  "zh": "收机时间"
+ },
+ "วางข้อมูลจาก Google Sheet / Excel": {
+  "en": "Paste from Google Sheet / Excel",
+  "zh": "从 Google 表格 / Excel 粘贴"
+ },
+ "วิธีรับเครื่อง": {
+  "en": "Intake method",
+  "zh": "收机方式"
+ },
+ "ว่าง": {
+  "en": "Empty",
+  "zh": "空"
+ },
+ "ว่าง = เวลาที่กดนำเข้า": {
+  "en": "Blank = time of import",
+  "zh": "留空 = 导入时间"
+ },
+ "ว่างไว้ได้ ระบบจะใช้อาการที่ติ๊ก": {
+  "en": "Can be blank — the ticked faults are used",
+  "zh": "可留空，系统将使用已勾选的故障"
+ },
+ "ว่างไว้ได้ — กรอกรายการซ่อมแล้วระบบรวมให้": {
+  "en": "Can be blank — totals are calculated from the items",
+  "zh": "可留空 — 填写维修项目后系统自动合计"
+ },
+ "ส.ค.": {
+  "en": "Aug",
+  "zh": "8月"
+ },
+ "สติ๊กเกอร์": {
+  "en": "Sticker",
+  "zh": "标签"
+ },
+ "สติ๊กเกอร์หลังเครื่อง": {
+  "en": "Back sticker",
+  "zh": "机身背面标签"
+ },
+ "สถานะ": {
+  "en": "Status",
+  "zh": "状态"
+ },
+ "สถานะ {name}": {
+  "en": "Status {name}",
+  "zh": "状态 {name}"
+ },
+ "สถานะการซ่อม": {
+  "en": "Repair status",
+  "zh": "维修状态"
+ },
+ "สถานะของระบบ (มีไอคอนกุญแจ) เปลี่ยนชื่อ/สีได้ แต่ปิดใช้งานไม่ได้": {
+  "en": "System statuses (lock icon) can be renamed/recoloured but not deactivated",
+  "zh": "系统状态（带锁图标）可改名/改色，但不能停用"
+ },
+ "สถานะของระบบปิดใช้งานไม่ได้": {
+  "en": "System statuses cannot be deactivated",
+  "zh": "系统状态不能停用"
+ },
+ "สถานะงานซ่อม": {
+  "en": "Repair statuses",
+  "zh": "维修状态"
+ },
+ "สถานะระบบ": {
+  "en": "System status",
+  "zh": "系统状态"
+ },
+ "สถานะใหม่": {
+  "en": "New status",
+  "zh": "新状态"
+ },
+ "สถานะไม่ขยับนานสุด": {
+  "en": "Longest without status change",
+  "zh": "状态最久未变"
+ },
+ "สถานะไม่ถูกต้อง": {
+  "en": "Invalid status",
+  "zh": "状态无效"
+ },
+ "สภาพตัวเครื่อง": {
+  "en": "Device body",
+  "zh": "机身状况"
+ },
+ "สภาพที่ตรวจพบ": {
+  "en": "Conditions found",
+  "zh": "检测到的状况"
+ },
+ "สภาพเครื่อง": {
+  "en": "Device condition",
+  "zh": "设备状况"
+ },
+ "สภาพเครื่องก่อนรับซ่อม": {
+  "en": "Condition before repair",
+  "zh": "维修前设备状况"
+ },
+ "สภาพเครื่องที่ตรวจพบ": {
+  "en": "Conditions found",
+  "zh": "检测到的设备状况"
+ },
+ "สภาพเครื่องและของที่ให้มา": {
+  "en": "Condition & accessories",
+  "zh": "设备状况与配件"
+ },
+ "สรุปราคา": {
+  "en": "Price summary",
+  "zh": "价格汇总"
+ },
+ "สรุปและบันทึก": {
+  "en": "Summary & save",
+  "zh": "汇总并保存"
+ },
+ "สร้าง": {
+  "en": "Create",
+  "zh": "创建"
+ },
+ "สร้างบทบาท {code}": {
+  "en": "Created role {code}",
+  "zh": "创建角色 {code}"
+ },
+ "สร้างบทบาท {code} แล้ว กรุณากำหนดสิทธิ์": {
+  "en": "Role {code} created — please set its permissions",
+  "zh": "已创建角色 {code}，请设置权限"
+ },
+ "สร้างผู้ใช้ {username}": {
+  "en": "Created user {username}",
+  "zh": "创建用户 {username}"
+ },
+ "สร้างผู้ใช้ {username} แล้ว ผู้ใช้ต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก": {
+  "en": "User {username} created — they must change the password at first sign-in",
+  "zh": "已创建用户 {username}，用户首次登录时须修改密码"
+ },
+ "สร้างลูกค้า {code} {full_name}{note}": {
+  "en": "Created customer {code} {full_name}{note}",
+  "zh": "创建客户 {code} {full_name}{note}"
+ },
+ "สร้างเมื่อ": {
+  "en": "Created",
+  "zh": "创建时间"
+ },
+ "สร้างแล้วกำหนดสิทธิ์": {
+  "en": "Create, then set permissions",
+  "zh": "创建后设置权限"
+ },
+ "สวัสดี,": {
+  "en": "Hello,",
+  "zh": "你好，"
+ },
+ "สาขา": {
+  "en": "Branch",
+  "zh": "分支"
+ },
+ "สายชาร์จ": {
+  "en": "Charging cable",
+  "zh": "充电线"
+ },
+ "สาเหตุ": {
+  "en": "Reason",
+  "zh": "原因"
+ },
+ "สำเร็จ": {
+  "en": "Success",
+  "zh": "成功"
+ },
+ "สิทธิ์": {
+  "en": "Permissions",
+  "zh": "权限"
+ },
+ "สิทธิ์การเข้าถึง": {
+  "en": "Access permissions",
+  "zh": "访问权限"
+ },
+ "สี": {
+  "en": "Colour",
+  "zh": "颜色"
+ },
+ "สีไม่ถูกต้อง": {
+  "en": "Invalid colour",
+  "zh": "颜色无效"
+ },
+ "สแกน": {
+  "en": "Scan",
+  "zh": "扫描"
+ },
+ "ส่งออก": {
+  "en": "Export",
+  "zh": "导出"
+ },
+ "ส่งไป YB": {
+  "en": "ส่งไป YB",
+  "zh": "ส่งไป YB"
+ },
+ "ส้ม": {
+  "en": "Orange",
+  "zh": "橙色"
+ },
+ "หน้า": {
+  "en": "Page",
+  "zh": "页"
+ },
+ "หน้า / หลัง / ขอบ / จุดที่มีรอย เก็บไว้อ้างอิง (ระบบไม่อ่านรูปกลุ่มนี้)": {
+  "en": "Front / back / edges / marks, kept for reference (not auto-read)",
+  "zh": "正面 / 背面 / 边框 / 划痕处，留作参考（系统不识别这些照片）"
+ },
+ "หน้าจอเบิร์น": {
+  "en": "Screen burn-in",
+  "zh": "屏幕烧屏"
+ },
+ "หน้าหลัก": {
+  "en": "Home",
+  "zh": "首页"
+ },
+ "หน้าแรก": {
+  "en": "Home",
+  "zh": "首页"
+ },
+ "หมายเลขเครื่อง": {
+  "en": "Model number",
+  "zh": "型号编码"
+ },
+ "หมายเหตุ": {
+  "en": "Note",
+  "zh": "备注"
+ },
+ "หมายเหตุ (ถ้ามี)": {
+  "en": "Note (optional)",
+  "zh": "备注（选填）"
+ },
+ "หมายเหตุภายใน": {
+  "en": "Internal notes",
+  "zh": "内部备注"
+ },
+ "หมายเหตุเพิ่มเติม": {
+  "en": "Additional notes",
+  "zh": "补充备注"
+ },
+ "หรือ IMEI": {
+  "en": "or IMEI",
+  "zh": "或 IMEI"
+ },
+ "หรือ IMEI เพื่อค้นหาเครื่องเดิม": {
+  "en": "or IMEI to find an existing device",
+  "zh": "或 IMEI 查找已有设备"
+ },
+ "หลัก)": {
+  "en": "digits)",
+  "zh": "位）"
+ },
+ "หลัง": {
+  "en": "After",
+  "zh": "之后"
+ },
+ "หัวชาร์จ": {
+  "en": "Charger",
+  "zh": "充电头"
+ },
+ "หากใส่รหัสผ่านผิดติดกันหลายครั้ง บัญชีจะถูกล็อกชั่วคราว": {
+  "en": "Too many wrong passwords will temporarily lock the account",
+  "zh": "多次输错密码，账户将被临时锁定"
+ },
+ "อนุมัติ": {
+  "en": "Approve",
+  "zh": "审批"
+ },
+ "อย่างน้อย": {
+  "en": "At least",
+  "zh": "至少"
+ },
+ "ออกจากระบบ": {
+  "en": "Sign out",
+  "zh": "退出登录"
+ },
+ "ออกจากระบบแล้ว": {
+  "en": "Signed out",
+  "zh": "已退出登录"
+ },
+ "อัตราค่าบริการตามบันทึกข้อตกลง YB · กดที่รายการเพื่อแก้หรือลบราคา": {
+  "en": "Service rates per the YB agreement · click an item to edit or delete prices",
+  "zh": "按 YB 协议的服务费率 · 点击项目修改或删除价格"
+ },
+ "อัตราภาษีมูลค่าเพิ่ม (%)": {
+  "en": "VAT rate (%)",
+  "zh": "增值税率（%）"
+ },
+ "อัปโหลด": {
+  "en": "Upload",
+  "zh": "上传"
+ },
+ "อัปโหลดรูป": {
+  "en": "Upload photos",
+  "zh": "上传照片"
+ },
+ "อัปโหลดรูปแล้ว": {
+  "en": "Photos uploaded",
+  "zh": "照片已上传"
+ },
+ "อาการ": {
+  "en": "Fault",
+  "zh": "故障"
+ },
+ "อาการ / รายละเอียดที่บริษัทส่งมา": {
+  "en": "Fault / details from the company",
+  "zh": "公司提供的故障 / 说明"
+ },
+ "อาการ ·": {
+  "en": "faults ·",
+  "zh": "项故障 ·"
+ },
+ "อาการที่ตรวจพบ": {
+  "en": "Conditions found",
+  "zh": "检测到的状况"
+ },
+ "อาการที่ติ๊ก": {
+  "en": "Ticked faults",
+  "zh": "已勾选故障"
+ },
+ "อาการที่ติ๊กตอนรับเครื่อง": {
+  "en": "Conditions ticked at intake",
+  "zh": "收机时勾选的状况"
+ },
+ "อาการที่บริษัทแจ้ง": {
+  "en": "Fault reported by company",
+  "zh": "公司报修故障"
+ },
+ "อาการที่ผูกกับรายการซ่อม เมื่อติ๊กตอนรับเครื่อง ระบบจะดึงราคาตามรุ่นจากใบราคามาคิดให้อัตโนมัติ · อาการที่ไม่ผูก (เช่น ติด iCloud) จะไม่มีราคา": {
+  "en": "Conditions linked to a repair item get the model price from the price list automatically at intake · unlinked ones (e.g. iCloud locked) have no price",
+  "zh": "已关联维修项目的状况，在收机勾选时会自动按型号带出价格 · 未关联的（如 iCloud 锁）无价格"
+ },
+ "อาการที่พบ / รายการซ่อม": {
+  "en": "Faults found / repair items",
+  "zh": "发现的故障 / 维修项目"
+ },
+ "อาการยาวเกิน 1,000 ตัวอักษร": {
+  "en": "Fault longer than 1,000 characters",
+  "zh": "故障描述超过 1,000 个字符"
+ },
+ "อาการเสีย": {
+  "en": "Fault",
+  "zh": "故障"
+ },
+ "อาการเสีย / รายละเอียดปัญหา": {
+  "en": "Fault / problem details",
+  "zh": "故障 / 问题描述"
+ },
+ "อาการและรายการซ่อม": {
+  "en": "Faults & repair items",
+  "zh": "故障与维修项目"
+ },
+ "อำเภอ / เขต": {
+  "en": "District",
+  "zh": "区县"
+ },
+ "อีเมล": {
+  "en": "Email",
+  "zh": "邮箱"
+ },
+ "อีเมล / LINE": {
+  "en": "Email / LINE",
+  "zh": "邮箱 / LINE"
+ },
+ "อีเมลนี้ถูกใช้แล้ว": {
+  "en": "This email is already used",
+  "zh": "该邮箱已被使用"
+ },
+ "อื่น ๆ": {
+  "en": "Other",
+  "zh": "其他"
+ },
+ "อุปกรณ์": {
+  "en": "Devices",
+  "zh": "设备"
+ },
+ "อุปกรณ์ (": {
+  "en": "Devices (",
+  "zh": "设备（"
+ },
+ "อุปกรณ์ที่ลูกค้าให้มาพร้อมเครื่อง": {
+  "en": "Accessories handed over with the device",
+  "zh": "客户随机交付的配件"
+ },
+ "อุปกรณ์ที่ให้มา": {
+  "en": "Accessories received",
+  "zh": "随机配件"
+ },
+ "อุปกรณ์นี้ถูกปิดการใช้งาน": {
+  "en": "This device is deactivated",
+  "zh": "此设备已停用"
+ },
+ "อุปกรณ์นี้สแกนด้วยกล้องไม่ได้ — ยิงเครื่องสแกนบาร์โค้ดที่ช่องค้นหา หรือพิมพ์ SN / IMEI แล้วกด Enter": {
+  "en": "This device can't scan with the camera — use a barcode scanner in the search box, or type SN / IMEI and press Enter",
+  "zh": "此设备无法用相机扫描 — 请在搜索框使用扫码枪，或输入 SN / IMEI 后按回车"
+ },
+ "อุปกรณ์เป็นของลูกค้ารายนี้อยู่แล้ว": {
+  "en": "The device already belongs to this customer",
+  "zh": "设备已属于该客户"
+ },
+ "อุปกรณ์ไม่ใช่ของลูกค้ารายนี้": {
+  "en": "The device does not belong to this customer",
+  "zh": "设备不属于该客户"
+ },
+ "อ่าน SN / IMEI จากรูปไม่ได้ ลองถ่ายใหม่ให้ชัด ไม่เอียง ไม่มีแสงสะท้อน": {
+  "en": "Couldn't read SN / IMEI — retake clearly, straight, without glare",
+  "zh": "无法识别 SN / IMEI，请重新拍摄：清晰、不倾斜、无反光"
+ },
+ "อ่านข้อมูลจากรูปไม่ได้ — ลองถ่ายใหม่ให้ชัดขึ้น หรือกรอกเอง": {
+  "en": "Couldn't read the photo — retake it more clearly, or type it in",
+  "zh": "无法从照片识别 — 请重新拍清楚或手动填写"
+ },
+ "อ่านรูปนานเกินไป ลองถ่ายใหม่ให้เห็นสติ๊กเกอร์ชัดขึ้น": {
+  "en": "Reading took too long — retake with the sticker clearer",
+  "zh": "识别超时，请重新拍摄使标签更清晰"
+ },
+ "อ่านรูปไม่สำเร็จ": {
+  "en": "Could not read the photo",
+  "zh": "照片识别失败"
+ },
+ "อ่านรูปไม่สำเร็จ ลองใหม่อีกครั้ง หรือกรอกเอง": {
+  "en": "Could not read the photo — try again or type it in",
+  "zh": "照片识别失败，请重试或手动填写"
+ },
+ "อ่านรูปไม่สำเร็จ — กรอกเองได้": {
+  "en": "Could not read the photo — you can type it in",
+  "zh": "照片识别失败 — 可手动填写"
+ },
+ "อ่านวันที่ \"{v1}\" ไม่ได้ (ใช้ วว/ดด/ปป เช่น 14/11/69)": {
+  "en": "Can't read date \"{v1}\" (use dd/mm/yy, e.g. 14/11/69)",
+  "zh": "无法识别日期“{v1}”（请用 日/月/年，例如 14/11/69）"
+ },
+ "อ่านอัตโนมัติ": {
+  "en": "Auto-read",
+  "zh": "自动识别"
+ },
+ "อ่านได้ {ids}": {
+  "en": "Read {ids}",
+  "zh": "已识别 {ids}"
+ },
+ "อ่านได้: {fields} — ตรวจทานช่องสีฟ้าด้านขวาก่อนบันทึก": {
+  "en": "Read: {fields} — check the blue fields on the right before saving",
+  "zh": "已识别：{fields} — 保存前请核对右侧蓝色字段"
+ },
+ "อ่านได้แต่ช่องถูกกรอกไว้แล้ว — ไม่ได้เปลี่ยนค่าเดิม": {
+  "en": "Read, but the fields were already filled — existing values kept",
+  "zh": "已识别，但字段已有内容 — 未更改原值"
+ },
+ "อ่านไฟล์กลับมาไม่ตรงกับที่เขียน": {
+  "en": "File read back does not match what was written",
+  "zh": "读回的文件与写入内容不一致"
+ },
+ "เกิดข้อผิดพลาด": {
+  "en": "An error occurred",
+  "zh": "发生错误"
+ },
+ "เกิดข้อผิดพลาดในระบบ": {
+  "en": "A system error occurred",
+  "zh": "系统发生错误"
+ },
+ "เกินกำหนด": {
+  "en": "Overdue",
+  "zh": "已逾期"
+ },
+ "เขียว": {
+  "en": "Green",
+  "zh": "绿色"
+ },
+ "เข้าถึงได้ทุกส่วนของระบบ": {
+  "en": "Full access to the whole system",
+  "zh": "可访问系统所有部分"
+ },
+ "เข้าระบบล่าสุด": {
+  "en": "Last sign-in",
+  "zh": "最近登录"
+ },
+ "เข้าระบบใน 30 วัน": {
+  "en": "Sign-ins in 30 days",
+  "zh": "30 天内登录"
+ },
+ "เข้าสู่ระบบ": {
+  "en": "Sign in",
+  "zh": "登录"
+ },
+ "เครื่อง": {
+  "en": "devices",
+  "zh": "台"
+ },
+ "เครื่อง เข้าบริษัทที่เลือก?": {
+  "en": "devices into the selected company?",
+  "zh": "台设备到所选公司？"
+ },
+ "เครื่อง:": {
+  "en": "devices:",
+  "zh": "台："
+ },
+ "เครื่องค้างบ่อย": {
+  "en": "Freezes often",
+  "zh": "经常死机"
+ },
+ "เครื่องที่รับซ่อม": {
+  "en": "Device",
+  "zh": "维修设备"
+ },
+ "เครื่องนี้ถูกปิดการใช้งาน": {
+  "en": "This device is deactivated",
+  "zh": "此设备已停用"
+ },
+ "เครื่องนี้บันทึกไว้เป็นของ {customer} — ถ้าบันทึก ระบบจะให้ยืนยันการย้ายมาบริษัทที่เลือก": {
+  "en": "This device is recorded under {customer} — saving will ask you to confirm moving it to the chosen company",
+  "zh": "此设备登记在 {customer} 名下 — 保存时系统会要求确认转移到所选公司"
+ },
+ "เครื่องนี้บันทึกไว้เป็นของ {full_name} — จะย้ายมาเป็นของ {full_name2}": {
+  "en": "This device is recorded under {full_name} — it will move to {full_name2}",
+  "zh": "此设备登记在 {full_name} 名下 — 将转移至 {full_name2}"
+ },
+ "เครื่องนี้มีงานค้างอยู่แล้ว {repair_code} (อาจนำเข้าซ้ำ)": {
+  "en": "This device already has open job {repair_code} (possible duplicate import)",
+  "zh": "此设备已有未结工单 {repair_code}（可能重复导入）"
+ },
+ "เครื่องนี้มีงานที่ยังไม่ปิด {repair_code} ({name})": {
+  "en": "This device has an open job {repair_code} ({name})",
+  "zh": "此设备有未结工单 {repair_code}（{name}）"
+ },
+ "เครื่องเดิม:": {
+  "en": "Existing device:",
+  "zh": "已有设备："
+ },
+ "เครื่องเปิดไม่ติด": {
+  "en": "Won't power on",
+  "zh": "无法开机"
+ },
+ "เครื่องในระบบ": {
+  "en": "Devices",
+  "zh": "设备"
+ },
+ "เครื่องใหม่": {
+  "en": "New device",
+  "zh": "新设备"
+ },
+ "เครื่องใหม่ — กรอกรายละเอียดด้านล่าง": {
+  "en": "New device — fill in the details below",
+  "zh": "新设备 — 请在下方填写信息"
+ },
+ "เคส": {
+  "en": "Case",
+  "zh": "手机壳"
+ },
+ "เจ้าของ": {
+  "en": "Owner",
+  "zh": "所属"
+ },
+ "เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่จัดการบัญชีนี้ได้": {
+  "en": "Only a Super Admin can manage this account",
+  "zh": "仅超级管理员可管理此账户"
+ },
+ "เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่มอบบทบาทนี้ได้": {
+  "en": "Only a Super Admin can assign this role",
+  "zh": "仅超级管理员可分配此角色"
+ },
+ "เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่แก้ไขบทบาทนี้ได้": {
+  "en": "Only a Super Admin can edit this role",
+  "zh": "仅超级管理员可编辑此角色"
+ },
+ "เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง": {
+  "en": "Connection failed, please try again",
+  "zh": "连接失败，请重试"
+ },
+ "เช่น 87": {
+  "en": "e.g. 87",
+  "zh": "例如 87"
+ },
+ "เช่น MTP03TH/A": {
+  "en": "e.g. MTP03TH/A",
+  "zh": "例如 MTP03TH/A"
+ },
+ "เช่น จอร้าวมุมขวาบน ขอบมีรอยบุบ": {
+  "en": "e.g. cracked top-right screen, dented edge",
+  "zh": "例如 屏幕右上角破裂、边框凹陷"
+ },
+ "เช่น เปลี่ยนลำโพงล่าง": {
+  "en": "e.g. Replace bottom speaker",
+  "zh": "例如 更换底部扬声器"
+ },
+ "เช่น ใบส่งซ่อมของบริษัท, รูปอาการ / จุดเสียหาย, หน้าจอแจ้ง error — แนบได้หลายรูป": {
+  "en": "e.g. the company's repair form, fault / damage photos, error screens — multiple allowed",
+  "zh": "例如 公司送修单、故障 / 损坏照片、错误提示画面 — 可上传多张"
+ },
+ "เทา": {
+  "en": "Grey",
+  "zh": "灰色"
+ },
+ "เบอร์สำรอง": {
+  "en": "Alternate phone",
+  "zh": "备用电话"
+ },
+ "เบอร์สำรองไม่ถูกต้อง": {
+  "en": "Invalid alternate phone",
+  "zh": "备用电话无效"
+ },
+ "เบอร์โทร": {
+  "en": "Phone",
+  "zh": "电话"
+ },
+ "เบอร์โทรศัพท์": {
+  "en": "Phone number",
+  "zh": "电话号码"
+ },
+ "เบอร์โทรศัพท์ไม่ถูกต้อง": {
+  "en": "Invalid phone number",
+  "zh": "电话号码无效"
+ },
+ "เปลี่ยน": {
+  "en": "Change",
+  "zh": "更改"
+ },
+ "เปลี่ยนกระจกกล้องหลัง": {
+  "en": "Replace rear camera glass",
+  "zh": "更换后摄像头镜片"
+ },
+ "เปลี่ยนกระจกจอ (ลอกจอ)": {
+  "en": "Replace screen glass (refurbish)",
+  "zh": "更换屏幕玻璃（翻新屏）"
+ },
+ "เปลี่ยนกระจกหลัง": {
+  "en": "Replace back glass",
+  "zh": "更换后盖玻璃"
+ },
+ "เปลี่ยนกล้องหน้า": {
+  "en": "Replace front camera",
+  "zh": "更换前摄像头"
+ },
+ "เปลี่ยนกล้องหลัง": {
+  "en": "Replace rear camera",
+  "zh": "更换后摄像头"
+ },
+ "เปลี่ยนถาดซิม": {
+  "en": "Replace SIM tray",
+  "zh": "更换卡托"
+ },
+ "เปลี่ยนบอดี้": {
+  "en": "Replace body",
+  "zh": "更换机身"
+ },
+ "เปลี่ยนผลของงานที่ปิดแล้วได้เฉพาะผู้มีสิทธิ์อนุมัติ": {
+  "en": "Only approvers can change a closed job's result",
+  "zh": "仅审批权限者可更改已结工单的结果"
+ },
+ "เปลี่ยนพอร์ตชาร์จ": {
+  "en": "Replace charging port",
+  "zh": "更换充电口"
+ },
+ "เปลี่ยนภาษา": {
+  "en": "Change language",
+  "zh": "切换语言"
+ },
+ "เปลี่ยนรหัสผ่าน": {
+  "en": "Change password",
+  "zh": "修改密码"
+ },
+ "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว": {
+  "en": "Password changed",
+  "zh": "密码已修改"
+ },
+ "เปลี่ยนสถานะ": {
+  "en": "Change status",
+  "zh": "更改状态"
+ },
+ "เปลี่ยนสถานะแล้ว": {
+  "en": "Status changed",
+  "zh": "状态已更改"
+ },
+ "เปลี่ยนสแกนใบหน้า": {
+  "en": "Replace Face ID",
+  "zh": "更换面容识别"
+ },
+ "เปลี่ยนหน้าจอ": {
+  "en": "Replace screen",
+  "zh": "更换屏幕"
+ },
+ "เปลี่ยนแบตเตอรี่": {
+  "en": "Replace battery",
+  "zh": "更换电池"
+ },
+ "เปิดกล้องไม่ได้ — ใช้เครื่องสแกนหรือพิมพ์แทน": {
+  "en": "Can't open the camera — use a scanner or type instead",
+  "zh": "无法打开相机 — 请改用扫码枪或手动输入"
+ },
+ "เปิดการใช้งาน": {
+  "en": "Activate",
+  "zh": "启用"
+ },
+ "เปิดการใช้งานบัญชีนี้?": {
+  "en": "Activate this account?",
+  "zh": "启用此账户？"
+ },
+ "เปิดการใช้งานลูกค้านี้?": {
+  "en": "Activate this customer?",
+  "zh": "启用此客户？"
+ },
+ "เปิดการใช้งานลูกค้าแล้ว": {
+  "en": "Customer activated",
+  "zh": "客户已启用"
+ },
+ "เปิดการใช้งานอุปกรณ์นี้?": {
+  "en": "Activate this device?",
+  "zh": "启用此设备？"
+ },
+ "เปิดงานที่ปิดแล้วได้เฉพาะผู้มีสิทธิ์อนุมัติ": {
+  "en": "Only approvers can reopen closed jobs",
+  "zh": "仅审批权限者可重新打开已结工单"
+ },
+ "เปิดดู": {
+  "en": "Open",
+  "zh": "查看"
+ },
+ "เปิดไฟล์ CSV": {
+  "en": "Open CSV file",
+  "zh": "打开 CSV 文件"
+ },
+ "เป็นสถานะปิดงาน": {
+  "en": "Closes the job",
+  "zh": "为结单状态"
+ },
+ "เพิ่ม": {
+  "en": "Add",
+  "zh": "添加"
+ },
+ "เพิ่ม แล้วใส่ราคา": {
+  "en": "Add, then set prices",
+  "zh": "添加后填写价格"
+ },
+ "เพิ่ม{label} {name}": {
+  "en": "Added {label} {name}",
+  "zh": "添加{label} {name}"
+ },
+ "เพิ่มทีละเครื่อง": {
+  "en": "One device",
+  "zh": "逐台添加"
+ },
+ "เพิ่มที่เมนู คนรับงาน / QC": {
+  "en": "Add it under Intake staff / QC",
+  "zh": "在“收机员 / QC”菜单中添加"
+ },
+ "เพิ่มที่เมนู บริษัท": {
+  "en": "Add it under Companies",
+  "zh": "在“公司”菜单中添加"
+ },
+ "เพิ่มบทบาท": {
+  "en": "Add role",
+  "zh": "添加角色"
+ },
+ "เพิ่มบริษัท": {
+  "en": "Add company",
+  "zh": "添加公司"
+ },
+ "เพิ่มบริษัท {full_name} แล้ว ({customer_code})": {
+  "en": "Company {full_name} added ({customer_code})",
+  "zh": "已添加公司 {full_name}（{customer_code}）"
+ },
+ "เพิ่มผู้ใช้": {
+  "en": "Add user",
+  "zh": "添加用户"
+ },
+ "เพิ่มยี่ห้อแล้ว": {
+  "en": "Brand added",
+  "zh": "品牌已添加"
+ },
+ "เพิ่มรายการ": {
+  "en": "Add item",
+  "zh": "添加项目"
+ },
+ "เพิ่มรายการ {name} แล้ว — ใส่ราคาแต่ละรุ่นด้านล่าง": {
+  "en": "Added {name} — enter each model's price below",
+  "zh": "已添加 {name} — 请在下方填写各型号价格"
+ },
+ "เพิ่มรายการซ่อม": {
+  "en": "Add repair item",
+  "zh": "添加维修项目"
+ },
+ "เพิ่มรุ่นแล้ว": {
+  "en": "Model added",
+  "zh": "型号已添加"
+ },
+ "เพิ่มลูกค้า": {
+  "en": "Add customer",
+  "zh": "添加客户"
+ },
+ "เพิ่มสถานะ": {
+  "en": "Add status",
+  "zh": "添加状态"
+ },
+ "เพิ่มสถานะ {code}": {
+  "en": "Added status {code}",
+  "zh": "添加状态 {code}"
+ },
+ "เพิ่มสถานะแล้ว": {
+  "en": "Status added",
+  "zh": "状态已添加"
+ },
+ "เพิ่มหมายเหตุ": {
+  "en": "Add note",
+  "zh": "添加备注"
+ },
+ "เพิ่มหมายเหตุ (แก้ไข/ลบภายหลังไม่ได้)": {
+  "en": "Add a note (cannot be edited/deleted later)",
+  "zh": "添加备注（之后不能修改/删除）"
+ },
+ "เพิ่มหมายเหตุแล้ว": {
+  "en": "Note added",
+  "zh": "备注已添加"
+ },
+ "เพิ่มหลายเครื่อง": {
+  "en": "Add many devices",
+  "zh": "批量添加"
+ },
+ "เพิ่มอุปกรณ์": {
+  "en": "Add device",
+  "zh": "添加设备"
+ },
+ "เพิ่มอุปกรณ์ของ {customer_code}": {
+  "en": "Added device for {customer_code}",
+  "zh": "为 {customer_code} 添加设备"
+ },
+ "เพิ่มอุปกรณ์ใหม่จากหน้าข้อมูลลูกค้า": {
+  "en": "Add new devices from the customer page",
+  "zh": "请在客户页面添加新设备"
+ },
+ "เพิ่มแล้ว": {
+  "en": "Added",
+  "zh": "已添加"
+ },
+ "เม.ย.": {
+  "en": "Apr",
+  "zh": "4月"
+ },
+ "เมนู": {
+  "en": "Menu",
+  "zh": "菜单"
+ },
+ "เมนูหลัก": {
+  "en": "Main menu",
+  "zh": "主菜单"
+ },
+ "เริ่มต้น": {
+  "en": "Initial",
+  "zh": "初始"
+ },
+ "เรียงตาม": {
+  "en": "Sort by",
+  "zh": "排序"
+ },
+ "เลขที่": {
+  "en": "No.",
+  "zh": "编号"
+ },
+ "เลขที่งาน": {
+  "en": "Job no.",
+  "zh": "工单号"
+ },
+ "เลขที่งาน / ชื่อ / เบอร์ / IMEI / Serial": {
+  "en": "Job no. / name / phone / IMEI / serial",
+  "zh": "工单号 / 姓名 / 电话 / IMEI / 序列号"
+ },
+ "เลขที่งาน / รุ่น": {
+  "en": "Job no. / model",
+  "zh": "工单号 / 型号"
+ },
+ "เลขประจำตัวผู้เสียภาษี": {
+  "en": "Tax ID",
+  "zh": "税号"
+ },
+ "เลขประจำตัวผู้เสียภาษี (13 หลัก)": {
+  "en": "Tax ID (13 digits)",
+  "zh": "税号（13 位）"
+ },
+ "เลขผู้เสียภาษี": {
+  "en": "Tax ID",
+  "zh": "税号"
+ },
+ "เลขผู้เสียภาษีต้องมี 13 หลัก": {
+  "en": "Tax ID must have 13 digits",
+  "zh": "税号必须为 13 位"
+ },
+ "เลขผู้เสียภาษีไม่ผ่านการตรวจเลขท้าย อาจพิมพ์ผิด": {
+  "en": "Tax ID failed the checksum — possibly mistyped",
+  "zh": "税号校验位不通过，可能输入有误"
+ },
+ "เลขสติกเกอร์": {
+  "en": "Sticker no.",
+  "zh": "标签编号"
+ },
+ "เลขสติกเกอร์ / โน้ตสำหรับสแกน": {
+  "en": "Sticker no. / scan note",
+  "zh": "标签编号 / 扫描备注"
+ },
+ "เลือก QC —": {
+  "en": "Choose QC —",
+  "zh": "选择 QC —"
+ },
+ "เลือกช่วงในชีต (รวมหัวตารางได้) → Ctrl+C → คลิกช่องด้านล่าง → Ctrl+V แล้วกด": {
+  "en": "Select the range in the sheet (header optional) → Ctrl+C → click the box below → Ctrl+V, then press",
+  "zh": "在表格中选中区域（可含表头）→ Ctrl+C → 点击下方输入框 → Ctrl+V，然后点击"
+ },
+ "เลือกทั้งหมด": {
+  "en": "Select all",
+  "zh": "全选"
+ },
+ "เลือกบริษัท —": {
+  "en": "Choose company —",
+  "zh": "选择公司 —"
+ },
+ "เลือกบริษัทที่ส่งมาซ่อม": {
+  "en": "Choose the client company",
+  "zh": "选择送修公司"
+ },
+ "เลือกรุ่น —": {
+  "en": "Choose model —",
+  "zh": "选择型号 —"
+ },
+ "เลือกรูป": {
+  "en": "Choose photos",
+  "zh": "选择照片"
+ },
+ "เลือกอาการ ระบบจะใส่ราคาอ้างอิงตามรุ่นให้ แก้ได้)": {
+  "en": "pick a fault and the model reference price is filled in; editable)",
+  "zh": "选择故障，系统按型号填入参考价，可修改）"
+ },
+ "เลือกอาการ —": {
+  "en": "Choose fault —",
+  "zh": "选择故障 —"
+ },
+ "เลือกไฟล์": {
+  "en": "Choose file",
+  "zh": "选择文件"
+ },
+ "เวลา": {
+  "en": "Time",
+  "zh": "时间"
+ },
+ "เว้นว่าง = ไม่มีราคาอ้างอิง": {
+  "en": "Blank = no reference price",
+  "zh": "留空 = 无参考价"
+ },
+ "เว้นว่างได้ (มีคำเตือน) · ใส่ IMEI 2 เลขในช่องเดียวโดยคั่นด้วย /": {
+  "en": "May be blank (with a warning) · put 2 IMEIs in one cell separated by /",
+  "zh": "可留空（会有提醒）· 两个 IMEI 可放同一格，用 / 分隔"
+ },
+ "เสร็จแล้ว": {
+  "en": "Done",
+  "zh": "已完成"
+ },
+ "เหตุการณ์": {
+  "en": "Event",
+  "zh": "事件"
+ },
+ "เหตุผลที่เปิดงานอีกครั้ง (จำเป็น)": {
+  "en": "Reason for reopening (required)",
+  "zh": "重新打开的原因（必填）"
+ },
+ "เหลือง": {
+  "en": "Yellow",
+  "zh": "黄色"
+ },
+ "แก้": {
+  "en": "Edit",
+  "zh": "修改"
+ },
+ "แก้ราคา {name}: {text}": {
+  "en": "Changed price {name}: {text}",
+  "zh": "修改价格 {name}：{text}"
+ },
+ "แก้ราคาซ่อมจริง {repair_code}: {v2} → {v3}": {
+  "en": "Changed actual price {repair_code}: {v2} → {v3}",
+  "zh": "修改实际维修价 {repair_code}：{v2} → {v3}"
+ },
+ "แก้ราคาซ่อมจริงได้เฉพาะผู้มีสิทธิ์อนุมัติ": {
+  "en": "Only approvers can change the actual price",
+  "zh": "仅审批权限者可修改实际维修价"
+ },
+ "แก้ราคาประเมินได้ที่แถบด้านล่าง": {
+  "en": "Edit the estimate in the bar below",
+  "zh": "可在下方栏修改估价"
+ },
+ "แก้สิทธิ์บทบาท {code}: +{len} / -{len2}": {
+  "en": "Changed role {code} permissions: +{len} / -{len2}",
+  "zh": "修改角色 {code} 权限：+{len} / -{len2}"
+ },
+ "แก้ไข": {
+  "en": "Edit",
+  "zh": "编辑"
+ },
+ "แก้ไข{label} {name}": {
+  "en": "Edited {label} {name}",
+  "zh": "编辑{label} {name}"
+ },
+ "แก้ไขการตั้งค่า {changed} รายการ": {
+  "en": "Changed {changed} settings",
+  "zh": "修改 {changed} 项设置"
+ },
+ "แก้ไขงาน": {
+  "en": "Edit job",
+  "zh": "编辑工单"
+ },
+ "แก้ไขงานซ่อม {repair_code}": {
+  "en": "Edited repair {repair_code}",
+  "zh": "编辑维修工单 {repair_code}"
+ },
+ "แก้ไขบทบาท {code}": {
+  "en": "Edited role {code}",
+  "zh": "编辑角色 {code}"
+ },
+ "แก้ไขผู้ใช้": {
+  "en": "Edit user",
+  "zh": "编辑用户"
+ },
+ "แก้ไขผู้ใช้ {username}": {
+  "en": "Edited user {username}",
+  "zh": "编辑用户 {username}"
+ },
+ "แก้ไขผู้ใช้:": {
+  "en": "Edit user:",
+  "zh": "编辑用户："
+ },
+ "แก้ไขลูกค้า": {
+  "en": "Edit customer",
+  "zh": "编辑客户"
+ },
+ "แก้ไขลูกค้า {customer_code}": {
+  "en": "Edited customer {customer_code}",
+  "zh": "编辑客户 {customer_code}"
+ },
+ "แก้ไขล่าสุด": {
+  "en": "Last updated",
+  "zh": "最近修改"
+ },
+ "แก้ไขสถานะ {code}": {
+  "en": "Edited status {code}",
+  "zh": "编辑状态 {code}"
+ },
+ "แก้ไขอุปกรณ์": {
+  "en": "Edit device",
+  "zh": "编辑设备"
+ },
+ "แก้ไขอุปกรณ์ #{id}": {
+  "en": "Edited device #{id}",
+  "zh": "编辑设备 #{id}"
+ },
+ "แดง": {
+  "en": "Red",
+  "zh": "红色"
+ },
+ "แดชบอร์ด": {
+  "en": "Dashboard",
+  "zh": "仪表板"
+ },
+ "แถว": {
+  "en": "row",
+  "zh": "行"
+ },
+ "แถว — แสดงและนำเข้าเฉพาะ": {
+  "en": "rows — only showing and importing the first",
+  "zh": "行 — 仅显示并导入前"
+ },
+ "แถวที่มี": {
+  "en": "Rows marked",
+  "zh": "标有"
+ },
+ "แถวแรก": {
+  "en": "rows",
+  "zh": "行"
+ },
+ "แทนที่ข้อมูลในช่องด้วยตัวอย่าง?": {
+  "en": "Replace the box contents with the sample?",
+  "zh": "用示例替换输入框内容？"
+ },
+ "แนบรูป {len} รูป {repair_code}": {
+  "en": "Attached {len} photos {repair_code}",
+  "zh": "附加 {len} 张照片 {repair_code}"
+ },
+ "แนบรูปได้ไม่เกิน {MAX_ATTACHMENTS} รูปต่องาน (มีแล้ว {existing})": {
+  "en": "At most {MAX_ATTACHMENTS} photos per job ({existing} already)",
+  "zh": "每个工单最多 {MAX_ATTACHMENTS} 张照片（已有 {existing} 张）"
+ },
+ "แบบฟอร์มหมดอายุ กรุณาลองใหม่": {
+  "en": "The form expired, please try again",
+  "zh": "表单已过期，请重试"
+ },
+ "แบบฟอร์มหมดอายุหรือไม่ถูกต้อง กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง": {
+  "en": "The form expired or is invalid — reload the page and try again",
+  "zh": "表单已过期或无效，请刷新页面后重试"
+ },
+ "และ": {
+  "en": "and",
+  "zh": "和"
+ },
+ "แล้วช่องติ๊กอาการจะแสดง": {
+  "en": "then the fault checklist appears",
+  "zh": "之后会显示故障勾选项"
+ },
+ "แสดง": {
+  "en": "Show",
+  "zh": "显示"
+ },
+ "โมดูล": {
+  "en": "Module",
+  "zh": "模块"
+ },
+ "โหมดดูอย่างเดียว": {
+  "en": "Read-only mode",
+  "zh": "只读模式"
+ },
+ "ใช่": {
+  "en": "Yes",
+  "zh": "是"
+ },
+ "ใช้": {
+  "en": "Apply",
+  "zh": "应用"
+ },
+ "ใช้งาน": {
+  "en": "Active",
+  "zh": "启用"
+ },
+ "ใช้งานอยู่": {
+  "en": "Active",
+  "zh": "启用中"
+ },
+ "ใบราคาซ่อม": {
+  "en": "Repair price list",
+  "zh": "维修价目表"
+ },
+ "ใบราคาซ่อม (รายการซ่อม + ราคา)": {
+  "en": "Repair price list (items + prices)",
+  "zh": "维修价目表（项目 + 价格）"
+ },
+ "ใบราคาทั้งหมด": {
+  "en": "Full price list",
+  "zh": "全部价目"
+ },
+ "ใบสรุปงาน PDF": {
+  "en": "Job summary PDF",
+  "zh": "工单汇总 PDF"
+ },
+ "ใบเสนอราคา": {
+  "en": "Quotations",
+  "zh": "报价单"
+ },
+ "ใส่ตัวอย่าง": {
+  "en": "Insert sample",
+  "zh": "填入示例"
+ },
+ "ใส่รหัสผ่านผิดหลายครั้ง": {
+  "en": "Too many wrong passwords",
+  "zh": "多次输错密码"
+ },
+ "ให้ผู้ดูแลเพิ่มที่เมนู คนรับงาน / QC": {
+  "en": "Ask an admin to add it under Intake staff / QC",
+  "zh": "请管理员在“收机员 / QC”菜单中添加"
+ },
+ "ให้ผู้ดูแลเพิ่มที่เมนู บริษัท": {
+  "en": "Ask an admin to add it under Companies",
+  "zh": "请管理员在“公司”菜单中添加"
+ },
+ "ไทย": {
+  "en": "ไทย",
+  "zh": "ไทย"
+ },
+ "ไปหน้าภาพรวม": {
+  "en": "Go to overview",
+  "zh": "前往总览"
+ },
+ "ไฟล์ Excel ให้คัดลอกตารางมาวาง หรือบันทึกเป็น CSV ก่อน": {
+  "en": "For Excel files, copy and paste the table, or save as CSV first",
+  "zh": "Excel 文件请复制表格粘贴，或先另存为 CSV"
+ },
+ "ไฟล์ {v1} ใหญ่เกิน {v2} MB": {
+  "en": "File {v1} is larger than {v2} MB",
+  "zh": "文件 {v1} 超过 {v2} MB"
+ },
+ "ไฟล์มีขนาดใหญ่เกินกำหนด": {
+  "en": "File is too large",
+  "zh": "文件过大"
+ },
+ "ไฟล์ราคาว่างเปล่า": {
+  "en": "The price file is empty",
+  "zh": "价格文件为空"
+ },
+ "ไฟล์ว่างเปล่า": {
+  "en": "The file is empty",
+  "zh": "文件为空"
+ },
+ "ไฟล์ใหญ่เกินกำหนด": {
+  "en": "File is too large",
+  "zh": "文件过大"
+ },
+ "ไฟล์ไม่ใช่รูปภาพ": {
+  "en": "The file is not an image",
+  "zh": "文件不是图片"
+ },
+ "ไฟล์ไม่ใช่รูปภาพ หรือไฟล์เสีย": {
+  "en": "The file is not an image or is corrupt",
+  "zh": "文件不是图片或已损坏"
+ },
+ "ไม่บังคับ)": {
+  "en": "optional)",
+  "zh": "选填）"
+ },
+ "ไม่พบ{label}": {
+  "en": "{label} not found",
+  "zh": "未找到{label}"
+ },
+ "ไม่พบข้อมูล": {
+  "en": "No data found",
+  "zh": "未找到数据"
+ },
+ "ไม่พบข้อมูล — วางข้อมูลจากชีตในช่องด้านบนก่อน": {
+  "en": "No data — paste from the sheet into the box above first",
+  "zh": "未找到数据 — 请先将表格数据粘贴到上方"
+ },
+ "ไม่พบงานซ่อม": {
+  "en": "Repair job not found",
+  "zh": "未找到维修工单"
+ },
+ "ไม่พบชื่อ?": {
+  "en": "Name not found?",
+  "zh": "找不到名字？"
+ },
+ "ไม่พบบทบาท": {
+  "en": "Role not found",
+  "zh": "未找到角色"
+ },
+ "ไม่พบบริษัท?": {
+  "en": "Company not found?",
+  "zh": "找不到公司？"
+ },
+ "ไม่พบประเภทอาการเสีย": {
+  "en": "Fault type not found",
+  "zh": "未找到故障类型"
+ },
+ "ไม่พบผู้ดูแลงาน": {
+  "en": "Assignee not found",
+  "zh": "未找到负责人"
+ },
+ "ไม่พบผู้ใช้": {
+  "en": "User not found",
+  "zh": "未找到用户"
+ },
+ "ไม่พบยี่ห้อ {brand_name}": {
+  "en": "Brand {brand_name} not found",
+  "zh": "未找到品牌 {brand_name}"
+ },
+ "ไม่พบรายการ": {
+  "en": "No results",
+  "zh": "无结果"
+ },
+ "ไม่พบรายการซ่อม": {
+  "en": "Repair item not found",
+  "zh": "未找到维修项目"
+ },
+ "ไม่พบรายชื่อ QC": {
+  "en": "QC not found",
+  "zh": "未找到 QC"
+ },
+ "ไม่พบรุ่น \"{name}\" ในระบบ": {
+  "en": "Model \"{name}\" not found",
+  "zh": "系统中没有型号“{name}”"
+ },
+ "ไม่พบรุ่น:": {
+  "en": "Model not found:",
+  "zh": "未找到型号："
+ },
+ "ไม่พบรูปภาพ": {
+  "en": "Photo not found",
+  "zh": "未找到照片"
+ },
+ "ไม่พบร้านซ่อม": {
+  "en": "Repair shop not found",
+  "zh": "未找到维修店"
+ },
+ "ไม่พบร้านซ่อม \"{v1}\"": {
+  "en": "Repair shop \"{v1}\" not found",
+  "zh": "未找到维修店“{v1}”"
+ },
+ "ไม่พบลูกค้า": {
+  "en": "No customers found",
+  "zh": "未找到客户"
+ },
+ "ไม่พบสถานะ": {
+  "en": "Status not found",
+  "zh": "未找到状态"
+ },
+ "ไม่พบหน้าที่ต้องการ": {
+  "en": "Page not found",
+  "zh": "页面不存在"
+ },
+ "ไม่พบอาการ": {
+  "en": "Condition not found",
+  "zh": "未找到状况"
+ },
+ "ไม่พบอาการเสีย": {
+  "en": "Fault not found",
+  "zh": "未找到故障"
+ },
+ "ไม่พบอุปกรณ์": {
+  "en": "Device not found",
+  "zh": "未找到设备"
+ },
+ "ไม่พบเครื่องนี้ในระบบ": {
+  "en": "This device is not in the system",
+  "zh": "系统中没有此设备"
+ },
+ "ไม่พบเครื่องเดิม — เครื่องใหม่ กรอกรุ่นและรายละเอียดด้านล่าง": {
+  "en": "No existing device — new device, fill in the model and details below",
+  "zh": "未找到已有设备 — 新设备，请在下方填写型号和信息"
+ },
+ "ไม่มี SN / IMEI — ค้นหาเครื่องจากรูปสติ๊กเกอร์ไม่ได้": {
+  "en": "No SN / IMEI — can't be found by sticker photo",
+  "zh": "无 SN / IMEI — 无法通过标签照片查找"
+ },
+ "ไม่มีการเปลี่ยนแปลง": {
+  "en": "No changes",
+  "zh": "无变更"
+ },
+ "ไม่มีงานซ่อม": {
+  "en": "No repair jobs",
+  "zh": "暂无维修工单"
+ },
+ "ไม่มีราคา": {
+  "en": "No price",
+  "zh": "无价格"
+ },
+ "ไม่มีราคา —": {
+  "en": "No price —",
+  "zh": "无价格 —"
+ },
+ "ไม่มีราคาที่เปลี่ยน": {
+  "en": "No price changes",
+  "zh": "价格无变更"
+ },
+ "ไม่มีราคาสำหรับรุ่นนี้": {
+  "en": "No price for this model",
+  "zh": "该型号无价格"
+ },
+ "ไม่มีราคาให้ลบ": {
+  "en": "No prices to delete",
+  "zh": "没有可删除的价格"
+ },
+ "ไม่มีรายการ": {
+  "en": "No items",
+  "zh": "暂无数据"
+ },
+ "ไม่มีรายละเอียดข้อมูล": {
+  "en": "No data details",
+  "zh": "无数据详情"
+ },
+ "ไม่มีรุ่นในยี่ห้อนี้": {
+  "en": "No models for this brand",
+  "zh": "此品牌暂无型号"
+ },
+ "ไม่มีรุ่นในรายการ": {
+  "en": "Model not listed",
+  "zh": "列表中没有该型号"
+ },
+ "ไม่มีแถวที่พร้อมนำเข้า": {
+  "en": "No rows ready to import",
+  "zh": "没有可导入的行"
+ },
+ "ไม่มีในรายการ (พิมพ์ด้านล่าง) —": {
+  "en": "Not listed (type below) —",
+  "zh": "不在列表中（在下方输入）—"
+ },
+ "ไม่รองรับวิธีการเรียกนี้": {
+  "en": "Method not allowed",
+  "zh": "不支持此请求方式"
+ },
+ "ไม่ระบุ —": {
+  "en": "Not specified —",
+  "zh": "不指定 —"
+ },
+ "ไม่สามารถปิดการใช้งานบทบาทผู้ดูแลระบบสูงสุดได้": {
+  "en": "The Super Admin role cannot be deactivated",
+  "zh": "不能停用超级管理员角色"
+ },
+ "ไม่สามารถปิดการใช้งานบัญชีของตัวเองได้": {
+  "en": "You cannot deactivate your own account",
+  "zh": "不能停用自己的账户"
+ },
+ "ไม่สามารถเปลี่ยนบทบาทของตัวเองได้": {
+  "en": "You cannot change your own role",
+  "zh": "不能更改自己的角色"
+ },
+ "ไม่สามารถแก้ไขบทบาทที่ตัวเองใช้อยู่)": {
+  "en": "you cannot edit your own role)",
+  "zh": "不能修改自己所用的角色）"
+ },
+ "ไม่สามารถแก้ไขบทบาทที่ตัวเองใช้อยู่ได้": {
+  "en": "You cannot edit your own role",
+  "zh": "不能编辑自己所用的角色"
+ },
+ "ไม่สำเร็จ": {
+  "en": "Failed",
+  "zh": "失败"
+ },
+ "ไม่ใช่": {
+  "en": "No",
+  "zh": "否"
+ },
+ "ไม่ใช่เครื่องนี้": {
+  "en": "Not this device",
+  "zh": "不是这台"
+ },
+ "ไม่ได้ระบุรุ่น": {
+  "en": "No model given",
+  "zh": "未填写型号"
+ },
+ "ไม่ได้ระบุอาการ": {
+  "en": "No fault given",
+  "zh": "未填写故障"
+ },
+ "— เลือกบทบาท —": {
+  "en": "— Choose role —",
+  "zh": "— 选择角色 —"
+ }
+}

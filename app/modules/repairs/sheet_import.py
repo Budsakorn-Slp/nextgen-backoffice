@@ -1,0 +1,330 @@
+"""รับเครื่องหลายเครื่องจาก Google Sheet / Excel (คัดลอกแล้ววาง หรือไฟล์ CSV)
+
+ขั้นตอน
+1. parse(): อ่านข้อความ → จับคู่รุ่น/ร้าน/วันที่ → ตรวจแต่ละแถว (ผิด = ข้าม, เตือน = นำเข้าได้)
+2. ผู้ใช้ดูตัวอย่าง แล้วกดนำเข้า → run(): อ่านข้อความเดิมอีกครั้ง แล้วรับเครื่องทีละแถวผ่าน intake.run
+   (แต่ละแถวบันทึก + audit แยกกัน แถวที่พังไม่ทำให้แถวอื่นหาย)
+"""
+from __future__ import annotations
+
+import csv
+import io
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from flask import current_app
+
+from app.core.exceptions import ServiceError
+from app.core.normalize import imei_problem, normalize_imei, normalize_serial
+from app.modules.devices.services import DeviceData
+from app.modules.master_data import services as master
+from app.modules.repairs import intake, services
+from app.modules.repairs.filters import local_today
+from app.modules.repairs.services import RepairData
+from app.services.ocr import COLORS
+
+MAX_ROWS = 300
+
+# คอลัมน์ของเทมเพลต (ลำดับนี้ใช้เมื่อข้อมูลที่วางไม่มีหัวตาราง)
+COLUMNS = [
+    ("no", "ลำดับ", "1"),
+    ("model", "รุ่น", "16 Pro Max"),
+    ("capacity", "ความจุ", "256GB"),
+    ("color", "สี", "Black Titanium"),
+    ("sn", "SN", "ABCD1234EFGH"),
+    ("imei", "IMEI", "356789012345672"),
+    ("symptom", "อาการ", "จอเป็นเส้น"),
+    ("grade", "ORI/NON", "NON"),
+    ("shop", "ร้านซ่อม", "ส่งไป YB"),
+    ("date", "วันที่", "14/11/69"),
+]
+_HEADERS = {
+    "ลำดับ": "no", "no": "no", "#": "no", "ที่": "no",
+    "รุ่น": "model", "model": "model", "รุ่นเครื่อง": "model",
+    "ความจุ": "capacity", "capacity": "capacity", "storage": "capacity",
+    "สี": "color", "color": "color", "colour": "color",
+    "sn": "sn", "s/n": "sn", "serial": "sn", "serialnumber": "sn",
+    "imei": "imei", "imei1": "imei", "imei2": "imei2",
+    "อาการ": "symptom", "อาการเสีย": "symptom", "symptom": "symptom",
+    "ori/non": "grade", "orinon": "grade", "ori": "grade",
+    "ร้านซ่อม": "shop", "ร้าน": "shop", "shop": "shop",
+    "วันที่": "date", "วันที่รับ": "date", "date": "date",
+    "หมายเหตุ": "note", "note": "note",
+}
+
+
+@dataclass
+class Row:
+    line: int                      # ลำดับแถวในข้อมูลที่วาง (นับจาก 1 ไม่รวมหัวตาราง)
+    raw: dict[str, str]
+    model_id: int | None = None
+    model_name: str = ""
+    brand_id: int = 0
+    capacity: str = ""
+    color: str = ""
+    sn: str = ""
+    imei1: str = ""
+    imei2: str = ""
+    symptom: str = ""
+    grade: str = ""
+    note: str = ""
+    shop_id: int | None = None
+    shop_name: str = ""
+    received: date | None = None
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+
+@dataclass
+class Preview:
+    rows: list[Row]
+    header: bool
+    too_many: bool = False
+
+    @property
+    def ready(self) -> list[Row]:
+        return [r for r in self.rows if r.ok]
+
+    @property
+    def warned(self) -> int:
+        return sum(1 for r in self.rows if r.ok and r.warnings)
+
+    @property
+    def failed(self) -> int:
+        return sum(1 for r in self.rows if not r.ok)
+
+
+@dataclass
+class Result:
+    created: list[tuple[int, str]] = field(default_factory=list)  # (repair_id, repair_code)
+    failed: list[tuple[int, str]] = field(default_factory=list)   # (line, message)
+
+
+class _AckAll(set):
+    """ยืนยันคำเตือนทุกข้อ — ผู้ใช้เห็นคำเตือนในหน้าตัวอย่างและกดนำเข้าแล้ว"""
+
+    def __contains__(self, item) -> bool:  # noqa: D105
+        return True
+
+    def __bool__(self) -> bool:  # กัน `acked or set()` ในชั้น service
+        return True
+
+
+# ---------------------------------------------------------------- อ่านข้อความ
+def _key(text: str) -> str:
+    return re.sub(r"\s+", "", (text or "").strip().lower())
+
+
+def _cells(text: str) -> list[list[str]]:
+    text = (text or "").replace("\r\n", "\n").replace("\r", "\n").lstrip("﻿")
+    lines = [ln for ln in text.split("\n") if ln.strip()]
+    if not lines:
+        return []
+    delimiter = "\t" if any("\t" in ln for ln in lines) else ","
+    return [[c.strip() for c in row] for row in csv.reader(io.StringIO("\n".join(lines)), delimiter=delimiter)]
+
+
+def _columns(first: list[str]) -> tuple[list[str | None], bool]:
+    mapped = [_HEADERS.get(_key(c)) for c in first]
+    if sum(1 for m in mapped if m) >= 2:
+        return mapped, True
+    return [c for c, _, _ in COLUMNS], False
+
+
+# ---------------------------------------------------------------- จับคู่ค่า
+def _model_key(name: str) -> str:
+    flat = re.sub(r"[^a-z0-9]", "", (name or "").lower())
+    return flat.removeprefix("apple").removeprefix("iphone")
+
+
+def _capacity(text: str) -> str:
+    m = re.search(r"(\d+)\s*(gb|tb|g|t)\b", text or "", re.I)
+    if not m:
+        return (text or "").strip()
+    unit = m.group(2).upper()
+    return f"{int(m.group(1))}{'GB' if unit.startswith('G') else 'TB'}"
+
+
+_COLOR_KEYS = {re.sub(r"[^a-z]", "", c.lower()): c for c in COLORS}
+
+
+def _color(text: str) -> str:
+    text = " ".join((text or "").split())
+    return _COLOR_KEYS.get(re.sub(r"[^a-z]", "", text.lower()), text.title() if text.isascii() else text)
+
+
+def parse_date(text: str) -> date | None:
+    """14/11/69 (พ.ศ. 2 หลัก), 14/11/2569, 14/11/2026, 2026-11-14 → date; อ่านไม่ได้ → ValueError"""
+    text = (text or "").strip()
+    if not text:
+        return None
+    m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", text)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        m = re.fullmatch(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2}|\d{4})", text)
+        if not m:
+            raise ValueError(text)
+        d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if y < 100:
+            y += 2500  # ปีย่อในเอกสารไทย = พ.ศ.
+    if y > 2400:
+        y -= 543
+    return date(y, mo, d)
+
+
+def _received_at(day: date | None) -> datetime | None:
+    """วันที่ในชีต → เวลารับ (UTC); วันนี้/ว่าง = เวลาตอนบันทึก, วันก่อนหน้า = 09:00 ของวันนั้น"""
+    if day is None or day >= local_today():
+        return None
+    tz = ZoneInfo(current_app.config["APP_TIMEZONE"])
+    return datetime.combine(day, time(9, 0), tzinfo=tz).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+
+
+# ---------------------------------------------------------------- ตรวจทั้งชุด
+def parse(text: str, default_shop_id: int | None = None, default_date: date | None = None) -> Preview:
+    table = _cells(text)
+    if not table:
+        return Preview([], False)
+    cols, header = _columns(table[0])
+    body = table[1:] if header else table
+    too_many = len(body) > MAX_ROWS
+    body = body[:MAX_ROWS]
+
+    models = master.models(active_only=True)
+    by_key = {_model_key(m.name): m for m in models}
+    shops = master.named_list("shop", active_only=True)
+    default_shop = next((s for s in shops if s.id == default_shop_id), None) or (shops[0] if len(shops) == 1 else None)
+    today = local_today()
+
+    rows: list[Row] = []
+    seen: dict[str, int] = {}
+    for i, cells in enumerate(body, start=1):
+        raw: dict[str, str] = {}
+        for col, value in zip(cols, cells):
+            if col and value and not raw.get(col):
+                raw[col] = value
+        if not any(v for k, v in raw.items() if k != "no"):
+            continue
+        r = Row(line=int(raw["no"]) if raw.get("no", "").isdigit() else i, raw=raw)
+        rows.append(r)
+
+        # รุ่น
+        name = raw.get("model", "")
+        model = by_key.get(_model_key(name)) if name else None
+        if model is None:
+            r.errors.append(f"ไม่พบรุ่น \"{name}\" ในระบบ" if name else "ไม่ได้ระบุรุ่น")
+        else:
+            r.model_id, r.model_name, r.brand_id = model.id, model.name, model.brand_id
+
+        r.capacity = _capacity(raw.get("capacity", ""))
+        r.color = _color(raw.get("color", ""))
+        r.grade = raw.get("grade", "").upper()
+        r.note = raw.get("note", "")
+
+        # SN / IMEI (ช่อง IMEI ใส่ 2 เลขคั่นด้วย / , หรือเว้นวรรคได้)
+        r.sn = re.sub(r"\s", "", raw.get("sn", "")).upper()
+        imeis = [normalize_imei(x) for x in re.split(r"[/,;\s]+", raw.get("imei", "")) if x.strip()]
+        if raw.get("imei2"):
+            imeis.append(normalize_imei(raw["imei2"]))
+        if any(x is None for x in imeis):
+            r.errors.append("IMEI ต้องเป็นตัวเลข")
+        imeis = [x for x in imeis if x]
+        r.imei1 = imeis[0] if imeis else ""
+        r.imei2 = imeis[1] if len(imeis) > 1 else ""
+        for x in imeis:
+            problem = imei_problem(x)
+            if problem:
+                r.warnings.append(problem)
+        if not r.sn and not r.imei1:
+            r.warnings.append("ไม่มี SN / IMEI — ค้นหาเครื่องจากรูปสติ๊กเกอร์ไม่ได้")
+        for ident in filter(None, (normalize_serial(r.sn) if r.sn else None, r.imei1, r.imei2)):
+            if ident in seen:
+                r.errors.append(f"SN/IMEI ซ้ำกับแถว {seen[ident]}")
+                break
+            seen[ident] = r.line
+
+        # อาการ
+        r.symptom = " ".join(raw.get("symptom", "").split())
+        if not r.symptom:
+            r.errors.append("ไม่ได้ระบุอาการ")
+        elif len(r.symptom) > 1000:
+            r.errors.append("อาการยาวเกิน 1,000 ตัวอักษร")
+
+        # ร้านซ่อม: หาชื่อร้านที่อยู่ในข้อความ เช่น "ส่งไป YB" → YB
+        shop_text = _key(raw.get("shop", ""))
+        if shop_text:
+            hits = [s for s in shops if _key(s.name) and _key(s.name) in shop_text]
+            shop = max(hits, key=lambda s: len(s.name)) if hits else None
+            if shop is None:
+                r.errors.append(f"ไม่พบร้านซ่อม \"{raw['shop']}\"")
+        else:
+            shop = default_shop
+        if shop is not None:
+            r.shop_id, r.shop_name = shop.id, shop.name
+
+        # วันที่รับ
+        try:
+            r.received = parse_date(raw.get("date", "")) or default_date
+        except ValueError:
+            r.errors.append(f"อ่านวันที่ \"{raw['date']}\" ไม่ได้ (ใช้ วว/ดด/ปป เช่น 14/11/69)")
+        if r.received and r.received > today:
+            r.errors.append("วันที่รับเป็นวันในอนาคต")
+        elif r.received and r.received < today - timedelta(days=365):
+            r.warnings.append("วันที่รับเก่ากว่า 1 ปี")
+
+        # เครื่องที่มีในระบบแล้ว
+        if r.ok and (r.sn or r.imei1):
+            device = intake.match_device(_device_data(r))
+            if device is not None:
+                open_jobs = services.open_repairs_for_device(device.id)
+                if open_jobs:
+                    r.errors.append(f"เครื่องนี้มีงานค้างอยู่แล้ว {open_jobs[0].repair_code} (อาจนำเข้าซ้ำ)")
+                else:
+                    r.warnings.append(f"มีเครื่องนี้ในระบบแล้ว ({device.customer.full_name}) — จะเปิดงานใหม่ให้เครื่องเดิม")
+    return Preview(rows, header, too_many)
+
+
+def _device_data(r: Row) -> DeviceData:
+    return DeviceData(brand_id=r.brand_id, model_id=r.model_id, capacity=r.capacity or None, color=r.color or None,
+                      serial_number=r.sn or None, imei1=r.imei1 or None, imei2=r.imei2 or None)
+
+
+def _note(r: Row) -> str | None:
+    parts = [f"ORI/NON: {r.grade}" if r.grade else "", r.note]
+    return " · ".join(p for p in parts if p) or None
+
+
+def run(text: str, customer_id: int | None, qc_id: int | None, default_shop_id: int | None,
+        default_date: date | None, actor_id: int) -> Result:
+    if not customer_id:
+        raise ServiceError("กรุณาเลือกบริษัทที่ส่งมาซ่อม", field="customer_id")
+    preview = parse(text, default_shop_id, default_date)
+    if not preview.ready:
+        raise ServiceError("ไม่มีแถวที่พร้อมนำเข้า")
+    result = Result()
+    for r in preview.ready:
+        repair_data = RepairData(problem_description=r.symptom, received_at=_received_at(r.received),
+                                 condition_note=_note(r), repair_shop_id=r.shop_id, qc_id=qc_id)
+        try:
+            out = intake.run(customer_id, None, _device_data(r), repair_data, actor_id, _AckAll())
+        except ServiceError as e:
+            result.failed.append((r.line, e.message))
+        else:
+            result.created.append((out.repair.id, out.repair.repair_code))
+    return result
+
+
+def template_csv() -> bytes:
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow([label for _, label, _ in COLUMNS])
+    w.writerow([ex for _, _, ex in COLUMNS])
+    w.writerow(["2", "15 Pro Max", "512GB", "Natural Titanium", "", "", "ค้างโลโก้", "ORI", "ส่งไป YB", "14/11/69"])
+    return ("﻿" + out.getvalue()).encode("utf-8")

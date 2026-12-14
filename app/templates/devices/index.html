@@ -1,28 +1,28 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header, pager, status_badge %}
-{% block title %}อุปกรณ์{% endblock %}
+{% block title %}{{ _('อุปกรณ์') }}{% endblock %}
 {% block content %}
-{{ page_header('อุปกรณ์', 'เพิ่มอุปกรณ์ใหม่จากหน้าข้อมูลลูกค้า') }}
+{{ page_header(_('อุปกรณ์'), _('เพิ่มอุปกรณ์ใหม่จากหน้าข้อมูลลูกค้า')) }}
 <form class="row g-2 mb-3" method="get">
-  <div class="col-12 col-md-5"><input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="ค้นหา IMEI / Serial / เลขสติกเกอร์ / ชื่อลูกค้า / รุ่น"></div>
+  <div class="col-12 col-md-5"><input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="{{ _('ค้นหา IMEI / Serial / เลขสติกเกอร์ / ชื่อลูกค้า / รุ่น') }}"></div>
   <div class="col-6 col-md-2">
     <select class="form-select" name="brand_id" data-brand-select>
-      <option value="">ทุกยี่ห้อ</option>
+      <option value="">{{ _('ทุกยี่ห้อ') }}</option>
       {% for b in brands %}<option value="{{ b.id }}" {% if filters.brand_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
     </select>
   </div>
   <div class="col-6 col-md-3">
     <select class="form-select" name="model_id" data-model-select>
-      <option value="">ทุกรุ่น</option>
+      <option value="">{{ _('ทุกรุ่น') }}</option>
       {% for m in models %}<option value="{{ m.id }}" data-brand="{{ m.brand_id }}" {% if filters.model_id == m.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
     </select>
   </div>
-  <div class="col-12 col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> ค้นหา</button></div>
+  <div class="col-12 col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> {{ _('ค้นหา') }}</button></div>
 </form>
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover">
-      <thead><tr><th>เครื่อง</th><th>IMEI / Serial</th><th>ลูกค้า</th><th class="d-none d-md-table-cell">สถานะ</th></tr></thead>
+      <thead><tr><th>{{ _('เครื่อง') }}</th><th>IMEI / Serial</th><th>{{ _('ลูกค้า') }}</th><th class="d-none d-md-table-cell">{{ _('สถานะ') }}</th></tr></thead>
       <tbody>
       {% for d in pagination.items %}
         <tr>
@@ -32,7 +32,7 @@
           <td class="d-none d-md-table-cell">{{ status_badge(d.is_active) }}</td>
         </tr>
       {% else %}
-        <tr><td colspan="4" class="text-center text-secondary py-4">ไม่พบข้อมูล</td></tr>
+        <tr><td colspan="4" class="text-center text-secondary py-4">{{ _('ไม่พบข้อมูล') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>

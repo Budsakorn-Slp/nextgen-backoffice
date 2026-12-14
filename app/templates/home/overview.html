@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "repairs/_status.html" import status_pill %}
+{% block title %}{{ _('ภาพรวมงานซ่อม') }}{% endblock %}
+{% block content %}
+{% set tab_labels = {'all': _('ทั้งหมด'), 'repairing': _('กำลังซ่อม'), 'waiting': _('รอดำเนินการ'), 'overdue': _('เกินกำหนด'), 'done': _('เสร็จแล้ว')} %}
+{% macro tab_url(t) %}{{ url_for('home.index', tab=None if t == 'all' else t, **f.to_args(state=None)) }}{% endmacro %}
+{% set dated = f.date_from or f.date_to %}
+
+{# ---- หัวหน้า ---- #}
+<div class="ov-pagehead">
+  <div>
+    <h1 class="ov-title">{{ _('ภาพรวมงานซ่อม') }}</h1>
+    <div class="ov-subtitle">Manage repair orders</div>
+  </div>
+  {% if can('repairs', 'create') %}
+  <a class="btn ov-primary" href="{{ url_for('repairs.create') }}"><i class="bi bi-plus-lg"></i> {{ _('รับเครื่องใหม่') }}</a>
+  {% endif %}
+</div>
+
+{# ---- การ์ดสถิติ (กดเพื่อกรอง) ---- #}
+<div class="ov-cards">
+  {% for key, label, icon, tone in [('all', _('งานทั้งหมด'), 'bi-clipboard-data', 'violet'), ('waiting', _('รอดำเนินการ'), 'bi-clock-history', 'amber'),
+                                    ('done', _('ซ่อมเสร็จ'), 'bi-box-seam', 'green'), ('repairing', _('กำลังซ่อม'), 'bi-tools', 'rose')] %}
+  <a class="ov-card-stat {{ 'active' if tab == key and tab != 'all' }}" href="{{ tab_url(key) }}" {% if tab == key %}aria-current="true"{% endif %}>
+    <div class="ov-card-head"><span class="ov-icon ov-icon-{{ tone }}"><i class="bi {{ icon }}"></i></span>{{ label }}</div>
+    <div class="ov-stat-num">{{ '{:,}'.format(counts[key]) }}</div>
+    <div class="ov-card-unit">{{ _('รายการ') }}</div>
+  </a>
+  {% endfor %}
+</div>
+
+{# ---- ค้นหา + วันที่ + สถานะ ---- #}
+<div class="ov-filterbar">
+  <form class="ov-searchbox" method="get" role="search">
+    {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+    {% for k, v in f.to_args(q=None, state=None).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <i class="bi bi-search"></i>
+    <input type="search" name="q" value="{{ f.q }}" placeholder="{{ _('ค้นหารายการ...') }}" aria-label="{{ _('ค้นหารายการ') }}">
+  </form>
+
+  <div class="dropdown">
+    <button class="btn ov-fbtn {{ 'on' if dated }}" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+      <i class="bi bi-calendar3"></i> <span class="d-none d-sm-inline">{{ _('วันที่') }}</span>{% if dated %} <span class="ov-dot"></span>{% endif %}</button>
+    <form class="dropdown-menu dropdown-menu-end shadow-sm border-0 p-3 ov-datemenu" method="get">
+      {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+      {% if f.q %}<input type="hidden" name="q" value="{{ f.q }}">{% endif %}
+      <div class="small fw-semibold mb-2">{{ _('วันที่รับเครื่อง') }}</div>
+      <label class="form-label small mb-1" for="f-from">{{ _('ตั้งแต่') }}</label>
+      <input class="form-control form-control-sm mb-2" type="date" id="f-from" name="date_from" value="{{ f.date_from or '' }}">
+      <label class="form-label small mb-1" for="f-to">{{ _('ถึง') }}</label>
+      <input class="form-control form-control-sm mb-3" type="date" id="f-to" name="date_to" value="{{ f.date_to or '' }}">
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm ov-primary flex-grow-1" type="submit">{{ _('ใช้') }}</button>
+        <a class="btn btn-sm btn-light" href="{{ url_for('home.index', tab=None if tab == 'all' else tab, q=f.q or None) }}">{{ _('ล้าง') }}</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="dropdown">
+    <button class="btn ov-fbtn {{ 'on' if tab != 'all' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+      <i class="bi bi-funnel"></i> <span class="d-none d-sm-inline">{{ _('สถานะ') if tab == 'all' else tab_labels[tab] }}</span></button>
+    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+      {% for key, label in tab_labels.items() %}
+      <li><a class="dropdown-item d-flex justify-content-between gap-3 {{ 'active' if tab == key }}" href="{{ tab_url(key) }}">
+        {{ label }}<span class="{{ 'ov-tab-count' if key == 'overdue' and counts.overdue else 'text-secondary' }}">{{ counts[key] }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if can('repairs', 'export') %}
+  <div class="dropdown">
+    <button class="btn ov-fbtn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Export"><i class="bi bi-download"></i></button>
+    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', tab=tab, **f.to_args()) }}"><i class="bi bi-filetype-csv me-2"></i>CSV (Excel)</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='pdf', tab=tab, **f.to_args()) }}"><i class="bi bi-filetype-pdf me-2"></i>PDF</a></li>
+    </ul>
+  </div>
+  {% endif %}
+</div>
+
+{# ---- รายการ ---- #}
+<section class="ov-list">
+  <h2 class="ov-list-title">{{ _('รายการงานซ่อม') }}{% if tab != 'all' %} <span class="ov-list-tag">{{ tab_labels[tab] }}</span>{% endif %}</h2>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 ov-table2">
+      <thead><tr>
+        <th>{{ _('เลขที่งาน / รุ่น') }}</th>
+        <th class="d-none d-md-table-cell">{{ _('บริษัท') }}</th>
+        <th>QC</th>
+        <th>{{ _('สถานะ') }}</th>
+        <th class="d-none d-lg-table-cell">{{ _('วันที่รับ') }}</th>
+        <th class="d-none d-xl-table-cell">{{ _('กำหนดส่ง') }}</th>
+        <th class="d-none d-lg-table-cell text-end">{{ _('ค่าซ่อม') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for r, price in rows %}
+        {% set due = r.received_at + due_delta %}
+        {% set late = not r.status.is_closed and due < now %}
+        {% set owner = r.qc.name if r.qc else (r.technician.full_name if r.technician else '') %}
+        <tr class="position-relative">
+          <td><a class="ov-code stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
+            <div class="ov-model">{{ r.device.model_name }}{% if r.device.capacity %} {{ r.device.capacity }}{% endif %}</div></td>
+          <td class="d-none d-md-table-cell">{{ r.customer.full_name }}</td>
+          <td class="ov-qc">{{ owner or '-' }}</td>
+          <td>{{ status_pill(r.status) }}</td>
+          <td class="d-none d-lg-table-cell text-nowrap">{{ r.received_at | thai_short }}</td>
+          <td class="d-none d-xl-table-cell text-nowrap">
+            {% if r.status.is_closed %}<span class="text-secondary">{{ _('ปิด') }} {{ r.closed_at | thai_short }}</span>
+            {% else %}<span class="{{ 'ov-late' if late }}">{{ due | thai_short }}{% if late %} · {{ _('เกินกำหนด') }}{% endif %}</span>{% endif %}</td>
+          <td class="d-none d-lg-table-cell text-end text-nowrap fw-semibold">{{ _('฿{:,.0f}').format(price) if price is not none else '-' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="text-center text-secondary py-5">{{ _('ไม่มีงานซ่อม') }}{% if f.q %}{{ _('ที่ตรงกับ') }} "{{ f.q }}"{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="ov-foot2">
+    <span class="small text-secondary">
+      {% if pagination.total %}Showing {{ (pagination.page - 1) * pagination.per_page + 1 }}–{{ (pagination.page - 1) * pagination.per_page + pagination.items | length }} of {{ '{:,}'.format(pagination.total) }}{% else %}{{ _('ไม่มีรายการ') }}{% endif %}</span>
+    {% if pagination.pages > 1 %}
+    <ul class="pagination pagination-sm mb-0 ov-pager2">
+      <li class="page-item {{ 'disabled' if not pagination.has_prev }}"><a class="page-link" href="{{ url_with(page=pagination.prev_num) if pagination.has_prev else '#' }}" aria-label="{{ _('ก่อนหน้า') }}"><i class="bi bi-chevron-left"></i></a></li>
+      {% for n in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=1) %}
+        {% if n %}<li class="page-item {{ 'active' if n == pagination.page }}"><a class="page-link" href="{{ url_with(page=n) }}">{{ n }}</a></li>
+        {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+      {% endfor %}
+      <li class="page-item {{ 'disabled' if not pagination.has_next }}"><a class="page-link" href="{{ url_with(page=pagination.next_num) if pagination.has_next else '#' }}" aria-label="{{ _('ถัดไป') }}"><i class="bi bi-chevron-right"></i></a></li>
+    </ul>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

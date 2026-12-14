@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header %}
-{% block title %}ใบราคาซ่อม{% endblock %}
+{% block title %}{{ _('ใบราคาซ่อม') }}{% endblock %}
 {% block content %}
-{% call page_header('ใบราคาซ่อม', 'อัตราค่าบริการตามบันทึกข้อตกลง YB · กดที่รายการเพื่อแก้หรือลบราคา') %}
+{% call page_header(_('ใบราคาซ่อม'), _('อัตราค่าบริการตามบันทึกข้อตกลง YB · กดที่รายการเพื่อแก้หรือลบราคา')) %}
   {% if can('price_list', 'create') %}
   <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#add-item" aria-expanded="false" aria-controls="add-item">
-    <i class="bi bi-plus-lg"></i> เพิ่มรายการซ่อม</button>
+    <i class="bi bi-plus-lg"></i> {{ _('เพิ่มรายการซ่อม') }}</button>
   {% endif %}
 {% endcall %}
 {% if can('master_data', 'view') %}{% include "master_data/_tabs.html" %}{% endif %}
@@ -17,10 +17,10 @@
   <div class="card mb-3"><div class="card-body">
     <div class="row g-2 align-items-end">
       <div class="col-sm-8 col-lg-9">
-        <label class="form-label small" for="name">ชื่อรายการ <span class="text-danger">*</span></label>
-        <input class="form-control" id="name" name="name" maxlength="100" required placeholder="เช่น เปลี่ยนลำโพงล่าง">
+        <label class="form-label small" for="name">{{ _('ชื่อรายการ') }} <span class="text-danger">*</span></label>
+        <input class="form-control" id="name" name="name" maxlength="100" required placeholder="{{ _('เช่น เปลี่ยนลำโพงล่าง') }}">
       </div>
-      <div class="col-sm-4 col-lg-3 d-grid"><button class="btn btn-primary" type="submit">เพิ่ม แล้วใส่ราคา</button></div>
+      <div class="col-sm-4 col-lg-3 d-grid"><button class="btn btn-primary" type="submit">{{ _('เพิ่ม แล้วใส่ราคา') }}</button></div>
     </div>
   </div></div>
 </form>
@@ -28,7 +28,7 @@
 
 {% if brands | length > 1 %}
 <form class="mb-3" method="get">
-  <select class="form-select w-auto" name="brand_id" aria-label="ยี่ห้อ" data-autosubmit>
+  <select class="form-select w-auto" name="brand_id" aria-label="{{ _('ยี่ห้อ') }}" data-autosubmit>
     {% for b in brands %}<option value="{{ b.id }}" {% if b.id == brand_id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
   </select>
 </form>
@@ -38,7 +38,7 @@
   <div class="table-responsive price-matrix-wrap">
     <table class="table table-hover align-middle mb-0 price-matrix">
       <thead><tr>
-        <th class="pm-sticky">รายการซ่อม</th>
+        <th class="pm-sticky">{{ _('รายการซ่อม') }}</th>
         {% for m in models %}<th class="text-end">{{ m.name | replace('iPhone ', '') }}</th>{% endfor %}
       </tr></thead>
       <tbody>
@@ -46,7 +46,7 @@
         <tr>
           <th class="pm-sticky" scope="row">
             <a class="pm-item" href="{{ url_for('master_data.price_item', fault_id=f.id, brand_id=brand_id) }}">
-              <span class="pm-name">{{ f.name }}</span>
+              <span class="pm-name">{{ _(f.name) }}</span>
             </a>
           </th>
           {% for m in models %}
@@ -55,11 +55,11 @@
           {% endfor %}
         </tr>
       {% else %}
-        <tr><td colspan="{{ models | length + 1 }}" class="text-center text-secondary py-4">ยังไม่มีรายการซ่อม</td></tr>
+        <tr><td colspan="{{ models | length + 1 }}" class="text-center text-secondary py-4">{{ _('ยังไม่มีรายการซ่อม') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
-  <div class="card-footer small text-secondary">ราคาเป็นบาท · – = ไม่มีราคาสำหรับรุ่นนั้น · ราคาที่แก้มีผลกับงานที่รับใหม่เท่านั้น</div>
+  <div class="card-footer small text-secondary">{{ _('ราคาเป็นบาท · – = ไม่มีราคาสำหรับรุ่นนั้น · ราคาที่แก้มีผลกับงานที่รับใหม่เท่านั้น') }}</div>
 </div>
 {% endblock %}

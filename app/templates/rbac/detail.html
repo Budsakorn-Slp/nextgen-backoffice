@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% from "_macros.html" import field, page_header, status_badge %}
-{% block title %}{{ role.name }}{% endblock %}
+{% block title %}{{ _(role.name) }}{% endblock %}
 {% block content %}
 {% call page_header(role.name, role.code) %}
-  <a class="btn btn-outline-secondary" href="{{ url_for('rbac.index') }}"><i class="bi bi-arrow-left"></i> รายการ</a>
+  <a class="btn btn-outline-secondary" href="{{ url_for('rbac.index') }}"><i class="bi bi-arrow-left"></i> {{ _('รายการ') }}</a>
 {% endcall %}
 
 {% set is_super = role.code == 'SUPER_ADMIN' %}
 {% if not editable %}
-  <div class="alert alert-light border small"><i class="bi bi-eye"></i> โหมดดูอย่างเดียว
-    {% if role.id == current_user.role_id %}(ไม่สามารถแก้ไขบทบาทที่ตัวเองใช้อยู่){% endif %}</div>
+  <div class="alert alert-light border small"><i class="bi bi-eye"></i> {{ _('โหมดดูอย่างเดียว') }}
+    {% if role.id == current_user.role_id %}({{ _('ไม่สามารถแก้ไขบทบาทที่ตัวเองใช้อยู่)') }}{% endif %}</div>
 {% endif %}
 
 <form method="post" novalidate>
@@ -23,9 +23,9 @@
           {% if not is_super %}{{ field(form.is_active) }}{% endif %}
         {% else %}
           <dl class="mb-0">
-            <dt>ชื่อบทบาท</dt><dd>{{ role.name }}</dd>
-            <dt>คำอธิบาย</dt><dd>{{ role.description or '-' }}</dd>
-            <dt>สถานะ</dt><dd>{{ status_badge(role.is_active) }}</dd>
+            <dt>{{ _('ชื่อบทบาท') }}</dt><dd>{{ _(role.name) }}</dd>
+            <dt>{{ _('คำอธิบาย') }}</dt><dd>{{ role.description or '-' }}</dd>
+            <dt>{{ _('สถานะ') }}</dt><dd>{{ status_badge(role.is_active) }}</dd>
           </dl>
         {% endif %}
       </div></div>
@@ -34,38 +34,38 @@
     <div class="col-12 col-xl-8">
       <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-          <span>สิทธิ์การเข้าถึง</span>
+          <span>{{ _('สิทธิ์การเข้าถึง') }}</span>
           {% if editable and not is_super %}
             <div class="btn-group btn-group-sm">
-              <button type="button" class="btn btn-outline-secondary" data-perm-all="1">เลือกทั้งหมด</button>
-              <button type="button" class="btn btn-outline-secondary" data-perm-all="0">ล้าง</button>
+              <button type="button" class="btn btn-outline-secondary" data-perm-all="1">{{ _('เลือกทั้งหมด') }}</button>
+              <button type="button" class="btn btn-outline-secondary" data-perm-all="0">{{ _('ล้าง') }}</button>
             </div>
           {% endif %}
         </div>
         {% if is_super %}
-          <div class="card-body"><i class="bi bi-shield-check text-success"></i> บทบาทนี้มีสิทธิ์ทุกอย่างในระบบโดยอัตโนมัติ</div>
+          <div class="card-body"><i class="bi bi-shield-check text-success"></i> {{ _('บทบาทนี้มีสิทธิ์ทุกอย่างในระบบโดยอัตโนมัติ') }}</div>
         {% else %}
         <div class="table-responsive perm-matrix">
           <table class="table table-sm table-bordered align-middle mb-0 text-center">
             <thead class="table-light">
               <tr>
-                <th class="text-start">โมดูล</th>
-                {% for code, label in ACTION_LABELS.items() %}<th>{{ label }}</th>{% endfor %}
+                <th class="text-start">{{ _('โมดูล') }}</th>
+                {% for code, label in ACTION_LABELS.items() %}<th>{{ _(label) }}</th>{% endfor %}
               </tr>
             </thead>
             <tbody>
             {% for row in matrix %}
               <tr data-perm-row>
                 <th class="text-start fw-normal">
-                  {% if editable %}<button type="button" class="btn btn-link btn-sm p-0 text-start" data-perm-toggle-row>{{ row.label }}</button>
-                  {% else %}{{ row.label }}{% endif %}
+                  {% if editable %}<button type="button" class="btn btn-link btn-sm p-0 text-start" data-perm-toggle-row>{{ _(row.label) }}</button>
+                  {% else %}{{ _(row.label) }}{% endif %}
                 </th>
                 {% for action in row.actions %}
                   <td>
                     {% if action %}
                       {% set key = row.module ~ ':' ~ action %}
                       <input class="form-check-input" type="checkbox" name="perm" value="{{ key }}"
-                             aria-label="{{ ACTION_LABELS[action] }} {{ row.label }}"
+                             aria-label="{{ _(ACTION_LABELS[action]) }} {{ _(row.label) }}"
                              {% if key in granted %}checked{% endif %} {% if not editable %}disabled{% endif %}>
                     {% else %}<span class="text-body-tertiary">—</span>{% endif %}
                   </td>
@@ -81,8 +81,8 @@
   </div>
   {% if editable %}
     <div class="mt-3 d-flex gap-2">
-      <button class="btn btn-primary" type="submit" data-confirm-submit="บันทึกการเปลี่ยนแปลงบทบาทและสิทธิ์? มีผลกับผู้ใช้ทุกคนในบทบาทนี้ทันที">บันทึก</button>
-      <a class="btn btn-outline-secondary" href="{{ url_for('rbac.index') }}">ยกเลิก</a>
+      <button class="btn btn-primary" type="submit" data-confirm-submit="{{ _('บันทึกการเปลี่ยนแปลงบทบาทและสิทธิ์? มีผลกับผู้ใช้ทุกคนในบทบาทนี้ทันที') }}">{{ _('บันทึก') }}</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('rbac.index') }}">{{ _('ยกเลิก') }}</a>
     </div>
   {% endif %}
 </form>

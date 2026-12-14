@@ -32,6 +32,27 @@
     bootstrap.Tooltip.getOrCreateInstance(node);
   });
 
+  // เมนูข้าง: ย่อ/ขยาย (จำไว้ใน cookie เพื่อให้หน้าถัดไปแสดงถูกตั้งแต่โหลด) + tooltip ชื่อเมนูตอนย่อ
+  var sbTips = [];
+  function sbSync() {
+    var collapsed = document.body.classList.contains("sb-collapsed");
+    sbTips.forEach(function (t) { t.dispose(); });
+    sbTips = [];
+    if (collapsed) {
+      document.querySelectorAll(".app-sidebar [data-sb-tip]").forEach(function (node) {
+        sbTips.push(new bootstrap.Tooltip(node, { title: node.getAttribute("data-sb-tip"), placement: "right" }));
+      });
+    }
+  }
+  $(document).on("click", "#sb-toggle", function () {
+    var collapsed = document.body.classList.toggle("sb-collapsed");
+    document.querySelector(".app-sidebar").classList.toggle("is-collapsed", collapsed);
+    this.setAttribute("aria-pressed", collapsed ? "true" : "false");
+    document.cookie = "sb_collapsed=" + (collapsed ? "1" : "0") + "; path=/; max-age=31536000; SameSite=Lax";
+    sbSync();
+  });
+  if (window.matchMedia("(min-width: 992px)").matches) { sbSync(); }
+
   // Permission matrix: เลือกทั้งหมด / ล้าง / สลับทั้งแถว
   $(document).on("click", "[data-perm-all]", function () {
     var on = $(this).data("perm-all") === 1;

@@ -37,7 +37,6 @@ MODULES: dict[str, tuple[str, list[str]]] = {
 }
 
 SUPER_ADMIN = "SUPER_ADMIN"
-ADMIN = "ADMIN"
 STAFF = "STAFF"
 
 _ALL = [(m, a) for m, (_, actions) in MODULES.items() for a in actions]
@@ -48,11 +47,6 @@ DEFAULT_ROLES: dict[str, dict] = {
         "name": "ผู้ดูแลระบบสูงสุด",
         "description": "เข้าถึงได้ทุกส่วนของระบบ",
         "permissions": [],
-    },
-    ADMIN: {
-        "name": "ผู้ดูแลระบบ",
-        "description": "จัดการข้อมูลและผู้ใช้ ยกเว้นการแก้สิทธิ์และตั้งค่าระบบ",
-        "permissions": [p for p in _ALL if p not in {("roles", "create"), ("roles", "edit"), ("settings", "edit")}],
     },
     STAFF: {
         "name": "คนรับงาน/QC",

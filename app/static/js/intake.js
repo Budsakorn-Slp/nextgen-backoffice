@@ -23,8 +23,8 @@
     renderPriceRows(map, total);
     if (!estTouched) est.value = total ? String(total) : "";
     est.placeholder = total ? fmt.format(total) : "0";
-    if (hint) hint.textContent = !model.value ? "รุ่นนี้ไม่อยู่ในใบราคา — ใส่ราคาประเมินเองที่แถบด้านล่าง"
-      : total ? "ติ๊ก " + picked().length + " รายการ · รวม " + fmt.format(total) + " บาท" : "";
+    if (hint) hint.textContent = !model.value ? t("รุ่นนี้ไม่อยู่ในใบราคา — ใส่ราคาประเมินเองที่แถบด้านล่าง")
+      : total ? t("ติ๊ก {n} รายการ · รวม {total} บาท", { n: picked().length, total: fmt.format(total) }) : "";
     gate();
   }
   // ตารางสรุปราคา: รหัส → รายการซ่อม → ราคา
@@ -36,11 +36,11 @@
       var p = map[box.value], tr = document.createElement("tr");
       tr.append(text("td", "", box.getAttribute("data-fault-name")),
                 text("td", "text-end" + (p ? "" : " text-secondary small"),
-                     p ? fmt.format(Number(p)) : (model.value ? "ไม่มีราคาสำหรับรุ่นนี้" : "ไม่มีราคา")));
+                     p ? fmt.format(Number(p)) : (model.value ? t("ไม่มีราคาสำหรับรุ่นนี้") : t("ไม่มีราคา"))));
       rows.push(tr);
     });
     if (!rows.length) {
-      var empty = document.createElement("tr"), td = text("td", "text-secondary", "ยังไม่ได้ติ๊กอาการ");
+      var empty = document.createElement("tr"), td = text("td", "text-secondary", t("ยังไม่ได้ติ๊กอาการ"));
       td.colSpan = 2; empty.append(td); rows.push(empty);
     }
     body.replaceChildren.apply(body, rows);
@@ -50,13 +50,13 @@
   function val(name) { var el = form.elements[name]; return el ? String(el.value || "").trim() : ""; }
   function gate() {
     var missing = [];
-    if (!model.value && !val("model_text")) missing.push("รุ่น");
-    if (!val("serial_number") && !val("imei1")) missing.push("SN หรือ IMEI");
+    if (!model.value && !val("model_text")) missing.push(t("รุ่น"));
+    if (!val("serial_number") && !val("imei1")) missing.push(t("SN หรือ IMEI"));
     var ready = !missing.length;
     $("fault-area").hidden = !ready;
     $("price-summary-card").hidden = !ready;
     $("fault-locked").hidden = ready;
-    $("fault-missing").textContent = ready ? "" : "ยังขาด: " + missing.join(", ");
+    $("fault-missing").textContent = ready ? "" : t("ยังขาด:") + " " + missing.join(", ");
   }
   model.addEventListener("change", refreshPrices);
   $("condition-grid").addEventListener("change", refreshPrices);
@@ -76,7 +76,7 @@
     return el;
   }
   function clearButton() {
-    var b = text("button", "btn btn-link btn-sm p-0 ms-2", "ไม่ใช่เครื่องนี้");
+    var b = text("button", "btn btn-link btn-sm p-0 ms-2", t("ไม่ใช่เครื่องนี้"));
     b.type = "button";
     b.setAttribute("data-clear-device", "");
     return b;
@@ -88,17 +88,17 @@
     var company = $("customer_id");
     result.replaceChildren();
     var box = text("div", "alert alert-success py-2 mb-0");
-    box.append(text("i", "bi bi-check-circle"), " เครื่องเดิม: ", text("b", "", d.title), " · " + d.customer, clearButton());
+    box.append(text("i", "bi bi-check-circle"), " " + t("เครื่องเดิม:") + " ", text("b", "", d.title), " · " + d.customer, clearButton());
     result.append(box);
     if (company.value && String(d.customer_id) !== company.value) {
       result.append(text("div", "alert alert-warning py-2 mt-2 mb-0",
-        "เครื่องนี้บันทึกไว้เป็นของ " + d.customer + " — ถ้าบันทึก ระบบจะให้ยืนยันการย้ายมาบริษัทที่เลือก"));
+        t("เครื่องนี้บันทึกไว้เป็นของ {customer} — ถ้าบันทึก ระบบจะให้ยืนยันการย้ายมาบริษัทที่เลือก", { customer: d.customer })));
     } else if (!company.value) {
       company.value = String(d.customer_id);
     }
     d.open.forEach(function (o) {
-      var w = text("div", "alert alert-warning py-2 mt-2 mb-0", "มีงานที่ยังไม่ปิด " + o.code + " (" + o.status + ") ");
-      var a = text("a", "", "เปิดดู"); a.href = o.url; a.target = "_blank"; a.rel = "noopener";
+      var w = text("div", "alert alert-warning py-2 mt-2 mb-0", t("มีงานที่ยังไม่ปิด {code} ({status})", { code: o.code, status: t(o.status) }) + " ");
+      var a = text("a", "", t("เปิดดู")); a.href = o.url; a.target = "_blank"; a.rel = "noopener";
       w.append(a); result.append(w);
     });
     refreshPrices();
@@ -108,19 +108,19 @@
     var digits = q.replace(/[\s-]/g, "");
     if (/^\d{14,17}$/.test(digits)) { if (!form.elements.imei1.value) form.elements.imei1.value = digits; }
     else if (!form.elements.serial_number.value) { form.elements.serial_number.value = q.toUpperCase(); }
-    result.replaceChildren(text("div", "alert alert-secondary py-2 mb-0", "ไม่พบเครื่องเดิม — เครื่องใหม่ กรอกรุ่นและรายละเอียดด้านล่าง"));
+    result.replaceChildren(text("div", "alert alert-secondary py-2 mb-0", t("ไม่พบเครื่องเดิม — เครื่องใหม่ กรอกรุ่นและรายละเอียดด้านล่าง")));
     model.focus();
   }
   function search() {
     var q = lookup.value.trim();
     if (q.length < 4) return;
-    result.replaceChildren(text("span", "text-secondary", "กำลังค้นหา…"));
+    result.replaceChildren(text("span", "text-secondary", t("กำลังค้นหา…")));
     fetch("/repairs/api/lookup?q=" + encodeURIComponent(q), { headers: { Accept: "application/json" } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (data) {
         if (data.items.length === 1) return fill(data.items[0]);
         if (!data.items.length) return notFound(q);
-        result.replaceChildren(text("div", "small mb-1", "พบหลายเครื่อง เลือกเครื่องที่ถูกต้อง:"));
+        result.replaceChildren(text("div", "small mb-1", t("พบหลายเครื่อง เลือกเครื่องที่ถูกต้อง:")));
         data.items.forEach(function (d) {
           var b = text("button", "btn btn-sm btn-outline-primary me-1 mb-1", d.title + " · " + d.customer);
           b.type = "button";
@@ -128,7 +128,7 @@
           result.append(b);
         });
       })
-      .catch(function () { result.replaceChildren(text("span", "text-danger", "ค้นหาไม่สำเร็จ ลองใหม่อีกครั้ง")); });
+      .catch(function () { result.replaceChildren(text("span", "text-danger", t("ค้นหาไม่สำเร็จ ลองใหม่อีกครั้ง"))); });
   }
   lookup.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); search(); } });
   $("lookup-btn").addEventListener("click", search);
@@ -136,7 +136,7 @@
     if (!e.target.hasAttribute("data-clear-device")) return;
     deviceId.value = "";
     FIELDS.forEach(function (k) { var el = form.elements[k]; if (el) el.value = ""; });
-    result.replaceChildren(text("span", "text-secondary", "เครื่องใหม่ — กรอกรายละเอียดด้านล่าง"));
+    result.replaceChildren(text("span", "text-secondary", t("เครื่องใหม่ — กรอกรายละเอียดด้านล่าง")));
     refreshPrices();
   });
   // ห้าม Enter ในช่องอื่นส่งฟอร์มโดยไม่ตั้งใจ (เครื่องสแกนบาร์โค้ดส่ง Enter ต่อท้าย)
@@ -151,7 +151,7 @@
     scanBtn.addEventListener("click", function () {
       lookup.focus();
       result.replaceChildren(text("span", "text-secondary",
-        "อุปกรณ์นี้สแกนด้วยกล้องไม่ได้ — ยิงเครื่องสแกนบาร์โค้ดที่ช่องค้นหา หรือพิมพ์ SN / IMEI แล้วกด Enter"));
+        t("อุปกรณ์นี้สแกนด้วยกล้องไม่ได้ — ยิงเครื่องสแกนบาร์โค้ดที่ช่องค้นหา หรือพิมพ์ SN / IMEI แล้วกด Enter")));
     });
   } else {
     var wrap = $("scan-wrap"), video = $("scan-video"), stream = null;
@@ -171,7 +171,7 @@
           }).catch(function () { requestAnimationFrame(tick); });
         };
         tick();
-      }).catch(function () { result.replaceChildren(text("span", "text-danger", "เปิดกล้องไม่ได้ — ใช้เครื่องสแกนหรือพิมพ์แทน")); });
+      }).catch(function () { result.replaceChildren(text("span", "text-danger", t("เปิดกล้องไม่ได้ — ใช้เครื่องสแกนหรือพิมพ์แทน"))); });
     });
     $("scan-stop").addEventListener("click", stop);
   }
@@ -202,8 +202,8 @@
       .filter(Boolean).join(" ");
     var n = form.querySelectorAll("input[name=fault_ids]:checked").length;
     line.replaceChildren();
-    if (!company) { line.textContent = "ยังไม่ได้เลือกบริษัท"; return; }
-    line.append(text("b", "", company), " · " + (dev || "ยังไม่ได้เลือกรุ่น") + " · ซ่อม " + n + " รายการ");
+    if (!company) { line.textContent = t("ยังไม่ได้เลือกบริษัท"); return; }
+    line.append(text("b", "", company), " · " + (dev || t("ยังไม่ได้เลือกรุ่น")) + " · " + t("ซ่อม {n} รายการ", { n: n }));
   }
   form.addEventListener("change", summary);
   form.addEventListener("input", summary);
@@ -228,24 +228,24 @@
   }
   function runOcr(file) {
     ocrStatus.className = "ocr-status small mt-2 text-secondary";
-    ocrStatus.textContent = "กำลังอ่านรูป…";
+    ocrStatus.textContent = t("กำลังอ่านรูป…");
     var body = new FormData();
     body.append("file", file);
     fetch("/repairs/api/ocr", { method: "POST", body: body, headers: { "X-CSRFToken": csrf, Accept: "application/json" } })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
-        if (!res.ok) throw new Error(res.j.error || "อ่านรูปไม่สำเร็จ");
+        if (!res.ok) throw new Error((res.j.error && t(res.j.error)) || t("อ่านรูปไม่สำเร็จ"));
         var f = res.j.fields, filled = [];
-        [["model_id", "รุ่น"], ["capacity", "ความจุ"], ["color", "สี"], ["battery_health", "SOH"],
+        [["model_id", t("รุ่น")], ["capacity", t("ความจุ")], ["color", t("สี")], ["battery_health", "SOH"],
          ["model_number", "Model Number"], ["serial_number", "SN"], ["imei1", "IMEI"], ["imei2", null]]
           .forEach(function (p) { if (setField(p[0], f[p[0]]) && p[1]) filled.push(p[1]); });
         if (filled.length) {
           ocrStatus.className = "ocr-status small mt-2 text-success";
-          ocrStatus.textContent = "อ่านได้: " + filled.join(", ") + " — ตรวจทานช่องสีฟ้าด้านขวาก่อนบันทึก";
+          ocrStatus.textContent = t("อ่านได้: {fields} — ตรวจทานช่องสีฟ้าด้านขวาก่อนบันทึก", { fields: filled.join(", ") });
         } else {
           ocrStatus.className = "ocr-status small mt-2 text-warning-emphasis";
-          ocrStatus.textContent = res.j.found ? "อ่านได้แต่ช่องถูกกรอกไว้แล้ว — ไม่ได้เปลี่ยนค่าเดิม"
-                                              : "อ่านข้อมูลจากรูปไม่ได้ — ลองถ่ายใหม่ให้ชัดขึ้น หรือกรอกเอง";
+          ocrStatus.textContent = res.j.found ? t("อ่านได้แต่ช่องถูกกรอกไว้แล้ว — ไม่ได้เปลี่ยนค่าเดิม")
+                                              : t("อ่านข้อมูลจากรูปไม่ได้ — ลองถ่ายใหม่ให้ชัดขึ้น หรือกรอกเอง");
         }
         refreshPrices(); summary();
         var key = f.serial_number || f.imei1;
@@ -253,7 +253,7 @@
       })
       .catch(function (e) {
         ocrStatus.className = "ocr-status small mt-2 text-danger";
-        ocrStatus.textContent = e.message || "อ่านรูปไม่สำเร็จ — กรอกเองได้";
+        ocrStatus.textContent = e.message || t("อ่านรูปไม่สำเร็จ — กรอกเองได้");
       });
   }
   form.querySelectorAll("input[type=file][data-ocr]").forEach(function (input) {

@@ -3,33 +3,33 @@
 {% block title %}Audit #{{ log.id }}{% endblock %}
 {% block content %}
 {% call page_header('Audit #' ~ log.id, log.summary) %}
-  <a class="btn btn-outline-secondary" href="{{ url_for('audit.index') }}"><i class="bi bi-arrow-left"></i> รายการ</a>
+  <a class="btn btn-outline-secondary" href="{{ url_for('audit.index') }}"><i class="bi bi-arrow-left"></i> {{ _('รายการ') }}</a>
 {% endcall %}
 <div class="row g-3">
   <div class="col-12 col-lg-4">
     <div class="card"><dl class="row card-body mb-0 small">
-      <dt class="col-5">เวลา</dt><dd class="col-7">{{ log.created_at | thai_datetime(seconds=true) }}</dd>
-      <dt class="col-5">ผู้ดำเนินการ</dt><dd class="col-7">{{ log.actor.username if log.actor else 'system' }}</dd>
-      <dt class="col-5">การกระทำ</dt><dd class="col-7">{{ log.action }}</dd>
-      <dt class="col-5">ประเภท</dt><dd class="col-7">{{ log.entity_type }}</dd>
-      <dt class="col-5">รหัสรายการ</dt><dd class="col-7">{{ log.entity_id or '-' }}</dd>
+      <dt class="col-5">{{ _('เวลา') }}</dt><dd class="col-7">{{ log.created_at | thai_datetime(seconds=true) }}</dd>
+      <dt class="col-5">{{ _('ผู้ดำเนินการ') }}</dt><dd class="col-7">{{ log.actor.username if log.actor else 'system' }}</dd>
+      <dt class="col-5">{{ _('การกระทำ') }}</dt><dd class="col-7">{{ log.action }}</dd>
+      <dt class="col-5">{{ _('ประเภท') }}</dt><dd class="col-7">{{ log.entity_type }}</dd>
+      <dt class="col-5">{{ _('รหัสรายการ') }}</dt><dd class="col-7">{{ log.entity_id or '-' }}</dd>
       <dt class="col-5">IP</dt><dd class="col-7">{{ log.ip_address or '-' }}</dd>
       <dt class="col-5">Request ID</dt><dd class="col-7 text-break"><code>{{ log.request_id or '-' }}</code></dd>
     </dl></div>
   </div>
   <div class="col-12 col-lg-8">
     <div class="card">
-      <div class="card-header">ข้อมูลก่อน / หลัง</div>
+      <div class="card-header">{{ _('ข้อมูลก่อน / หลัง') }}</div>
       <div class="table-responsive">
         <table class="table table-sm mb-0">
-          <thead class="table-light"><tr><th>ฟิลด์</th><th>ก่อน</th><th>หลัง</th></tr></thead>
+          <thead class="table-light"><tr><th>{{ _('ฟิลด์') }}</th><th>{{ _('ก่อน') }}</th><th>{{ _('หลัง') }}</th></tr></thead>
           <tbody>
           {% for k in keys %}
             <tr><td><code>{{ k }}</code></td>
               <td class="text-danger-emphasis text-break">{{ (log.before_data or {}).get(k) | audit_value }}</td>
               <td class="text-success-emphasis text-break">{{ (log.after_data or {}).get(k) | audit_value }}</td></tr>
           {% else %}
-            <tr><td colspan="3" class="text-muted small">ไม่มีรายละเอียดข้อมูล</td></tr>
+            <tr><td colspan="3" class="text-muted small">{{ _('ไม่มีรายละเอียดข้อมูล') }}</td></tr>
           {% endfor %}
           </tbody>
         </table>

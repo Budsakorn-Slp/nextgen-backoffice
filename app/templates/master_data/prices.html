@@ -1,21 +1,21 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header %}
-{% block title %}ราคาซ่อม{% endblock %}
+{% block title %}{{ _('ราคาซ่อม') }}{% endblock %}
 {% block content %}
-{{ page_header('ข้อมูลหลัก', 'ราคาอ้างอิงที่ระบบแนะนำตอนรับเครื่อง — งานซ่อมเก็บราคา ณ วันที่บันทึกแยกไว้ แก้ที่นี่ไม่กระทบงานเก่า') }}
+{{ page_header(_('ข้อมูลหลัก'), _('ราคาอ้างอิงที่ระบบแนะนำตอนรับเครื่อง — งานซ่อมเก็บราคา ณ วันที่บันทึกแยกไว้ แก้ที่นี่ไม่กระทบงานเก่า')) }}
 {% include "master_data/_tabs.html" %}
 <form class="row g-2 mb-3" method="get">
   <div class="col-sm-5">
-    <select class="form-select" name="fault_id" aria-label="อาการเสีย" data-autosubmit>
-      {% for f in faults %}<option value="{{ f.id }}" {% if f.id == fault_id %}selected{% endif %}>{{ f.name }}{% if not f.is_active %} (ปิดใช้งาน){% endif %}</option>{% endfor %}
+    <select class="form-select" name="fault_id" aria-label="{{ _('อาการเสีย') }}" data-autosubmit>
+      {% for f in faults %}<option value="{{ f.id }}" {% if f.id == fault_id %}selected{% endif %}>{{ _(f.name) }}{% if not f.is_active %} ({{ _('ปิดใช้งาน)') }}{% endif %}</option>{% endfor %}
     </select>
   </div>
   <div class="col-sm-4">
-    <select class="form-select" name="brand_id" aria-label="ยี่ห้อ" data-autosubmit>
+    <select class="form-select" name="brand_id" aria-label="{{ _('ยี่ห้อ') }}" data-autosubmit>
       {% for b in brands %}<option value="{{ b.id }}" {% if b.id == brand_id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
     </select>
   </div>
-  <div class="col-sm-3 d-grid"><button class="btn btn-outline-primary" type="submit">แสดง</button></div>
+  <div class="col-sm-3 d-grid"><button class="btn btn-outline-primary" type="submit">{{ _('แสดง') }}</button></div>
 </form>
 <form method="post">
   {{ form.hidden_tag() }}
@@ -24,26 +24,26 @@
   <div class="card">
     <div class="table-responsive">
       <table class="table">
-        <thead><tr><th>รุ่น</th><th class="text-end price-col">ราคา (บาท)</th></tr></thead>
+        <thead><tr><th>{{ _('รุ่น') }}</th><th class="text-end price-col">{{ _('ราคา (บาท)') }}</th></tr></thead>
         <tbody>
         {% for m in models %}
           <tr>
-            <td>{{ m.name }}{% if not m.is_active %} <span class="badge text-bg-secondary">ปิดใช้งาน</span>{% endif %}</td>
+            <td>{{ m.name }}{% if not m.is_active %} <span class="badge text-bg-secondary">{{ _('ปิดใช้งาน') }}</span>{% endif %}</td>
             <td class="text-end">
               <input class="form-control form-control-sm text-end" name="price_{{ m.id }}" inputmode="decimal"
-                     value="{{ current.get(m.id, '') }}" aria-label="ราคา {{ m.name }}" {{ 'disabled' if not can('master_data', 'edit') }}>
+                     value="{{ current.get(m.id, '') }}" aria-label="{{ _('ราคา') }} {{ m.name }}" {{ 'disabled' if not can('master_data', 'edit') }}>
             </td>
           </tr>
         {% else %}
-          <tr><td colspan="2" class="text-center text-secondary py-4">ไม่มีรุ่นในยี่ห้อนี้</td></tr>
+          <tr><td colspan="2" class="text-center text-secondary py-4">{{ _('ไม่มีรุ่นในยี่ห้อนี้') }}</td></tr>
         {% endfor %}
         </tbody>
       </table>
     </div>
     {% if can('master_data', 'edit') and models %}
       <div class="card-footer d-flex justify-content-between align-items-center">
-        <small class="text-secondary">เว้นว่าง = ไม่มีราคาอ้างอิง</small>
-        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> บันทึกราคา</button>
+        <small class="text-secondary">{{ _('เว้นว่าง = ไม่มีราคาอ้างอิง') }}</small>
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ _('บันทึกราคา') }}</button>
       </div>
     {% endif %}
   </div>

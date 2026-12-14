@@ -7,20 +7,44 @@ from urllib.parse import urlencode
 from flask import Flask, current_app, request
 
 from app.core import timeutil
+from app.core.i18n import current_lang, translate
 from app.core.permissions_catalog import ACTION_LABELS, MODULES
 from app.core.rbac import can
+
+
+EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
 def init_template_helpers(app: Flask) -> None:
     tz = lambda: current_app.config["APP_TIMEZONE"]  # noqa: E731
 
+    def _ce(text: str) -> str:
+        """ภาษาอื่นที่ไม่ใช่ไทย → ปี ค.ศ. (dd/mm/yyyy)"""
+        if current_lang() == "th" or len(text) < 10 or not text[6:10].isdigit():
+            return text
+        return text[:6] + str(int(text[6:10]) - timeutil.BE_OFFSET) + text[10:]
+
     @app.template_filter("thai_date")
     def _thai_date(value):
-        return timeutil.format_thai_date(value, tz())
+        return _ce(timeutil.format_thai_date(value, tz()))
 
     @app.template_filter("thai_datetime")
     def _thai_datetime(value, seconds=False):
-        return timeutil.format_thai_datetime(value, tz(), seconds=seconds)
+        return _ce(timeutil.format_thai_datetime(value, tz(), seconds=seconds))
+
+    @app.template_filter("thai_short")
+    def _thai_short(value):
+        """วันที่แบบสั้น เช่น 14 ธ.ค. (เวลาไทย)"""
+        if not value:
+            return "-"
+        d = timeutil.to_local(value) if hasattr(value, "hour") else value
+        lang = current_lang()
+        if lang == "zh":
+            return f"{d.month}月{d.day}日"
+        if lang == "en":
+            return f"{d.day} {EN_MONTHS[d.month - 1]}"
+        months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+        return f"{d.day} {months[d.month - 1]}"
 
     @app.template_filter("local_date")
     def _local_date(value):
@@ -32,7 +56,7 @@ def init_template_helpers(app: Flask) -> None:
         if value is None or value == "":
             return "—"
         if isinstance(value, bool):
-            return "ใช่" if value else "ไม่ใช่"
+            return translate("ใช่" if value else "ไม่ใช่")
         if isinstance(value, (list, dict)):
             return json.dumps(value, ensure_ascii=False)
         return str(value)

@@ -1,29 +1,29 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header, field %}
-{% block title %}{{ 'แก้ไขอุปกรณ์' if device else 'เพิ่มอุปกรณ์' }}{% endblock %}
+{% block title %}{{ _('แก้ไขอุปกรณ์') if device else _('เพิ่มอุปกรณ์') }}{% endblock %}
 {% block content %}
-{{ page_header('แก้ไขอุปกรณ์' if device else 'เพิ่มอุปกรณ์', customer.customer_code ~ ' · ' ~ customer.full_name) }}
+{{ page_header(_('แก้ไขอุปกรณ์') if device else _('เพิ่มอุปกรณ์'), customer.customer_code ~ ' · ' ~ customer.full_name) }}
 <form method="post" novalidate>
   {{ form.hidden_tag() }}
   {% if request.values.get('return_to') == 'intake' %}<input type="hidden" name="return_to" value="intake">{% endif %}
   {% include "_confirm.html" %}
   <div class="row g-4">
-    <div class="col-lg-6"><div class="card h-100"><div class="card-header">เครื่อง</div><div class="card-body">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">{{ _('เครื่อง') }}</div><div class="card-body">
       <div class="row">
         <div class="col-sm-4 mb-3">
-          <label class="form-label" for="brand_id">ยี่ห้อ</label>
+          <label class="form-label" for="brand_id">{{ _('ยี่ห้อ') }}</label>
           <select class="form-select {{ 'is-invalid' if form.brand_id.errors }}" id="brand_id" name="brand_id" data-brand-select>
             {% for b in brands %}<option value="{{ b.id }}" {% if form.brand_id.data == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
           </select>
-          {% for e in form.brand_id.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          {% for e in form.brand_id.errors %}<div class="invalid-feedback d-block">{{ _(e) }}</div>{% endfor %}
         </div>
         <div class="col-sm-8 mb-3">
-          <label class="form-label" for="model_id">รุ่น</label>
+          <label class="form-label" for="model_id">{{ _('รุ่น') }}</label>
           <select class="form-select {{ 'is-invalid' if form.model_id.errors }}" id="model_id" name="model_id" data-model-select>
-            <option value="">— ไม่มีในรายการ (พิมพ์ด้านล่าง) —</option>
+            <option value="">— {{ _('ไม่มีในรายการ (พิมพ์ด้านล่าง) —') }}</option>
             {% for m in models %}<option value="{{ m.id }}" data-brand="{{ m.brand_id }}" {% if form.model_id.data == m.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
           </select>
-          {% for e in form.model_id.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          {% for e in form.model_id.errors %}<div class="invalid-feedback d-block">{{ _(e) }}</div>{% endfor %}
         </div>
       </div>
       {{ field(form.model_text) }}
@@ -31,11 +31,11 @@
         <div class="col-sm-6">{{ field(form.capacity, attrs={'list': 'capacities'}) }}</div>
         <div class="col-sm-6">{{ field(form.color) }}</div>
       </div>
-      {{ field(form.model_number, attrs={'placeholder': 'เช่น MTP03TH/A'}) }}
+      {{ field(form.model_number, attrs={'placeholder': _('เช่น MTP03TH/A')}) }}
       <datalist id="capacities">{% for c in capacities %}<option value="{{ c }}">{% endfor %}</datalist>
     </div></div></div>
-    <div class="col-lg-6"><div class="card h-100"><div class="card-header">หมายเลขเครื่อง</div><div class="card-body">
-      {{ field(form.imei1, attrs={'inputmode': 'numeric', 'autocomplete': 'off'}, help='ตัวเลข 15 หลัก สแกนบาร์โค้ดใส่ได้') }}
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">{{ _('หมายเลขเครื่อง') }}</div><div class="card-body">
+      {{ field(form.imei1, attrs={'inputmode': 'numeric', 'autocomplete': 'off'}, help=_('ตัวเลข 15 หลัก สแกนบาร์โค้ดใส่ได้')) }}
       {{ field(form.imei2, attrs={'inputmode': 'numeric', 'autocomplete': 'off'}) }}
       {{ field(form.serial_number, attrs={'autocomplete': 'off'}) }}
       {{ field(form.tag_code, attrs={'autocomplete': 'off'}) }}
@@ -43,8 +43,8 @@
     </div></div></div>
   </div>
   <div class="d-flex gap-2 mt-4">
-    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> บันทึก</button>
-    <a class="btn btn-outline-secondary" href="{{ url_for('devices.detail', device_id=device.id) if device else url_for('customers.detail', customer_id=customer.id) }}">ยกเลิก</a>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ _('บันทึก') }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('devices.detail', device_id=device.id) if device else url_for('customers.detail', customer_id=customer.id) }}">{{ _('ยกเลิก') }}</a>
   </div>
 </form>
 {% endblock %}

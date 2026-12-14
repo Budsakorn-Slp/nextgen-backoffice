@@ -35,12 +35,14 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.core.errors import init_errors
     from app.core.logging_setup import init_logging
     from app.core.security import init_security
+    from app.core.i18n import init_i18n
     from app.core.template_helpers import init_template_helpers
 
     init_logging(app)
     init_security(app)
     init_errors(app)
     init_template_helpers(app)
+    init_i18n(app)
     _static_cache_busting(app)
 
     # ---- modules ----

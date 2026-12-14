@@ -1,202 +1,27 @@
 {% extends "base.html" %}
-{% from "home/_kpi.html" import kpi %}
-{% from "repairs/_status.html" import status_pill %}
-{% block title %}แดชบอร์ด{% endblock %}
+{% block title %}{{ _('หน้าแรก') }}{% endblock %}
 {% block content %}
+{# หน้าแรกของบัญชีที่ยังไม่มีสิทธิ์ดูงานซ่อม (คนที่ดูได้จะเห็นหน้าภาพรวมงานซ่อม) #}
 <div class="row g-4">
   <div class="col-12 col-xl-9">
-  {% if stats %}
-    {# ---------------- ตัวกรอง ---------------- #}
-    {% set keep = {'shop_id': scope.shop_id, 'qc_id': scope.qc_id, 'mine': '1' if scope.mine_user_id else none} %}
-    <form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get" id="dash-filters">
-      <div class="seg" role="group" aria-label="ช่วงเวลา">
-        {% for k, v in presets.items() %}
-          <a href="{{ url_for('home.index', range=k, **keep) }}" class="{{ 'active' if period.key == k }}">{{ v }}</a>
-        {% endfor %}
-      </div>
-      <input class="form-control form-control-sm w-auto" type="date" name="date_from" value="{{ period.start.isoformat() }}" aria-label="ตั้งแต่วันที่">
-      <span class="text-secondary small">ถึง</span>
-      <input class="form-control form-control-sm w-auto" type="date" name="date_to" value="{{ period.end.isoformat() }}" aria-label="ถึงวันที่">
-      <select class="form-select form-select-sm w-auto" name="shop_id" aria-label="ร้านซ่อม">
-        <option value="">ทุกร้าน</option>
-        {% for s in shops %}<option value="{{ s.id }}" {% if scope.shop_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
-      </select>
-      <select class="form-select form-select-sm w-auto" name="qc_id" aria-label="QC">
-        <option value="">QC ทุกคน</option>
-        {% for q in qcs %}<option value="{{ q.id }}" {% if scope.qc_id == q.id %}selected{% endif %}>{{ q.name }}</option>{% endfor %}
-      </select>
-      <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="mine" value="1" id="mine" {% if scope.mine_user_id %}checked{% endif %}>
-        <label class="form-check-label small" for="mine">งานของฉัน</label></div>
-      <button class="btn btn-sm btn-primary" type="submit">แสดง</button>
-    </form>
-
-    {# ---------------- KPI: งาน ---------------- #}
-    {% set baht = '฿{:,.0f}' %}
-    <div class="row row-cols-2 row-cols-md-4 g-3 mb-3">
-      {{ kpi('กำลังซ่อม (ยังไม่ปิด)', stats.open_total, 'bi-wrench-adjustable', 'blue', url_for('repairs.index', **base.to_args(state='open')),
-             'รออนุมัติ ' ~ stats.by_code.get('WAIT_APPROVAL', 0) ~ ' · รออะไหล่ ' ~ stats.by_code.get('WAIT_PARTS', 0)) }}
-      {{ kpi('เสร็จแล้ว (ช่วงที่เลือก)', stats.closed_period, 'bi-check2-circle', 'teal', url_for('repairs.index', **base.to_args(closed_from=period.start, closed_to=period.end, state='closed')),
-             series=stats.series.closed) }}
-      {{ kpi('รับเข้า (ช่วงที่เลือก)', stats.received_period, 'bi-box-arrow-in-down', 'violet', url_for('repairs.index', **base.to_args(date_from=period.start, date_to=period.end)),
-             'วันนี้ ' ~ stats.received_today, series=stats.series.received) }}
-      {{ kpi('ค้างเกิน ' ~ stale_days ~ ' วัน', stats.stale, 'bi-exclamation-triangle', 'red', url_for('repairs.index', **base.to_args(stale=true, state='open')), title='งานที่ยังไม่ปิด และรับเครื่องมาเกิน ' ~ stale_days ~ ' วัน') }}
-    </div>
-    {# ---------------- KPI: ราคา ---------------- #}
-    <div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
-      {{ kpi('มูลค่างานที่กำลังซ่อม', baht.format(stats.open_value), 'bi-cash-stack', 'orange', url_for('repairs.index', **base.to_args(state='open')), 'ราคาประเมิน') }}
-      {{ kpi('ยอดงานซ่อมเสร็จ (ผ่าน)', baht.format(stats.closed_value), 'bi-cash-coin', 'teal', url_for('repairs.index', **base.to_args(closed_from=period.start, closed_to=period.end, state='closed')), 'ช่วงที่เลือก') }}
-      {{ kpi('ราคาเฉลี่ยต่องาน', baht.format(stats.avg_price) if stats.avg_price is not none else '-', 'bi-calculator', 'violet', url_for('repairs.index', **base.to_args(date_from=period.start, date_to=period.end)), 'งานที่รับในช่วง') }}
-    </div>
-
-    {# ---------------- กราฟตามช่วงเวลา ---------------- #}
-    <div class="card chart-card mb-4"><div class="card-body">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-        <div>
-          <h2 class="h6 fw-bold mb-1">งานรับเข้าและปิดงาน{{ ' รายเดือน' if stats.series.monthly else ' รายวัน' }}</h2>
-          <div class="legend">
-            <span><span class="legend-swatch swatch-1"></span>รับเข้า</span>
-            <span><span class="legend-swatch swatch-2"></span>ปิดงาน</span>
-          </div>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <span class="small text-secondary">{{ period.start | thai_date }} – {{ period.end | thai_date }}</span>
-          <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#chart-table"
-                  aria-expanded="false" aria-controls="chart-table"><i class="bi bi-table"></i><span class="d-none d-sm-inline ms-1">ตาราง</span></button>
-        </div>
-      </div>
-      <div class="chart" data-line-chart="repair-chart-data" role="img"
-           aria-label="จำนวนงานรับเข้าและปิดงาน {{ period.start | thai_date }} ถึง {{ period.end | thai_date }}"></div>
-      <script type="application/json" id="repair-chart-data">{{ chart | tojson }}</script>
-      <div class="collapse" id="chart-table"><div class="table-responsive mt-3">
-        <table class="table table-sm">
-          <thead><tr><th>{{ 'เดือน' if stats.series.monthly else 'วันที่' }}</th><th class="text-end">รับเข้า</th><th class="text-end">ปิดงาน</th></tr></thead>
-          <tbody>
-          {% for label in chart.full_labels | reverse %}
-            {% set i = chart.full_labels | length - loop.index %}
-            <tr><td>{{ label }}</td><td class="text-end">{{ stats.series.received[i] }}</td><td class="text-end">{{ stats.series.closed[i] }}</td></tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div></div>
-    </div></div>
-
-    {# ---------------- สาเหตุหลักของการซ่อม ---------------- #}
-    <div class="card mb-4"><div class="card-body">
-      <div class="d-flex justify-content-between align-items-baseline mb-3">
-        <h2 class="h6 fw-bold mb-0">สาเหตุหลักของการซ่อม</h2>
-        <span class="small text-secondary">งานที่รับในช่วงที่เลือก</span>
-      </div>
-      <div class="row g-4">
-        <div class="col-lg-7">
-          {% set max_f = (stats.top_faults | map(attribute='count') | max) if stats.top_faults else 1 %}
-          {% for f in stats.top_faults %}
-            <div class="py-1">
-              <div class="d-flex justify-content-between small mb-1"><span>{{ f.name }}</span>
-                <span><b>{{ f.count }}</b> งาน · <span class="text-secondary">฿{{ '{:,.0f}'.format(f.value) }}</span></span></div>
-              <div class="role-bar"><span data-width="{{ (f.count * 100 / max_f) | round(0) | int }}"></span></div>
-            </div>
-          {% else %}
-            <div class="text-secondary small">ยังไม่มีรายการซ่อมในช่วงนี้</div>
-          {% endfor %}
-        </div>
-        <div class="col-lg-5">
-          <div class="small fw-semibold mb-2">สภาพเครื่องที่พบบ่อย</div>
-          {% for name, n in stats.top_conditions %}
-            <div class="d-flex justify-content-between small py-1 border-bottom"><span>{{ name }}</span><b>{{ n }}</b></div>
-          {% else %}
-            <div class="text-secondary small">ยังไม่มีข้อมูล</div>
-          {% endfor %}
-        </div>
-      </div>
-    </div></div>
-
-    <div class="row g-4">
-      {# ---------------- งานเปิดตามสถานะ ---------------- #}
-      <div class="col-lg-5"><div class="card h-100"><div class="card-body">
-        <h2 class="h6 fw-bold mb-3">งานที่ยังไม่ปิด ตามสถานะ</h2>
-        {% set max_n = (stats.open_by_status | map(attribute=1) | max) if stats.open_by_status else 1 %}
-        {% for s, n in stats.open_by_status %}
-          <a class="d-block text-reset text-decoration-none py-2" href="{{ url_for('repairs.index', **base.to_args(status_id=s.id)) }}">
-            <div class="d-flex justify-content-between small mb-1">{{ status_pill(s) }}<span class="fw-semibold">{{ n }}</span></div>
-            <div class="role-bar"><span data-width="{{ (n * 100 / max_n) | round(0) | int }}"></span></div>
-          </a>
-        {% else %}
-          <div class="text-secondary small">ไม่มีงานค้างอยู่</div>
-        {% endfor %}
-        {% if stats.closed_period_by_status %}
-          <h3 class="h6 fw-bold mt-4 mb-2">ปิดงานในช่วงที่เลือก</h3>
-          {% for s, n in stats.closed_period_by_status %}
-            <div class="d-flex justify-content-between small py-1">{{ status_pill(s) }}<span class="fw-semibold">{{ n }}</span></div>
-          {% endfor %}
-        {% endif %}
-      </div></div></div>
-
-      {# ---------------- ตามผู้ดูแลงาน ---------------- #}
-      <div class="col-lg-7"><div class="card h-100">
-        <div class="card-header">สรุปตาม QC</div>
-        <div class="table-responsive">
-          <table class="table table-hover">
-            <thead><tr><th>QC</th><th class="text-end">เปิดอยู่</th><th class="text-end">ค้างนาน</th><th class="text-end">รับเข้า*</th><th class="text-end">ปิดงาน*</th></tr></thead>
-            <tbody>
-            {% for r in stats.by_qc %}
-              <tr>
-                <td>{% if r.id %}<a href="{{ url_for('repairs.index', **base.to_args(qc_id=r.id, state='open')) }}">{{ r.name }}</a>{% else %}<span class="text-secondary">{{ r.name }}</span>{% endif %}</td>
-                <td class="text-end">{{ r.open }}</td>
-                <td class="text-end {{ 'text-danger fw-semibold' if r.stale }}">{{ r.stale }}</td>
-                <td class="text-end">{{ r.received }}</td>
-                <td class="text-end">{{ r.closed }}</td>
-              </tr>
-            {% else %}
-              <tr><td colspan="5" class="text-center text-secondary py-4">ยังไม่มีงานซ่อม</td></tr>
-            {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        <div class="card-footer small text-secondary fw-normal">* ในช่วงที่เลือก</div>
-      </div></div>
-    </div>
-  {% else %}
     <div class="card"><div class="card-body p-4">
-      <h2 class="h5 fw-bold">สวัสดี, {{ current_user.full_name }}</h2>
-      <p class="text-secondary mb-0">บัญชีของคุณยังไม่มีสิทธิ์ดูงานซ่อม หากต้องใช้งาน กรุณาติดต่อผู้ดูแลระบบ</p>
+      <h2 class="h5 fw-bold">{{ _('สวัสดี,') }} {{ current_user.full_name }}</h2>
+      <p class="text-secondary mb-0">{{ _('บัญชีของคุณยังไม่มีสิทธิ์ดูงานซ่อม หากต้องใช้งาน กรุณาติดต่อผู้ดูแลระบบ') }}</p>
     </div></div>
-  {% endif %}
-
   </div>
-
-  {# ================= คอลัมน์ขวา ================= #}
-  <div class="col-12 col-xl-3 d-flex flex-column gap-4">
+  <div class="col-12 col-xl-3">
     <div class="card profile-card"><div class="card-body p-4">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <span class="fw-semibold">บัญชีของฉัน</span>
-        <a class="btn btn-sm btn-light rounded-3" href="{{ url_for('auth.change_password') }}" aria-label="เปลี่ยนรหัสผ่าน"><i class="bi bi-key"></i></a>
+        <span class="fw-semibold">{{ _('บัญชีของฉัน') }}</span>
+        <a class="btn btn-sm btn-light rounded-3" href="{{ url_for('auth.change_password') }}" aria-label="{{ _('เปลี่ยนรหัสผ่าน') }}"><i class="bi bi-key"></i></a>
       </div>
-      <div class="label">เข้าระบบใน 30 วัน</div>
-      <div class="big">{{ my_logins }} ครั้ง</div>
+      <div class="label">{{ _('เข้าระบบใน 30 วัน') }}</div>
+      <div class="big">{{ my_logins }} {{ _('ครั้ง') }}</div>
       <div class="mt-3 d-flex justify-content-between small">
-        <div><div class="label">บทบาท</div><div class="fw-semibold">{{ current_user.role.name }}</div></div>
-        <div class="text-end"><div class="label">สิทธิ์</div><div class="fw-semibold">{{ 'ทั้งหมด' if current_user.role.code == 'SUPER_ADMIN' else my_perm_count ~ ' รายการ' }}</div></div>
+        <div><div class="label">{{ _('บทบาท') }}</div><div class="fw-semibold">{{ _(current_user.role.name) }}</div></div>
+        <div class="text-end"><div class="label">{{ _('สิทธิ์') }}</div><div class="fw-semibold">{{ _('ทั้งหมด') if current_user.role.code == 'SUPER_ADMIN' else my_perm_count ~ _(' รายการ') }}</div></div>
       </div>
-      {% if stats %}<a class="btn btn-sm btn-light mt-3 w-100" href="{{ url_for('repairs.index', mine=1) }}">งานของฉัน</a>{% endif %}
     </div></div>
-
-    {% if stats %}
-    <div class="card"><div class="card-body">
-      <h2 class="h6 fw-bold mb-1">งานที่รอนานที่สุด</h2>
-      {% for r in oldest %}
-        {% set age = (today - (r.received_at | local_date)).days %}
-        <a class="feed-item text-reset text-decoration-none" href="{{ url_for('repairs.detail', repair_id=r.id) }}">
-          <span class="feed-icon {{ 'tone-red' if age > stale_days else 'tone-blue' }}"><i class="bi bi-clock-history"></i></span>
-          <div><div class="feed-title">{{ r.repair_code }} · {{ r.device.model_name }}</div>
-            <div class="feed-meta">{{ status_pill(r.status) }} รอมา {{ age }} วัน</div></div>
-        </a>
-      {% else %}
-        <div class="text-secondary small py-2">ไม่มีงานค้าง</div>
-      {% endfor %}
-    </div></div>
-    {% endif %}
-
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}

@@ -1,4 +1,5 @@
 """Phase 4: Dashboard งานซ่อม + ตัวกรองกลาง"""
+import re
 from datetime import timedelta
 
 import pytest
@@ -11,8 +12,6 @@ from app.modules.customers import services as cs
 from app.modules.customers.services import CustomerData
 from app.modules.devices import services as ds
 from app.modules.devices.services import DeviceData
-from app.modules.home import repair_stats
-from app.modules.home.repair_stats import Period, Scope
 from app.modules.master_data.models import Brand, DeviceModel, RepairStatus
 from app.modules.repairs import services as rs
 from app.modules.repairs.filters import RepairFilter, base_stmt, local_today
@@ -59,51 +58,22 @@ def _list_ids(args, user_id=None, stale_days=7):
     return {r.id for r in db.session.execute(f.apply(base_stmt(), user_id, stale_days)).unique().scalars()}
 
 
-def test_stats_snapshot_and_period(ctx, jobs):
-    st = repair_stats.compute(Scope(), Period.from_args("30", None, None), 7)
-    assert st.total == 6 and st.open_total == 4
-    assert st.received_today == 1
-    assert st.stale == 2
-    assert st.by_code == {"RECEIVED": 1, "REPAIRING": 1, "WAIT_PARTS": 1, "WAIT_APPROVAL": 1}
-    assert st.received_period == 5          # งานที่รับ 40 วันก่อนอยู่นอกช่วง
-    assert st.closed_period == 1            # ปิดเมื่อวาน; ปิด 35 วันก่อนอยู่นอกช่วง
-    assert sum(st.series["received"]) == 5 and sum(st.series["closed"]) == 1
-    assert len(st.series["buckets"]) == 30 and not st.series["monthly"]
-    qcs = {r["name"]: r for r in st.by_qc}
-    assert qcs["ยังไม่ระบุ QC"]["open"] == 4 and qcs["ยังไม่ระบุ QC"]["stale"] == 2
-
-
-def test_stats_match_list_filters(ctx, jobs):
-    """ตัวเลข Dashboard = จำนวนแถวในหน้ารายการเมื่อกดลิงก์"""
-    st = repair_stats.compute(Scope(), Period.from_args("30", None, None), 7)
-    today = local_today()
-    assert len(_list_ids({"stale": "1"})) == st.stale
-    assert len(_list_ids({"date_from": (today - timedelta(days=29)).isoformat(),
-                          "date_to": today.isoformat(), "state": "all"})) == st.received_period
-    assert len(_list_ids({"closed_from": (today - timedelta(days=29)).isoformat(),
-                          "closed_to": today.isoformat()})) == st.closed_period
-    assert len(_list_ids({"state": "open"})) == st.open_total
-    assert len(_list_ids({"state": "all"})) == st.total
+def test_list_filters(ctx, jobs):
+    """ตัวกรองรายการงาน: งานค้าง / ช่วงวันที่รับ / ช่วงวันที่ปิด / เปิด-ปิด"""
+    today, ids = local_today(), jobs["ids"]
+    assert _list_ids({"stale": "1"}) == {ids[1], ids[3]}
+    assert _list_ids({"date_from": (today - timedelta(days=29)).isoformat(), "date_to": today.isoformat(),
+                      "state": "all"}) == {ids[i] for i in range(5)}
+    assert _list_ids({"closed_from": (today - timedelta(days=29)).isoformat(), "closed_to": today.isoformat()}) == {ids[4]}
+    assert _list_ids({"state": "open"}) == {ids[i] for i in range(4)}
+    assert _list_ids({"state": "all"}) == set(ids)
 
 
 def test_scope_mine_and_model_filter(ctx, jobs):
-    st = repair_stats.compute(Scope(mine_user_id=jobs["staff"]), Period.from_args("7", None, None), 7)
-    assert st.total == 1 and st.by_code == {"RECEIVED": 1}
     assert _list_ids({"mine": "1"}, user_id=jobs["staff"]) == {jobs["ids"][0]}
     assert _list_ids({"model_id": str(jobs["m13"]), "state": "all"}) == {jobs["ids"][i] for i in (1, 3, 5)}
     assert _list_ids({"q": "SN-DASH-2"}) == {jobs["ids"][2]}
 
-
-
-def test_period_presets_and_monthly(ctx):
-    p = Period.from_args("90", None, None)
-    assert p.days == 90 and p.monthly
-    p = Period.from_args("bogus", None, None)
-    assert p.days == 30 and p.key == "30"
-    today = local_today()
-    p = Period.from_args(None, today - timedelta(days=800), today)
-    assert p.days == 366 and p.key == "custom"
-    assert Period.from_args("month", None, None).start == today.replace(day=1)
 
 
 def test_bad_query_args_are_ignored(ctx):
@@ -111,16 +81,8 @@ def test_bad_query_args_are_ignored(ctx):
     assert f.status_id is None and f.date_from is None and f.sort == "received_desc" and f.state == "open"
 
 
-def test_dashboard_page_and_links(client, jobs, super_admin):
+def test_list_page_tolerates_bad_args(client, jobs, super_admin):
     login(client, "root")
-    for rng in ("7", "30", "90", "month"):
-        r = client.get(f"/?range={rng}")
-        assert r.status_code == 200
-        html = r.get_data(as_text=True)
-        assert 'id="repair-chart-data"' in html and "สาเหตุหลักของการซ่อม" in html
-        assert 'style="' not in html and "<script>" not in html
-    html = client.get("/?date_from=2025-01-01&date_to=2025-12-31&mine=1").get_data(as_text=True)
-    assert "รายเดือน" in html
     assert client.get("/repairs?stale=1").status_code == 200
     html = client.get("/repairs?stale=1&model_id=999999&date_from=bad").get_data(as_text=True)
     assert "ไม่พบรายการ" in html
@@ -155,43 +117,32 @@ def test_search_redirects(client, super_admin):
     assert r.status_code == 302 and "/repairs?" in r.headers["Location"]
 
 
-def test_stats_causes_and_prices(ctx, jobs, super_admin):
-    from app.modules.master_data.models import FaultType
-    from app.modules.repairs.services import ItemData
-    screen = db.session.execute(select(FaultType).where(FaultType.name == "เปลี่ยนหน้าจอ")).scalar_one()
-    # งาน 0 (เปิด) ใส่รายการซ่อม + ราคา + สภาพ; งาน 4 (ปิดผ่าน) ใส่ราคาจริง
-    r0 = rs.get(jobs["ids"][0])
-    rs.update_repair(r0.id, RepairData(problem_description="จอ", technician_id=jobs["staff"], estimated_price="2600",
-                                       items=[ItemData(description="", fault_type_id=screen.id, price="2600")],
-                                       conditions=["ติด iCloud"]), r0.version, super_admin, True)
-    db.session.execute(update(Repair).where(Repair.id == jobs["ids"][4]).values(actual_price=1500))
-    db.session.commit()
-    st = repair_stats.compute(Scope(), Period.from_args("30", None, None), 7)
-    assert st.top_faults[0]["name"] == "เปลี่ยนหน้าจอ" and st.top_faults[0]["count"] == 1
-    assert int(st.top_faults[0]["value"]) == 2600
-    assert st.top_conditions == [("ติด iCloud", 1)]
-    assert int(st.open_value) == 2600 and int(st.closed_value) == 1500
-
-
-def test_staff_overview_is_status_table(client, jobs):
-    """คนรับงาน/QC (ไม่มีสิทธิ์ dashboard.view) → หน้าภาพรวมเป็นตารางสถานะเครื่อง"""
+def test_overview_tabs_counts_and_search(client, jobs):
+    """หน้าแรก = ภาพรวมงานซ่อม (ทุกคนที่ดูงานซ่อมได้ รวมคนรับงาน/QC)"""
     login(client, "staff1")
     html = client.get("/").get_data(as_text=True)
-    assert "สถานะเครื่อง" in html and "มูลค่างานที่กำลังซ่อม" not in html
-    assert "SN-DASH-0" in html and "SN-DASH-3" in html      # งานเปิด
-    assert "SN-DASH-4" not in html                            # งานปิดแล้ว ไม่อยู่ในค่าเริ่มต้น
-    assert "ยังไม่ปิดงาน <span class=\"status-count\">4</span>" in html
-
+    assert "ภาพรวมงานซ่อม" in html and 'style="' not in html and "<script>" not in html
+    assert 'href="/dashboard"' not in html  # QC ไม่มีสิทธิ์ดูสถิติเชิงลึก
+    assert ">MENU<" in html and ">ADMINISTRATION<" not in html and 'href="/users"' not in html  # เมนูตามสิทธิ์
+    nums = re.findall(r'<div class="ov-stat-num">(\d+)</div>', html)
+    assert nums == ["6", "3", "2", "1"]  # ทั้งหมด / รอดำเนินการ / ซ่อมเสร็จ / กำลังซ่อม
+    assert '<span class="ov-tab-count">2</span>' in html  # เกินกำหนด (ค้างเกิน 7 วัน) ในเมนูสถานะ
+    codes = lambda h: set(re.findall(r'class="ov-code stretched-link"[^>]*>([^<]+)<', h))  # noqa: E731
     with client.application.app_context():
-        closed = _status("CLOSED_PASS").id
-    html = client.get(f"/?status_id={closed}").get_data(as_text=True)
-    assert "SN-DASH-4" in html and "SN-DASH-0" not in html
+        code = {r.id: r.repair_code for r in db.session.execute(select(Repair)).scalars()}
+    ids = jobs["ids"]
+    assert codes(html) == {code[i] for i in ids}
+    assert codes(client.get("/?tab=repairing").get_data(as_text=True)) == {code[ids[1]]}
+    assert codes(client.get("/?tab=waiting").get_data(as_text=True)) == {code[ids[i]] for i in (0, 2, 3)}
+    assert codes(client.get("/?tab=overdue").get_data(as_text=True)) == {code[ids[1]], code[ids[3]]}
+    assert codes(client.get("/?tab=done").get_data(as_text=True)) == {code[ids[4]], code[ids[5]]}
+    assert codes(client.get("/?q=SN-DASH-2").get_data(as_text=True)) == {code[ids[2]]}
+    assert client.get("/?tab=bogus&sort=price_desc&per_page=10").status_code == 200
 
-    html = client.get("/?q=SN-DASH-2").get_data(as_text=True)
-    assert "SN-DASH-2" in html and "SN-DASH-1" not in html
 
-
-def test_admin_still_sees_dashboard(client, jobs, admin):
+def test_stats_menu_removed(client, jobs, admin):
     login(client, "admin1")
     html = client.get("/").get_data(as_text=True)
-    assert "มูลค่างานที่กำลังซ่อม" in html and "สรุปตาม QC" in html
+    assert "ภาพรวมงานซ่อม" in html and 'href="/dashboard"' not in html
+    assert ">ADMINISTRATION<" in html and 'href="/users"' in html
+    assert client.get("/dashboard").status_code == 404

@@ -120,8 +120,27 @@ def super_admin(make_user):
     return make_user("root", "SUPER_ADMIN")
 
 
+def ensure_admin_role(app) -> None:
+    """บทบาทแอดมินถูกลบจากค่าเริ่มต้นแล้ว — เทสต์ที่ต้องการผู้ดูแลที่ไม่ใช่ SUPER_ADMIN สร้างบทบาทนี้เอง"""
+    from app.core.permissions_catalog import all_permission_keys
+    from app.modules.rbac.models import Permission, RolePermission
+
+    with app.app_context():
+        if db.session.execute(select(Role).where(Role.code == "ADMIN")).scalar_one_or_none():
+            return
+        skip = {("roles", "create"), ("roles", "edit"), ("settings", "edit")}
+        perms = {(p.module, p.action): p.id for p in db.session.execute(select(Permission)).scalars()}
+        role = Role(code="ADMIN", name="ผู้ดูแลระบบ", description="ทดสอบ", is_system=False, is_active=True)
+        role.role_permissions = [RolePermission(permission_id=perms[k]) for k in all_permission_keys()
+                                 if k not in skip and k in perms]
+        db.session.add(role)
+        db.session.commit()
+        db.session.remove()
+
+
 @pytest.fixture
-def admin(make_user):
+def admin(app, make_user):
+    ensure_admin_role(app)
     return make_user("admin1", "ADMIN")
 
 

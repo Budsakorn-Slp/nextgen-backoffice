@@ -4,12 +4,12 @@
 {% block content %}
 {% call page_header(device.title, device.brand.name) %}
   {% if can('devices', 'edit') %}
-    <a class="btn btn-outline-primary" href="{{ url_for('devices.edit', device_id=device.id) }}"><i class="bi bi-pencil"></i> แก้ไข</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('devices.edit', device_id=device.id) }}"><i class="bi bi-pencil"></i> {{ _('แก้ไข') }}</a>
     <form method="post" action="{{ url_for('devices.set_active', device_id=device.id) }}"
-          data-confirm="{{ 'ปิดการใช้งานอุปกรณ์นี้?' if device.is_active else 'เปิดการใช้งานอุปกรณ์นี้?' }}">
+          data-confirm="{{ _('ปิดการใช้งานอุปกรณ์นี้?') if device.is_active else _('เปิดการใช้งานอุปกรณ์นี้?') }}">
       {{ confirm_form.hidden_tag() }}
       <input type="hidden" name="active" value="{{ '0' if device.is_active else '1' }}">
-      <button class="btn btn-outline-secondary" type="submit">{{ 'ปิดการใช้งาน' if device.is_active else 'เปิดการใช้งาน' }}</button>
+      <button class="btn btn-outline-secondary" type="submit">{{ _('ปิดการใช้งาน') if device.is_active else _('เปิดการใช้งาน') }}</button>
     </form>
   {% endif %}
 {% endcall %}
@@ -17,14 +17,14 @@
   <div class="col-lg-8 d-flex flex-column gap-4">
     <div class="card"><div class="card-body">
       <dl class="row mb-0">
-        <dt class="col-sm-3">สถานะ</dt><dd class="col-sm-9">{{ status_badge(device.is_active) }}</dd>
-        <dt class="col-sm-3">เจ้าของ</dt><dd class="col-sm-9">{% if can('customers', 'view') %}<a href="{{ url_for('customers.detail', customer_id=device.customer_id) }}">{{ device.customer.customer_code }} {{ device.customer.full_name }}</a>{% else %}{{ device.customer.full_name }}{% endif %}</dd>
+        <dt class="col-sm-3">{{ _('สถานะ') }}</dt><dd class="col-sm-9">{{ status_badge(device.is_active) }}</dd>
+        <dt class="col-sm-3">{{ _('เจ้าของ') }}</dt><dd class="col-sm-9">{% if can('customers', 'view') %}<a href="{{ url_for('customers.detail', customer_id=device.customer_id) }}">{{ device.customer.customer_code }} {{ device.customer.full_name }}</a>{% else %}{{ device.customer.full_name }}{% endif %}</dd>
         <dt class="col-sm-3">IMEI 1</dt><dd class="col-sm-9 font-monospace">{{ device.imei1 or '-' }}</dd>
         <dt class="col-sm-3">IMEI 2</dt><dd class="col-sm-9 font-monospace">{{ device.imei2 or '-' }}</dd>
         <dt class="col-sm-3">Model Number</dt><dd class="col-sm-9 font-monospace">{{ device.model_number or '-' }}</dd>
         <dt class="col-sm-3">Serial</dt><dd class="col-sm-9 font-monospace">{{ device.serial_number or '-' }}</dd>
-        <dt class="col-sm-3">เลขสติกเกอร์</dt><dd class="col-sm-9">{{ device.tag_code or '-' }}</dd>
-        <dt class="col-sm-3">รายละเอียด</dt><dd class="col-sm-9 text-pre-line mb-0">{{ device.note or '-' }}</dd>
+        <dt class="col-sm-3">{{ _('เลขสติกเกอร์') }}</dt><dd class="col-sm-9">{{ device.tag_code or '-' }}</dd>
+        <dt class="col-sm-3">{{ _('รายละเอียด') }}</dt><dd class="col-sm-9 text-pre-line mb-0">{{ device.note or '-' }}</dd>
       </dl>
     </div></div>
     {% if can('repairs', 'view') %}
@@ -32,16 +32,16 @@
     {% endif %}
     {% if can('devices', 'edit') and can('customers', 'view') %}
     <div class="card">
-      <div class="card-header">ย้ายเจ้าของเครื่อง</div>
+      <div class="card-header">{{ _('ย้ายเจ้าของเครื่อง') }}</div>
       <div class="card-body">
-        <form method="post" action="{{ url_for('devices.transfer', device_id=device.id) }}" data-confirm="ยืนยันย้ายเจ้าของเครื่อง?">
+        <form method="post" action="{{ url_for('devices.transfer', device_id=device.id) }}" data-confirm="{{ _('ยืนยันย้ายเจ้าของเครื่อง?') }}">
           {{ confirm_form.hidden_tag() }}
           <div class="position-relative" data-customer-picker data-url="{{ url_for('customers.api_search') }}">
-            <input class="form-control" type="search" placeholder="พิมพ์ชื่อ / เบอร์โทร / รหัสลูกค้า" autocomplete="off" aria-label="ค้นหาเจ้าของใหม่">
+            <input class="form-control" type="search" placeholder="{{ _('พิมพ์ชื่อ / เบอร์โทร / รหัสลูกค้า') }}" autocomplete="off" aria-label="{{ _('ค้นหาเจ้าของใหม่') }}">
             <input type="hidden" name="customer_id">
             <div class="list-group position-absolute w-100 shadow picker-results"></div>
           </div>
-          <button class="btn btn-outline-primary mt-3" type="submit" data-picker-submit disabled>ย้ายเจ้าของ</button>
+          <button class="btn btn-outline-primary mt-3" type="submit" data-picker-submit disabled>{{ _('ย้ายเจ้าของ') }}</button>
         </form>
       </div>
     </div>

@@ -2,17 +2,17 @@
   <form class="d-flex flex-wrap align-items-center gap-2" method="post" action="{{ action }}">
     {{ form.hidden_tag() }}
     <input class="form-control form-control-sm flex-grow-1 w-auto" name="name" value="{{ name }}" maxlength="100" required aria-label="{{ label }}">
-    <select class="form-select form-select-sm w-auto" name="is_active" aria-label="สถานะ">
-      <option value="1" {% if active %}selected{% endif %}>ใช้งาน</option>
-      <option value="0" {% if not active %}selected{% endif %}>ปิดใช้งาน</option>
+    <select class="form-select form-select-sm w-auto" name="is_active" aria-label="{{ _('สถานะ') }}">
+      <option value="1" {% if active %}selected{% endif %}>{{ _('ใช้งาน') }}</option>
+      <option value="0" {% if not active %}selected{% endif %}>{{ _('ปิดใช้งาน') }}</option>
     </select>
-    <button class="btn btn-sm btn-outline-primary" type="submit">บันทึก</button>
+    <button class="btn btn-sm btn-outline-primary" type="submit">{{ _('บันทึก') }}</button>
   </form>
 {% endmacro %}
 {% macro add_form(form, action, placeholder) %}
   <form class="d-flex gap-2" method="post" action="{{ action }}">
     {{ form.hidden_tag() }}
     <input class="form-control form-control-sm" name="name" maxlength="100" required placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
-    <button class="btn btn-sm btn-primary text-nowrap" type="submit"><i class="bi bi-plus-lg"></i> เพิ่ม</button>
+    <button class="btn btn-sm btn-primary text-nowrap" type="submit"><i class="bi bi-plus-lg"></i> {{ _('เพิ่ม') }}</button>
   </form>
 {% endmacro %}

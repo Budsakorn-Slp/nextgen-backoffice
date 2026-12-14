@@ -4,12 +4,12 @@
 {% block content %}
 {% call page_header(customer.full_name, customer.customer_code ~ ' · ' ~ types[customer.customer_type]) %}
   {% if can('customers', 'edit') %}
-    <a class="btn btn-outline-primary" href="{{ url_for('customers.edit', customer_id=customer.id) }}"><i class="bi bi-pencil"></i> แก้ไข</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('customers.edit', customer_id=customer.id) }}"><i class="bi bi-pencil"></i> {{ _('แก้ไข') }}</a>
     <form method="post" action="{{ url_for('customers.set_active', customer_id=customer.id) }}"
-          data-confirm="{{ 'ปิดการใช้งานลูกค้านี้?' if customer.is_active else 'เปิดการใช้งานลูกค้านี้?' }}">
+          data-confirm="{{ _('ปิดการใช้งานลูกค้านี้?') if customer.is_active else _('เปิดการใช้งานลูกค้านี้?') }}">
       {{ confirm_form.hidden_tag() }}
       <input type="hidden" name="active" value="{{ '0' if customer.is_active else '1' }}">
-      <button class="btn btn-outline-secondary" type="submit">{{ 'ปิดการใช้งาน' if customer.is_active else 'เปิดการใช้งาน' }}</button>
+      <button class="btn btn-outline-secondary" type="submit">{{ _('ปิดการใช้งาน') if customer.is_active else _('เปิดการใช้งาน') }}</button>
     </form>
   {% endif %}
 {% endcall %}
@@ -18,13 +18,13 @@
     <div class="card"><div class="card-body">
       <dl class="row mb-0">
         {% set address = [customer.address, customer.subdistrict, customer.district, customer.province, customer.postal_code] | select | join(' ') %}
-        <dt class="col-sm-3">สถานะ</dt><dd class="col-sm-9">{{ status_badge(customer.is_active) }}</dd>
-        <dt class="col-sm-3">เบอร์โทร</dt><dd class="col-sm-9">{% if customer.phone %}<a href="tel:{{ customer.phone_normalized }}">{{ customer.phone }}</a>{% else %}-{% endif %}{% if customer.alt_phone %} · {{ customer.alt_phone }}{% endif %}</dd>
-        <dt class="col-sm-3">อีเมล / LINE</dt><dd class="col-sm-9">{{ customer.email or '-' }} / {{ customer.line_id or '-' }}</dd>
-        {% if customer.tax_id %}<dt class="col-sm-3">เลขผู้เสียภาษี</dt><dd class="col-sm-9">{{ customer.tax_id }}{% if customer.branch_code %} (สาขา {{ customer.branch_code }}){% endif %}</dd>{% endif %}
-        <dt class="col-sm-3">ที่อยู่</dt><dd class="col-sm-9">{{ address or '-' }}</dd>
-        <dt class="col-sm-3">หมายเหตุ</dt><dd class="col-sm-9 text-pre-line">{{ customer.note or '-' }}</dd>
-        <dt class="col-sm-3">บันทึกเมื่อ</dt><dd class="col-sm-9 mb-0">{{ customer.created_at | thai_datetime }}</dd>
+        <dt class="col-sm-3">{{ _('สถานะ') }}</dt><dd class="col-sm-9">{{ status_badge(customer.is_active) }}</dd>
+        <dt class="col-sm-3">{{ _('เบอร์โทร') }}</dt><dd class="col-sm-9">{% if customer.phone %}<a href="tel:{{ customer.phone_normalized }}">{{ customer.phone }}</a>{% else %}-{% endif %}{% if customer.alt_phone %} · {{ customer.alt_phone }}{% endif %}</dd>
+        <dt class="col-sm-3">{{ _('อีเมล / LINE') }}</dt><dd class="col-sm-9">{{ customer.email or '-' }} / {{ customer.line_id or '-' }}</dd>
+        {% if customer.tax_id %}<dt class="col-sm-3">{{ _('เลขผู้เสียภาษี') }}</dt><dd class="col-sm-9">{{ customer.tax_id }}{% if customer.branch_code %} ({{ _('สาขา') }} {{ customer.branch_code }}){% endif %}</dd>{% endif %}
+        <dt class="col-sm-3">{{ _('ที่อยู่') }}</dt><dd class="col-sm-9">{{ address or '-' }}</dd>
+        <dt class="col-sm-3">{{ _('หมายเหตุ') }}</dt><dd class="col-sm-9 text-pre-line">{{ customer.note or '-' }}</dd>
+        <dt class="col-sm-3">{{ _('บันทึกเมื่อ') }}</dt><dd class="col-sm-9 mb-0">{{ customer.created_at | thai_datetime }}</dd>
       </dl>
     </div></div>
     {% if can('repairs', 'view') %}
@@ -33,14 +33,14 @@
     {% if can('devices', 'view') %}
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span>อุปกรณ์ ({{ devices | length }})</span>
+        <span>{{ _('อุปกรณ์ (') }}{{ devices | length }})</span>
         {% if can('devices', 'create') and customer.is_active %}
-          <a class="btn btn-sm btn-primary" href="{{ url_for('devices.create', customer_id=customer.id) }}"><i class="bi bi-plus-lg"></i> เพิ่มอุปกรณ์</a>
+          <a class="btn btn-sm btn-primary" href="{{ url_for('devices.create', customer_id=customer.id) }}"><i class="bi bi-plus-lg"></i> {{ _('เพิ่มอุปกรณ์') }}</a>
         {% endif %}
       </div>
       <div class="table-responsive">
         <table class="table table-hover">
-          <thead><tr><th>เครื่อง</th><th>IMEI / Serial</th><th>สถานะ</th></tr></thead>
+          <thead><tr><th>{{ _('เครื่อง') }}</th><th>IMEI / Serial</th><th>{{ _('สถานะ') }}</th></tr></thead>
           <tbody>
           {% for d in devices %}
             <tr>
@@ -49,7 +49,7 @@
               <td>{{ status_badge(d.is_active) }}</td>
             </tr>
           {% else %}
-            <tr><td colspan="3" class="text-center text-secondary py-4">ยังไม่มีอุปกรณ์</td></tr>
+            <tr><td colspan="3" class="text-center text-secondary py-4">{{ _('ยังไม่มีอุปกรณ์') }}</td></tr>
           {% endfor %}
           </tbody>
         </table>

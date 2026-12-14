@@ -1,24 +1,24 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header, status_badge %}
-{% block title %}บทบาทและสิทธิ์{% endblock %}
+{% block title %}{{ _('บทบาทและสิทธิ์') }}{% endblock %}
 {% block content %}
-{% call page_header('บทบาทและสิทธิ์', 'กำหนดว่าแต่ละบทบาททำอะไรได้บ้างในแต่ละโมดูล') %}
+{% call page_header(_('บทบาทและสิทธิ์'), _('กำหนดว่าแต่ละบทบาททำอะไรได้บ้างในแต่ละโมดูล')) %}
   {% if can('roles', 'create') %}
-    <a class="btn btn-primary" href="{{ url_for('rbac.create') }}"><i class="bi bi-plus-lg"></i> เพิ่มบทบาท</a>
+    <a class="btn btn-primary" href="{{ url_for('rbac.create') }}"><i class="bi bi-plus-lg"></i> {{ _('เพิ่มบทบาท') }}</a>
   {% endif %}
 {% endcall %}
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-      <thead class="table-light"><tr><th>รหัส</th><th>ชื่อบทบาท</th><th class="d-none d-md-table-cell">คำอธิบาย</th>
-        <th class="text-end">ผู้ใช้ที่ใช้งาน</th><th>สถานะ</th></tr></thead>
+      <thead class="table-light"><tr><th>{{ _('รหัส') }}</th><th>{{ _('ชื่อบทบาท') }}</th><th class="d-none d-md-table-cell">{{ _('คำอธิบาย') }}</th>
+        <th class="text-end">{{ _('ผู้ใช้ที่ใช้งาน') }}</th><th>{{ _('สถานะ') }}</th></tr></thead>
       <tbody>
       {% for role, count in rows %}
         <tr>
           <td><a href="{{ url_for('rbac.detail', role_id=role.id) }}"><code>{{ role.code }}</code></a>
-            {% if role.is_system %}<span class="badge text-bg-light border">ระบบ</span>{% endif %}</td>
-          <td>{{ role.name }}</td>
-          <td class="d-none d-md-table-cell small text-muted">{{ role.description or '' }}</td>
+            {% if role.is_system %}<span class="badge text-bg-light border">{{ _('ระบบ') }}</span>{% endif %}</td>
+          <td>{{ _(role.name) }}</td>
+          <td class="d-none d-md-table-cell small text-muted">{{ _(role.description) if role.description else '' }}</td>
           <td class="text-end">{{ count }}</td>
           <td>{{ status_badge(role.is_active) }}</td>
         </tr>

@@ -1,116 +1,134 @@
 <!doctype html>
-<html lang="th">
+<html lang="{{ current_lang() }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}ระบบงานซ่อม{% endblock %} · NextGen Backoffice</title>
+  <title>{% block title %}{{ _('ระบบงานซ่อม') }}{% endblock %} · NextGen Backoffice</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
-<body class="app-bg {% block body_class %}{% endblock %}">
+{% macro lang_menu() -%}
+  <div class="dropdown">
+    <button class="btn btn-icon lang-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ _('เปลี่ยนภาษา') }}">
+      <i class="bi bi-translate"></i><span class="lang-code">{{ current_lang() | upper }}</span></button>
+    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+      {% for code, name in LANGS.items() %}
+      <li><a class="dropdown-item {{ 'active' if code == current_lang() }}" lang="{{ code }}"
+             href="{{ url_for('set_language', code=code, next=request.full_path.rstrip('?')) }}">{{ name }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+{%- endmacro %}
+<body class="app-bg {{ 'sb-collapsed' if request.cookies.get('sb_collapsed') == '1' }} {% block body_class %}{% endblock %}">
 {% if current_user.is_authenticated and not current_user.must_change_password %}
-  {# (endpoint, icon, label, module, action, url args) #}
-  {% set nav = [
-    ('home.index', 'bi-grid-1x2-fill', 'แดชบอร์ด' if can('dashboard', 'view') else 'สถานะเครื่อง', None, None, {}),
-    ('repairs.index', 'bi-list-check', 'รายการรับเครื่องซ่อม', 'repairs', 'view', {}),
-    ('repairs.create', 'bi-plus-square-fill', 'เพิ่มรายการซ่อม', 'repairs', 'create', {}),
-    ('master_data.price_list', 'bi-cash-coin', 'ใบราคาซ่อม', 'price_list', 'view', {}),
-    ('customers.companies', 'bi-building', 'บริษัท', 'customers', 'view', {}),
-    ('devices.index', 'bi-phone-fill', 'อุปกรณ์', 'devices', 'view', {}),
-    ('master_data.named_index', 'bi-person-check-fill', 'คนรับงาน/QC', 'master_data', 'view', {'kind': 'qc'}),
-    ('users.index', 'bi-people-fill', 'ผู้ใช้งาน', 'users', 'view', {}),
-    ('rbac.index', 'bi-shield-lock-fill', 'บทบาทและสิทธิ์', 'roles', 'view', {}),
-    ('audit.index', 'bi-journal-text', 'ประวัติการใช้งาน', 'audit', 'view', {}),
-  ] %}
-  {% set nav_bottom = [
-    ('master_data.index', 'bi-tags-fill', 'ข้อมูลหลัก', 'master_data', 'view', {}),
-    ('settings.index', 'bi-gear-fill', 'ตั้งค่าระบบ', 'settings', 'view', {}),
+  {# เมนูแยกกลุ่ม: (หัวข้อ, [(endpoint, icon, label, module, action, url args)]) — แสดงเฉพาะที่มีสิทธิ์ #}
+  {% set nav_groups = [
+    ('MENU', [
+      ('home.index', 'bi-grid', _('ภาพรวม'), None, None, {}),
+      ('repairs.index', 'bi-clipboard-check', _('รายการงานซ่อม'), 'repairs', 'view', {}),
+      ('repairs.create', 'bi-plus-square', _('รับเครื่องใหม่'), 'repairs', 'create', {}),
+      ('customers.companies', 'bi-building', _('ข้อมูลบริษัท'), 'customers', 'view', {}),
+      ('master_data.price_list', 'bi-receipt', _('ค่าใช้จ่าย'), 'price_list', 'view', {}),
+    ]),
+    ('MASTER DATA', [
+      ('master_data.index', 'bi-phone', _('ข้อมูลรุ่นเครื่อง'), 'master_data', 'view', {}),
+      ('devices.index', 'bi-upc-scan', _('เครื่องในระบบ'), 'devices', 'view', {}),
+      ('master_data.named_index', 'bi-person-badge', _('ผู้รับผิดชอบ / QC'), 'master_data', 'view', {'kind': 'qc'}),
+    ]),
+    ('ADMINISTRATION', [
+      ('users.index', 'bi-people', _('จัดการผู้ใช้งาน'), 'users', 'view', {}),
+      ('rbac.index', 'bi-shield-check', _('กำหนดสิทธิ์'), 'roles', 'view', {}),
+      ('audit.index', 'bi-journal-text', _('ประวัติการใช้งาน'), 'audit', 'view', {}),
+      ('settings.index', 'bi-gear', _('ตั้งค่าระบบ'), 'settings', 'view', {}),
+    ]),
   ] %}
   {% set section = request.endpoint.split('.')[0] if request.endpoint else '' %}
   {% set view_kind = (request.view_args or {}).get('kind') %}
   {# หน้าที่มีเมนูของตัวเอง ไม่ให้เมนูหมวดใหญ่ active ซ้ำ #}
   {% set intake_pages = ['repairs.create', 'repairs.import_sheet'] %}
   {% set own_page = request.endpoint in ['customers.companies', 'master_data.price_list', 'master_data.price_item'] or view_kind == 'qc' or request.endpoint in intake_pages %}
-  {% macro nav_link(item, with_label=false) -%}
+  {% set collapsed = request.cookies.get('sb_collapsed') == '1' %}
+  {% macro nav_link(item) -%}
     {% set endpoint, icon, label, module, action, args = item %}
-    {% if module is none or can(module, action) %}
-      {% if args %}{% set active = request.endpoint == endpoint and view_kind == args.kind %}
-      {% elif endpoint == 'customers.companies' %}{% set active = request.endpoint == endpoint %}
-      {% elif endpoint == 'master_data.price_list' %}{% set active = request.endpoint in ['master_data.price_list', 'master_data.price_item'] %}
-      {% elif endpoint == 'repairs.create' %}{% set active = request.endpoint in intake_pages %}
-      {% else %}{% set active = section == endpoint.split('.')[0] and not own_page %}{% endif %}
-      <a class="rail-link {% if active %}active{% endif %}" href="{{ url_for(endpoint, **args) }}"
-         {% if not with_label %}data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="{{ label }}"{% endif %}
-         aria-label="{{ label }}">
-        <i class="bi {{ icon }}"></i>{% if with_label %}<span>{{ label }}</span>{% endif %}
-      </a>
-    {% endif %}
+    {% if args %}{% set active = request.endpoint == endpoint and view_kind == args.kind %}
+    {% elif endpoint == 'customers.companies' %}{% set active = request.endpoint == endpoint %}
+    {% elif endpoint.startswith('home.') %}{% set active = request.endpoint == endpoint %}
+    {% elif endpoint == 'master_data.price_list' %}{% set active = request.endpoint in ['master_data.price_list', 'master_data.price_item'] %}
+    {% elif endpoint == 'repairs.create' %}{% set active = request.endpoint in intake_pages %}
+    {% else %}{% set active = section == endpoint.split('.')[0] and not own_page %}{% endif %}
+    <a class="sb-link {% if active %}active{% endif %}" href="{{ url_for(endpoint, **args) }}" data-sb-tip="{{ label }}"
+       {% if active %}aria-current="page"{% endif %}>
+      <i class="bi {{ icon }}"></i><span class="sb-label">{{ label }}</span>
+    </a>
   {%- endmacro %}
 
   <div class="app-layout">
-    {# ---- แถบเมนูไอคอน (desktop) ---- #}
-    <aside class="app-rail d-none d-lg-flex">
-      <a class="rail-logo" href="{{ url_for('home.index') }}" aria-label="หน้าหลัก"><i class="bi bi-tools"></i></a>
-      <nav class="rail-nav">{% for item in nav %}{{ nav_link(item) }}{% endfor %}</nav>
-      <nav class="rail-nav mt-auto">{% for item in nav_bottom %}{{ nav_link(item) }}{% endfor %}</nav>
+    {# ---- เมนูข้าง: จอใหญ่ = แถบคงที่ (ย่อได้), จอเล็ก = เลื่อนออกจากซ้าย ---- #}
+    <aside class="app-sidebar offcanvas-lg offcanvas-start {{ 'is-collapsed' if collapsed }}" tabindex="-1" id="drawer" aria-label="{{ _('เมนูหลัก') }}">
+      <div class="sb-head">
+        <a class="sb-brand" href="{{ url_for('home.index') }}" aria-label="{{ _('หน้าหลัก') }}">
+          <span class="sb-logo"><i class="bi bi-wrench-adjustable"></i></span><span class="sb-label sb-name">Repair.</span></a>
+        <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#drawer" aria-label="{{ _('ปิดเมนู') }}"></button>
+      </div>
+      <div class="sb-toggle-row d-none d-lg-flex">
+        <button class="sb-toggle" type="button" id="sb-toggle" aria-label="{{ _('ย่อ / ขยายเมนู') }}" aria-pressed="{{ 'true' if collapsed else 'false' }}">
+          <i class="bi bi-layout-sidebar"></i></button>
+      </div>
+      <div class="sb-body">
+        {% for title, items in nav_groups %}
+          {% set shown = [] %}
+          {% for it in items %}{% if it[3] is none or can(it[3], it[4]) %}{% set _unused = shown.append(it) %}{% endif %}{% endfor %}
+          {% if shown %}
+          <div class="sb-section"><span class="sb-label">{{ title }}</span></div>
+          <nav class="sb-nav" aria-label="{{ title }}">{% for it in shown %}{{ nav_link(it) }}{% endfor %}</nav>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="sb-user">
+        <span class="sb-avatar">{{ current_user.full_name[:1] }}</span>
+        <div class="sb-label lh-sm text-truncate">
+          <div class="fw-semibold text-truncate">{{ current_user.full_name }}</div>
+          <div class="small text-secondary text-truncate">{{ _(current_user.role.name) }}</div>
+        </div>
+      </div>
     </aside>
-
-    {# ---- เมนูมือถือ ---- #}
-    <div class="offcanvas offcanvas-start app-drawer" tabindex="-1" id="drawer" aria-labelledby="drawerLabel">
-      <div class="offcanvas-header">
-        <span class="rail-logo me-2"><i class="bi bi-tools"></i></span>
-        <h5 class="offcanvas-title" id="drawerLabel">NextGen Backoffice</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="ปิด"></button>
-      </div>
-      <div class="offcanvas-body d-flex flex-column gap-1">
-        {% for item in nav + nav_bottom %}{{ nav_link(item, true) }}{% endfor %}
-      </div>
-    </div>
 
     <div class="app-content">
       <header class="app-header">
-        <button class="btn btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#drawer" aria-label="เมนู">
+        <button class="btn btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#drawer" aria-controls="drawer" aria-label="{{ _('เมนู') }}">
           <i class="bi bi-list"></i>
         </button>
-        <div class="d-flex align-items-center gap-2 me-auto me-md-0 header-user">
-          <span class="avatar">{{ current_user.full_name[:1] }}</span>
-          <div class="lh-sm d-none d-sm-block">
-            <div class="fw-semibold">{{ current_user.full_name }}</div>
-            <div class="small text-secondary">{{ current_user.role.name }}</div>
-          </div>
-        </div>
         <form class="header-search d-none d-md-flex" method="get" action="{{ url_for('home.search') }}" role="search">
           <i class="bi bi-search"></i>
-          <input type="search" name="q" placeholder="ค้นหาเลขที่งาน / SN / IMEI / บริษัท" aria-label="ค้นหา" value="{{ request.args.get('q', '') if request.endpoint == 'home.search' else '' }}">
+          <input type="search" name="q" placeholder="{{ _('ค้นหางาน / SN / IMEI / บริษัท') }}" aria-label="{{ _('ค้นหา') }}" value="{{ request.args.get('q', '') if request.endpoint == 'home.search' else '' }}">
           {% if can('repairs', 'view') %}
-          <label class="photo-search-btn" for="photo-search-input" data-bs-toggle="tooltip" data-bs-title="ถ่ายรูปสติ๊กเกอร์หลังเครื่องเพื่อค้นหา">
-            <i class="bi bi-camera"></i><span class="visually-hidden">ค้นหาด้วยรูปสติ๊กเกอร์</span></label>
+          <label class="photo-search-btn" for="photo-search-input" data-bs-toggle="tooltip" data-bs-title="{{ _('ถ่ายรูปสติ๊กเกอร์หลังเครื่องเพื่อค้นหา') }}">
+            <i class="bi bi-camera"></i><span class="visually-hidden">{{ _('ค้นหาด้วยรูปสติ๊กเกอร์') }}</span></label>
           {% endif %}
         </form>
-        <div class="d-flex align-items-center gap-2 ms-md-auto">
+        <a class="sb-brand d-lg-none me-auto" href="{{ url_for('home.index') }}"><span class="sb-name">Repair.</span></a>
+        <div class="d-flex align-items-center gap-1 ms-auto">
           {% if can('repairs', 'view') %}
-            <label class="btn btn-icon btn-icon-primary d-md-none mb-0" for="photo-search-input" aria-label="ถ่ายรูปสติ๊กเกอร์เพื่อค้นหาเครื่อง"><i class="bi bi-camera"></i></label>
-            <a class="btn btn-icon d-md-none" href="{{ url_for('repairs.index', state='all') }}" aria-label="ค้นหางานซ่อม"><i class="bi bi-search"></i></a>
+            <label class="btn btn-icon d-md-none mb-0" for="photo-search-input" aria-label="{{ _('ถ่ายรูปสติ๊กเกอร์เพื่อค้นหาเครื่อง') }}"><i class="bi bi-camera"></i></label>
+            <a class="btn btn-icon d-md-none" href="{{ url_for('repairs.index', state='all') }}" aria-label="{{ _('ค้นหางานซ่อม') }}"><i class="bi bi-search"></i></a>
             <input class="visually-hidden" type="file" id="photo-search-input" accept="image/*" capture="environment"
                    data-url="{{ url_for('repairs.api_photo_search') }}" tabindex="-1">
           {% endif %}
-          {% if can('audit', 'view') %}
-            <a class="btn btn-icon btn-icon-primary" href="{{ url_for('audit.index') }}" data-bs-toggle="tooltip" data-bs-title="ประวัติการใช้งาน" aria-label="ประวัติการใช้งาน"><i class="bi bi-journal-text"></i></a>
-          {% endif %}
+          {{ lang_menu() }}
           <div class="dropdown">
-            <button class="btn btn-icon" data-bs-toggle="dropdown" aria-expanded="false" aria-label="บัญชีผู้ใช้">
-              <i class="bi bi-person"></i>
+            <button class="btn btn-icon" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ _('บัญชีผู้ใช้') }}">
+              <i class="bi bi-person-circle"></i>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-              <li><span class="dropdown-item-text small text-secondary">{{ current_user.username }} · {{ current_user.role.name }}</span></li>
+              <li><span class="dropdown-item-text small"><b>{{ current_user.full_name }}</b><br><span class="text-secondary">{{ current_user.username }} · {{ _(current_user.role.name) }}</span></span></li>
               <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key me-2"></i>เปลี่ยนรหัสผ่าน</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key me-2"></i>{{ _('เปลี่ยนรหัสผ่าน') }}</a></li>
               <li>
                 <form method="post" action="{{ url_for('auth.logout') }}">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button class="dropdown-item text-danger" type="submit"><i class="bi bi-box-arrow-right me-2"></i>ออกจากระบบ</button>
+                  <button class="dropdown-item text-danger" type="submit"><i class="bi bi-box-arrow-right me-2"></i>{{ _('ออกจากระบบ') }}</button>
                 </form>
               </li>
             </ul>
@@ -124,11 +142,13 @@
     </div>
   </div>
 {% else %}
+  <div class="container d-flex justify-content-end pt-3">{{ lang_menu() }}</div>
   <main class="container py-4 py-md-5">
     {% include "_flash.html" %}
     {% block bare_content %}{% endblock %}
   </main>
 {% endif %}
+<script src="{{ url_for('i18n_js', l=current_lang()) }}"></script>
 <script src="{{ url_for('static', filename='vendor/jquery/jquery.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>

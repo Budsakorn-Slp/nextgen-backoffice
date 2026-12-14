@@ -1,38 +1,38 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header %}
 {% from "master_data/_macros.html" import row_form, add_form %}
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ _(title) }}{% endblock %}
 {% block content %}
-{{ page_header('ข้อมูลหลัก', 'ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้') }}
+{{ page_header(_('ข้อมูลหลัก'), _('ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้')) }}
 {% include "master_data/_tabs.html" %}
 <div class="row"><div class="col-lg-7">
-  {% if kind == 'condition' %}<div class="alert alert-info small"><i class="bi bi-info-circle"></i> อาการที่ผูกกับรายการซ่อม เมื่อติ๊กตอนรับเครื่อง ระบบจะดึงราคาตามรุ่นจากใบราคามาคิดให้อัตโนมัติ · อาการที่ไม่ผูก (เช่น ติด iCloud) จะไม่มีราคา</div>{% endif %}
+  {% if kind == 'condition' %}<div class="alert alert-info small"><i class="bi bi-info-circle"></i> {{ _('อาการที่ผูกกับรายการซ่อม เมื่อติ๊กตอนรับเครื่อง ระบบจะดึงราคาตามรุ่นจากใบราคามาคิดให้อัตโนมัติ · อาการที่ไม่ผูก (เช่น ติด iCloud) จะไม่มีราคา') }}</div>{% endif %}
   <div class="card">
-    <div class="card-header">{{ title }} ({{ items | length }})</div>
+    <div class="card-header">{{ _(title) }} ({{ items | length }})</div>
     <div class="list-group list-group-flush">
       {% for it in items %}
         <div class="list-group-item bg-transparent">
-          {% if can('master_data', 'edit') %}{{ row_form(form, url_for('master_data.named_update', kind=kind, item_id=it.id), it.name, it.is_active, 'ชื่อ') }}
-          {% else %}{{ it.name }} {% if not it.is_active %}<span class="badge text-bg-secondary">ปิดใช้งาน</span>{% endif %}{% endif %}
+          {% if can('master_data', 'edit') %}{{ row_form(form, url_for('master_data.named_update', kind=kind, item_id=it.id), it.name, it.is_active, _('ชื่อ')) }}
+          {% else %}{{ it.name }} {% if not it.is_active %}<span class="badge text-bg-secondary">{{ _('ปิดใช้งาน') }}</span>{% endif %}{% endif %}
           {% if kind == 'condition' %}
             {% if can('master_data', 'edit') %}
             <form class="d-flex gap-2 mt-2 align-items-center" method="post" action="{{ url_for('master_data.condition_fault', item_id=it.id) }}">
               {{ form.hidden_tag() }}
-              <span class="small text-secondary text-nowrap"><i class="bi bi-tag"></i> ราคาตาม</span>
-              <select class="form-select form-select-sm" name="fault_type_id" aria-label="รายการซ่อมที่ใช้คิดราคาของ {{ it.name }}">
-                <option value="">— ไม่มีราคา —</option>
-                {% for f in faults %}<option value="{{ f.id }}" {{ 'selected' if f.id == it.fault_type_id }}>{{ f.name }}</option>{% endfor %}
+              <span class="small text-secondary text-nowrap"><i class="bi bi-tag"></i> {{ _('ราคาตาม') }}</span>
+              <select class="form-select form-select-sm" name="fault_type_id" aria-label="{{ _('รายการซ่อมที่ใช้คิดราคาของ') }} {{ it.name }}">
+                <option value="">— {{ _('ไม่มีราคา —') }}</option>
+                {% for f in faults %}<option value="{{ f.id }}" {{ 'selected' if f.id == it.fault_type_id }}>{{ _(f.name) }}</option>{% endfor %}
               </select>
-              <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">บันทึก</button>
+              <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">{{ _('บันทึก') }}</button>
             </form>
-            {% else %}<div class="small text-secondary mt-1"><i class="bi bi-tag"></i> {{ it.fault_type.name if it.fault_type else 'ไม่มีราคา' }}</div>{% endif %}
+            {% else %}<div class="small text-secondary mt-1"><i class="bi bi-tag"></i> {{ it.fault_type.name if it.fault_type else _('ไม่มีราคา') }}</div>{% endif %}
           {% endif %}
         </div>
       {% else %}
-        <div class="list-group-item bg-transparent text-secondary">ยังไม่มีข้อมูล</div>
+        <div class="list-group-item bg-transparent text-secondary">{{ _('ยังไม่มีข้อมูล') }}</div>
       {% endfor %}
     </div>
-    {% if can('master_data', 'create') %}<div class="card-footer">{{ add_form(form, url_for('master_data.named_create', kind=kind), 'เพิ่ม' ~ title) }}</div>{% endif %}
+    {% if can('master_data', 'create') %}<div class="card-footer">{{ add_form(form, url_for('master_data.named_create', kind=kind), _('เพิ่ม') ~ (' ' if current_lang() == 'en' else '') ~ _(title)) }}</div>{% endif %}
   </div>
 </div></div>
 {% endblock %}

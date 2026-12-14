@@ -1,17 +1,17 @@
 <div class="card">
-  <div class="card-header">ประวัติการเปลี่ยนแปลง</div>
+  <div class="card-header">{{ _('ประวัติการเปลี่ยนแปลง') }}</div>
   <div class="card-body py-2">
     {% for log in history %}
       <div class="feed-item">
         <span class="feed-icon tone-blue"><i class="bi bi-clock-history"></i></span>
         <div>
-          <div class="feed-title">{{ log.summary or log.action }}</div>
+          <div class="feed-title">{{ _(log.summary or log.action) }}</div>
           <div class="feed-meta">{{ log.actor.username if log.actor else 'system' }} · {{ log.created_at | thai_datetime }}
-            {% if can('audit', 'view') %}· <a href="{{ url_for('audit.detail', log_id=log.id) }}">รายละเอียด</a>{% endif %}</div>
+            {% if can('audit', 'view') %}· <a href="{{ url_for('audit.detail', log_id=log.id) }}">{{ _('รายละเอียด') }}</a>{% endif %}</div>
         </div>
       </div>
     {% else %}
-      <div class="text-secondary small py-2">ยังไม่มีประวัติ</div>
+      <div class="text-secondary small py-2">{{ _('ยังไม่มีประวัติ') }}</div>
     {% endfor %}
   </div>
 </div>

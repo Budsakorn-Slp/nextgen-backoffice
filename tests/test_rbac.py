@@ -7,9 +7,10 @@ from app.core.permissions_catalog import ACTION_LABELS, MODULES
 from app.extensions import db
 from app.modules.rbac.models import Role
 from app.modules.users.models import User
-from tests.conftest import login, post
+from tests.conftest import ensure_admin_role, login, post
 
-PUBLIC_ENDPOINTS = {"auth.login", "static", "home.healthz"}
+PUBLIC_ENDPOINTS = {"auth.login", "static", "home.healthz",
+                    "set_language", "i18n_js"}  # เลือกภาษา / คำแปลใช้ได้ตั้งแต่หน้า login
 
 
 def _role_id(app, code):
@@ -84,6 +85,7 @@ def test_cannot_edit_own_role(app, client, make_user):
     from app.core.db import transaction
     from app.modules.rbac.models import Permission, RolePermission
 
+    ensure_admin_role(app)
     make_user("admin2", "ADMIN")
     with app.app_context():
         role = db.session.execute(select(Role).where(Role.code == "ADMIN")).scalar_one()

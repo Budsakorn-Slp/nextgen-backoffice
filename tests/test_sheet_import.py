@@ -1,0 +1,98 @@
+"""เพิ่มหลายเครื่อง: วางข้อมูลจาก Google Sheet → ตัวอย่าง → นำเข้า"""
+import re
+from datetime import date
+
+import pytest
+from sqlalchemy import func, select
+
+from app.extensions import db
+from app.modules.customers import services as cs
+from app.modules.customers.services import CustomerData
+from app.modules.devices.models import Device
+from app.modules.repairs import sheet_import as si
+from app.modules.repairs.models import Repair
+from tests.conftest import login
+
+HEADER = "ลำดับ\tรุ่น\tความจุ\tสี\tSN\tIMEI\tอาการ\tORI/NON\tร้านซ่อม\tวันที่"
+SHEET = "\n".join([
+    HEADER,
+    "1\t16 Pro Max\t256GB\tBlack Titanium\tSNIMPORT01\t356789012345672\tจอชุดตรงสว่างหน้า\tNON\tส่งไป YB\t14/11/69",
+    "2\t15Pro Max\t128 GB\tBlueTitanium\t\t\tเปิดไม่ติด\tORI\tส่งไป YB\t14/11/69",
+    "3\tiPhone 16 PLUS\t128GB\tspace black\tSNIMPORT03\t355241305862136\tค้างโลโก้\tNON\t\t",
+    "4\tGalaxy S99\t128GB\tBlack\tSNIMPORT04\t\tจอแตก\tNON\tส่งไป YB\t14/11/69",
+    "5\t16 Pro Max\t256GB\tBlack\tSNIMPORT01\t\tซ้ำ\tNON\tส่งไป YB\t14/11/69",
+    "6\t15\t128GB\tBlack\tSNIMPORT06\t\t\tNON\tร้านอื่น\t31/02/69",
+])
+
+
+@pytest.fixture
+def company(app, super_admin):
+    with app.app_context():
+        return cs.create_customer(CustomerData(full_name="LOUIN", customer_type="CORPORATE", phone="021111111"),
+                                  super_admin).id
+
+
+def _post(client, data):
+    page = client.get("/repairs/import").get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    return client.post("/repairs/import", data={"csrf_token": token, **data})
+
+
+def test_parse_matches_models_shops_dates(ctx):
+    p = si.parse(SHEET)
+    assert p.header and [r.line for r in p.rows] == [1, 2, 3, 4, 5, 6]
+    r1, r2, r3, r4, r5, r6 = p.rows
+    assert (r1.model_name, r1.capacity, r1.color, r1.shop_name, r1.received) == \
+        ("iPhone 16 Pro Max", "256GB", "Black Titanium", "YB", date(2026, 11, 14))
+    assert r1.ok and not r1.warnings
+    assert (r2.model_name, r2.capacity, r2.color, r2.grade) == ("iPhone 15 Pro Max", "128GB", "Blue Titanium", "ORI")
+    assert r2.ok and "ไม่มี SN" in r2.warnings[0]
+    assert r3.model_name == "iPhone 16 Plus" and r3.color == "Space Black" and r3.shop_name == "YB"  # ร้านเดียว
+    assert r3.received is None and "checksum" in r3.warnings[0]
+    assert "ไม่พบรุ่น" in r4.errors[0]
+    assert "ซ้ำกับแถว 1" in r5.errors[0]
+    assert {"ไม่ได้ระบุอาการ", 'ไม่พบร้านซ่อม "ร้านอื่น"'} <= set(r6.errors) and "อ่านวันที่" in r6.errors[-1]
+    assert len(p.ready) == 3 and p.failed == 3
+    # ไม่มีหัวตาราง → ใช้ลำดับคอลัมน์ของเทมเพลต; ว่าง → ไม่มีแถว
+    assert si.parse(SHEET.split("\n", 1)[1]).header is False
+    assert si.parse("  \n").rows == []
+    assert si.parse_date("14/11/2569") == si.parse_date("2026-11-14") == date(2026, 11, 14)
+
+
+def test_preview_then_import(app, client, company, staff):
+    login(client, "staff1")
+    page = client.get("/repairs/import").get_data(as_text=True)
+    assert "ดาวน์โหลดเทมเพลต" in page and 'style="' not in page and "<script>" not in page
+    tpl = client.get("/repairs/import/template.csv")
+    assert tpl.status_code == 200 and "รุ่น" in tpl.data.decode("utf-8-sig").splitlines()[0]
+
+    r = _post(client, {"sheet_text": SHEET, "customer_id": company, "action": "preview"})
+    html = r.get_data(as_text=True)
+    assert r.status_code == 200 and "ตัวอย่างก่อนนำเข้า" in html and "นำเข้า 3 เครื่อง" in html
+    with app.app_context():
+        assert db.session.execute(select(func.count(Repair.id))).scalar_one() == 0  # ดูตัวอย่างยังไม่บันทึก
+
+    r = _post(client, {"sheet_text": SHEET, "action": "import"})  # ไม่เลือกบริษัท
+    assert r.status_code == 400 and "กรุณาเลือกบริษัท" in r.get_data(as_text=True)
+
+    r = _post(client, {"sheet_text": SHEET, "customer_id": company, "action": "import"})
+    assert r.status_code == 302 and r.headers["Location"].endswith("/repairs/import?done=1")
+    html = client.get(r.headers["Location"]).get_data(as_text=True)
+    assert "นำเข้าแล้ว 3 เครื่อง" in html
+    with app.app_context():
+        reps = list(db.session.execute(select(Repair).order_by(Repair.id)).unique().scalars())
+        assert len(reps) == 3 and all(x.customer_id == company for x in reps)
+        assert reps[0].problem_description == "จอชุดตรงสว่างหน้า" and reps[0].repair_shop.name == "YB"
+        assert reps[0].condition_note == "ORI/NON: NON"
+        assert reps[0].received_at.date() == date(2026, 11, 14)
+        assert reps[1].device.serial_number is None and reps[1].device.capacity == "128GB"
+        assert db.session.execute(select(func.count(Device.id))).scalar_one() == 3
+
+    # วางชุดเดิมซ้ำ → เครื่องที่มีงานค้างถูกข้าม (กันนำเข้าซ้ำ)
+    html = _post(client, {"sheet_text": SHEET, "customer_id": company, "action": "preview"}).get_data(as_text=True)
+    assert "มีงานค้างอยู่แล้ว" in html and "นำเข้า 1 เครื่อง" in html  # เหลือแถว 2 (ไม่มี SN/IMEI)
+
+
+def test_import_needs_login(client):
+    assert client.get("/repairs/import").status_code == 302
+    assert client.get("/repairs/import/template.csv").status_code == 302

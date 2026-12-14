@@ -4,82 +4,60 @@ from flask import Blueprint, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.core.rbac import can, user_permissions
-from app.core.timeutil import BE_OFFSET
-from app.modules.home import repair_stats, services
-from app.modules.home.repair_stats import PRESETS, Period, Scope
-from app.modules.master_data import services as master
-from app.modules.repairs import services as repair_services
-from app.modules.repairs.filters import RepairFilter, _date, _int, local_today
+from app.modules.home import services
+from app.modules.repairs.filters import RepairFilter
 from app.modules.settings import services as settings_services
 
 bp = Blueprint("home", __name__, template_folder="templates")
 
 
-def _labels(series: dict) -> tuple[list[str], list[str]]:
-    short, full = [], []
-    for d in series["buckets"]:
-        if series["monthly"]:
-            text = f"{d.month:02d}/{(d.year + BE_OFFSET) % 100:02d}"
-            short.append(text)
-            full.append(f"เดือน {d.month:02d}/{d.year + BE_OFFSET}")
-        else:
-            short.append(f"{d.day:02d}/{d.month:02d}")
-            full.append(f"{d.day:02d}/{d.month:02d}/{d.year + BE_OFFSET}")
-    return short, full
-
-
 @bp.get("/")
 @login_required
 def index():
-    ctx = {"my_logins": services.my_login_count(current_user.id), "my_perm_count": len(user_permissions())}
+    """ภาพรวมงานซ่อม: การ์ดสถิติ + แท็บสถานะ + ตารางงาน (ทุกคนที่ดูงานซ่อมได้)"""
     if not can("repairs", "view"):
-        return render_template("home/index.html", stats=None, **ctx)
-    if not can("dashboard", "view"):
-        return _status_board()
-
-    args = request.args
-    period = Period.from_args(args.get("range"), _date(args.get("date_from")), _date(args.get("date_to")))
-    scope = Scope(shop_id=_int(args.get("shop_id")), qc_id=_int(args.get("qc_id")),
-                  mine_user_id=current_user.id if args.get("mine") == "1" else None)
-    stale_days = settings_services.get("repair.stale_days")
-    stats = repair_stats.compute(scope, period, stale_days)
-    short, full = _labels(stats.series)
-    chart = {"labels": short, "full_labels": full, "series": [
-        {"key": "received", "name": "รับเข้า", "values": stats.series["received"]},
-        {"key": "closed", "name": "ปิดงาน", "values": stats.series["closed"]},
-    ]}
-    # ฐานของลิงก์ไปหน้ารายการ: ขอบเขตเดียวกับ Dashboard
-    base = RepairFilter(shop_id=scope.shop_id, qc_id=scope.qc_id, mine=bool(scope.mine_user_id),
-                        state="all")
-    status_ids = {s.code: s.id for s in master.statuses()}
-    today = local_today()
-    oldest = repair_services.oldest_open(scope, 5)
-    return render_template(
-        "home/index.html", stats=stats, chart=chart, period=period, presets=PRESETS, scope=scope,
-        stale_days=stale_days, base=base, status_ids=status_ids, today=today, oldest=oldest,
-        shops=master.named_list("shop"), qcs=master.named_list("qc"),
-        **ctx)
+        return render_template("home/index.html", stats=None, my_logins=services.my_login_count(current_user.id),
+                               my_perm_count=len(user_permissions()))
+    return _overview()
 
 
-def _status_board():
-    """หน้าภาพรวมของคนที่ไม่มีสิทธิ์ดูแดชบอร์ด (เช่น คนรับงาน/QC): ตารางสถานะเครื่อง"""
-    from sqlalchemy import func, select
+def _overview():
+    from datetime import timedelta
+
+    from sqlalchemy import and_, case, func
 
     from app.core.pagination import paginate
     from app.core.timeutil import utcnow
     from app.extensions import db
-    from app.modules.repairs.filters import base_stmt
+    from app.modules.master_data.models import RepairStatus
+    from app.modules.repairs import export
+    from app.modules.repairs.filters import REPAIRING, TABS, apply_tab, base_stmt, stale_cutoff
     from app.modules.repairs.models import Repair
 
-    f = RepairFilter.from_args(request.args)
+    f = RepairFilter.from_args(request.args, default_state="all")
+    f.state, f.status_id, f.stale = "all", None, False  # สถานะคุมด้วยแท็บ
+    tab = request.args.get("tab") if request.args.get("tab") in TABS else "all"
     stale_days = settings_services.get("repair.stale_days")
-    pagination = paginate(f.order(f.apply(base_stmt(), current_user.id, stale_days)))
-    counts = dict(db.session.execute(select(Repair.status_id, func.count(Repair.id)).group_by(Repair.status_id)).all())
-    statuses = [(s, counts.get(s.id, 0)) for s in master.statuses() if s.is_active or counts.get(s.id)]
-    open_total = sum(n for s, n in statuses if not s.is_closed)
-    return render_template("home/status_board.html", pagination=pagination, f=f, statuses=statuses,
-                           open_total=open_total, qcs=master.named_list("qc"), now=utcnow(),
-                           stale_days=stale_days)
+    scoped = f.apply(base_stmt(), current_user.id, stale_days)
+
+    # ตัวเลขของการ์ด/แท็บ (ขอบเขตเดียวกับตัวกรอง แต่ไม่แยกแท็บ)
+    cutoff = stale_cutoff(stale_days)
+    open_ = RepairStatus.is_closed.is_(False)
+    row = db.session.execute(scoped.with_only_columns(
+        func.count(Repair.id),
+        func.sum(case((RepairStatus.code == REPAIRING, 1), else_=0)),
+        func.sum(case((and_(open_, RepairStatus.code != REPAIRING), 1), else_=0)),
+        func.sum(case((and_(open_, Repair.received_at < cutoff), 1), else_=0)),
+        func.sum(case((RepairStatus.is_closed.is_(True), 1), else_=0)),
+    ).order_by(None)).one()
+    counts = dict(zip(TABS, (int(v or 0) for v in row)))
+
+    stmt = apply_tab(scoped, tab, stale_days)
+    pagination = paginate(f.order(stmt))
+    rows = [(r, export.final_price(r)) for r in pagination.items]
+    return render_template(
+        "home/overview.html", f=f, tab=tab, counts=counts, rows=rows, pagination=pagination,
+        due_delta=timedelta(days=stale_days), now=utcnow())
 
 
 @bp.get("/search")

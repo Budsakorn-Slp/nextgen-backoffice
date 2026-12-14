@@ -10,7 +10,7 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from flask import current_app
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, func, or_, select
 
 from app.core.normalize import normalize_phone, normalize_serial
 from app.core.timeutil import parse_thai_date, to_local, utcnow
@@ -25,7 +25,26 @@ SORTS = {
     "received_asc": (Repair.received_at.asc(), Repair.id.asc()),
     "code_desc": (Repair.repair_code.desc(),),
     "status_changed": (Repair.status_changed_at.asc(), Repair.id.asc()),
+    "price_desc": (func.coalesce(Repair.actual_price, Repair.estimated_price).desc(), Repair.id.desc()),
 }
+# แท็บหน้าภาพรวม: ทั้งหมด / กำลังซ่อม / รอดำเนินการ (งานเปิดที่ยังไม่เริ่มซ่อม) / เกินกำหนด / เสร็จแล้ว
+TABS = ("all", "repairing", "waiting", "overdue", "done")
+TAB_LABELS = {"all": "ทั้งหมด", "repairing": "กำลังซ่อม", "waiting": "รอดำเนินการ", "overdue": "เกินกำหนด",
+              "done": "เสร็จแล้ว"}
+REPAIRING = "REPAIRING"
+
+
+def apply_tab(stmt: Select, tab: str, stale_days: int) -> Select:
+    """เงื่อนไขของแท็บภาพรวม (statement ต้อง join RepairStatus แล้ว)"""
+    if tab == "repairing":
+        return stmt.where(RepairStatus.code == REPAIRING)
+    if tab == "waiting":
+        return stmt.where(RepairStatus.is_closed.is_(False), RepairStatus.code != REPAIRING)
+    if tab == "overdue":
+        return stmt.where(RepairStatus.is_closed.is_(False), Repair.received_at < stale_cutoff(stale_days))
+    if tab == "done":
+        return stmt.where(RepairStatus.is_closed.is_(True))
+    return stmt
 MAX_RANGE_DAYS = 366
 
 

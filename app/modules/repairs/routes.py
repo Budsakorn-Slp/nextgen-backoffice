@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user
 from flask_wtf import FlaskForm
 
@@ -21,8 +21,8 @@ from app.modules.devices.services import CAPACITIES, DeviceData
 from app.modules.master_data.models import DeviceModel
 from app.modules.master_data import services as master
 from app.modules.repairs import services
-from app.modules.repairs.filters import RepairFilter, base_stmt
-from app.modules.repairs import export, intake
+from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt
+from app.modules.repairs import export, intake, sheet_import
 from app.modules.repairs.models import Repair
 from app.extensions import limiter
 from app.services import ocr
@@ -167,12 +167,17 @@ STATE_LABELS = {"open": "งานที่ยังไม่ปิด", "closed
 def _export_query():
     f = RepairFilter.from_args(request.args)
     stale_days = settings_services.get("repair.stale_days")
-    stmt = f.order(f.apply(base_stmt(), current_user.id, stale_days)).limit(export.MAX_EXPORT_ROWS + 1)
+    stmt = f.apply(base_stmt(), current_user.id, stale_days)
+    tab = request.args.get("tab")
+    if tab in TABS:
+        stmt = apply_tab(stmt, tab, stale_days)
+    stmt = f.order(stmt).limit(export.MAX_EXPORT_ROWS + 1)
     return f, list(db.session.execute(stmt).unique().scalars())
 
 
 def _describe(f: RepairFilter, n: int) -> str:
-    parts = [STATE_LABELS.get(f.state, "")]
+    tab = request.args.get("tab")
+    parts = [TAB_LABELS[tab] if tab in TAB_LABELS else STATE_LABELS.get(f.state, "")]
     if f.status_id:
         s = next((s for s in master.statuses() if s.id == f.status_id), None)
         parts = [f"สถานะ {s.name}" if s else ""]
@@ -335,11 +340,55 @@ def create():
     ), status
 
 
-@bp.get("/repairs/import")
+def _import_options() -> dict:
+    f = request.form
+    day = None
+    try:
+        day = sheet_import.parse_date(f.get("default_date", "")) if f.get("default_date") else None
+    except ValueError:
+        pass
+    as_int = lambda k: int(f[k]) if str(f.get(k, "")).isdigit() else None  # noqa: E731
+    return {"customer_id": as_int("customer_id"), "qc_id": as_int("qc_id"),
+            "default_shop_id": as_int("repair_shop_id"), "default_date": day}
+
+
+@bp.route("/repairs/import", methods=["GET", "POST"])
 @require_permission("repairs", "create")
 def import_sheet():
-    """แท็บ 2: เพิ่มหลายเครื่องจาก Google Sheet (Phase 5)"""
-    return render_template("repairs/import_sheet.html")
+    """แท็บ 2: เพิ่มหลายเครื่องจาก Google Sheet / Excel — วางข้อมูล → ดูตัวอย่าง → นำเข้า"""
+    preview, error, status = None, None, 200
+    text = request.form.get("sheet_text", "")
+    opts = _import_options() if request.method == "POST" else {
+        "customer_id": request.args.get("customer_id", type=int), "qc_id": None, "default_shop_id": None,
+        "default_date": None}
+    if request.method == "POST":
+        if not FlaskForm().validate_on_submit():
+            error, status = ServiceError("แบบฟอร์มหมดอายุ กรุณาลองใหม่"), 400
+        elif request.form.get("action") == "import":
+            try:
+                result = sheet_import.run(text, opts["customer_id"], opts["qc_id"], opts["default_shop_id"],
+                                          opts["default_date"], current_user.id)
+            except ServiceError as e:
+                error, status = e, 400
+            else:
+                session["import_result"] = {"created": result.created, "failed": result.failed}
+                return redirect(url_for("repairs.import_sheet", done=1))
+        if error is None or request.form.get("action") == "import":
+            preview = sheet_import.parse(text, opts["default_shop_id"], opts["default_date"])
+    done = session.pop("import_result", None) if request.args.get("done") else None
+    shops = master.named_list("shop", active_only=True)
+    return render_template(
+        "repairs/import_sheet.html", form=FlaskForm(), text=text, opts=opts, preview=preview, error=error,
+        done=done, companies=intake.companies(opts["customer_id"]), qcs=master.named_list("qc", active_only=True),
+        shops=shops, columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
+        sample=sheet_import.template_csv().decode("utf-8").lstrip("\ufeff").replace(",", "\t"),
+    ), status
+
+
+@bp.get("/repairs/import/template.csv")
+@require_permission("repairs", "create")
+def import_template():
+    return _download(sheet_import.template_csv(), "text/csv", "repair-import-template.csv")
 
 
 @bp.get("/repairs/api/lookup")
