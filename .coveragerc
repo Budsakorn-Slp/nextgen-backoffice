@@ -1,0 +1,25 @@
+# Coverage scope = core features ของระบบซ่อม (ดู docs/test-cases.md)
+# รับงาน/ติดตามงานซ่อม, บริษัท/QC, อุปกรณ์, ราคา YB, แดชบอร์ด, export, เข้าสู่ระบบ
+[run]
+branch = False
+include =
+    */app/modules/auth/*
+    */app/modules/customers/*
+    */app/modules/devices/*
+    */app/modules/repairs/*
+    */app/modules/master_data/*
+    */app/modules/home/*
+    */app/services/ocr.py
+    */app/core/normalize.py
+    */app/core/sequences.py
+    */app/core/rbac.py
+    */app/core/security.py
+
+[report]
+show_missing = True
+skip_covered = True
+fail_under = 90
+exclude_lines =
+    pragma: no cover
+    if TYPE_CHECKING:
+    raise NotImplementedError

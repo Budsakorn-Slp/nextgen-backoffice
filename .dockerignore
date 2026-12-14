@@ -18,3 +18,7 @@ tests
 docs
 docker-compose*.yml
 Dockerfile
+.coverage
+.coverage.*
+.coveragerc
+htmlcov

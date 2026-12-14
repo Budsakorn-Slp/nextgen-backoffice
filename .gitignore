@@ -11,3 +11,8 @@ logs/
 .claude/
 .pytest_cache/
 *.log
+
+# test coverage
+.coverage
+.coverage.*
+htmlcov/
