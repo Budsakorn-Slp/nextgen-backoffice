@@ -295,9 +295,17 @@
   "en": "Please choose an image",
   "zh": "请选择图片"
  },
+ "กรุณาเลือกรูปหรือวิดีโอ": {
+  "en": "Please choose photos or videos",
+  "zh": "请选择照片或视频"
+ },
  "กรุณาเลือกลูกค้าที่ใช้งานอยู่": {
   "en": "Please choose an active customer",
   "zh": "请选择启用中的客户"
+ },
+ "กรุณาแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์": {
+  "en": "Please attach at least 1 photo or video",
+  "zh": "请至少附上 1 个照片或视频"
  },
  "กลับหน้าหลัก": {
   "en": "Back to home",
@@ -346,6 +354,10 @@
  "กำลังอ่านสติ๊กเกอร์และค้นหาเครื่อง…": {
   "en": "Reading the sticker and searching…",
   "zh": "正在识别标签并查找设备…"
+ },
+ "กำลังเตรียมไฟล์ รอสักครู่แล้วกดอีกครั้ง": {
+  "en": "Preparing files — wait a moment and try again",
+  "zh": "正在准备文件，请稍候再试"
  },
  "กำหนดว่าแต่ละบทบาททำอะไรได้บ้างในแต่ละโมดูล": {
   "en": "Define what each role can do in each module",
@@ -783,6 +795,10 @@
   "en": "Repair finished — choose the result to close the job",
   "zh": "维修完成 — 选择结果以结单"
  },
+ "ซ่อมเสร็จแล้ว แนบรูป/วิดีโอหลังซ่อม แล้วเลือกผลการซ่อมเพื่อปิดงาน": {
+  "en": "Repair done — attach after-repair photos/videos, then choose the result to close the job",
+  "zh": "维修完成 — 附上维修后的照片/视频，然后选择结果结案"
+ },
  "ซ่อมไม่สำเร็จ / ปิดงาน": {
   "en": "Not repaired / closed",
   "zh": "维修失败 / 结单"
@@ -927,6 +943,10 @@
   "en": "There must be at least 1 active Super Admin",
   "zh": "至少需要 1 位启用中的超级管理员"
  },
+ "ต้องแนบอย่างน้อย 1 ไฟล์": {
+  "en": "At least 1 file required",
+  "zh": "至少需附 1 个文件"
+ },
  "ถัดไป": {
   "en": "Next",
   "zh": "下一页"
@@ -962,6 +982,10 @@
  "ถ่ายรูปให้ระบบอ่าน หรือกรอกเอง": {
   "en": "Photo auto-read, or type it in",
   "zh": "拍照识别或手动填写"
+ },
+ "ถ่ายวิดีโอ": {
+  "en": "Record video",
+  "zh": "录制视频"
  },
  "ถ่ายให้เห็นรุ่น สี SOH SN IMEI ชัด ๆ ระบบจะอ่านแล้วกรอกข้อมูลด้านขวาให้ ตรวจทานก่อนบันทึก": {
   "en": "Make model, colour, SOH, SN and IMEI clearly visible; the system reads them and fills the right side — check before saving",
@@ -1191,6 +1215,14 @@
   "en": "Status saved",
   "zh": "状态已保存"
  },
+ "บันทึกอาการและราคา": {
+  "en": "Save faults and price",
+  "zh": "保存故障和价格"
+ },
+ "บันทึกอาการและราคาแล้ว": {
+  "en": "Faults and price saved",
+  "zh": "故障和价格已保存"
+ },
  "บันทึกเมื่อ": {
   "en": "Created",
   "zh": "创建时间"
@@ -1327,6 +1359,14 @@
   "en": "Closed from",
   "zh": "结单起始"
  },
+ "ปิดงานต้องแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์": {
+  "en": "Closing a job needs at least 1 photo or video",
+  "zh": "结案需至少附上 1 个照片或视频"
+ },
+ "ปิดงานต้องแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์ (ใช้ช่องแนบไฟล์ในการ์ด \"ปิดงาน\")": {
+  "en": "Closing a job needs at least 1 photo or video (use the file field in the \"Close job\" card)",
+  "zh": "结案需至少附上 1 个照片或视频（请使用“结案”卡片中的附件栏）"
+ },
  "ปิดงานเป็น": {
   "en": "Close job as",
   "zh": "结单为"
@@ -1362,6 +1402,10 @@
  "ผล": {
   "en": "Result",
   "zh": "结果"
+ },
+ "ผลการซ่อม": {
+  "en": "Repair result",
+  "zh": "维修结果"
  },
  "ผลการตรวจสอบอาการจริง": {
   "en": "Actual fault check",
@@ -1627,6 +1671,10 @@
   "en": "No photos yet",
   "zh": "暂无照片"
  },
+ "ยังไม่มีรูปหรือวิดีโอ": {
+  "en": "No photos or videos yet",
+  "zh": "暂无照片或视频"
+ },
  "ยังไม่มีหมายเหตุ": {
   "en": "No notes yet",
   "zh": "暂无备注"
@@ -1647,6 +1695,10 @@
   "en": "No faults ticked yet",
   "zh": "尚未勾选故障"
  },
+ "ยังไม่ได้มอบหมาย": {
+  "en": "Not assigned yet",
+  "zh": "尚未分配"
+ },
  "ยังไม่ได้เลือก": {
   "en": "Not selected",
   "zh": "未选择"
@@ -1659,6 +1711,10 @@
   "en": "No model selected",
   "zh": "尚未选择型号"
  },
+ "ยังไม่ได้เลือกอาการ": {
+  "en": "No faults selected yet",
+  "zh": "尚未选择故障"
+ },
  "ยี่ห้อ": {
   "en": "Brand",
   "zh": "品牌"
@@ -1666,6 +1722,10 @@
  "ยี่ห้อและรุ่น": {
   "en": "Brands & models",
   "zh": "品牌与型号"
+ },
+ "ยืนยันปิดงาน": {
+  "en": "Confirm close",
+  "zh": "确认结案"
  },
  "ยืนยันย้ายเจ้าของเครื่อง?": {
   "en": "Confirm transferring the owner?",
@@ -1710,6 +1770,10 @@
  "รวมตามรายการ": {
   "en": "Item total",
   "zh": "按项目合计"
+ },
+ "รวมรายการซ่อม": {
+  "en": "Repair items total",
+  "zh": "维修项目合计"
  },
  "รหัส": {
   "en": "Code",
@@ -1807,6 +1871,10 @@
   "en": "Only JPG, PNG, WebP are supported (for HEIC, set the camera to 'Most Compatible')",
   "zh": "仅支持 JPG、PNG、WebP（HEIC 请将相机设为“兼容性最佳”）"
  },
+ "รองรับเฉพาะวิดีโอ MP4 / MOV (วิดีโอจากกล้องมือถือ)": {
+  "en": "Only MP4 / MOV videos are supported (phone camera videos)",
+  "zh": "仅支持 MP4 / MOV 视频（手机拍摄）"
+ },
  "รอดำเนินการ": {
   "en": "Pending",
   "zh": "待处理"
@@ -1846,6 +1914,10 @@
  "ระบบลบข้อมูลตำแหน่ง (GPS) ในรูปให้อัตโนมัติ": {
   "en": "Location (GPS) data is removed from photos automatically",
   "zh": "系统会自动删除照片中的位置（GPS）信息"
+ },
+ "ระหว่างงาน": {
+  "en": "During work",
+  "zh": "维修中"
  },
  "รับจากบริษัทนี้วันนี้": {
   "en": "Received from this company today:",
@@ -1951,6 +2023,10 @@
   "en": "Entered prices include VAT",
   "zh": "填写的价格已含增值税"
  },
+ "ราคาที่ใช้สรุป": {
+  "en": "Final price",
+  "zh": "结算价格"
+ },
  "ราคาประเมิน": {
   "en": "Estimate",
   "zh": "估价"
@@ -2027,6 +2103,10 @@
   "en": "Details",
   "zh": "详情"
  },
+ "รายละเอียดงาน": {
+  "en": "Job details",
+  "zh": "工单详情"
+ },
  "รายละเอียดอื่น ๆ": {
   "en": "Other details",
   "zh": "其他说明"
@@ -2079,6 +2159,10 @@
   "en": "Model does not match the chosen brand",
   "zh": "型号与所选品牌不符"
  },
+ "รูป / วิดีโอตอนปิดงาน": {
+  "en": "Photos / videos at closing",
+  "zh": "结案照片 / 视频"
+ },
  "รูปงานซ่อม": {
   "en": "Repair photos",
   "zh": "维修照片"
@@ -2086,6 +2170,14 @@
  "รูปภาพ (": {
   "en": "Photos (",
   "zh": "照片（"
+ },
+ "รูปภาพ / วิดีโอ": {
+  "en": "Photos / videos",
+  "zh": "照片 / 视频"
+ },
+ "รูปภาพและวิดีโอ": {
+  "en": "Photos and videos",
+  "zh": "照片和视频"
  },
  "รูปมีความละเอียดสูงเกินไป": {
   "en": "Image resolution is too high",
@@ -2107,9 +2199,17 @@
   "en": "Invalid phone format",
   "zh": "电话格式不正确"
  },
+ "รูปและวิดีโอ": {
+  "en": "Photos and videos",
+  "zh": "照片和视频"
+ },
  "รูปใหญ่เกินไป": {
   "en": "Image is too large",
   "zh": "图片过大"
+ },
+ "รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที ไม่เกิน 200 MB": {
+  "en": "Photos up to 6 MB (larger ones are resized automatically) · MP4 / MOV videos up to 1 minute and 200 MB",
+  "zh": "照片不超过 6 MB（更大的会自动缩小）· MP4 / MOV 视频不超过 1 分钟、200 MB"
  },
  "ร้าน": {
   "en": "Shop",
@@ -2182,6 +2282,10 @@
  "ลบแถว": {
   "en": "Remove row",
   "zh": "删除行"
+ },
+ "ลบไฟล์นี้?": {
+  "en": "Delete this file?",
+  "zh": "删除此文件？"
  },
  "ลบไฟล์ไม่สำเร็จ": {
   "en": "Could not delete the file",
@@ -2290,6 +2394,26 @@
  "วางข้อมูลจาก Google Sheet / Excel": {
   "en": "Paste from Google Sheet / Excel",
   "zh": "从 Google 表格 / Excel 粘贴"
+ },
+ "วิ": {
+  "en": "s",
+  "zh": "秒"
+ },
+ "วิดีโอ": {
+  "en": "Video",
+  "zh": "视频"
+ },
+ "วิดีโองานซ่อม": {
+  "en": "Repair video",
+  "zh": "维修视频"
+ },
+ "วิดีโอยาวเกิน 1 นาที ({n} วินาที)": {
+  "en": "Video is longer than 1 minute ({n} s)",
+  "zh": "视频超过 1 分钟（{n} 秒）"
+ },
+ "วิดีโอใหญ่เกิน 200 MB": {
+  "en": "Video is larger than 200 MB",
+  "zh": "视频超过 200 MB"
  },
  "วิธีรับเครื่อง": {
   "en": "Intake method",
@@ -2519,6 +2643,10 @@
   "en": "Note (optional)",
   "zh": "备注（选填）"
  },
+ "หมายเหตุปิดงาน": {
+  "en": "Closing note",
+  "zh": "结案备注"
+ },
  "หมายเหตุภายใน": {
   "en": "Internal notes",
   "zh": "内部备注"
@@ -2590,6 +2718,10 @@
  "อัปโหลดรูปแล้ว": {
   "en": "Photos uploaded",
   "zh": "照片已上传"
+ },
+ "อัปโหลดไฟล์แล้ว": {
+  "en": "Files uploaded",
+  "zh": "文件已上传"
  },
  "อาการ": {
   "en": "Fault",
@@ -2702,6 +2834,10 @@
  "อ่านข้อมูลจากรูปไม่ได้ — ลองถ่ายใหม่ให้ชัดขึ้น หรือกรอกเอง": {
   "en": "Couldn't read the photo — retake it more clearly, or type it in",
   "zh": "无法从照片识别 — 请重新拍清楚或手动填写"
+ },
+ "อ่านความยาววิดีโอไม่ได้ ไฟล์อาจเสีย": {
+  "en": "Couldn't read the video length — the file may be damaged",
+  "zh": "无法读取视频时长，文件可能已损坏"
  },
  "อ่านรูปนานเกินไป ลองถ่ายใหม่ให้เห็นสติ๊กเกอร์ชัดขึ้น": {
   "en": "Reading took too long — retake with the sticker clearer",
@@ -2871,6 +3007,10 @@
   "en": "e.g. cracked top-right screen, dented edge",
   "zh": "例如 屏幕右上角破裂、边框凹陷"
  },
+ "เช่น เปลี่ยนจอแล้ว ทดสอบทัชครบทุกจุด": {
+  "en": "e.g. Screen replaced, touch tested everywhere",
+  "zh": "例如：已更换屏幕，触控全部测试通过"
+ },
  "เช่น เปลี่ยนลำโพงล่าง": {
   "en": "e.g. Replace bottom speaker",
   "zh": "例如 更换底部扬声器"
@@ -2959,6 +3099,10 @@
   "en": "Change status",
   "zh": "更改状态"
  },
+ "เปลี่ยนสถานะเมื่อ": {
+  "en": "Status changed",
+  "zh": "状态更新于"
+ },
  "เปลี่ยนสถานะแล้ว": {
   "en": "Status changed",
   "zh": "状态已更改"
@@ -3002,6 +3146,10 @@
  "เปิดงานที่ปิดแล้วได้เฉพาะผู้มีสิทธิ์อนุมัติ": {
   "en": "Only approvers can reopen closed jobs",
   "zh": "仅审批权限者可重新打开已结工单"
+ },
+ "เปิดงานอีกครั้ง": {
+  "en": "Reopen job",
+  "zh": "重新开启"
  },
  "เปิดชีตไม่ได้ — ตั้งค่าแชร์ของชีตเป็น \"ทุกคนที่มีลิงก์\" (ผู้มีสิทธิ์อ่าน) ก่อน หรือคัดลอกข้อมูลมาวางแทน": {
   "en": "Can't open the sheet — set sharing to \"Anyone with the link\" (Viewer) first, or paste the data instead",
@@ -3219,6 +3367,14 @@
   "en": "Choose photos",
   "zh": "选择照片"
  },
+ "เลือกรูปหรือวิดีโอ": {
+  "en": "Choose photos or videos",
+  "zh": "选择照片或视频"
+ },
+ "เลือกวิดีโอ": {
+  "en": "Choose video",
+  "zh": "选择视频"
+ },
  "เลือกอาการ ระบบจะใส่ราคาอ้างอิงตามรุ่นให้ แก้ได้)": {
   "en": "pick a fault and the model reference price is filled in; editable)",
   "zh": "选择故障，系统按型号填入参考价，可修改）"
@@ -3311,6 +3467,10 @@
   "en": "Changed {changed} settings",
   "zh": "修改 {changed} 项设置"
  },
+ "แก้ไขข้อมูลงาน": {
+  "en": "Edit job details",
+  "zh": "编辑工单信息"
+ },
  "แก้ไขงาน": {
   "en": "Edit job",
   "zh": "编辑工单"
@@ -3398,6 +3558,14 @@
  "แนบรูปได้ไม่เกิน {MAX_ATTACHMENTS} รูปต่องาน (มีแล้ว {existing})": {
   "en": "At most {MAX_ATTACHMENTS} photos per job ({existing} already)",
   "zh": "每个工单最多 {MAX_ATTACHMENTS} 张照片（已有 {existing} 张）"
+ },
+ "แนบแล้ว": {
+  "en": "attached",
+  "zh": "已附"
+ },
+ "แนบไฟล์": {
+  "en": "Attach files",
+  "zh": "附加文件"
  },
  "แบบฟอร์มหมดอายุ กรุณาลองใหม่": {
   "en": "The form expired, please try again",
@@ -3498,6 +3666,10 @@
  "ไปหน้าภาพรวม": {
   "en": "Go to overview",
   "zh": "前往总览"
+ },
+ "ไฟล์": {
+  "en": "file(s)",
+  "zh": "个文件"
  },
  "ไฟล์ Excel ให้คัดลอกตารางมาวาง หรือบันทึกเป็น CSV ก่อน": {
   "en": "For Excel files, copy and paste the table, or save as CSV first",

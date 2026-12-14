@@ -3,7 +3,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, session, url_for
+from flask import (Blueprint, Response, abort, current_app, flash, redirect, render_template, request, send_file,
+                   session, url_for)
 from flask_login import current_user
 from flask_wtf import FlaskForm
 
@@ -18,7 +19,7 @@ from app.modules.audit.models import AuditLog
 from app.modules.customers import services as customer_services
 from app.modules.devices import services as device_services
 from app.modules.devices.services import CAPACITIES, DeviceData
-from app.modules.master_data.models import DeviceModel
+from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
 from app.modules.repairs import services
 from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, local_today
@@ -180,6 +181,15 @@ def _form_context(device, repair=None) -> dict:
             "price_map": master.price_map(device.model_id if device else None)}
 
 
+def _detail_symptoms(repair) -> dict:
+    """ช่องติ๊กอาการในหน้ารายละเอียด (เหมือนหน้าแก้ไข)"""
+    faults = master.named_list("fault", active_only=True)
+    for i in repair.items:
+        if i.fault_type and i.fault_type not in faults:
+            faults.append(i.fault_type)
+    return {"faults": faults, "device": repair.device, **_symptom_state(repair, repair.device, faults)}
+
+
 def _form_items(repair) -> list[dict]:
     """แถวรายการซ่อมที่จะแสดง (จากข้อมูลที่ส่งมา หรือจากงานเดิม)"""
     if request.method == "POST":
@@ -336,8 +346,13 @@ def _intake_data(v: dict, shops) -> tuple[DeviceData, RepairData]:
     return device, repair
 
 
-def _files(name: str) -> list[tuple[str, bytes]]:
-    return [(f.filename, f.read()) for f in request.files.getlist(name) if f and f.filename]
+# ช่องไฟล์ในหน้ารับเครื่อง → ประเภทรูป (วิดีโอบันทึกเป็น VIDEO เสมอ)
+INTAKE_MEDIA = (("sticker_photos", "STICKER"), ("photos", "PHOTO"), ("videos", "PHOTO"), ("ref_photos", "REF"))
+
+
+def _uploads(name: str) -> list:
+    """ไฟล์ที่เลือกในช่องนี้ (FileStorage — วิดีโอไม่ต้องโหลดทั้งไฟล์เข้าหน่วยความจำ)"""
+    return [f for f in request.files.getlist(name) if f and f.filename]
 
 
 @bp.route("/repairs/new", methods=["GET", "POST"])
@@ -357,6 +372,11 @@ def create():
             error, status = ServiceError("แบบฟอร์มหมดอายุ กรุณาลองใหม่"), 400
         else:
             try:
+                # ไฟล์แนบตอนรับเครื่อง: ต้องมีรูปหรือวิดีโออย่างน้อย 1 ไฟล์ และตรวจทั้งหมดก่อนสร้างงาน
+                groups = [(kind, _uploads(name)) for name, kind in INTAKE_MEDIA]
+                if not any(files for _, files in groups):
+                    raise ServiceError("กรุณาแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์", field="media")
+                prepared = [(kind, services.prepare_media(files)) for kind, files in groups if files]
                 device_data, repair_data = _intake_data(v, shops)
                 device_id = int(v["device_id"]) if str(v.get("device_id", "")).isdigit() else None
                 result = intake.run(int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None,
@@ -369,14 +389,11 @@ def create():
             else:
                 repair = result.repair
                 photo_errors = []
-                for field_name, kind in (("sticker_photos", "STICKER"), ("photos", "PHOTO"),
-                                         ("ref_photos", "REF")):
-                    files = _files(field_name)
-                    if files:
-                        try:
-                            services.add_attachments(repair.id, files, current_user.id, kind)
-                        except ServiceError as e:
-                            photo_errors.append(e.message)
+                for kind, items in prepared:
+                    try:
+                        services.save_media(repair.id, items, current_user.id, kind, "INTAKE")
+                    except ServiceError as e:
+                        photo_errors.append(e.message)
                 flash(f"รับเครื่องแล้ว เลขที่งาน {repair.repair_code}", "success")
                 for msg in photo_errors:
                     flash(f"บันทึกงานแล้ว แต่รูปยังไม่ได้แนบ: {msg} — อัปโหลดใหม่ได้ที่หน้างาน", "warning")
@@ -546,6 +563,8 @@ def detail(repair_id: int):
         items_total=services.total_items(repair.items), final_price=export.final_price(repair), form=FlaskForm(),
         can_approve=can("repairs", "approve"), max_mb=current_app.config["UPLOAD_MAX_BYTES"] // (1024 * 1024),
         due=services.due_date(repair, settings_services.get("repair.stale_days")), today=local_today(),
+        close_media=services.media_count(repair.id, "CLOSE"),
+        **_detail_symptoms(repair),
     )
 
 
@@ -602,9 +621,39 @@ def _action(repair_id: int, fn, success: str):
 @bp.post("/repairs/<int:repair_id>/status")
 @require_permission("repairs", "edit")
 def change_status(repair_id: int):
-    return _action(repair_id, lambda: services.change_status(
-        repair_id, request.form.get("status_id", 0, type=int), request.form.get("note"), _version(),
-        current_user.id, can("repairs", "approve")), "เปลี่ยนสถานะแล้ว")
+    status_id = request.form.get("status_id", 0, type=int)
+    version = _version()
+
+    def run():
+        repair = _get_or_404(repair_id)
+        target = db.session.get(RepairStatus, status_id)
+        closing = target is not None and target.is_closed and not repair.is_closed
+        files = _uploads("close_files")
+        if closing and not files and not services.media_count(repair_id, "CLOSE"):
+            raise ServiceError("ปิดงานต้องแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์ (ใช้ช่องแนบไฟล์ในการ์ด \"ปิดงาน\")",
+                               field="close_files")
+        if repair.version != version:
+            raise services.StaleVersion()
+        if files:
+            services.save_media(repair_id, services.prepare_media(files), current_user.id, "PHOTO",
+                                "CLOSE" if closing else "WORK")
+        return services.change_status(repair_id, status_id, request.form.get("note"), version,
+                                      current_user.id, can("repairs", "approve"))
+    return _action(repair_id, run, "เปลี่ยนสถานะแล้ว")
+
+
+@bp.post("/repairs/<int:repair_id>/items")
+@require_permission("repairs", "edit")
+def save_items(repair_id: int):
+    """ติ๊กอาการ / รายการเพิ่มเติม / ราคาประเมิน จากหน้ารายละเอียดงาน (ข้อมูลอื่นของงานคงเดิม)"""
+    def run():
+        repair = _get_or_404(repair_id)
+        data = services.data_from(repair)
+        data.items = _merged_items(repair)
+        if "estimated_price" in request.form:
+            data.estimated_price = request.form.get("estimated_price", "")
+        return services.update_repair(repair_id, data, _version(), current_user.id, can("repairs", "approve"))
+    return _action(repair_id, run, "บันทึกอาการและราคาแล้ว")
 
 
 @bp.post("/repairs/<int:repair_id>/price")
@@ -638,8 +687,9 @@ def delete_note(repair_id: int, note_id: int):
 @bp.post("/repairs/<int:repair_id>/attachments")
 @require_permission("repairs", "edit")
 def upload(repair_id: int):
-    files = [(f.filename, f.read()) for f in request.files.getlist("files") if f and f.filename]
-    return _action(repair_id, lambda: services.add_attachments(repair_id, files, current_user.id), "อัปโหลดรูปแล้ว")
+    files = _uploads("files")
+    return _action(repair_id, lambda: services.add_attachments(repair_id, files, current_user.id),
+                   "อัปโหลดไฟล์แล้ว")
 
 
 @bp.post("/repairs/<int:repair_id>/attachments/<int:attachment_id>/delete")
@@ -661,6 +711,9 @@ def attachment(repair_id: int, attachment_id: int):
     storage = get_storage()
     if hasattr(storage, "presigned_url"):
         resp = redirect(storage.presigned_url(key))
+    elif att.is_video and hasattr(storage, "path_for"):
+        # วิดีโอ: ส่งแบบรองรับ Range เพื่อให้กดเลื่อนดูได้
+        resp = send_file(storage.path_for(key), mimetype=att.content_type, conditional=True)
     else:
         resp = current_app.response_class(storage.open(key), mimetype=att.content_type)
     resp.headers["Cache-Control"] = "private, max-age=300"

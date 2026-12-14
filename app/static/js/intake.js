@@ -183,8 +183,10 @@
       box.querySelectorAll("[data-from='" + input.id + "']").forEach(function (n) { n.remove(); });
       if (!input.id) input.id = "f" + Math.random().toString(36).slice(2);
       Array.prototype.forEach.call(input.files, function (f) {
-        var img = document.createElement("img");
-        img.src = URL.createObjectURL(f); img.alt = f.name; img.className = "thumb";
+        var video = /^video\//.test(f.type) || /\.(mp4|mov|m4v)$/i.test(f.name);
+        var img = document.createElement(video ? "video" : "img");
+        img.src = URL.createObjectURL(f); img.className = "thumb";
+        if (video) { img.muted = true; img.preload = "metadata"; } else { img.alt = f.name; }
         img.setAttribute("data-from", input.id);
         box.append(img);
       });

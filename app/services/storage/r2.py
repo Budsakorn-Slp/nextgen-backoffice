@@ -33,6 +33,10 @@ class R2Storage(Storage):
     def save(self, key: str, data: bytes, content_type: str) -> None:
         self.client.put_object(Bucket=self.bucket, Key=validate_key(key), Body=data, ContentType=content_type)
 
+    def save_stream(self, key: str, stream, content_type: str) -> None:
+        stream.seek(0)
+        self.client.upload_fileobj(stream, self.bucket, validate_key(key), ExtraArgs={"ContentType": content_type})
+
     def open(self, key: str) -> bytes:
         return self.client.get_object(Bucket=self.bucket, Key=validate_key(key))["Body"].read()
 

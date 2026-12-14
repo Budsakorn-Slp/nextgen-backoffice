@@ -147,3 +147,24 @@ def admin(app, make_user):
 @pytest.fixture
 def staff(make_user):
     return make_user("staff1", "STAFF")
+
+
+def media_file(name: str = "photo.png"):
+    """รูป PNG เล็ก ๆ สำหรับแนบในฟอร์ม (หน้ารับเครื่อง / ปิดงานต้องมีไฟล์อย่างน้อย 1 ไฟล์)"""
+    import io as _io
+
+    from PIL import Image as _Image
+    buf = _io.BytesIO()
+    _Image.new("RGB", (24, 16), (30, 120, 200)).save(buf, "PNG")
+    buf.seek(0)
+    return (buf, name)
+
+
+def mp4_bytes(seconds: float, brand: bytes = b"isom", mdat: int = 64) -> bytes:
+    """ไฟล์ MP4 จำลอง (ftyp + mdat + moov/mvhd) — moov อยู่ท้ายไฟล์แบบที่มือถือบางรุ่นบันทึก"""
+    import struct as _s
+
+    def box(kind: bytes, body: bytes) -> bytes:
+        return _s.pack(">I", len(body) + 8) + kind + body
+    mvhd = box(b"mvhd", bytes(4) + bytes(8) + _s.pack(">II", 1000, int(seconds * 1000)) + bytes(80))
+    return box(b"ftyp", brand + bytes(4) + b"isommp41") + box(b"mdat", bytes(mdat)) + box(b"moov", mvhd)

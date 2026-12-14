@@ -79,9 +79,11 @@ class BaseConfig:
     APP_TIMEZONE = _env("APP_TIMEZONE", "Asia/Bangkok")
 
     # ---- Upload / Storage ----
-    UPLOAD_MAX_BYTES = _int("UPLOAD_MAX_BYTES", 15 * 1024 * 1024)
+    # รูปต้นฉบับรับได้ถึงขนาดนี้ (ระบบย่อให้ไฟล์ที่เก็บไม่เกิน 6 MB) · วิดีโอ MP4/MOV ไม่เกิน 200 MB และ 1 นาที
+    UPLOAD_MAX_BYTES = _int("UPLOAD_MAX_BYTES", 30 * 1024 * 1024)
+    VIDEO_MAX_BYTES = _int("VIDEO_MAX_BYTES", 200 * 1024 * 1024)
     # ทั้งคำขอ (หน้ารับเครื่องแนบรูปจากมือถือได้หลายรูปพร้อมกัน) — ขนาดต่อไฟล์ยังจำกัดด้วย UPLOAD_MAX_BYTES
-    MAX_CONTENT_LENGTH = _int("MAX_REQUEST_BYTES", 80 * 1024 * 1024)
+    MAX_CONTENT_LENGTH = _int("MAX_REQUEST_BYTES", 260 * 1024 * 1024)
     STORAGE_BACKEND = _env("STORAGE_BACKEND", "local")
     # ---- OCR (Tesseract) — ว่าง = หาใน PATH / ตำแหน่งติดตั้งมาตรฐานของ Windows
     TESSERACT_CMD = _env("TESSERACT_CMD")

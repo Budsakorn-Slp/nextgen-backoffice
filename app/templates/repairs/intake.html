@@ -2,9 +2,9 @@
 {% from "_macros.html" import page_header %}
 {% block title %}{{ _('รับเครื่อง') }}{% endblock %}
 {% macro sel(value, current) %}{{ 'selected' if value|string == (current or '')|string }}{% endmacro %}
-{% macro photo_input(name, icon, label, preview, capture=false, ocr=false) -%}
+{% macro photo_input(name, icon, label, preview, capture=false, ocr=false, accept='image/*') -%}
   <label class="btn btn-light btn-sm"><i class="bi {{ icon }}"></i> {{ label }}
-    <input class="visually-hidden" type="file" name="{{ name }}" accept="image/*" data-preview="{{ preview }}" {% if ocr %}data-ocr{% endif %}
+    <input class="visually-hidden" type="file" name="{{ name }}" accept="{{ accept }}" data-preview="{{ preview }}" data-media {% if ocr %}data-ocr{% endif %}
            {% if capture %}capture="environment"{% else %}multiple{% endif %}></label>
 {%- endmacro %}
 {% block content %}
@@ -13,7 +13,7 @@
 {% endcall %}
 {% include "repairs/_intake_tabs.html" %}
 
-<form method="post" enctype="multipart/form-data" id="intake-form" class="intake" novalidate>
+<form method="post" enctype="multipart/form-data" id="intake-form" class="intake" novalidate data-require-media="{{ _('กรุณาแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์') }}">
   <input type="hidden" name="csrf_token" value="{{ form.csrf_token.current_token }}">
   <input type="hidden" name="device_id" id="device_id" value="{{ v.device_id or '' }}">
   {% if error %}<div class="alert alert-danger" role="alert"><i class="bi bi-x-circle"></i> {{ _(error.message) }}</div>{% endif %}
@@ -54,7 +54,8 @@
   <section class="card mb-3"><div class="card-body">
     <div class="row g-4">
       <div class="col-lg-5">
-        <h2 class="step-title">{{ _('อัปโหลดรูป') }}</h2>
+        <h2 class="step-title">{{ _('รูปและวิดีโอ') }} <span class="badge text-bg-danger fw-normal">{{ _('ต้องแนบอย่างน้อย 1 ไฟล์') }}</span></h2>
+        <div class="form-hint mb-2">{{ _('รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที ไม่เกิน 200 MB') }}</div>
         <div class="photo-box mb-3" id="sticker-box">
           <div class="fw-semibold"><i class="bi bi-magic"></i> {{ _('สติ๊กเกอร์หลังเครื่อง') }} <span class="badge text-bg-primary">{{ _('อ่านอัตโนมัติ') }}</span></div>
           <div class="form-hint mb-2">{{ _('ถ่ายให้เห็นรุ่น สี SOH SN IMEI ชัด ๆ ระบบจะอ่านแล้วกรอกข้อมูลด้านขวาให้ ตรวจทานก่อนบันทึก') }}</div>
@@ -68,6 +69,8 @@
           <div class="form-hint mb-2">{{ _('หน้า / หลัง / ขอบ / จุดที่มีรอย เก็บไว้อ้างอิง (ระบบไม่อ่านรูปกลุ่มนี้)') }}</div>
           {{ photo_input('photos', 'bi-camera-fill', _('ถ่ายรูป'), 'photo-prev', capture=true) }}
           {{ photo_input('photos', 'bi-images', _('เลือกไฟล์'), 'photo-prev') }}
+          {{ photo_input('videos', 'bi-camera-video-fill', _('ถ่ายวิดีโอ'), 'photo-prev', capture=true, accept='video/*') }}
+          {{ photo_input('videos', 'bi-film', _('เลือกวิดีโอ'), 'photo-prev', accept='video/mp4,video/quicktime,video/*') }}
           <div class="thumbs" id="photo-prev"></div>
         </div>
       </div>

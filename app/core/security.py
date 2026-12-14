@@ -13,6 +13,7 @@ CSP = "; ".join(
     [
         "default-src 'self'",
         "img-src 'self' data: blob: https://*.r2.cloudflarestorage.com",
+        "media-src 'self' blob: https://*.r2.cloudflarestorage.com",
         "style-src 'self'",
         "script-src 'self'",
         "font-src 'self'",

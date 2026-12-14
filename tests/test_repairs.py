@@ -21,7 +21,7 @@ from app.modules.master_data.models import Brand, DeviceModel, FaultType, Repair
 from app.modules.repairs import services as rs
 from app.modules.repairs.models import Repair, RepairAttachment, RepairNote, RepairStatusHistory
 from app.modules.repairs.services import ItemData, RepairData, StaleVersion
-from tests.conftest import login, post
+from tests.conftest import login, media_file, post
 
 
 def _status(code):
@@ -241,10 +241,12 @@ def test_intake_flow_via_routes(app, client, setup):
             "imei1": "490154203237518", "problem_description": "จอแตก", "fault_ids": [str(fault_id)],
             "accessories": ["เคส", "ปลอม"], "accessories_other": "สายคล้อง", "estimated_price": "2500",
             "received_at": "2569-01-01T10:00", "then": "view"}
-    r = post(client, "/repairs/new", data, token_page="/repairs")
+    r = post(client, "/repairs/new", {**data, "photos": media_file()}, token_page="/repairs")
     assert r.status_code == 400  # วันที่ผิดรูปแบบ
     data["received_at"] = ""
     r = post(client, "/repairs/new", data, token_page="/repairs")
+    assert r.status_code == 400 and "แนบรูปหรือวิดีโอ" in r.get_data(as_text=True)  # ไม่มีไฟล์แนบ
+    r = post(client, "/repairs/new", {**data, "photos": media_file()}, token_page="/repairs")
     assert r.status_code == 302, r.get_data(as_text=True)[:500]
     detail_url = r.headers["Location"]
     html = client.get(detail_url).get_data(as_text=True)
@@ -267,7 +269,8 @@ def test_intake_flow_via_routes(app, client, setup):
                     "files": [(io.BytesIO(_png()), "x.png")]}, content_type="multipart/form-data")
     assert r.status_code == 302
     with app.app_context():
-        att = db.session.execute(select(RepairAttachment)).scalar_one()
+        att = db.session.execute(select(RepairAttachment).where(RepairAttachment.stage == "WORK")).scalar_one()
+        assert rs.media_count(rid, "INTAKE") == 1  # รูปที่แนบตอนรับเครื่อง
     img = client.get(f"/repairs/{rid}/attachments/{att.id}?thumb=1")
     assert img.status_code == 200 and img.data[:4] == b"RIFF"
 
@@ -359,7 +362,8 @@ def test_edit_tick_faults_for_imported_job(app, client, setup):
         db.session.commit()
         rid = _create(setup, problem="แบตเสื่อม").id
     login(client, "root")
-    assert 'href="/repairs/%d/edit#symptoms"' % rid in client.get(f"/repairs/{rid}").get_data(as_text=True)
+    detail = client.get(f"/repairs/{rid}").get_data(as_text=True)
+    assert 'name="fault_ids"' in detail and 'action="/repairs/%d/items"' % rid in detail  # ติ๊กอาการได้จากหน้ารายละเอียด
     page = client.get(f"/repairs/{rid}/edit").get_data(as_text=True)
     assert 'name="fault_ids"' in page and 'id="symptoms"' in page
     received = re.search(r'name="received_at"[^>]*value="([^"]+)"', page).group(1)

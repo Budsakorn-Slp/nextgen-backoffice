@@ -15,7 +15,7 @@ from app.modules.devices.services import DeviceData
 from app.modules.master_data import services as ms
 from app.modules.master_data.models import Brand, DeviceModel, FaultType
 from app.modules.repairs.models import Repair, RepairAttachment
-from tests.conftest import login
+from tests.conftest import login, media_file
 
 
 def _png():
@@ -53,6 +53,8 @@ def _submit(client, data, files=None):
     payload = {"csrf_token": _token(client), **data}
     if files:
         payload.update(files)
+    else:
+        payload["photos"] = media_file()  # ต้องแนบรูป/วิดีโออย่างน้อย 1 ไฟล์
     return client.post("/repairs/new", data=payload, content_type="multipart/form-data")
 
 

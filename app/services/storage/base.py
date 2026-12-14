@@ -19,6 +19,11 @@ class Storage(ABC):
     @abstractmethod
     def save(self, key: str, data: bytes, content_type: str) -> None: ...
 
+    def save_stream(self, key: str, stream, content_type: str) -> None:
+        """เก็บไฟล์ใหญ่ (วิดีโอ) จาก stream — backend ที่ทำได้ควร override เพื่อไม่โหลดทั้งไฟล์เข้าหน่วยความจำ"""
+        stream.seek(0)
+        self.save(key, stream.read(), content_type)
+
     @abstractmethod
     def open(self, key: str) -> bytes: ...
 

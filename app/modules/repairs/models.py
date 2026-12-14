@@ -120,13 +120,15 @@ class RepairNote(db.Model):
 
 
 class RepairAttachment(db.Model):
-    """รูปภาพประกอบ — เก็บเฉพาะ storage key (bucket private) ลบแบบซ่อน"""
+    """รูปภาพ / วิดีโอประกอบงาน — เก็บเฉพาะ storage key (bucket private) ลบแบบซ่อน"""
 
     __tablename__ = "repair_attachments"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id"), nullable=False, index=True)
-    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="PHOTO", server_default="PHOTO")  # STICKER / PHOTO
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="PHOTO", server_default="PHOTO")  # STICKER / PHOTO / REF / VIDEO
+    stage: Mapped[str] = mapped_column(String(10), nullable=False, default="WORK", server_default="INTAKE")  # INTAKE / WORK / CLOSE
+    duration_ms: Mapped[int | None] = mapped_column(Integer)  # วิดีโอเท่านั้น
     storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
     thumb_key: Mapped[str | None] = mapped_column(String(255))
     original_name: Mapped[str | None] = mapped_column(String(255))
@@ -138,5 +140,9 @@ class RepairAttachment(db.Model):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
     deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     deleted_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+
+    @property
+    def is_video(self) -> bool:
+        return self.kind == "VIDEO"
 
     uploaded_by: Mapped[User | None] = relationship(foreign_keys=[uploaded_by_id], lazy="joined")

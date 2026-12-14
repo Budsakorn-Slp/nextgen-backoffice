@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import io
 import logging
 import re
 from dataclasses import dataclass, field
@@ -29,7 +30,7 @@ from app.modules.customers.models import Customer
 from app.modules.devices.models import Device, DeviceIdentifier
 from app.modules.master_data import services as master
 from app.modules.master_data.models import FaultType, QcPerson, RepairShop, RepairStatus
-from app.modules.repairs import images
+from app.modules.repairs import images, media
 from app.modules.repairs.models import Repair, RepairAttachment, RepairItem, RepairNote, RepairStatusHistory
 from app.modules.users.models import User
 from app.services.storage import get_storage, new_key
@@ -40,6 +41,7 @@ ACCESSORY_CHOICES = ["ซิมการ์ด", "ถาดซิม", "เค�
 MAX_ITEMS = 20
 MAX_ATTACHMENTS = 30
 ATTACHMENT_KINDS = {"STICKER": "สติ๊กเกอร์หลังเครื่อง", "PHOTO": "สภาพเครื่อง", "REF": "ภาพแนบอ้างอิง"}
+ATTACHMENT_STAGES = {"INTAKE": "ตอนรับเครื่อง", "WORK": "ระหว่างงาน", "CLOSE": "ตอนปิดงาน"}
 AUDIT_FIELDS = ["received_at", "problem_description", "accessories", "condition_note", "repair_shop_id",
                 "technician_id", "qc_id", "estimated_price", "battery_health", "conditions", "parts_origin", "due_date"]
 
@@ -71,6 +73,19 @@ class RepairData:
     conditions: list[str] | None = None
     parts_origin: str | None = None  # ORI / NON
     due_date: date | None = None  # กำหนดส่ง (ว่าง = วันรับ + repair.stale_days)
+
+
+def data_from(repair: Repair) -> RepairData:
+    """ข้อมูลงานปัจจุบันในรูป RepairData — ใช้แก้บางส่วน (เช่น ติ๊กอาการจากหน้ารายละเอียด) โดยคงค่าอื่นไว้"""
+    return RepairData(
+        problem_description=repair.problem_description or "", received_at=repair.received_at,
+        accessories=repair.accessories, condition_note=repair.condition_note, repair_shop_id=repair.repair_shop_id,
+        technician_id=repair.technician_id, qc_id=repair.qc_id,
+        estimated_price="" if repair.estimated_price is None else str(repair.estimated_price),
+        items=[ItemData(description=i.description, fault_type_id=i.fault_type_id,
+                        price="" if i.price is None else str(i.price)) for i in repair.items],
+        battery_health=repair.battery_health, conditions=list(repair.conditions or []),
+        parts_origin=repair.parts_origin, due_date=repair.due_date)
 
 
 # ---------------------------------------------------------------- helpers
@@ -416,31 +431,86 @@ def delete_note(repair_id: int, note_id: int, actor_id: int, can_approve: bool) 
                   actor_id=actor_id, summary=f"ลบหมายเหตุ: {_short(note.body)}")
 
 
-def add_attachments(repair_id: int, files: list[tuple[str | None, bytes]], actor_id: int, kind: str = "PHOTO") -> int:
-    """files = [(ชื่อไฟล์เดิม, เนื้อไฟล์)] — แปลงทั้งหมดก่อน ถ้ามีไฟล์ใดผิด จะไม่บันทึกเลย"""
-    if not files:
-        raise ValidationError("กรุณาเลือกรูปภาพ")
-    if kind not in ATTACHMENT_KINDS:
-        raise ValidationError("ประเภทรูปไม่ถูกต้อง")
-    limit = current_app.config["UPLOAD_MAX_BYTES"]
-    processed = []
-    for name, raw in files:
-        if len(raw) > limit:
-            raise ValidationError(f"ไฟล์ {name or ''} ใหญ่เกิน {limit // (1024 * 1024)} MB")
+@dataclass
+class PreparedMedia:
+    """ไฟล์ที่ตรวจ/แปลงแล้ว พร้อมบันทึก (รูป = WebP ในหน่วยความจำ, วิดีโอ = stream เดิม)"""
+    name: str | None
+    image: images.ProcessedImage | None = None
+    video: media.VideoInfo | None = None
+    stream: object = None
+
+
+def _read_head(item) -> tuple[str | None, object]:
+    """รับได้ทั้ง (ชื่อ, bytes) และ FileStorage ของ Flask → (ชื่อ, stream ที่ seek ได้)"""
+    if isinstance(item, tuple):
+        name, raw = item
+        return name, io.BytesIO(raw)
+    stream = item.stream
+    stream.seek(0)
+    return item.filename, stream
+
+
+def prepare_media(files: list) -> list[PreparedMedia]:
+    """ตรวจ/แปลงไฟล์ทั้งหมดก่อนบันทึก — มีไฟล์ใดผิด โยน ValidationError และไม่บันทึกอะไรเลย
+
+    รูป: รับไฟล์ต้นฉบับได้ถึง UPLOAD_MAX_BYTES แล้วย่อ/บีบอัดให้ไฟล์ที่เก็บไม่เกิน 6 MB
+    วิดีโอ: MP4 / MOV ไม่เกิน VIDEO_MAX_BYTES และยาวไม่เกิน 1 นาที
+    """
+    image_limit = current_app.config["UPLOAD_MAX_BYTES"]
+    video_limit = current_app.config["VIDEO_MAX_BYTES"]
+    out: list[PreparedMedia] = []
+    for item in files:
+        name, stream = _read_head(item)
+        head = stream.read(16)
+        stream.seek(0)
         try:
-            processed.append((name, len(raw), images.process(raw)))
+            if media.is_video(head):
+                out.append(PreparedMedia(name, video=media.inspect(stream, video_limit), stream=stream))
+                continue
+            raw = stream.read(image_limit + 1)
+            if len(raw) > image_limit:
+                raise ValidationError(f"รูปใหญ่เกิน {image_limit // (1024 * 1024)} MB")
+            out.append(PreparedMedia(name, image=images.process(raw)))
         except ValidationError as e:
             raise ValidationError(f"{name or 'ไฟล์'}: {e.message}") from e
+    return out
 
+
+def media_count(repair_id: int, stage: str | None = None) -> int:
+    stmt = select(func.count(RepairAttachment.id)).where(RepairAttachment.repair_id == repair_id,
+                                                           RepairAttachment.deleted_at.is_(None))
+    if stage:
+        stmt = stmt.where(RepairAttachment.stage == stage)
+    return db.session.execute(stmt).scalar() or 0
+
+
+def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kind: str = "PHOTO",
+               stage: str = "WORK") -> int:
+    """บันทึกไฟล์ที่ผ่าน prepare_media แล้ว (รูปใช้ kind ที่ส่งมา วิดีโอเป็น VIDEO เสมอ)"""
+    if not prepared:
+        raise ValidationError("กรุณาเลือกรูปหรือวิดีโอ")
+    if kind not in ATTACHMENT_KINDS or stage not in ATTACHMENT_STAGES:
+        raise ValidationError("ประเภทไฟล์แนบไม่ถูกต้อง")
     storage = get_storage()
     saved_keys: list[str] = []
     try:
         with transaction():
             repair = _locked(repair_id, None)
             existing = len(attachments(repair.id))
-            if existing + len(processed) > MAX_ATTACHMENTS:
-                raise ValidationError(f"แนบรูปได้ไม่เกิน {MAX_ATTACHMENTS} รูปต่องาน (มีแล้ว {existing})")
-            for name, _size, img in processed:
+            if existing + len(prepared) > MAX_ATTACHMENTS:
+                raise ValidationError(f"แนบไฟล์ได้ไม่เกิน {MAX_ATTACHMENTS} ไฟล์ต่องาน (มีแล้ว {existing})")
+            for p in prepared:
+                if p.video:
+                    v = p.video
+                    key = new_key("repairs", v.extension)
+                    storage.save_stream(key, p.stream, v.content_type)
+                    saved_keys.append(key)
+                    db.session.add(RepairAttachment(
+                        repair_id=repair.id, kind="VIDEO", stage=stage, storage_key=key,
+                        original_name=(p.name or "")[:255] or None, content_type=v.content_type,
+                        size_bytes=v.size, duration_ms=v.duration_ms, uploaded_by_id=actor_id))
+                    continue
+                img = p.image
                 key = new_key("repairs", img.extension)
                 thumb_key = key.rsplit(".", 1)[0] + "_t." + img.extension
                 storage.save(key, img.data, img.content_type)
@@ -448,11 +518,15 @@ def add_attachments(repair_id: int, files: list[tuple[str | None, bytes]], actor
                 storage.save(thumb_key, img.thumb, img.content_type)
                 saved_keys.append(thumb_key)
                 db.session.add(RepairAttachment(
-                    repair_id=repair.id, kind=kind, storage_key=key, thumb_key=thumb_key,
-                    original_name=(name or "")[:255] or None, content_type=img.content_type,
+                    repair_id=repair.id, kind=kind, stage=stage, storage_key=key, thumb_key=thumb_key,
+                    original_name=(p.name or "")[:255] or None, content_type=img.content_type,
                     size_bytes=len(img.data), width=img.width, height=img.height, uploaded_by_id=actor_id))
+            n_video = sum(1 for p in prepared if p.video)
+            parts = [f"รูป {len(prepared) - n_video} รูป" if len(prepared) > n_video else "",
+                     f"วิดีโอ {n_video} ไฟล์" if n_video else ""]
             audit.log(AuditAction.CREATE, "repair_attachment", repair.id, actor_id=actor_id, only_changes=False,
-                      after={"count": len(processed)}, summary=f"แนบรูป {len(processed)} รูป {repair.repair_code}")
+                      after={"count": len(prepared), "videos": n_video, "stage": stage},
+                      summary=f"แนบ{' '.join(x for x in parts if x)} ({ATTACHMENT_STAGES[stage]}) {repair.repair_code}")
     except Exception:
         # DB ไม่สำเร็จ → ลบไฟล์ที่อัปโหลดไปแล้ว ไม่ให้มีไฟล์ค้าง
         for key in saved_keys:
@@ -461,7 +535,16 @@ def add_attachments(repair_id: int, files: list[tuple[str | None, bytes]], actor
             except Exception:  # pragma: no cover - log แล้วไปต่อ
                 log.exception("ลบไฟล์ค้างไม่สำเร็จ: %s", key)
         raise
-    return len(processed)
+    return len(prepared)
+
+
+def add_attachments(repair_id: int, files: list, actor_id: int, kind: str = "PHOTO", stage: str = "WORK") -> int:
+    """files = [(ชื่อไฟล์เดิม, เนื้อไฟล์)] หรือ FileStorage — ตรวจทั้งหมดก่อน ถ้ามีไฟล์ใดผิด จะไม่บันทึกเลย"""
+    if not files:
+        raise ValidationError("กรุณาเลือกรูปหรือวิดีโอ")
+    if kind not in ATTACHMENT_KINDS or stage not in ATTACHMENT_STAGES:
+        raise ValidationError("ประเภทไฟล์แนบไม่ถูกต้อง")
+    return save_media(repair_id, prepare_media(files), actor_id, kind, stage)
 
 
 def delete_attachment(repair_id: int, attachment_id: int, actor_id: int) -> None:

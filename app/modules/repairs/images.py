@@ -16,6 +16,7 @@ from app.core.exceptions import ValidationError
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "GIF", "BMP", "TIFF"}
 MAX_PIXELS = 50_000_000  # กันไฟล์ระเบิดหน่วยความจำ (decompression bomb)
 MAX_SIDE = 2560
+STORED_MAX_BYTES = 6 * 1024 * 1024  # รูปที่เก็บไม่เกิน 6 MB — ใหญ่กว่านี้ลดคุณภาพ/ความละเอียดลงอัตโนมัติ
 THUMB_SIDE = 480
 
 
@@ -51,8 +52,16 @@ def process(raw: bytes) -> ProcessedImage:
             img = ImageOps.exif_transpose(img)
             img = img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB")
             img.thumbnail((MAX_SIDE, MAX_SIDE))
-            width, height = img.size
             data = _webp(img, 82)
+            # ยังใหญ่เกิน → ลดคุณภาพ แล้วค่อยลดความละเอียดทีละขั้น
+            quality = 82
+            while len(data) > STORED_MAX_BYTES and quality > 50:
+                quality -= 12
+                data = _webp(img, quality)
+            while len(data) > STORED_MAX_BYTES and min(img.size) > 320:
+                img = img.resize((int(img.width * 0.75), int(img.height * 0.75)))
+                data = _webp(img, quality)
+            width, height = img.size
             thumb_img = img.copy()
             thumb_img.thumbnail((THUMB_SIDE, THUMB_SIDE))
             thumb = _webp(thumb_img, 75)

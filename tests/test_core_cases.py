@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 from PIL import Image
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.core.exceptions import DuplicateError, NotFound, PermissionDenied, ValidationError
 from app.core.timeutil import utcnow
@@ -28,7 +28,7 @@ from app.modules.repairs.models import Repair, RepairAttachment
 from app.modules.repairs.services import ItemData, RepairData
 from app.modules.users.models import User
 from app.services import ocr
-from tests.conftest import csrf_token, login, post
+from tests.conftest import csrf_token, login, media_file, post
 
 IMEI_A = "490154203237518"
 IMEI_B = "352748300326061"
@@ -256,7 +256,7 @@ def test_dv_07_device_api_and_404(client, world):
 # ================================================================ INTAKE
 def _intake(client, data, files=None):
     payload = {"csrf_token": _page_token(client, "/repairs/new"), **data}
-    payload.update(files or {})
+    payload.update(files or {"photos": media_file()})  # ต้องแนบรูป/วิดีโออย่างน้อย 1 ไฟล์
     return client.post("/repairs/new", data=payload, content_type="multipart/form-data")
 
 
@@ -279,15 +279,18 @@ def test_in_05_intake_next_and_bad_photo(app, client, world):
     with app.app_context():
         screen = _fault().id
         ms.save_prices(screen, {world["m15"]: "2600"}, world["user"])
-    r = _intake(client, {"customer_id": world["co2"], "qc_id": world["qc"], "model_id": world["m15"],
-                         "serial_number": "NEXTSN0001", "fault_ids": [str(screen)], "then": "next"},
-                {"photos": (io.BytesIO(b"not an image"), "fake.jpg"),
-                 "sticker_photos": (io.BytesIO(_png()), "s.png")})
+    data = {"customer_id": world["co2"], "qc_id": world["qc"], "model_id": world["m15"],
+            "serial_number": "NEXTSN0001", "fault_ids": [str(screen)], "then": "next"}
+    # ไฟล์เสีย → ตรวจก่อนสร้างงาน ไม่บันทึกงานที่ไม่มีไฟล์แนบ
+    r = _intake(client, data, {"photos": (io.BytesIO(b"not an image"), "fake.jpg"),
+                               "sticker_photos": (io.BytesIO(_png()), "s.png")})
+    assert r.status_code == 400 and "fake.jpg" in r.get_data(as_text=True)
+    with app.app_context():
+        assert db.session.execute(select(func.count(Repair.id)).where(Repair.customer_id == world["co2"])).scalar() == 0
+    r = _intake(client, data, {"sticker_photos": (io.BytesIO(_png()), "s.png")})
     assert r.status_code == 302
     loc = r.headers["Location"]
     assert "/repairs/new?" in loc and f"customer_id={world['co2']}" in loc and f"qc_id={world['qc']}" in loc
-    follow = client.get(loc).get_data(as_text=True)
-    assert "รูปยังไม่ได้แนบ" in follow
     with app.app_context():
         rep = db.session.execute(select(Repair).where(Repair.customer_id == world["co2"])).unique().scalar_one()
         assert rep.estimated_price == Decimal("2600.00") and rep.problem_description == "เปลี่ยนหน้าจอ"

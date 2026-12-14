@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.extensions import db
 from app.modules.master_data.models import RepairStatus
-from tests.conftest import login, post
+from tests.conftest import login, media_file, post
 from tests.test_dashboard import jobs  # noqa: F401  (fixture)
 
 
@@ -56,12 +56,16 @@ def test_detail_flow_and_close(client, jobs, super_admin):  # noqa: F811
     login(client, "root")
     rid = jobs["ids"][1]  # REPAIRING
     html = client.get(f"/repairs/{rid}").get_data(as_text=True)
-    assert "flow-steps" in html and "ปิดงาน" in html and 'style="' not in html
+    assert "panel-close" in html and "ปิดงาน" in html and 'style="' not in html
     with client.application.app_context():
         closed = _status("CLOSED_PASS").id
         from app.modules.repairs.models import Repair
         version = db.session.get(Repair, rid).version
-    r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": version}, token_page=f"/repairs/{rid}")
+    # ปิดงานโดยไม่แนบไฟล์ → ไม่ผ่าน
+    post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": version}, token_page=f"/repairs/{rid}")
+    assert "ปิดงานต้องแนบรูปหรือวิดีโอ" in client.get(f"/repairs/{rid}").get_data(as_text=True)
+    r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": version, "close_files": media_file()},
+             token_page=f"/repairs/{rid}")
     assert r.status_code == 302
     html = client.get(f"/repairs/{rid}").get_data(as_text=True)
     assert "ปิดงานแล้ว" in html and "ใบสรุปงาน PDF" in html

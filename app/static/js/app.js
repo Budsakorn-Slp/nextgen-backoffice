@@ -44,6 +44,101 @@
     });
   });
 
+  // ---------- ไฟล์แนบ (รูป / วิดีโอ) — input[data-media]
+  // รูปเกิน 6 MB → ย่อในเครื่องก่อนส่ง (เซิร์ฟเวอร์ย่อซ้ำอีกชั้น) · วิดีโอต้องยาวไม่เกิน 1 นาทีและไม่เกิน 200 MB
+  var IMAGE_MAX = 6 * 1024 * 1024, VIDEO_MAX = 200 * 1024 * 1024, VIDEO_SECONDS = 60;
+  var mediaPending = 0;
+
+  function isVideo(f) { return /^video\//.test(f.type) || /\.(mp4|mov|m4v)$/i.test(f.name); }
+
+  function canvasBlob(canvas, quality) {
+    return new Promise(function (resolve) { canvas.toBlob(resolve, "image/jpeg", quality); });
+  }
+
+  async function shrinkImage(file) {
+    if (file.size <= IMAGE_MAX || !/^image\//.test(file.type) || !window.createImageBitmap) return file;
+    var bmp = await createImageBitmap(file);
+    var scale = Math.min(1, 4000 / Math.max(bmp.width, bmp.height));
+    var quality = 0.85, blob = null;
+    for (var i = 0; i < 6; i++) {
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+      canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      blob = await canvasBlob(canvas, quality);
+      if (blob && blob.size <= IMAGE_MAX) break;
+      if (quality > 0.65) { quality -= 0.1; } else { scale *= 0.8; }
+    }
+    if (!blob || blob.size > IMAGE_MAX) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  }
+
+  function videoSeconds(file) {
+    return new Promise(function (resolve) {
+      var v = document.createElement("video"), url = URL.createObjectURL(file);
+      v.preload = "metadata";
+      v.onloadedmetadata = function () { URL.revokeObjectURL(url); resolve(v.duration); };
+      v.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+      v.src = url;
+    });
+  }
+
+  async function checkMedia(input) {
+    var keep = [], problems = [], changed = false;
+    for (var i = 0; i < input.files.length; i++) {
+      var f = input.files[i];
+      if (isVideo(f)) {
+        if (f.size > VIDEO_MAX) { problems.push(f.name + ": " + t("วิดีโอใหญ่เกิน 200 MB")); changed = true; continue; }
+        var sec = await videoSeconds(f);
+        if (sec && sec > VIDEO_SECONDS + 0.5) {
+          problems.push(f.name + ": " + t("วิดีโอยาวเกิน 1 นาที ({n} วินาที)", { n: Math.round(sec) }));
+          changed = true; continue;
+        }
+        keep.push(f);
+      } else {
+        var small = f;
+        try { small = await shrinkImage(f); } catch (e) { small = f; }
+        if (small !== f) changed = true;
+        keep.push(small);
+      }
+    }
+    if (changed && window.DataTransfer) {
+      var dt = new DataTransfer();
+      keep.forEach(function (f) { dt.items.add(f); });
+      input.files = dt.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    if (problems.length) window.alert(problems.join("\n"));
+  }
+
+  document.addEventListener("change", function (e) {
+    var input = e.target;
+    if (!input.matches || !input.matches("input[type=file][data-media]") || input._mediaChecking) return;
+    if (!input.files.length) return;
+    input._mediaChecking = true; mediaPending++;
+    checkMedia(input).finally(function () { input._mediaChecking = false; mediaPending--; });
+  }, true);
+
+  // พรีวิวไฟล์ที่เลือก (หน้ารับเครื่องใช้ intake.js ของตัวเอง)
+  $(document).on("change", "input[type=file][data-media][data-preview]:not(#intake-form *)", function () {
+    var box = document.getElementById(this.getAttribute("data-preview"));
+    if (!box) return;
+    box.replaceChildren();
+    Array.prototype.forEach.call(this.files, function (f) {
+      var el = document.createElement(isVideo(f) ? "video" : "img");
+      el.src = URL.createObjectURL(f); el.className = "thumb";
+      if (el.tagName === "VIDEO") { el.muted = true; el.preload = "metadata"; } else { el.alt = f.name; }
+      box.append(el);
+    });
+  });
+
+  // ฟอร์มที่ต้องมีไฟล์แนบอย่างน้อย 1 ไฟล์
+  $(document).on("submit", "form[data-require-media]", function (e) {
+    if (mediaPending > 0) { e.preventDefault(); window.alert(t("กำลังเตรียมไฟล์ รอสักครู่แล้วกดอีกครั้ง")); return; }
+    var n = 0;
+    $(this).find("input[type=file][data-media]").each(function () { n += this.files.length; });
+    if (!n) { e.preventDefault(); window.alert($(this).data("require-media")); }
+  });
+
   // <form data-confirm="..."> ถามยืนยันก่อนส่ง
   $(document).on("submit", "form[data-confirm]", function (e) {
     if (!window.confirm($(this).data("confirm"))) { e.preventDefault(); }
