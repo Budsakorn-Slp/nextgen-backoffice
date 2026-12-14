@@ -10,53 +10,60 @@
   var fmt = new Intl.NumberFormat("th-TH");
   var $ = function (id) { return document.getElementById(id); };
 
-  // ---------- ราคาตามอาการที่ติ๊ก (อาการที่ผูกรายการซ่อมเดียวกัน คิดครั้งเดียว)
+  // ---------- รายการซ่อมที่ติ๊ก → ราคาตามรุ่น (ใบราคา YB)
   var hint = $("price-hint");
+  function picked() { return form.querySelectorAll("input[name=fault_ids]:checked"); }
   function refreshPrices() {
-    var map = prices[model.value] || {};
-    var picked = {}, total = 0;
-    document.querySelectorAll(".chip-price").forEach(function (el) {
+    var map = prices[model.value] || {}, total = 0;
+    document.querySelectorAll(".tile-price").forEach(function (el) {
       var p = map[el.getAttribute("data-fault")];
-      el.textContent = p ? fmt.format(Number(p)) : "";
+      el.textContent = p ? fmt.format(Number(p)) + " ฿" : (model.value ? "–" : "");
     });
-    form.querySelectorAll("input[name=conditions][data-fault]:checked").forEach(function (box) {
-      var f = box.getAttribute("data-fault");
-      if (map[f] && !picked[f]) { picked[f] = true; total += Number(map[f]); }
-    });
-    renderPriceRows(map);
+    picked().forEach(function (box) { var p = map[box.value]; if (p) total += Number(p); });
+    renderPriceRows(map, total);
     if (!estTouched) est.value = total ? String(total) : "";
     est.placeholder = total ? fmt.format(total) : "0";
-    if (hint) hint.textContent = model.value ? (total ? "ราคารวมตามอาการที่ติ๊ก " + fmt.format(total) + " บาท" : "")
-                                            : "เลือกรุ่นก่อน ราคาจะขึ้นข้างอาการ";
+    if (hint) hint.textContent = !model.value ? "รุ่นนี้ไม่อยู่ในใบราคา — ใส่ราคาประเมินเองที่แถบด้านล่าง"
+      : total ? "ติ๊ก " + picked().length + " รายการ · รวม " + fmt.format(total) + " บาท" : "";
+    gate();
   }
-  // ตารางสรุปราคา: อาการ → รายการซ่อม → ราคา
-  function renderPriceRows(map) {
-    var body = $("price-rows"), totalEl = $("price-total");
+  // ตารางสรุปราคา: รหัส → รายการซ่อม → ราคา
+  function renderPriceRows(map, total) {
+    var body = $("price-rows");
     if (!body) return;
-    var seen = {}, total = 0, rows = [];
-    form.querySelectorAll("input[name=conditions]:checked").forEach(function (box) {
-      var f = box.getAttribute("data-fault"), tr = document.createElement("tr");
-      var price = f && map[f] && !seen[f] ? Number(map[f]) : null;
-      var note = !f ? "ไม่มีราคา" : !model.value ? "เลือกรุ่นก่อน" : !map[f] ? "ไม่มีราคาสำหรับรุ่นนี้"
-        : seen[f] ? "คิดรวมกับรายการด้านบนแล้ว" : "";
-      if (f && map[f]) seen[f] = true;
-      if (price) total += price;
-      tr.append(text("td", "", box.value), text("td", "", box.getAttribute("data-fault-name") || "-"),
-                text("td", "text-end" + (price ? "" : " text-secondary small"), price ? fmt.format(price) : note));
+    var rows = [];
+    picked().forEach(function (box) {
+      var p = map[box.value], tr = document.createElement("tr");
+      tr.append(text("td", "", box.getAttribute("data-fault-name")),
+                text("td", "text-end" + (p ? "" : " text-secondary small"),
+                     p ? fmt.format(Number(p)) : (model.value ? "ไม่มีราคาสำหรับรุ่นนี้" : "ไม่มีราคา")));
       rows.push(tr);
     });
     if (!rows.length) {
-      var empty = document.createElement("tr");
-      var td = text("td", "text-secondary", "ยังไม่ได้ติ๊กอาการ"); td.colSpan = 3;
-      empty.append(td); rows.push(empty);
+      var empty = document.createElement("tr"), td = text("td", "text-secondary", "ยังไม่ได้ติ๊กอาการ");
+      td.colSpan = 2; empty.append(td); rows.push(empty);
     }
     body.replaceChildren.apply(body, rows);
-    totalEl.textContent = fmt.format(total);
+    $("price-total").textContent = fmt.format(total);
+  }
+  // ---------- แสดงช่องติ๊กอาการเมื่อข้อมูลเครื่องครบ (รุ่น + SN หรือ IMEI)
+  function val(name) { var el = form.elements[name]; return el ? String(el.value || "").trim() : ""; }
+  function gate() {
+    var missing = [];
+    if (!model.value && !val("model_text")) missing.push("รุ่น");
+    if (!val("serial_number") && !val("imei1")) missing.push("SN หรือ IMEI");
+    var ready = !missing.length;
+    $("fault-area").hidden = !ready;
+    $("price-summary-card").hidden = !ready;
+    $("fault-locked").hidden = ready;
+    $("fault-missing").textContent = ready ? "" : "ยังขาด: " + missing.join(", ");
   }
   model.addEventListener("change", refreshPrices);
   $("condition-grid").addEventListener("change", refreshPrices);
+  form.addEventListener("input", function (e) {
+    if (["serial_number", "imei1", "model_text"].indexOf(e.target.name) >= 0) gate();
+  });
   est.addEventListener("input", function () { estTouched = est.value !== ""; });
-  refreshPrices();
 
   // ---------- ค้นหาเครื่องจาก SN / IMEI
   var lookup = $("lookup"), result = $("lookup-result"), deviceId = $("device_id");
@@ -193,10 +200,10 @@
     var company = selectedText($("customer_id"));
     var dev = [selectedText(model) || ($("model_text") || {}).value, $("capacity").value, $("color").value]
       .filter(Boolean).join(" ");
-    var n = form.querySelectorAll("input[name=conditions]:checked").length;
+    var n = form.querySelectorAll("input[name=fault_ids]:checked").length;
     line.replaceChildren();
     if (!company) { line.textContent = "ยังไม่ได้เลือกบริษัท"; return; }
-    line.append(text("b", "", company), " · " + (dev || "ยังไม่ได้เลือกรุ่น") + " · อาการ " + n + " รายการ");
+    line.append(text("b", "", company), " · " + (dev || "ยังไม่ได้เลือกรุ่น") + " · ซ่อม " + n + " รายการ");
   }
   form.addEventListener("change", summary);
   form.addEventListener("input", summary);
@@ -252,4 +259,5 @@
   form.querySelectorAll("input[type=file][data-ocr]").forEach(function (input) {
     input.addEventListener("change", function () { if (input.files.length) runOcr(input.files[0]); });
   });
+  refreshPrices();
 })();

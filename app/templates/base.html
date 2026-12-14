@@ -16,6 +16,7 @@
     ('home.index', 'bi-grid-1x2-fill', 'แดชบอร์ด' if can('dashboard', 'view') else 'สถานะเครื่อง', None, None, {}),
     ('repairs.index', 'bi-list-check', 'รายการรับเครื่องซ่อม', 'repairs', 'view', {}),
     ('repairs.create', 'bi-plus-square-fill', 'เพิ่มรายการซ่อม', 'repairs', 'create', {}),
+    ('master_data.price_list', 'bi-cash-coin', 'ใบราคาซ่อม', 'price_list', 'view', {}),
     ('customers.companies', 'bi-building', 'บริษัท', 'customers', 'view', {}),
     ('devices.index', 'bi-phone-fill', 'อุปกรณ์', 'devices', 'view', {}),
     ('master_data.named_index', 'bi-person-check-fill', 'คนรับงาน/QC', 'master_data', 'view', {'kind': 'qc'}),
@@ -31,12 +32,13 @@
   {% set view_kind = (request.view_args or {}).get('kind') %}
   {# หน้าที่มีเมนูของตัวเอง ไม่ให้เมนูหมวดใหญ่ active ซ้ำ #}
   {% set intake_pages = ['repairs.create', 'repairs.import_sheet'] %}
-  {% set own_page = request.endpoint == 'customers.companies' or view_kind == 'qc' or request.endpoint in intake_pages %}
+  {% set own_page = request.endpoint in ['customers.companies', 'master_data.price_list', 'master_data.price_item'] or view_kind == 'qc' or request.endpoint in intake_pages %}
   {% macro nav_link(item, with_label=false) -%}
     {% set endpoint, icon, label, module, action, args = item %}
     {% if module is none or can(module, action) %}
       {% if args %}{% set active = request.endpoint == endpoint and view_kind == args.kind %}
       {% elif endpoint == 'customers.companies' %}{% set active = request.endpoint == endpoint %}
+      {% elif endpoint == 'master_data.price_list' %}{% set active = request.endpoint in ['master_data.price_list', 'master_data.price_item'] %}
       {% elif endpoint == 'repairs.create' %}{% set active = request.endpoint in intake_pages %}
       {% else %}{% set active = section == endpoint.split('.')[0] and not own_page %}{% endif %}
       <a class="rail-link {% if active %}active{% endif %}" href="{{ url_for(endpoint, **args) }}"
@@ -74,7 +76,7 @@
         </button>
         <div class="d-flex align-items-center gap-2 me-auto me-md-0 header-user">
           <span class="avatar">{{ current_user.full_name[:1] }}</span>
-          <div class="lh-sm">
+          <div class="lh-sm d-none d-sm-block">
             <div class="fw-semibold">{{ current_user.full_name }}</div>
             <div class="small text-secondary">{{ current_user.role.name }}</div>
           </div>
@@ -82,8 +84,18 @@
         <form class="header-search d-none d-md-flex" method="get" action="{{ url_for('home.search') }}" role="search">
           <i class="bi bi-search"></i>
           <input type="search" name="q" placeholder="ค้นหาเลขที่งาน / SN / IMEI / บริษัท" aria-label="ค้นหา" value="{{ request.args.get('q', '') if request.endpoint == 'home.search' else '' }}">
+          {% if can('repairs', 'view') %}
+          <label class="photo-search-btn" for="photo-search-input" data-bs-toggle="tooltip" data-bs-title="ถ่ายรูปสติ๊กเกอร์หลังเครื่องเพื่อค้นหา">
+            <i class="bi bi-camera"></i><span class="visually-hidden">ค้นหาด้วยรูปสติ๊กเกอร์</span></label>
+          {% endif %}
         </form>
         <div class="d-flex align-items-center gap-2 ms-md-auto">
+          {% if can('repairs', 'view') %}
+            <label class="btn btn-icon btn-icon-primary d-md-none mb-0" for="photo-search-input" aria-label="ถ่ายรูปสติ๊กเกอร์เพื่อค้นหาเครื่อง"><i class="bi bi-camera"></i></label>
+            <a class="btn btn-icon d-md-none" href="{{ url_for('repairs.index', state='all') }}" aria-label="ค้นหางานซ่อม"><i class="bi bi-search"></i></a>
+            <input class="visually-hidden" type="file" id="photo-search-input" accept="image/*" capture="environment"
+                   data-url="{{ url_for('repairs.api_photo_search') }}" tabindex="-1">
+          {% endif %}
           {% if can('audit', 'view') %}
             <a class="btn btn-icon btn-icon-primary" href="{{ url_for('audit.index') }}" data-bs-toggle="tooltip" data-bs-title="ประวัติการใช้งาน" aria-label="ประวัติการใช้งาน"><i class="bi bi-journal-text"></i></a>
           {% endif %}
@@ -121,6 +133,10 @@
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 <script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+{% if current_user.is_authenticated and can('repairs', 'view') %}
+<div class="photo-search-status" id="photo-search-status" role="status" aria-live="polite" hidden></div>
+<script src="{{ url_for('static', filename='js/photo_search.js') }}"></script>
+{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

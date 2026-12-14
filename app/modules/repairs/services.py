@@ -38,7 +38,7 @@ log = logging.getLogger(__name__)
 ACCESSORY_CHOICES = ["ซิมการ์ด", "ถาดซิม", "เคส", "สายชาร์จ", "หัวชาร์จ", "กล่อง", "ฟิล์ม/กระจกกันรอย"]
 MAX_ITEMS = 20
 MAX_ATTACHMENTS = 30
-ATTACHMENT_KINDS = {"STICKER": "สติ๊กเกอร์หลังเครื่อง", "PHOTO": "สภาพเครื่อง"}
+ATTACHMENT_KINDS = {"STICKER": "สติ๊กเกอร์หลังเครื่อง", "PHOTO": "สภาพเครื่อง", "REF": "ภาพแนบอ้างอิง"}
 AUDIT_FIELDS = ["received_at", "problem_description", "accessories", "condition_note", "repair_shop_id",
                 "technician_id", "qc_id", "estimated_price", "battery_health", "conditions"]
 

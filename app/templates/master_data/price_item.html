@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% block title %}{{ fault.name }} · ใบราคาซ่อม{% endblock %}
+{% block content %}
+{% set editable = can('price_list', 'edit') %}
+{% call page_header(fault.name, 'ราคาตามรุ่น · แก้หรือลบได้ ระบบบันทึกประวัติทุกครั้ง') %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('master_data.price_list', brand_id=brand_id) }}"><i class="bi bi-arrow-left"></i> ใบราคาทั้งหมด</a>
+{% endcall %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="post" id="price-form">
+      {{ form.hidden_tag() }}
+      <input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
+      <div class="card">
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+          <span>ราคาตามรุ่น (บาท)</span>
+          {% if brands | length > 1 %}
+          <select class="form-select form-select-sm w-auto" name="brand_id" form="brand-form" aria-label="ยี่ห้อ" data-autosubmit>
+            {% for b in brands %}<option value="{{ b.id }}" {% if b.id == brand_id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+          </select>
+          {% endif %}
+        </div>
+        <ul class="list-group list-group-flush">
+          {% for m in models %}
+            {% set price = current.get(m.id) %}
+            <li class="list-group-item price-row">
+              <label class="price-model" for="price_{{ m.id }}">{{ m.name }}</label>
+              {% if editable %}
+                <input class="form-control text-end price-edit" id="price_{{ m.id }}" name="price_{{ m.id }}" inputmode="decimal"
+                       value="{{ '%.0f' | format(price) if price is not none else '' }}" placeholder="ไม่มีราคา">
+                {% if price is not none %}
+                <button class="btn btn-sm btn-outline-danger price-del" type="submit" form="del-form" name="model_id" value="{{ m.id }}"
+                        data-confirm-submit="ลบราคา {{ m.name }} ({{ '{:,.0f}'.format(price) }} บาท)? ระบบจะบันทึกว่าใครเป็นคนลบ"
+                        aria-label="ลบราคา {{ m.name }}"><i class="bi bi-trash"></i></button>
+                {% else %}<span class="price-del"></span>{% endif %}
+              {% else %}
+                <span class="ms-auto">{{ '{:,.0f}'.format(price) if price is not none else '–' }}</span>
+              {% endif %}
+            </li>
+          {% else %}
+            <li class="list-group-item text-secondary">ไม่มีรุ่นในยี่ห้อนี้</li>
+          {% endfor %}
+        </ul>
+        {% if editable and models %}
+        <div class="card-footer d-flex flex-wrap gap-2 justify-content-between align-items-center">
+          {% if current %}
+          <button class="btn btn-link text-danger px-0" type="submit" form="del-form" name="all" value="1"
+                  data-confirm-submit="ลบราคาทุกรุ่นของ {{ fault.name }}? ระบบจะบันทึกว่าใครเป็นคนลบ"><i class="bi bi-trash"></i> ลบราคาทุกรุ่น</button>
+          {% else %}<span></span>{% endif %}
+          <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> บันทึกราคา</button>
+        </div>
+        {% endif %}
+      </div>
+    </form>
+    <form method="post" id="del-form" action="{{ url_for('master_data.price_delete', fault_id=fault.id) }}">
+      {{ form.hidden_tag() }}<input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
+    </form>
+    <form method="get" id="brand-form"></form>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">ประวัติการแก้ / ลบราคา</div>
+      <ul class="list-group list-group-flush">
+        {% for log, who in history %}
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between gap-2 small">
+              <span class="fw-semibold {{ 'text-danger' if log.action == 'DELETE' }}">
+                <i class="bi {{ 'bi-trash' if log.action == 'DELETE' else 'bi-pencil' }}"></i>
+                {{ 'ลบ' if log.action == 'DELETE' else 'แก้' }} · {{ who or 'ระบบ' }}</span>
+              <span class="text-secondary text-nowrap">{{ log.created_at | thai_datetime }}</span>
+            </div>
+            <div class="small text-secondary mt-1 history-text">{{ log.summary }}</div>
+          </li>
+        {% else %}
+          <li class="list-group-item text-secondary small">ยังไม่มีประวัติ</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

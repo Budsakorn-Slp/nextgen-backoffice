@@ -238,8 +238,8 @@ def _intake_values(device) -> dict:
     """ค่าที่จะแสดงในฟอร์ม: ข้อมูลที่ส่งมา (POST) หรือข้อมูลเครื่องเดิม (GET ?device_id=)"""
     if request.method == "POST":
         v = request.form.to_dict(flat=True)
-        v["conditions"] = request.form.getlist("conditions")
-        v["fault_ids"] = master.condition_faults(v["conditions"])  # ราคาตามอาการที่ติ๊ก
+        v["conditions"] = []
+        v["fault_ids"] = _ids("fault_ids")  # รายการในใบราคาที่ติ๊ก → ราคาตามรุ่น
         v["accessories"] = request.form.getlist("accessories")
         return v
     v = {"customer_id": request.args.get("customer_id", ""), "qc_id": request.args.get("qc_id", ""),
@@ -258,8 +258,8 @@ def _intake_data(v: dict, shops) -> tuple[DeviceData, RepairData]:
                         **{k: v.get(k) for k in DEVICE_FIELDS if k != "model_id"})
     items = intake.build_items(model_id, v["fault_ids"])
     problem = (v.get("problem_description") or "").strip()
-    if not problem:  # ไม่ได้พิมพ์อาการ → ใช้อาการที่ติ๊ก
-        problem = ", ".join(v["conditions"])
+    if not problem:  # ไม่ได้พิมพ์อาการ → ใช้รายการที่ติ๊ก
+        problem = ", ".join(i.description for i in items)
     estimated = (v.get("estimated_price") or "").strip()
     if not estimated and items:
         estimated = str(sum(master.parse_price(i.price) or 0 for i in items))
@@ -307,7 +307,8 @@ def create():
             else:
                 repair = result.repair
                 photo_errors = []
-                for field_name, kind in (("sticker_photos", "STICKER"), ("photos", "PHOTO")):
+                for field_name, kind in (("sticker_photos", "STICKER"), ("photos", "PHOTO"),
+                                         ("ref_photos", "REF")):
                     files = _files(field_name)
                     if files:
                         try:
@@ -374,6 +375,48 @@ def api_ocr():
         return {"error": e.message}, 422
     fields = data.to_dict()
     return {"fields": fields, "found": len(fields), "text": text[:2000]}
+
+
+@bp.post("/repairs/api/photo-search")
+@require_permission("repairs", "view")
+@limiter.limit("30/minute")
+def api_photo_search():
+    """ค้นหาด้วยรูปสติ๊กเกอร์หลังเครื่อง: OCR (Tesseract บนเซิร์ฟเวอร์ ไม่มีค่าใช้จ่าย) → SN/IMEI → งานซ่อมของเครื่องนั้น
+    รูปไม่ถูกเก็บ และไม่บันทึกข้อความที่อ่านได้ลง log"""
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return {"error": "กรุณาถ่ายหรือเลือกรูป"}, 400
+    raw = f.read(current_app.config["UPLOAD_MAX_BYTES"] + 1)
+    if len(raw) > current_app.config["UPLOAD_MAX_BYTES"]:
+        return {"error": "ไฟล์ใหญ่เกินกำหนด"}, 413
+    try:
+        data, _ = ocr.read_sticker(raw, [])
+    except ocr.OcrUnavailable as e:
+        return {"error": e.message}, 503
+    except ServiceError as e:
+        return {"error": e.message}, 422
+    fields = data.to_dict()
+    read = [v for v in (fields.get("imei1"), fields.get("imei2"), fields.get("serial_number")) if v]
+    if not read:
+        return {"found": False, "read": [],
+                "message": "อ่าน SN / IMEI จากรูปไม่ได้ ลองถ่ายใหม่ให้ชัด ไม่เอียง ไม่มีแสงสะท้อน"}
+    devices: dict[int, object] = {}
+    for value in read:
+        for d in intake.lookup(value):
+            devices[d.id] = d
+    if not devices:
+        return {"found": False, "read": read, "message": "ไม่พบเครื่องนี้ในระบบ",
+                "url": url_for("repairs.index", q=read[0], state="all")}
+    repairs = list(db.session.execute(
+        select(Repair).where(Repair.device_id.in_(list(devices))).order_by(Repair.received_at.desc(), Repair.id.desc())
+        .limit(2)).unique().scalars())
+    if len(repairs) == 1:
+        url = url_for("repairs.detail", repair_id=repairs[0].id)
+    elif len(devices) == 1 and not repairs:
+        url = url_for("devices.detail", device_id=next(iter(devices)))
+    else:
+        url = url_for("repairs.index", q=read[0], state="all")
+    return {"found": True, "read": read, "url": url}
 
 
 # ---------------------------------------------------------------- detail / edit

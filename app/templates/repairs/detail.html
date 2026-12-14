@@ -136,6 +136,7 @@
               <a href="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id) }}" target="_blank" rel="noopener">
                 <img class="thumb" loading="lazy" alt="รูปงานซ่อม {{ loop.index }}" src="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id, thumb=1) }}">
               </a>
+              <div class="small text-secondary">{{ {'STICKER': 'สติ๊กเกอร์', 'PHOTO': 'สภาพเครื่อง', 'REF': 'ภาพอ้างอิง'}.get(a.kind, '') }}</div>
               {% if can('repairs', 'delete') %}
               <form method="post" action="{{ url_for('repairs.delete_attachment', repair_id=repair.id, attachment_id=a.id) }}" data-confirm="ลบรูปนี้?">
                 {{ form.hidden_tag() }}<button class="btn btn-link btn-sm text-danger p-0" type="submit">ลบ</button>

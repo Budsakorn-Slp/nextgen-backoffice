@@ -163,8 +163,37 @@ def _seed_named(cls, names: list[str]) -> bool:
         if db.session.execute(select(func.count(cls.id))).scalar_one():
             return False
         for i, name in enumerate(names):
-            db.session.add(cls(name=name, sort_order=(i + 1) * 10))
+            extra = {"code": f"R{i + 1:03d}"} if cls is FaultType else {}
+            db.session.add(cls(name=name, sort_order=(i + 1) * 10, **extra))
     return True
+
+
+# ---------------------------------------------------------------- รหัสอ้างอิงรายการซ่อม
+_CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,19}$")
+
+
+def next_fault_code() -> str:
+    """รหัสถัดไปแบบ R001, R002 … (ข้ามรหัสที่ผู้ใช้ตั้งเองรูปแบบอื่น)"""
+    used = [int(c[1:]) for c in db.session.execute(select(FaultType.code)).scalars() if re.fullmatch(r"R\d{3,}", c)]
+    return f"R{(max(used) + 1) if used else 1:03d}"
+
+
+def _fault_code(value: str | None) -> str:
+    code = (value or "").strip().upper()
+    if not code:
+        return next_fault_code()
+    if not _CODE_RE.match(code):
+        raise ValidationError("รหัสอ้างอิงใช้ได้เฉพาะ A-Z 0-9 และ - (ไม่เกิน 20 ตัว)", field="code")
+    if db.session.execute(select(FaultType.id).where(FaultType.code == code)).first():
+        raise DuplicateError(f"มีรหัส {code} อยู่แล้ว", field="code")
+    return code
+
+
+def create_fault(name: str, code: str | None = None) -> FaultType:
+    """เพิ่มรายการซ่อมในใบราคา พร้อมรหัสอ้างอิง (ว่าง = ออกรหัสให้อัตโนมัติ)"""
+    fault = FaultType(name=_name(name), code=_fault_code(code), sort_order=_next_order(FaultType.sort_order))
+    return _create(fault, "fault_types", "รายการซ่อม")
+
 
 
 def _link_default_conditions() -> None:
@@ -218,6 +247,8 @@ def named_list(kind: str, active_only: bool = False) -> list:
 
 
 def create_named(kind: str, name: str):
+    if kind == "fault":
+        return create_fault(name)
     cls, label = NAMED[kind]
     return _create(cls(name=_name(name), sort_order=_next_order(cls.sort_order)), cls.__tablename__, label)
 
@@ -287,8 +318,12 @@ def save_prices(fault_type_id: int, raw: dict[int, str], actor_id: int | None) -
                 db.session.add(ModelFaultPrice(model_id=model_id, fault_type_id=fault.id, price=new,
                                                updated_by_id=actor_id))
         if after:
+            names = dict(db.session.execute(select(DeviceModel.id, DeviceModel.name)
+                                            .where(DeviceModel.id.in_([int(k) for k in after]))).all())
+            parts = [f"{names.get(int(k), k)} {_fmt(before[k])}→{_fmt(v)}" for k, v in after.items()]
+            text = ", ".join(parts)
             audit.log(AuditAction.UPDATE, "model_fault_price", fault.id, before=before, after=after,
-                      summary=f"แก้ราคาซ่อม '{fault.name}' {len(after)} รุ่น", actor_id=actor_id, only_changes=False)
+                      summary=f"แก้ราคา {fault.name}: {text}"[:255], actor_id=actor_id, only_changes=False)
     return len(after)
 
 
@@ -412,8 +447,7 @@ def load_price_list(rows: list[list[str]], actor_id: int | None = None, brand_na
     for name, prices in parsed:
         fault = db.session.execute(select(FaultType).where(FaultType.name == name)).scalar_one_or_none()
         if fault is None:
-            fault = _create(FaultType(name=name, sort_order=_next_order(FaultType.sort_order)), "fault_types",
-                            "อาการเสีย")
+            fault = create_fault(name)
             result["faults_added"] += 1
         result["prices_changed"] += save_prices(
             fault.id, {m: ("" if p is None else str(p)) for m, p in prices.items()}, actor_id)
@@ -427,3 +461,46 @@ def price_matrix() -> dict[int, dict[int, str]]:
             select(ModelFaultPrice.model_id, ModelFaultPrice.fault_type_id, ModelFaultPrice.price)):
         out.setdefault(model_id, {})[fault_id] = f"{price:.0f}" if price == price.to_integral() else str(price)
     return out
+
+
+def _fmt(price) -> str:
+    return "ว่าง" if price is None else f"{Decimal(price):,.0f}"
+
+
+def delete_prices(fault_type_id: int, model_ids: list[int] | None, actor_id: int | None) -> int:
+    """ลบราคาอ้างอิง (model_ids=None = ทุกรุ่นของรายการนี้) — บันทึก audit ว่าใครลบ ราคาเดิมเท่าไร"""
+    fault = db.session.get(FaultType, fault_type_id)
+    if fault is None:
+        raise NotFound("ไม่พบรายการซ่อม")
+    with transaction():
+        stmt = (select(ModelFaultPrice, DeviceModel.name).join(DeviceModel, DeviceModel.id == ModelFaultPrice.model_id)
+                .where(ModelFaultPrice.fault_type_id == fault.id).with_for_update())
+        if model_ids is not None:
+            stmt = stmt.where(ModelFaultPrice.model_id.in_(model_ids or [0]))
+        rows = db.session.execute(stmt).all()
+        if not rows:
+            return 0
+        before = {str(p.model_id): p.price for p, _ in rows}
+        text = ", ".join(f"{name} {_fmt(p.price)}" for p, name in rows)
+        for p, _ in rows:
+            db.session.delete(p)
+        audit.log(AuditAction.DELETE, "model_fault_price", fault.id, before=before, after=None,
+                  summary=f"ลบราคา {fault.name}: {text}"[:255], actor_id=actor_id, only_changes=False)
+    return len(rows)
+
+
+def price_history(fault_type_id: int, limit: int = 30) -> list:
+    """ประวัติแก้/ลบราคาของรายการหนึ่ง [(AuditLog, ชื่อผู้ทำ)] ใหม่สุดก่อน"""
+    from app.modules.audit.models import AuditLog
+    from app.modules.users.models import User
+    stmt = (select(AuditLog, User.full_name).outerjoin(User, User.id == AuditLog.actor_user_id)
+            .where(AuditLog.entity_type == "model_fault_price", AuditLog.entity_id == str(fault_type_id))
+            .order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(limit))
+    return list(db.session.execute(stmt).all())
+
+
+def get_fault(fault_id: int) -> FaultType:
+    fault = db.session.get(FaultType, fault_id)
+    if fault is None:
+        raise NotFound("ไม่พบรายการซ่อม")
+    return fault

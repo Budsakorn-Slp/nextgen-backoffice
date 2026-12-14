@@ -56,34 +56,36 @@ def _submit(client, data, files=None):
     return client.post("/repairs/new", data=payload, content_type="multipart/form-data")
 
 
-def test_new_device_with_prices_conditions_and_photos(app, client, base):
+def test_new_device_with_prices_and_photos(app, client, base):
     login(client, "root")
     page = client.get("/repairs/new").get_data(as_text=True)
     assert "LOUIN" in page and "ผลการตรวจสอบอาการจริง" in page and 'id="price-data"' in page
-    assert f'data-fault="{base["screen"]}"' in page and 'id="fault-chips"' not in page
+    assert f'name="fault_ids" value="{base["screen"]}"' in page and 'id="fault-locked"' in page
+    assert 'class="step-no' not in page  # ไม่มีเลขนำหน้าหัวข้อ
+    assert "R002" not in page and 'name="ref_photos"' in page  # หน้ารับเครื่องไม่แสดงรหัสอ้างอิง
     assert 'style="' not in page and "<script>" not in page
     r = _submit(client, {
         "customer_id": base["louin"], "qc_id": base["qc"], "model_id": base["m15"], "capacity": "128GB",
         "color": "Pink", "serial_number": "fpqq796t1g", "imei1": "352748300326061", "model_number": "MU163TH/A",
         "battery_health": "87%",
-        "conditions": ["หน้าจอเบิร์น", "จอแตก", "แบตเสื่อม", "Body มีรอย", "ติด iCloud"], "then": "next"},
-        {"sticker_photos": [(io.BytesIO(_png()), "sticker.png")], "photos": [(io.BytesIO(_png()), "front.png")]})
+        "fault_ids": [str(base["screen"]), str(base["battery"]), str(base["screen"])], "then": "next"},
+        {"sticker_photos": [(io.BytesIO(_png()), "sticker.png")], "photos": [(io.BytesIO(_png()), "front.png")],
+         "ref_photos": [(io.BytesIO(_png()), "slip.png")]})
     assert r.status_code == 302, r.get_data(as_text=True)[:800]
     assert f"customer_id={base['louin']}" in r.headers["Location"]  # รับเครื่องต่อ: จำบริษัท + QC
     assert f"qc_id={base['qc']}" in r.headers["Location"]
     with app.app_context():
         rep = db.session.execute(select(Repair)).unique().scalar_one()
-        assert rep.problem_description == "หน้าจอเบิร์น, จอแตก, แบตเสื่อม, Body มีรอย, ติด iCloud"
-        # จอเบิร์น + จอแตก ผูก "เปลี่ยนหน้าจอ" เหมือนกัน → คิดครั้งเดียว; อาการที่ไม่ผูกไม่มีราคา
+        assert rep.problem_description == "เปลี่ยนหน้าจอ, เปลี่ยนแบตเตอรี่"
         assert [(i.description, str(i.price)) for i in rep.items] == [("เปลี่ยนหน้าจอ", "2600.00"),
                                                                      ("เปลี่ยนแบตเตอรี่", "1000.00")]
         assert str(rep.estimated_price) == "3600.00"
-        assert rep.battery_health == 87 and "ติด iCloud" in rep.conditions
+        assert rep.battery_health == 87
         assert rep.qc.name == "พี่โป้ง" and rep.repair_shop.name == "YB"
         dev = db.session.get(Device, rep.device_id)
         assert dev.customer_id == base["louin"] and dev.model_number == "MU163TH/A" and dev.serial_number == "fpqq796t1g"
         kinds = sorted(a.kind for a in db.session.execute(select(RepairAttachment)).scalars())
-        assert kinds == ["PHOTO", "STICKER"]
+        assert kinds == ["PHOTO", "REF", "STICKER"]
     # หน้ารับเครื่องต่อ แสดงงานที่รับวันนี้
     assert "รับจากบริษัทนี้วันนี้" in client.get(r.headers["Location"]).get_data(as_text=True)
 
@@ -199,3 +201,70 @@ def test_condition_price_link_page(app, client, base):
         assert db.session.get(ConditionCheck, cid).fault_type_id == base["battery"]
     assert "เพิ่มหลายเครื่อง" in client.get("/repairs/new").get_data(as_text=True)
     assert client.get("/repairs/import").status_code == 200
+
+
+def test_price_list_staff_adds_item_with_code_and_prices(app, client, base, staff):
+    login(client, "staff1")
+    nav = client.get("/").get_data(as_text=True)
+    assert 'href="/master-data/price-list"' in nav
+    page = client.get("/master-data/price-list").get_data(as_text=True)
+    # รหัสอ้างอิงใช้หลังบ้านเท่านั้น ไม่แสดงให้ผู้ใช้เห็น
+    assert "R002" not in page and "เปลี่ยนหน้าจอ" in page and "2,600" in page and 'style="' not in page
+    assert "R002" not in client.get(f"/master-data/price-list/{base['screen']}").get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    # เพิ่มรายการ: รหัสอัตโนมัติ → ไปหน้าใส่ราคาของรายการนั้น
+    r = client.post("/master-data/price-list/items", data={"csrf_token": token, "name": "เปลี่ยนลำโพงล่าง"})
+    assert r.status_code == 302 and "/master-data/price-list/" in r.headers["Location"]
+    client.post("/master-data/price-list/items", data={"csrf_token": token, "name": "เปลี่ยนเลนส์", "code": "cam-01"})
+    client.post("/master-data/price-list/items", data={"csrf_token": token, "name": "อื่น", "code": "CAM-01"})
+    with app.app_context():
+        new = db.session.execute(select(FaultType).where(FaultType.name == "เปลี่ยนลำโพงล่าง")).scalar_one()
+        assert new.code.startswith("R") and new.code > "R018"
+        assert db.session.execute(select(FaultType.name).where(FaultType.code == "CAM-01")).scalar_one() == "เปลี่ยนเลนส์"
+        assert not db.session.execute(select(FaultType).where(FaultType.name == "อื่น")).first()
+        new_id = new.id
+    url = f"/master-data/price-list/{new_id}"
+    assert client.post(url, data={"csrf_token": token, f"price_{base['m15']}": "450"}).status_code == 302
+    bad = client.post(url, data={"csrf_token": token, f"price_{base['m15']}": "abc"})
+    assert "ราคาต้องเป็นตัวเลข" in bad.get_data(as_text=True)
+    with app.app_context():
+        assert ms.price_map(base["m15"])[new_id] == "450.00"
+    # ลบราคา → หายจากใบราคา และมีประวัติว่าใครลบ
+    r = client.post(f"{url}/delete", data={"csrf_token": token, "model_id": base["m15"]})
+    assert r.status_code == 302
+    with app.app_context():
+        assert new_id not in ms.price_map(base["m15"])
+    html = client.get(url).get_data(as_text=True)
+    assert "ประวัติการแก้ / ลบราคา" in html and "ลบ ·" in html and "450" in html
+    # ลบทุกรุ่นของรายการ
+    client.post(f"/master-data/price-list/{base['screen']}/delete", data={"csrf_token": token, "all": "1"})
+    with app.app_context():
+        assert base["screen"] not in ms.price_map(base["m15"])
+    assert client.get("/master-data/price-list/999999").status_code == 404
+    # รายการใหม่ขึ้นในหน้ารับเครื่อง ให้ติ๊กได้
+    assert f'name="fault_ids" value="{new_id}"' in client.get("/repairs/new").get_data(as_text=True)
+
+
+def test_photo_search_finds_repair_from_sticker(app, client, base, staff, monkeypatch):
+    from app.services import ocr
+    login(client, "root")
+    r = _submit(client, {"customer_id": base["louin"], "model_id": base["m15"], "serial_number": "FPQQ796T1G",
+                         "imei1": "352748300326061", "problem_description": "x", "then": "view"})
+    rid = int(r.headers["Location"].rsplit("/", 1)[1])
+    client.post("/logout", data={"csrf_token": _token(client)})
+    login(client, "staff1")  # คนรับงาน/QC ใช้ค้นหาด้วยรูปได้
+    page = client.get("/repairs").get_data(as_text=True)
+    assert 'id="photo-search-input"' in page and "photo_search.js" in page
+    token = re.search(r'name="csrf-token" content="([^"]+)"', page).group(1)
+
+    def search(text):
+        monkeypatch.setattr(ocr, "read_text", lambda raw: text)
+        return client.post("/repairs/api/photo-search", data={"file": (io.BytesIO(_png()), "s.png")},
+                           headers={"X-CSRFToken": token}, content_type="multipart/form-data").get_json()
+
+    found = search("iPhone 15 Plus\nSerial No. FPQQ796T 1G")
+    assert found["found"] and found["url"] == f"/repairs/{rid}"
+    assert search("IMEI 352748300326061")["url"] == f"/repairs/{rid}"
+    missing = search("SN: ZZZZ12345678")
+    assert not missing["found"] and missing["read"] == ["ZZZZ12345678"] and "q=ZZZZ12345678" in missing["url"]
+    assert search("hello")["read"] == []

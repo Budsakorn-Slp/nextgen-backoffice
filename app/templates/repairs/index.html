@@ -98,18 +98,18 @@
 </form>
 <div class="card">
   <div class="table-responsive">
-    <table class="table table-hover align-middle repair-table">
+    <table class="table table-hover align-middle repair-table table-stack">
       <thead><tr><th>เลขที่</th><th>บริษัท</th><th>ช่างซ่อม</th><th>รุ่น / สี</th><th>SN / IMEI</th><th>สถานะ</th></tr></thead>
       <tbody>
       {% for r in pagination.items %}
         <tr class="position-relative">
-          <td class="text-nowrap"><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
-            <div class="small text-secondary">{{ r.received_at | thai_date }}</div></td>
-          <td>{{ r.customer.full_name }}{% if r.qc %}<div class="small text-secondary">QC {{ r.qc.name }}</div>{% endif %}</td>
-          <td>{{ r.repair_shop.name if r.repair_shop else '-' }}{% if r.technician %}<div class="small text-secondary">{{ r.technician.full_name }}</div>{% endif %}</td>
-          <td>{{ r.device.model_name }}<div class="small text-secondary">{{ [r.device.capacity, r.device.color] | select | join(' · ') or '-' }}</div></td>
-          <td class="font-monospace small">{{ r.device.serial_number or '-' }}<div class="text-secondary">{{ r.device.imei1 or '' }}</div></td>
-          <td class="text-nowrap">{{ status_pill(r.status) }}<div class="small text-secondary">{{ r.status_changed_at | thai_date }}</div></td>
+          <td class="text-nowrap"><div><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
+            <div class="small text-secondary">{{ r.received_at | thai_date }}</div></div></td>
+          <td data-label="บริษัท"><div>{{ r.customer.full_name }}{% if r.qc %}<div class="small text-secondary">QC {{ r.qc.name }}</div>{% endif %}</div></td>
+          <td data-label="ช่างซ่อม"><div>{{ r.repair_shop.name if r.repair_shop else '-' }}{% if r.technician %}<div class="small text-secondary">{{ r.technician.full_name }}</div>{% endif %}</div></td>
+          <td data-label="รุ่น / สี"><div>{{ r.device.model_name }}<div class="small text-secondary">{{ [r.device.capacity, r.device.color] | select | join(' · ') or '-' }}</div></div></td>
+          <td data-label="SN / IMEI" class="font-monospace small"><div>{{ r.device.serial_number or '-' }}<div class="text-secondary">{{ r.device.imei1 or '' }}</div></div></td>
+          <td data-label="สถานะ" class="text-nowrap"><div>{{ status_pill(r.status) }}<div class="small text-secondary">{{ r.status_changed_at | thai_date }}</div></div></td>
         </tr>
       {% else %}
         <tr><td colspan="6" class="text-center text-secondary py-4">ไม่พบรายการ</td></tr>

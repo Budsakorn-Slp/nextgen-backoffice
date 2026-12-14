@@ -41,6 +41,7 @@ def create_app(config_name: str | None = None) -> Flask:
     init_security(app)
     init_errors(app)
     init_template_helpers(app)
+    _static_cache_busting(app)
 
     # ---- modules ----
     from app.modules import register_modules
@@ -53,3 +54,20 @@ def create_app(config_name: str | None = None) -> Flask:
     register_cli(app)
 
     return app
+
+
+def _static_cache_busting(app: Flask) -> None:
+    """ต่อ ?v=<เวลาแก้ไขไฟล์> ท้าย URL ไฟล์ static — deploy แล้วเบราว์เซอร์/Nginx ไม่ใช้ CSS/JS เก่า"""
+    cache: dict[str, int] = {}
+
+    @app.url_defaults
+    def _add_version(endpoint, values):
+        if endpoint != "static" or "filename" not in values or "v" in values:
+            return
+        name = values["filename"]
+        if app.debug or name not in cache:
+            try:
+                cache[name] = int(os.stat(os.path.join(app.static_folder, name)).st_mtime)
+            except OSError:
+                return
+        values["v"] = cache[name]

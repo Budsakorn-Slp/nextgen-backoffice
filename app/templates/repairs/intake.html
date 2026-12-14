@@ -22,7 +22,7 @@
 
   {# ---------------- 1. บริษัท + QC ---------------- #}
   <section class="card mb-3"><div class="card-body">
-    <h2 class="step-title"><span class="step-no">1</span>เลือกบริษัทที่ส่งมาซ่อม</h2>
+    <h2 class="step-title">เลือกบริษัทที่ส่งมาซ่อม</h2>
     <div class="row g-3">
       <div class="col-md-6">
         <label class="form-label" for="customer_id"><i class="bi bi-building"></i> บริษัท <span class="text-danger">*</span></label>
@@ -54,7 +54,7 @@
   <section class="card mb-3"><div class="card-body">
     <div class="row g-4">
       <div class="col-lg-5">
-        <h2 class="step-title"><span class="step-no">2</span>อัปโหลดรูป</h2>
+        <h2 class="step-title">อัปโหลดรูป</h2>
         <div class="photo-box mb-3" id="sticker-box">
           <div class="fw-semibold"><i class="bi bi-magic"></i> สติ๊กเกอร์หลังเครื่อง <span class="badge text-bg-primary">อ่านอัตโนมัติ</span></div>
           <div class="form-hint mb-2">ถ่ายให้เห็นรุ่น สี SOH SN IMEI ชัด ๆ ระบบจะอ่านแล้วกรอกข้อมูลด้านขวาให้ ตรวจทานก่อนบันทึก</div>
@@ -73,7 +73,7 @@
       </div>
 
       <div class="col-lg-7">
-        <h2 class="step-title"><span class="step-no">3</span>ข้อมูลเครื่อง <span class="form-hint fw-normal">ตรวจทาน / แก้ไขได้</span></h2>
+        <h2 class="step-title">ข้อมูลเครื่อง <span class="form-hint fw-normal">ตรวจทาน / แก้ไขได้</span></h2>
         <div class="lookup-box mb-3">
           <div class="d-flex flex-wrap gap-2">
             <input class="form-control font-monospace lookup-input" id="lookup" type="search" autocomplete="off"
@@ -131,43 +131,57 @@
     </div>
   </div></section>
 
-  {# ---------------- 4. อาการ ---------------- #}
+  {# ---------------- ผลการตรวจสอบอาการจริง (แสดงเมื่อกรอกข้อมูลเครื่องครบ) ---------------- #}
   <section class="card mb-3"><div class="card-body">
     <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
-      <h2 class="step-title mb-0"><span class="step-no">4</span>ผลการตรวจสอบอาการจริง <span class="form-hint fw-normal">ติ๊กอาการที่พบ — ราคาคิดตามรุ่นที่เลือก</span></h2>
-      {% if can('master_data', 'view') %}<a class="small" href="{{ url_for('master_data.named_index', kind='condition') }}"><i class="bi bi-tag"></i> ตั้งค่าอาการ / ผูกราคา</a>{% endif %}
+      <h2 class="step-title mb-0">ผลการตรวจสอบอาการจริง <span class="form-hint fw-normal">ติ๊กอาการที่พบ ราคาขึ้นตามรุ่นที่เลือก</span></h2>
     </div>
-    <div class="check-grid mb-2" id="condition-grid">
-      {% for c in conditions %}
-        <label class="check-tile" for="cond-{{ c.id }}">
-          <input class="form-check-input" type="checkbox" name="conditions" value="{{ c.name }}" id="cond-{{ c.id }}"
-                 {% if c.fault_type_id %}data-fault="{{ c.fault_type_id }}" data-fault-name="{{ c.fault_type.name }}"{% endif %} {{ 'checked' if c.name in v.conditions }}>
-          <span class="flex-grow-1">{{ c.name }}</span>
-          {% if c.fault_type_id %}<span class="chip-price" data-fault="{{ c.fault_type_id }}"></span>{% endif %}
-        </label>
-      {% endfor %}
+    <div class="alert alert-light border mb-0" id="fault-locked">
+      <i class="bi bi-lock"></i> กรอกข้อมูลเครื่องให้ครบก่อน: <b>รุ่น</b> และ <b>SN หรือ IMEI</b> แล้วช่องติ๊กอาการจะแสดง
+      <div class="small text-secondary mt-1" id="fault-missing"></div>
     </div>
-    <div class="form-hint mb-3" id="price-hint">เลือกรุ่นก่อน ราคาจะขึ้นข้างอาการ</div>
-    <div class="row g-3">
-      <div class="col-md-6"><label class="form-label" for="problem_description">อาการ / รายละเอียดที่บริษัทส่งมา</label>
-        <textarea class="form-control" id="problem_description" name="problem_description" rows="3"
-                  placeholder="ว่างไว้ได้ ระบบจะใช้อาการที่ติ๊ก">{{ v.problem_description or '' }}</textarea></div>
-      <div class="col-md-6"><label class="form-label" for="condition_note">หมายเหตุเพิ่มเติม</label>
-        <textarea class="form-control" id="condition_note" name="condition_note" rows="3">{{ v.condition_note or '' }}</textarea></div>
+    <div id="fault-area" hidden>
+      <div class="check-grid mb-2" id="condition-grid">
+        {% for f in faults %}
+          <label class="check-tile" for="fault-{{ f.id }}">
+            <input class="form-check-input" type="checkbox" name="fault_ids" value="{{ f.id }}" id="fault-{{ f.id }}"
+                   data-fault="{{ f.id }}" data-fault-name="{{ f.name }}" {{ 'checked' if f.id in v.fault_ids }}>
+            <span class="tile-body"><span class="tile-name">{{ f.name }}</span></span>
+            <span class="tile-price" data-fault="{{ f.id }}"></span>
+          </label>
+        {% endfor %}
+      </div>
+      <div class="form-hint mb-3" id="price-hint"></div>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="problem_description">อาการ / รายละเอียดที่บริษัทส่งมา</label>
+          <textarea class="form-control" id="problem_description" name="problem_description" rows="3"
+                    placeholder="ว่างไว้ได้ ระบบจะใช้อาการที่ติ๊ก">{{ v.problem_description or '' }}</textarea></div>
+        <div class="col-md-6"><label class="form-label" for="condition_note">หมายเหตุเพิ่มเติม</label>
+          <textarea class="form-control" id="condition_note" name="condition_note" rows="3">{{ v.condition_note or '' }}</textarea></div>
+        <div class="col-12">
+          <div class="photo-box ref-box">
+            <div class="fw-semibold"><i class="bi bi-paperclip"></i> ภาพแนบอ้างอิง</div>
+            <div class="form-hint mb-2">เช่น ใบส่งซ่อมของบริษัท, รูปอาการ / จุดเสียหาย, หน้าจอแจ้ง error — แนบได้หลายรูป</div>
+            {{ photo_input('ref_photos', 'bi-camera-fill', 'ถ่ายรูป', 'ref-prev', capture=true) }}
+            {{ photo_input('ref_photos', 'bi-images', 'เลือกไฟล์', 'ref-prev') }}
+            <div class="thumbs" id="ref-prev"></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div></section>
 
-  {# ---------------- 5. สรุปราคา ---------------- #}
-  <section class="card mb-3"><div class="card-body">
-    <h2 class="step-title"><span class="step-no">5</span>สรุปราคา <span class="form-hint fw-normal">ตามใบราคา YB ของรุ่นที่เลือก</span></h2>
+  {# ---------------- สรุปราคา ---------------- #}
+  <section class="card mb-3" id="price-summary-card" hidden><div class="card-body">
+    <h2 class="step-title">สรุปราคา <span class="form-hint fw-normal">ตามใบราคา YB ของรุ่นที่เลือก</span></h2>
     <div class="table-responsive">
       <table class="table table-sm align-middle mb-2 price-summary">
-        <thead><tr><th>อาการที่ติ๊ก</th><th>รายการซ่อม</th><th class="text-end">ราคา (บาท)</th></tr></thead>
-        <tbody id="price-rows"><tr><td colspan="3" class="text-secondary">ยังไม่ได้ติ๊กอาการ</td></tr></tbody>
-        <tfoot><tr><th colspan="2" class="text-end">รวม</th><th class="text-end" id="price-total">0</th></tr></tfoot>
+        <thead><tr><th>อาการที่ติ๊ก</th><th class="text-end">ราคา (บาท)</th></tr></thead>
+        <tbody id="price-rows"><tr><td colspan="2" class="text-secondary">ยังไม่ได้ติ๊กอาการ</td></tr></tbody>
+        <tfoot><tr><th class="text-end">รวม</th><th class="text-end" id="price-total">0</th></tr></tfoot>
       </table>
     </div>
-    <div class="form-hint">อาการที่ผูกรายการซ่อมเดียวกันคิดครั้งเดียว · แก้ราคาประเมินได้ที่แถบด้านล่าง</div>
+    <div class="form-hint">แก้ราคาประเมินได้ที่แถบด้านล่าง</div>
   </div></section>
 
   {# ---------------- แถบสรุป + บันทึก (ติดล่างจอ) ---------------- #}
