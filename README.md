@@ -63,9 +63,25 @@ tests/             pytest กับ MySQL จริง
 - **Session**: เปลี่ยนรหัส / ถูกรีเซ็ต / ถูกปิดบัญชี / เปลี่ยน role → session เดิมหลุดทันที (`session_version`)
 - **เวลา**: เก็บ UTC ในฐานข้อมูล แสดงเป็นเวลาไทย ปี พ.ศ.
 
-## Deploy บน Render
+## Deploy บน Render (ฟรี — สำหรับทดสอบ)
 
-ไฟล์: `render.yaml` (Blueprint), `docker/render-mysql/` (MySQL 8.4 + config)
+ไฟล์: `render.yaml`, `docker/render-free/` (เว็บ + MariaDB 11.8 ในเครื่องเดียว, มี Tesseract สำหรับ OCR)
+
+- ไม่ต้องสมัครฐานข้อมูลแยก — แต่**ข้อมูลที่กรอกระหว่างทดสอบหาย**เมื่อเครื่องหลับ (ไม่มีคนเข้า 15 นาที), restart หรือ deploy ใหม่
+- บริษัท, QC, ผู้ใช้, ใบราคา โหลดกลับทุกครั้งที่เครื่องเริ่ม จาก env `SEED_DATA_B64`:
+
+  ```powershell
+  $env:FLASK_APP="wsgi.py"; $env:FLASK_ENV="development"; .venv\Scripts\python -m flask data export backups\seed-for-render.json.gz
+  [Convert]::ToBase64String([IO.File]::ReadAllBytes("backups\seed-for-render.json.gz")) | Set-Clipboard
+  ```
+
+  แล้ววางใน Render → Environment → `SEED_DATA_B64` (ข้อมูลนี้มีชื่อบริษัทและ hash รหัสผ่าน — ห้าม commit)
+- Render Dashboard → **New → Blueprint** → เลือก repo นี้ → ใส่ `SEED_DATA_B64` → **Apply**
+- รูปที่แนบเก็บในเครื่อง (หายพร้อมข้อมูลทดสอบ), ทดสอบ test suite ทั้งชุดกับ MariaDB 11.8 แล้วผ่าน
+
+## Deploy บน Render (production — ข้อมูลไม่หาย)
+
+ไฟล์: `render.production.yaml` (Blueprint Path), `docker/render-mysql/` (MySQL 8.4 + config)
 
 - **nextgen-backoffice** — Web Service (Docker, Starter) ใช้ `Dockerfile` เดิม: ทุกครั้งที่เริ่มจะรัน `flask db upgrade` + `flask rbac sync`
 - **backoffice-mysql** — Private Service (Starter) + Disk 5 GB ที่ `/var/lib/mysql` (ไม่เปิดออกอินเทอร์เน็ต)
@@ -73,7 +89,7 @@ tests/             pytest กับ MySQL จริง
 
 ขั้นตอนครั้งแรก
 
-1. Render Dashboard → **New → Blueprint** → เลือก repo นี้ (branch `main`) → ใส่ค่า `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` → **Apply**
+1. Render Dashboard → **New → Blueprint** → เลือก repo นี้ (branch `main`, Blueprint Path `render.production.yaml`) → ใส่ค่า `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` → **Apply**
 2. รอให้ `nextgen-backoffice` ขึ้นสถานะ Live (`/healthz` = ok)
 3. ย้ายข้อมูลตั้งต้น (บริษัท, QC, ผู้ใช้, ใบราคา — ไม่รวมเครื่อง/งานซ่อม/log) จากเครื่อง dev:
 

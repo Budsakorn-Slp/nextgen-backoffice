@@ -176,6 +176,8 @@ Coverage วัดเฉพาะโมดูล core (ดู `.coveragerc`) เ
 | MIG-01 | `flask data export` → `flask data restore --yes` บนเครื่องใหม่ | บริษัท, QC, ผู้ใช้, ใบราคา ตรงกับต้นทาง (ทศนิยม/วันที่ไม่เพี้ยน) | `test_core_cases_v2.py::test_mig_01_data_export_restore_roundtrip` |
 | MIG-02 | restore ไม่ใส่ `--yes` / เครื่องที่มีงานซ่อมแล้ว / ไฟล์คนละเวอร์ชัน schema / ไฟล์ขาดตาราง | ปฏิเสธ ไม่แตะข้อมูล | `test_mig_01_…` |
 | DEP-01 | image production + MySQL image ของ Render (datadir โฟลเดอร์ย่อย) : migrate, rbac sync, restore, healthz | `{"status":"ok"}` | ทดสอบมือใน Docker (ดูผลด้านล่าง) |
+| DEP-03 | test ทั้งชุดกับ MariaDB 11.8 (ฐานข้อมูลของ Render ฟรี) | ผ่านเหมือน MySQL 8.4 | รัน pytest ชี้ไป MariaDB (ดูผลด้านล่าง) |
+| DEP-04 | image ฟรี (เว็บ + MariaDB, RAM 512 MB, CPU 0.5): migrate, โหลด seed, login, 8 หน้าหลัก, OCR สติ๊กเกอร์จริง, รับเครื่อง 1 งาน, export PDF | ผ่านทุกข้อ | ทดสอบมือใน Docker (ดูผลด้านล่าง) |
 | DEP-02 | หลัง deploy: login แล้วเปิดหน้าหลัก/งานซ่อม/รับเครื่อง/นำเข้า/บริษัท/ใบราคา/QC, export CSV/PDF, สลับภาษา, Tesseract มีใน image | 200 ทุกหน้า, PDF/CSV ถูกชนิด | ทดสอบมือใน Docker (ดูผลด้านล่าง) |
 
 ---
@@ -183,6 +185,8 @@ Coverage วัดเฉพาะโมดูล core (ดู `.coveragerc`) เ
 ## ผลการทดสอบ (14/12/2569 — รอบอัปเดต)
 
 - รันทั้งชุด: **179 passed, 0 failed, 0 skipped** (รวมชุดใหม่ `tests/test_core_cases_v2.py` 12 test)
+- DEP-03: test 179 ข้อผ่านทั้งหมดบน MariaDB 11.8
+- DEP-04 (image ฟรี จำกัด RAM 512 MB / CPU 0.5): ใช้ RAM ~305 MB, OCR อ่านสติ๊กเกอร์ได้ครบ 8 ช่องใน 0.6 วินาที, รับเครื่องและ export PDF ได้
 - DEP-01/02 (Docker ในเครื่อง จำลอง Render): migrate + restore ข้อมูลจริง (บริษัท 2, QC 2, ผู้ใช้ 2, ราคา 336) ผ่าน, 10 หน้าหลักตอบ 200, export CSV/PDF ถูกชนิดไฟล์, Tesseract 5.5.0
 - Coverage เฉพาะ core: **98.0%** (3,465 statements, ไม่ถูกรัน 70) — ผ่านเกณฑ์ 90%
 

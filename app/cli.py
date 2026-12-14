@@ -172,7 +172,7 @@ def data_export(path: str) -> None:
     import gzip
     import json
 
-    from sqlalchemy import MetaData, Table
+    from sqlalchemy import JSON, MetaData, Table
 
     from app.extensions import db
 
@@ -181,7 +181,8 @@ def data_export(path: str) -> None:
         table = Table(name, MetaData(), autoload_with=db.engine)
         cols = [c.name for c in table.columns]
         rows = db.session.execute(table.select().order_by(*table.primary_key.columns)).all()
-        out["tables"][name] = {"columns": cols, "rows": [[_encode(v) for v in r] for r in rows]}
+        out["tables"][name] = {"columns": cols, "rows": [[_encode(v) for v in r] for r in rows],
+                               "json": [c.name for c in table.columns if isinstance(c.type, JSON)]}
     with gzip.open(path, "wt", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False)
     click.echo(", ".join(f"{n} {len(t['rows'])}" for n, t in out["tables"].items()))
@@ -195,7 +196,7 @@ def data_restore(path: str, yes: bool) -> None:
     import gzip
     import json
 
-    from sqlalchemy import MetaData, Table, func, select, text
+    from sqlalchemy import JSON, MetaData, Table, func, select, text
 
     from app.extensions import db
 
@@ -220,7 +221,10 @@ def data_restore(path: str, yes: bool) -> None:
             src = data["tables"][name]
             cols = [table.columns[c] for c in src["columns"]]
             db.session.execute(table.delete())
-            rows = [{c.name: _decode(c, v) for c, v in zip(cols, row)} for row in src["rows"]]
+            # MariaDB เก็บ JSON เป็นข้อความ (มี CHECK json_valid) → แปลงเป็นข้อความ JSON ก่อนบันทึก
+            as_text = {c for c in src.get("json", []) if not isinstance(table.columns[c].type, JSON)}
+            rows = [{c.name: (json.dumps(v, ensure_ascii=False) if c.name in as_text and v is not None
+                              else _decode(c, v)) for c, v in zip(cols, row)} for row in src["rows"]]
             if rows:
                 db.session.execute(table.insert(), rows)
         db.session.execute(text("SET FOREIGN_KEY_CHECKS=1"))
