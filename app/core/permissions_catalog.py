@@ -59,6 +59,7 @@ DEFAULT_ROLES: dict[str, dict] = {
             ("ocr", "view"), ("ocr", "create"),
             ("price_list", "view"), ("price_list", "create"), ("price_list", "edit"),
             ("quotations", "view"), ("quotations", "create"),
+            ("master_data", "view"), ("master_data", "create"), ("master_data", "edit"),  # ข้อมูลรุ่นเครื่อง (บันทึกผู้แก้ล่าสุด)
         ],
     },
 }

@@ -22,7 +22,7 @@ from app.modules.devices.services import DeviceData
 from app.modules.master_data import services as master
 from app.modules.repairs import intake, services
 from app.modules.repairs.filters import local_today
-from app.modules.repairs.services import RepairData
+from app.modules.repairs.services import RepairData, parts_origin
 from app.services.ocr import COLORS
 
 MAX_ROWS = 300
@@ -188,7 +188,7 @@ def _received_at(day: date | None) -> datetime | None:
 
 
 # ---------------------------------------------------------------- ตรวจทั้งชุด
-def parse(text: str, default_shop_id: int | None = None, default_date: date | None = None) -> Preview:
+def parse(text: str, default_date: date | None = None) -> Preview:
     table = _cells(text)
     if not table:
         return Preview([], False)
@@ -200,7 +200,7 @@ def parse(text: str, default_shop_id: int | None = None, default_date: date | No
     models = master.models(active_only=True)
     by_key = {_model_key(m.name): m for m in models}
     shops = master.named_list("shop", active_only=True)
-    default_shop = next((s for s in shops if s.id == default_shop_id), None) or (shops[0] if len(shops) == 1 else None)
+    default_shop = shops[0] if len(shops) == 1 else None  # ชีตไม่ระบุร้าน: มีร้านเดียวในระบบก็ใช้ร้านนั้น
     today = local_today()
 
     rows: list[Row] = []
@@ -225,7 +225,10 @@ def parse(text: str, default_shop_id: int | None = None, default_date: date | No
 
         r.capacity = _capacity(raw.get("capacity", ""))
         r.color = _color(raw.get("color", ""))
-        r.grade = raw.get("grade", "").upper()
+        try:
+            r.grade = parts_origin(raw.get("grade", "")) or ""
+        except ValueError:
+            r.warnings.append(f"ORI/NON อ่านไม่ออก \"{raw['grade']}\" (ใช้ ORI หรือ NON) — จะเว้นว่างไว้")
         r.note = raw.get("note", "")
 
         # SN / IMEI (ช่อง IMEI ใส่ 2 เลขคั่นด้วย / , หรือเว้นวรรคได้)
@@ -296,22 +299,17 @@ def _device_data(r: Row) -> DeviceData:
                       serial_number=r.sn or None, imei1=r.imei1 or None, imei2=r.imei2 or None)
 
 
-def _note(r: Row) -> str | None:
-    parts = [f"ORI/NON: {r.grade}" if r.grade else "", r.note]
-    return " · ".join(p for p in parts if p) or None
-
-
-def run(text: str, customer_id: int | None, qc_id: int | None, default_shop_id: int | None,
-        default_date: date | None, actor_id: int) -> Result:
+def run(text: str, customer_id: int | None, qc_id: int | None, default_date: date | None, actor_id: int) -> Result:
     if not customer_id:
         raise ServiceError("กรุณาเลือกบริษัทที่ส่งมาซ่อม", field="customer_id")
-    preview = parse(text, default_shop_id, default_date)
+    preview = parse(text, default_date)
     if not preview.ready:
         raise ServiceError("ไม่มีแถวที่พร้อมนำเข้า")
     result = Result()
     for r in preview.ready:
         repair_data = RepairData(problem_description=r.symptom, received_at=_received_at(r.received),
-                                 condition_note=_note(r), repair_shop_id=r.shop_id, qc_id=qc_id)
+                                 condition_note=r.note or None, parts_origin=r.grade or None,
+                                 repair_shop_id=r.shop_id, qc_id=qc_id)
         try:
             out = intake.run(customer_id, None, _device_data(r), repair_data, actor_id, _AckAll())
         except ServiceError as e:

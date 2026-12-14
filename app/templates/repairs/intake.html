@@ -117,6 +117,10 @@
             <datalist id="colors">{% for c in colors %}<option value="{{ c }}">{% endfor %}</datalist></div>
           <div class="col-6 col-md-4"><label class="form-label" for="battery_health">SOH (%)</label>
             <input class="form-control" id="battery_health" name="battery_health" value="{{ v.battery_health or '' }}" inputmode="numeric" maxlength="4" placeholder="{{ _('เช่น 87') }}"></div>
+          <div class="col-6 col-md-4"><label class="form-label" for="parts_origin">ORI/NON</label>
+            <select class="form-select" id="parts_origin" name="parts_origin">
+              <option value="">—</option>{% for o in ['ORI', 'NON'] %}<option value="{{ o }}" {{ 'selected' if v.parts_origin == o }}>{{ o }}</option>{% endfor %}
+            </select></div>
           <div class="col-6 col-md-4"><label class="form-label" for="model_number">Model Number</label>
             <input class="form-control font-monospace" id="model_number" name="model_number" value="{{ v.model_number or '' }}" placeholder="MTP03TH/A" autocapitalize="characters"></div>
           <div class="col-12 col-md-8"><label class="form-label" for="serial_number">SN</label>

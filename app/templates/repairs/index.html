@@ -5,8 +5,16 @@
 {% block content %}
 {% call page_header(_('รายการรับเครื่องซ่อม'), _('กดที่แถวเพื่อดูรายละเอียด')) %}
   {% if can('repairs', 'export') %}
-  <a class="btn btn-outline-secondary" href="{{ url_for('repairs.export_list', fmt='csv', **f.to_args()) }}"><i class="bi bi-filetype-csv"></i> Export CSV</a>
-  <a class="btn btn-outline-secondary" href="{{ url_for('repairs.export_list', fmt='pdf', **f.to_args()) }}"><i class="bi bi-filetype-pdf"></i> Export PDF</a>
+  <div class="dropdown">
+    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download"></i> Export</button>
+    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', **f.to_args()) }}"><i class="bi bi-filetype-csv me-2"></i>CSV (Excel)</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', to='gsheet', **f.to_args()) }}" data-open-after="https://sheets.new"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Google Sheet</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='pdf', **f.to_args()) }}"><i class="bi bi-filetype-pdf me-2"></i>PDF (A4)</a></li>
+      <li><hr class="dropdown-divider"></li>
+      <li><span class="dropdown-item-text small text-secondary ov-export-hint">{{ _('Google Sheet: ไฟล์ CSV จะถูกดาวน์โหลดและเปิดชีตใหม่ให้ — เลือก ไฟล์ › นำเข้า › อัปโหลด') }}</span></li>
+    </ul>
+  </div>
   {% endif %}
   {% if can('repairs', 'create') %}<a class="btn btn-primary" href="{{ url_for('repairs.create') }}"><i class="bi bi-plus-lg"></i> {{ _('เพิ่มรายการซ่อม') }}</a>{% endif %}
 {% endcall %}
@@ -99,14 +107,14 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover align-middle repair-table table-stack">
-      <thead><tr><th>{{ _('เลขที่') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ช่างซ่อม') }}</th><th>{{ _('รุ่น / สี') }}</th><th>SN / IMEI</th><th>{{ _('สถานะ') }}</th></tr></thead>
+      <thead><tr><th>{{ _('เลขที่') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ผู้รับผิดชอบ') }}</th><th>{{ _('รุ่น / สี') }}</th><th>SN / IMEI</th><th>{{ _('สถานะ') }}</th></tr></thead>
       <tbody>
       {% for r in pagination.items %}
         <tr class="position-relative">
           <td class="text-nowrap"><div><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
             <div class="small text-secondary">{{ r.received_at | thai_date }}</div></div></td>
-          <td data-label="{{ _('บริษัท') }}"><div>{{ r.customer.full_name }}{% if r.qc %}<div class="small text-secondary">QC {{ r.qc.name }}</div>{% endif %}</div></td>
-          <td data-label="{{ _('ช่างซ่อม') }}"><div>{{ r.repair_shop.name if r.repair_shop else '-' }}{% if r.technician %}<div class="small text-secondary">{{ r.technician.full_name }}</div>{% endif %}</div></td>
+          <td data-label="{{ _('บริษัท') }}"><div>{{ r.customer.full_name }}</div></td>
+          <td data-label="{{ _('ผู้รับผิดชอบ') }}"><div>{{ r.qc.name if r.qc else (r.technician.full_name if r.technician else '-') }}</div></td>
           <td data-label="{{ _('รุ่น / สี') }}"><div>{{ r.device.model_name }}<div class="small text-secondary">{{ [r.device.capacity, r.device.color] | select | join(' · ') or '-' }}</div></div></td>
           <td data-label="SN / IMEI" class="font-monospace small"><div>{{ r.device.serial_number or '-' }}<div class="text-secondary">{{ r.device.imei1 or '' }}</div></div></td>
           <td data-label="{{ _('สถานะ') }}" class="text-nowrap"><div>{{ status_pill(r.status) }}<div class="small text-secondary">{{ r.status_changed_at | thai_date }}</div></div></td>

@@ -17,8 +17,11 @@
   </div>
   <div class="col-sm-3 d-grid"><button class="btn btn-outline-primary" type="submit">{{ _('แสดง') }}</button></div>
 </form>
+{% from "master_data/_macros.html" import edited %}
+{% set log = last_edits('model_fault_price', [fault_id] if fault_id else []).get(fault_id) %}
 <form method="post">
   {{ form.hidden_tag() }}
+  {% if log %}<div class="mb-2">{{ edited(log) }}</div>{% endif %}
   <input type="hidden" name="fault_id" value="{{ fault_id or '' }}">
   <input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
   <div class="card">

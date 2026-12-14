@@ -131,8 +131,9 @@ def reset_password(user_id: int):
     form = ResetPasswordForm()
     if form.validate_on_submit():
         try:
-            services.reset_password(user_id, form.new_password.data, _actor())
-            flash(f"รีเซ็ตรหัสผ่านของ {user.username} แล้ว ผู้ใช้ต้องตั้งรหัสใหม่เมื่อเข้าสู่ระบบ", "success")
+            services.reset_password(user_id, form.new_password.data, _actor(), force_change=form.force_change.data)
+            flash(f"ตั้งรหัสผ่านใหม่ของ {user.username} แล้ว" + (" ผู้ใช้ต้องตั้งรหัสใหม่เมื่อเข้าสู่ระบบ"
+                                                             if form.force_change.data else ""), "success")
         except ServiceError as e:
             flash(e.message, "danger")
     else:

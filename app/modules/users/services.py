@@ -177,7 +177,7 @@ def set_active(user_id: int, active: bool, actor: User) -> User:
     return user
 
 
-def reset_password(user_id: int, new_password: str, actor: User) -> User:
+def reset_password(user_id: int, new_password: str, actor: User, force_change: bool = True) -> User:
     with transaction():
         user = _get_locked(user_id)
         _assert_can_manage(actor, target=user)
@@ -185,7 +185,7 @@ def reset_password(user_id: int, new_password: str, actor: User) -> User:
             raise PermissionDenied("กรุณาเปลี่ยนรหัสผ่านของตัวเองที่เมนู 'เปลี่ยนรหัสผ่าน'")
         validate_password_policy(new_password, username=user.username)
         user.password_hash = hash_password(new_password)
-        user.must_change_password = True
+        user.must_change_password = force_change
         user.failed_login_count = 0
         user.locked_until = None
         user.session_version += 1

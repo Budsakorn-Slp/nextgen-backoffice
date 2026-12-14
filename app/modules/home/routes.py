@@ -22,16 +22,14 @@ def index():
 
 
 def _overview():
-    from datetime import timedelta
 
     from sqlalchemy import and_, case, func
 
     from app.core.pagination import paginate
-    from app.core.timeutil import utcnow
     from app.extensions import db
     from app.modules.master_data.models import RepairStatus
     from app.modules.repairs import export
-    from app.modules.repairs.filters import REPAIRING, TABS, apply_tab, base_stmt, stale_cutoff
+    from app.modules.repairs.filters import REPAIRING, TABS, apply_tab, base_stmt, overdue_clause
     from app.modules.repairs.models import Repair
 
     f = RepairFilter.from_args(request.args, default_state="all")
@@ -41,13 +39,12 @@ def _overview():
     scoped = f.apply(base_stmt(), current_user.id, stale_days)
 
     # ตัวเลขของการ์ด/แท็บ (ขอบเขตเดียวกับตัวกรอง แต่ไม่แยกแท็บ)
-    cutoff = stale_cutoff(stale_days)
     open_ = RepairStatus.is_closed.is_(False)
     row = db.session.execute(scoped.with_only_columns(
         func.count(Repair.id),
         func.sum(case((RepairStatus.code == REPAIRING, 1), else_=0)),
         func.sum(case((and_(open_, RepairStatus.code != REPAIRING), 1), else_=0)),
-        func.sum(case((and_(open_, Repair.received_at < cutoff), 1), else_=0)),
+        func.sum(case((and_(open_, overdue_clause(stale_days)), 1), else_=0)),
         func.sum(case((RepairStatus.is_closed.is_(True), 1), else_=0)),
     ).order_by(None)).one()
     counts = dict(zip(TABS, (int(v or 0) for v in row)))
@@ -56,8 +53,7 @@ def _overview():
     pagination = paginate(f.order(stmt))
     rows = [(r, export.final_price(r)) for r in pagination.items]
     return render_template(
-        "home/overview.html", f=f, tab=tab, counts=counts, rows=rows, pagination=pagination,
-        due_delta=timedelta(days=stale_days), now=utcnow())
+        "home/overview.html", f=f, tab=tab, counts=counts, rows=rows, pagination=pagination)
 
 
 @bp.get("/search")

@@ -33,7 +33,7 @@
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
         <tr><th>{{ _('ชื่อผู้ใช้') }}</th><th>{{ _('ชื่อ-นามสกุล') }}</th><th class="d-none d-md-table-cell">{{ _('บทบาท') }}</th>
-            <th class="d-none d-lg-table-cell">{{ _('เข้าระบบล่าสุด') }}</th><th>{{ _('สถานะ') }}</th></tr>
+            <th class="d-none d-lg-table-cell">{{ _('เข้าระบบล่าสุด') }}</th><th>{{ _('สถานะ') }}</th><th class="text-end"><span class="visually-hidden">{{ _('รหัสผ่าน') }}</span></th></tr>
       </thead>
       <tbody>
       {% for u in pagination.items %}
@@ -44,9 +44,13 @@
           <td class="d-none d-lg-table-cell small">{{ u.last_login_at | thai_datetime }}</td>
           <td>{{ status_badge(u.is_active) }}
             {% if u.locked_until and u.locked_until > now_utc %}<span class="badge text-bg-warning">{{ _('ล็อก') }}</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            {% if u.id == current_user.id %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key"></i> {{ _('เปลี่ยนรหัสผ่าน') }}</a>
+            {% elif can('users', 'edit') %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('users.detail', user_id=u.id) }}#password"><i class="bi bi-key"></i> {{ _('ตั้งรหัสผ่าน') }}</a>{% endif %}
+          </td>
         </tr>
       {% else %}
-        <tr><td colspan="5" class="text-center text-muted py-4">{{ _('ไม่พบข้อมูล') }}</td></tr>
+        <tr><td colspan="6" class="text-center text-muted py-4">{{ _('ไม่พบข้อมูล') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>

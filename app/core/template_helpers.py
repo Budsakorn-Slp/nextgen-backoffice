@@ -76,8 +76,24 @@ def init_template_helpers(app: Flask) -> None:
     def _inject_now():
         return {"now_utc": timeutil.utcnow()}
 
+    def last_edits(entity_type: str, items) -> dict:
+        """{id: AuditLog ล่าสุด} ของรายการที่แสดงในหน้า — ใช้บอกว่าใครเพิ่ม/แก้ล่าสุด"""
+        from sqlalchemy import func, select
+
+        from app.extensions import db
+        from app.modules.audit.models import AuditLog
+
+        ids = [str(getattr(i, "id", i)) for i in items]
+        if not ids:
+            return {}
+        latest = (select(func.max(AuditLog.id)).where(AuditLog.entity_type == entity_type, AuditLog.entity_id.in_(ids))
+                  .group_by(AuditLog.entity_id))
+        rows = db.session.execute(select(AuditLog).where(AuditLog.id.in_(latest))).unique().scalars()
+        return {int(r.entity_id): r for r in rows}
+
     app.jinja_env.globals.update(
         can=can,
+        last_edits=last_edits,
         url_with=url_with,
         MODULES=MODULES,
         ACTION_LABELS=ACTION_LABELS,

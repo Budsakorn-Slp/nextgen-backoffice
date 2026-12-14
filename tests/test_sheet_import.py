@@ -83,7 +83,8 @@ def test_preview_then_import(app, client, company, staff):
         reps = list(db.session.execute(select(Repair).order_by(Repair.id)).unique().scalars())
         assert len(reps) == 3 and all(x.customer_id == company for x in reps)
         assert reps[0].problem_description == "จอชุดตรงสว่างหน้า" and reps[0].repair_shop.name == "YB"
-        assert reps[0].condition_note == "ORI/NON: NON"
+        assert reps[0].parts_origin == "NON" and reps[0].condition_note is None  # ORI/NON มีช่องของตัวเอง
+        assert reps[1].parts_origin == "ORI"
         assert reps[0].received_at.date() == date(2026, 11, 14)
         assert reps[1].device.serial_number is None and reps[1].device.capacity == "128GB"
         assert db.session.execute(select(func.count(Device.id))).scalar_one() == 3
@@ -96,3 +97,41 @@ def test_preview_then_import(app, client, company, staff):
 def test_import_needs_login(client):
     assert client.get("/repairs/import").status_code == 302
     assert client.get("/repairs/import/template.csv").status_code == 302
+
+
+def test_google_sheet_link(app, client, company, staff, monkeypatch):
+    from app.core.exceptions import ServiceError
+    from app.modules.repairs import gsheet
+
+    sid = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789"
+    assert gsheet.export_url(f"https://docs.google.com/spreadsheets/d/{sid}/edit?gid=42#gid=42") == \
+        f"https://docs.google.com/spreadsheets/d/{sid}/export?format=csv&gid=42"
+    assert gsheet.export_url(f"https://docs.google.com/spreadsheets/d/{sid}/edit?usp=sharing") == \
+        f"https://docs.google.com/spreadsheets/d/{sid}/export?format=csv"
+    assert gsheet.export_url(f"https://docs.google.com/spreadsheets/d/e/2PACX-{sid}/pubhtml") == \
+        f"https://docs.google.com/spreadsheets/d/e/2PACX-{sid}/pub?output=csv"
+    for bad in ("http://docs.google.com/spreadsheets/d/x", "https://evil.example/spreadsheets/d/" + sid,
+                "https://docs.google.com.evil.example/spreadsheets/d/" + sid, "file:///etc/passwd", ""):
+        with pytest.raises(ServiceError):
+            gsheet.export_url(bad)
+
+    csv_text = SHEET.replace("\t", ",")
+    calls = []
+
+    def fake_download(url):
+        calls.append(url)
+        return "text/csv; charset=utf-8", ("\ufeff" + csv_text).encode("utf-8")
+
+    monkeypatch.setattr(gsheet, "_download", fake_download)
+    login(client, "staff1")
+    link = f"https://docs.google.com/spreadsheets/d/{sid}/edit#gid=7"
+    html = _post(client, {"sheet_url": link, "customer_id": company, "action": "fetch"}).get_data(as_text=True)
+    assert calls == [f"https://docs.google.com/spreadsheets/d/{sid}/export?format=csv&gid=7"]
+    assert "ตัวอย่างก่อนนำเข้า" in html and "นำเข้า 3 เครื่อง" in html and "SNIMPORT01" in html
+
+    # ชีตที่ไม่ได้แชร์ → Google ส่งหน้า HTML (ล็อกอิน) กลับมา
+    monkeypatch.setattr(gsheet, "_download", lambda url: ("text/html", b"<html>login</html>"))
+    r = _post(client, {"sheet_url": link, "customer_id": company, "action": "fetch"})
+    assert r.status_code == 400 and "ทุกคนที่มีลิงก์" in r.get_data(as_text=True)
+    with app.app_context():
+        assert db.session.execute(select(func.count(Repair.id))).scalar_one() == 0

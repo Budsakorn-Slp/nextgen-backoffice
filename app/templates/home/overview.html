@@ -34,8 +34,10 @@
   <form class="ov-searchbox" method="get" role="search">
     {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
     {% for k, v in f.to_args(q=None, state=None).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-    <i class="bi bi-search"></i>
-    <input type="search" name="q" value="{{ f.q }}" placeholder="{{ _('ค้นหารายการ...') }}" aria-label="{{ _('ค้นหารายการ') }}">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" name="q" value="{{ f.q }}" placeholder="{{ _('ค้นหาเลขที่งาน / SN / IMEI / บริษัท') }}" aria-label="{{ _('ค้นหารายการ') }}">
+    {% if f.q %}<a class="ov-search-clear" href="{{ url_for('home.index', tab=None if tab == 'all' else tab) }}" aria-label="{{ _('ล้าง') }}" title="{{ _('ล้าง') }}"><i class="bi bi-x-circle-fill"></i></a>{% endif %}
+    <button class="btn ov-search-go" type="submit">{{ _('ค้นหา') }}</button>
   </form>
 
   <div class="dropdown">
@@ -72,7 +74,10 @@
     <button class="btn ov-fbtn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Export"><i class="bi bi-download"></i></button>
     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
       <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', tab=tab, **f.to_args()) }}"><i class="bi bi-filetype-csv me-2"></i>CSV (Excel)</a></li>
-      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='pdf', tab=tab, **f.to_args()) }}"><i class="bi bi-filetype-pdf me-2"></i>PDF</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', to='gsheet', tab=tab, **f.to_args()) }}" data-open-after="https://sheets.new"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Google Sheet</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='pdf', tab=tab, **f.to_args()) }}"><i class="bi bi-filetype-pdf me-2"></i>PDF (A4)</a></li>
+      <li><hr class="dropdown-divider"></li>
+      <li><span class="dropdown-item-text small text-secondary ov-export-hint">{{ _('Google Sheet: ไฟล์ CSV จะถูกดาวน์โหลดและเปิดชีตใหม่ให้ — เลือก ไฟล์ › นำเข้า › อัปโหลด') }}</span></li>
     </ul>
   </div>
   {% endif %}
@@ -89,13 +94,10 @@
         <th>QC</th>
         <th>{{ _('สถานะ') }}</th>
         <th class="d-none d-lg-table-cell">{{ _('วันที่รับ') }}</th>
-        <th class="d-none d-xl-table-cell">{{ _('กำหนดส่ง') }}</th>
         <th class="d-none d-lg-table-cell text-end">{{ _('ค่าซ่อม') }}</th>
       </tr></thead>
       <tbody>
       {% for r, price in rows %}
-        {% set due = r.received_at + due_delta %}
-        {% set late = not r.status.is_closed and due < now %}
         {% set owner = r.qc.name if r.qc else (r.technician.full_name if r.technician else '') %}
         <tr class="position-relative">
           <td><a class="ov-code stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
@@ -104,13 +106,10 @@
           <td class="ov-qc">{{ owner or '-' }}</td>
           <td>{{ status_pill(r.status) }}</td>
           <td class="d-none d-lg-table-cell text-nowrap">{{ r.received_at | thai_short }}</td>
-          <td class="d-none d-xl-table-cell text-nowrap">
-            {% if r.status.is_closed %}<span class="text-secondary">{{ _('ปิด') }} {{ r.closed_at | thai_short }}</span>
-            {% else %}<span class="{{ 'ov-late' if late }}">{{ due | thai_short }}{% if late %} · {{ _('เกินกำหนด') }}{% endif %}</span>{% endif %}</td>
           <td class="d-none d-lg-table-cell text-end text-nowrap fw-semibold">{{ _('฿{:,.0f}').format(price) if price is not none else '-' }}</td>
         </tr>
       {% else %}
-        <tr><td colspan="7" class="text-center text-secondary py-5">{{ _('ไม่มีงานซ่อม') }}{% if f.q %}{{ _('ที่ตรงกับ') }} "{{ f.q }}"{% endif %}</td></tr>
+        <tr><td colspan="6" class="text-center text-secondary py-5">{{ _('ไม่มีงานซ่อม') }}{% if f.q %}{{ _('ที่ตรงกับ') }} "{{ f.q }}"{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>

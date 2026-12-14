@@ -12,6 +12,38 @@
     }
   });
 
+  // <a data-open-after="url"> ดาวน์โหลดไฟล์ตามลิงก์ แล้วเปิดอีกหน้าในแท็บใหม่ (เช่น Google Sheet ใหม่ไว้นำเข้า CSV)
+  $(document).on("click", "a[data-open-after]", function () {
+    const url = this.getAttribute("data-open-after");
+    if (/^https:\/\/sheets\.new\/?$/.test(url)) window.open(url, "_blank", "noopener");
+  });
+
+  // กด "/" เพื่อไปที่ช่องค้นหาด้านบน (ยกเว้นตอนพิมพ์อยู่ในช่องอื่น)
+  $(document).on("keydown", function (e) {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ($(e.target).is("input, textarea, select, [contenteditable]")) return;
+    const box = document.querySelector(".header-search input[name=q]");
+    if (box && box.offsetParent) { e.preventDefault(); box.focus(); }
+  });
+
+  // ปุ่มรูปตา แสดง/ซ่อนรหัสผ่าน ในทุกช่อง password
+  $("input[type=password]").each(function () {
+    const input = this;
+    const wrap = $('<div class="pw-wrap"></div>');
+    $(input).before(wrap);
+    wrap.append(input);
+    const btn = $('<button type="button" class="pw-toggle" aria-pressed="false"><i class="bi bi-eye"></i></button>')
+      .attr("aria-label", t("แสดงรหัสผ่าน"));
+    wrap.append(btn);
+    btn.on("click", function () {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.attr({"aria-pressed": String(show), "aria-label": t(show ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน")});
+      btn.find("i").attr("class", show ? "bi bi-eye-slash" : "bi bi-eye");
+      input.focus();
+    });
+  });
+
   // <form data-confirm="..."> ถามยืนยันก่อนส่ง
   $(document).on("submit", "form[data-confirm]", function (e) {
     if (!window.confirm($(this).data("confirm"))) { e.preventDefault(); }

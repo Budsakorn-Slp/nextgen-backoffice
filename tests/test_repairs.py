@@ -141,15 +141,50 @@ def test_actual_price_requires_approve_and_is_audited(ctx, setup):
     assert log.after_data == {"actual_price": "1500.50"}
 
 
-def test_history_and_notes_are_append_only(ctx, setup):
-    r = _create(setup)
-    rs.add_note(r.id, "ลูกค้าขอรีบ", setup["user"])
+def test_status_history_is_append_only(ctx, setup):
+    _create(setup)
     db.session.commit()
-    for sql in ("UPDATE repair_status_history SET note='x'", "DELETE FROM repair_notes",
-                "UPDATE repair_notes SET body='x'"):
+    for sql in ("UPDATE repair_status_history SET note='x'", "DELETE FROM repair_status_history"):
         with pytest.raises(OperationalError):
             db.session.execute(text(sql))
         db.session.rollback()
+
+
+def test_notes_edit_delete_are_audited(ctx, setup, make_user):
+    from app.core.exceptions import PermissionDenied as Denied
+    from app.modules.audit.models import AuditLog
+    r = _create(setup)
+    note = rs.add_note(r.id, "ลูกค้าขอรีบ", setup["user"])
+    other = make_user("other1")
+    with pytest.raises(Denied):
+        rs.update_note(r.id, note.id, "แก้โดยคนอื่น", other, False)
+    rs.update_note(r.id, note.id, "ลูกค้าขอรีบ ภายในศุกร์", setup["user"], False)
+    assert [n.body for n in rs.notes(r.id)] == ["ลูกค้าขอรีบ ภายในศุกร์"]
+    rs.delete_note(r.id, note.id, other, True)  # ผู้มีสิทธิ์อนุมัติลบของคนอื่นได้
+    assert rs.notes(r.id) == []
+    logs = db.session.execute(select(AuditLog).where(AuditLog.entity_type == "repair", AuditLog.entity_id == str(r.id),
+                                                     AuditLog.summary.like("%หมายเหตุ%")).order_by(AuditLog.id)).scalars().all()
+    assert [l.summary for l in logs] == ["แก้หมายเหตุ: ลูกค้าขอรีบ ภายในศุกร์", "ลบหมายเหตุ: ลูกค้าขอรีบ ภายในศุกร์"]
+    assert logs[0].before_data == {"note": "ลูกค้าขอรีบ"} and logs[1].actor_user_id == other
+
+
+def test_due_date(ctx, setup):
+    from datetime import date as _d
+    from app.modules.repairs.filters import base_stmt, overdue_clause
+    r = _create(setup)
+    assert rs.due_date(r, 7) == r.received_at.date() + timedelta(days=7) or rs.due_date(r, 7) >= r.received_at.date()
+    with pytest.raises(ValidationError):
+        rs.update_repair(r.id, RepairData(problem_description="จอแตก", received_at=r.received_at,
+                                          due_date=_d(2000, 1, 1)), r.version, setup["user"], True)
+    db.session.rollback()
+    overdue = lambda: db.session.execute(base_stmt().where(overdue_clause(7))).unique().scalars().all()  # noqa: E731
+    assert overdue() == []
+    r.received_at = utcnow() - timedelta(days=30)
+    db.session.commit()
+    assert [x.id for x in overdue()] == [r.id]
+    r.due_date = (utcnow() + timedelta(days=3)).date()  # ขยายกำหนดส่ง → ไม่เกินกำหนดแล้ว
+    db.session.commit()
+    assert overdue() == []
 
 
 def test_search(ctx, setup):
@@ -253,7 +288,17 @@ def test_staff_cannot_set_price_or_delete_images(app, client, staff, setup):
     assert client.get(f"/repairs/{rid}").status_code == 200
     assert post(client, f"/repairs/{rid}/price", {"actual_price": "1", "version": 1}, token_page="/repairs").status_code == 403
     assert post(client, f"/repairs/{rid}/attachments/{att_id}/delete", {}, token_page="/repairs").status_code == 403
-    assert client.get("/master-data/prices").status_code == 403
+    # STAFF ดูข้อมูลหลัก (รุ่นเครื่อง) ได้ แต่แก้ไม่ได้
+    assert client.get("/master-data").status_code == 200
+    # QC แก้ข้อมูลรุ่นเครื่องได้ และหน้าแสดงว่าใครแก้ล่าสุด
+    with app.app_context():
+        from app.modules.master_data import services as md
+        mid = md.create_model(md.create_brand("BrandQC").id, "ModelQC").id
+        bid = md.models()[-1].brand_id
+    assert post(client, f"/master-data/models/{mid}", {"name": "ModelQC 2", "is_active": "1"},
+                token_page="/master-data").status_code == 302
+    page = client.get(f"/master-data?brand_id={bid}").get_data(as_text=True)
+    assert "ModelQC 2" in page and "แก้ล่าสุด" in page and "Staff1" in page
     assert post(client, f"/repairs/{rid}/notes", {"body": "โน้ต"}, token_page="/repairs").status_code == 302
 
 
@@ -339,3 +384,30 @@ def test_edit_tick_faults_for_imported_job(app, client, setup):
         db.session.commit()
         rep = save(rep.version, [screen])
         assert [(i.fault_type_id, i.price) for i in rep.items] == [(screen, Decimal("4500"))]
+
+
+def test_edit_assignee_card_is_name_and_date_and_keeps_shop(app, client, setup):
+    with app.app_context():
+        shop = db.session.execute(select(RepairShop)).scalars().first()
+        rid = _create(setup, repair_shop_id=shop.id, technician_id=setup["user"]).id
+    login(client, "root")
+    page = client.get(f"/repairs/{rid}/edit").get_data(as_text=True)
+    assert 'name="qc_id"' in page and 'name="received_at"' in page
+    assert 'name="repair_shop_id"' not in page and 'name="technician_id"' not in page
+    received = re.search(r'name="received_at"[^>]*value="([^"]+)"', page).group(1)
+    r = post(client, f"/repairs/{rid}/edit", {"problem_description": "จอแตก", "received_at": received, "version": 1},
+             token_page=f"/repairs/{rid}/edit")
+    assert r.status_code == 302, r.get_data(as_text=True)[:800]
+    with app.app_context():
+        rep = db.session.get(Repair, rid)
+        assert rep.repair_shop_id == shop.id and rep.technician_id == setup["user"]
+
+
+def test_parts_origin_field(ctx, setup):
+    assert rs.parts_origin(" ori ") == "ORI" and rs.parts_origin("ไม่แท้") == "NON" and rs.parts_origin("") is None
+    with pytest.raises(ValueError):
+        rs.parts_origin("maybe")
+    rep = _create(setup, parts_origin="NON")
+    assert rep.parts_origin == "NON"
+    with pytest.raises(ValidationError):
+        _create(setup, parts_origin="X", acked={f"open:{rep.id}"})

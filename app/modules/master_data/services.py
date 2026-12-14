@@ -218,7 +218,7 @@ def set_condition_fault(condition_id: int, fault_type_id: int | None) -> Conditi
         before = {"fault_type_id": cond.fault_type_id}
         cond.fault_type_id = fault_type_id
         db.session.flush()
-        audit.log(AuditAction.UPDATE, "condition_check", cond.id, before=before,
+        audit.log(AuditAction.UPDATE, "condition_checks", cond.id, before=before,
                   after={"fault_type_id": fault_type_id}, summary=f"ผูกราคาอาการ {cond.name}")
     return cond
 

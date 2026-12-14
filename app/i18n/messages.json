@@ -31,6 +31,10 @@
   "en": "Face ID / Touch ID not working",
   "zh": "Face ID / Touch ID 失灵"
  },
+ "Google Sheet: ไฟล์ CSV จะถูกดาวน์โหลดและเปิดชีตใหม่ให้ — เลือก ไฟล์ › นำเข้า › อัปโหลด": {
+  "en": "Google Sheet: the CSV downloads and a new sheet opens — choose File › Import › Upload",
+  "zh": "Google Sheet：将下载 CSV 并打开新表格 — 选择 文件 › 导入 › 上传"
+ },
  "IMEI 1 และ IMEI 2 ต้องไม่เหมือนกัน": {
   "en": "IMEI 1 and IMEI 2 must differ",
   "zh": "IMEI 1 和 IMEI 2 不能相同"
@@ -46,6 +50,18 @@
  "IMEI ไม่ผ่านการตรวจเลขท้าย (checksum) อาจพิมพ์ผิด": {
   "en": "IMEI failed the checksum — possibly mistyped",
   "zh": "IMEI 校验位不通过，可能输入有误"
+ },
+ "ORI หรือ NON — บันทึกในช่อง ORI/NON ของงาน": {
+  "en": "ORI or NON — saved in the job's ORI/NON field",
+  "zh": "ORI 或 NON — 保存在工单的 ORI/NON 字段"
+ },
+ "ORI/NON ต้องเป็น ORI หรือ NON": {
+  "en": "ORI/NON must be ORI or NON",
+  "zh": "ORI/NON 必须为 ORI 或 NON"
+ },
+ "ORI/NON อ่านไม่ออก \"{v1}\" (ใช้ ORI หรือ NON) — จะเว้นว่างไว้": {
+  "en": "Can't read ORI/NON \"{v1}\" (use ORI or NON) — left blank",
+  "zh": "无法识别 ORI/NON“{v1}”（请用 ORI 或 NON）— 将留空"
  },
  "QC (ผู้ตรวจงาน)": {
   "en": "QC (inspector)",
@@ -343,6 +359,10 @@
   "en": "Due",
   "zh": "交付期限"
  },
+ "กำหนดส่งต้องไม่ก่อนวันรับเครื่อง": {
+  "en": "Due date can't be before the received date",
+  "zh": "交付期限不能早于收机日期"
+ },
  "ก่อน": {
   "en": "Before",
   "zh": "之前"
@@ -374,6 +394,10 @@
  "ข้อมูลก่อน / หลัง": {
   "en": "Before / after",
   "zh": "变更前 / 后"
+ },
+ "ข้อมูลจาก Google Sheet / Excel": {
+  "en": "Data from Google Sheet / Excel",
+  "zh": "来自 Google 表格 / Excel 的数据"
  },
  "ข้อมูลติดต่อ": {
   "en": "Contact",
@@ -431,6 +455,10 @@
   "en": "times",
   "zh": "次"
  },
+ "ครั้งละไม่เกิน": {
+  "en": "max per import",
+  "zh": "每次最多"
+ },
  "ความจุ": {
   "en": "Capacity",
   "zh": "容量"
@@ -458,6 +486,10 @@
  "ค่าซ่อม": {
   "en": "Repair cost",
   "zh": "维修费"
+ },
+ "ค่าเริ่มต้น": {
+  "en": "default",
+  "zh": "默认"
  },
  "ค่าใช้จ่าย": {
   "en": "Pricing",
@@ -514,6 +546,10 @@
  "ค้นหาเจ้าของใหม่": {
   "en": "Search new owner",
   "zh": "搜索新所属"
+ },
+ "ค้นหาเลขที่งาน / SN / IMEI / บริษัท": {
+  "en": "Search job no. / SN / IMEI / company",
+  "zh": "搜索工单号 / SN / IMEI / 公司"
  },
  "ค้นหาในรายการ": {
   "en": "Search the list",
@@ -627,6 +663,10 @@
   "en": "Days before a job counts as overdue",
   "zh": "工单视为逾期的天数"
  },
+ "ชีตมีข้อมูลมากเกินไป — แบ่งเป็นหลายชุด": {
+  "en": "The sheet is too large — split it into batches",
+  "zh": "表格数据过多 — 请分批导入"
+ },
  "ชื่อ": {
   "en": "Name",
   "zh": "名称"
@@ -646,6 +686,10 @@
  "ชื่อบริษัท": {
   "en": "Company name",
   "zh": "公司名称"
+ },
+ "ชื่อผู้รับผิดชอบ": {
+  "en": "Person in charge",
+  "zh": "负责人姓名"
  },
  "ชื่อผู้ใช้": {
   "en": "Username",
@@ -707,6 +751,10 @@
   "en": "SIM card",
   "zh": "SIM 卡"
  },
+ "ซ่อนรหัสผ่าน": {
+  "en": "Hide password",
+  "zh": "隐藏密码"
+ },
  "ซ่อม {n} รายการ": {
   "en": "{n} repair items",
   "zh": "维修 {n} 项"
@@ -750,6 +798,14 @@
  "ดำ": {
   "en": "Black",
   "zh": "黑色"
+ },
+ "ดึงข้อมูล": {
+  "en": "Fetch data",
+  "zh": "获取数据"
+ },
+ "ดึงข้อมูลจาก Google Sheet ไม่สำเร็จ ลองใหม่อีกครั้ง": {
+  "en": "Couldn't fetch the Google Sheet, please try again",
+  "zh": "获取 Google 表格失败，请重试"
  },
  "ดู": {
   "en": "View",
@@ -806,6 +862,18 @@
  "ตั้งค่าระบบ": {
   "en": "System settings",
   "zh": "系统设置"
+ },
+ "ตั้งรหัสผ่าน": {
+  "en": "Set password",
+  "zh": "设置密码"
+ },
+ "ตั้งรหัสผ่านใหม่": {
+  "en": "Set new password",
+  "zh": "设置新密码"
+ },
+ "ตั้งรหัสผ่านใหม่ให้ผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบและต้องเข้าด้วยรหัสใหม่": {
+  "en": "Set a new password for this user? They will be signed out and must sign in with the new password",
+  "zh": "为此用户设置新密码？该用户将被登出，需使用新密码登录"
  },
  "ตั้งแต่": {
   "en": "From",
@@ -995,6 +1063,10 @@
   "en": "Company",
   "zh": "企业"
  },
+ "นี่คือบัญชีของคุณ — เปลี่ยนรหัสผ่านได้ที่หน้าเปลี่ยนรหัสผ่าน": {
+  "en": "This is your account — change your password on the Change password page",
+  "zh": "这是您的账户 — 请在“修改密码”页面修改密码"
+ },
  "น้ำเงิน": {
   "en": "Blue",
   "zh": "蓝色"
@@ -1086,6 +1158,10 @@
  "บันทึกยี่ห้อแล้ว": {
   "en": "Brand saved",
   "zh": "品牌已保存"
+ },
+ "บันทึกรหัสผ่านใหม่": {
+  "en": "Save new password",
+  "zh": "保存新密码"
  },
  "บันทึกราคา": {
   "en": "Save prices",
@@ -2087,6 +2163,22 @@
   "en": "Photo deleted",
   "zh": "照片已删除"
  },
+ "ลบหมายเหตุ": {
+  "en": "Delete note",
+  "zh": "删除备注"
+ },
+ "ลบหมายเหตุ: {text}": {
+  "en": "Deleted note: {text}",
+  "zh": "删除备注：{text}"
+ },
+ "ลบหมายเหตุนี้?": {
+  "en": "Delete this note?",
+  "zh": "删除此备注？"
+ },
+ "ลบหมายเหตุแล้ว": {
+  "en": "Note deleted",
+  "zh": "备注已删除"
+ },
  "ลบแถว": {
   "en": "Remove row",
   "zh": "删除行"
@@ -2114,6 +2206,14 @@
  "ลำโพง/ไมโครโฟนมีปัญหา": {
   "en": "Speaker/microphone issue",
   "zh": "扬声器/麦克风故障"
+ },
+ "ลิงก์ Google Sheet": {
+  "en": "Google Sheet link",
+  "zh": "Google 表格链接"
+ },
+ "ลิงก์ต้องเป็น Google Sheet (https://docs.google.com/spreadsheets/...)": {
+  "en": "The link must be a Google Sheet (https://docs.google.com/spreadsheets/...)",
+  "zh": "链接必须是 Google 表格（https://docs.google.com/spreadsheets/...）"
  },
  "ลูกค้า": {
   "en": "Customers",
@@ -2199,9 +2299,17 @@
   "en": "Empty",
   "zh": "空"
  },
+ "ว่าง = ตามค่าเริ่มต้น": {
+  "en": "Blank = default",
+  "zh": "留空 = 默认"
+ },
  "ว่าง = เวลาที่กดนำเข้า": {
   "en": "Blank = time of import",
   "zh": "留空 = 导入时间"
+ },
+ "ว่างได้": {
+  "en": "may be blank",
+  "zh": "可留空"
  },
  "ว่างไว้ได้ ระบบจะใช้อาการที่ติ๊ก": {
   "en": "Can be blank — the ticked faults are used",
@@ -2426,6 +2534,10 @@
  "หรือ IMEI เพื่อค้นหาเครื่องเดิม": {
   "en": "or IMEI to find an existing device",
   "zh": "或 IMEI 查找已有设备"
+ },
+ "หรือวางข้อมูลเอง": {
+  "en": "or paste the data",
+  "zh": "或手动粘贴数据"
  },
  "หลัก)": {
   "en": "digits)",
@@ -2891,6 +3003,10 @@
   "en": "Only approvers can reopen closed jobs",
   "zh": "仅审批权限者可重新打开已结工单"
  },
+ "เปิดชีตไม่ได้ — ตั้งค่าแชร์ของชีตเป็น \"ทุกคนที่มีลิงก์\" (ผู้มีสิทธิ์อ่าน) ก่อน หรือคัดลอกข้อมูลมาวางแทน": {
+  "en": "Can't open the sheet — set sharing to \"Anyone with the link\" (Viewer) first, or paste the data instead",
+  "zh": "无法打开表格 — 请先将共享设为“知道链接的任何人”（查看者），或改为粘贴数据"
+ },
  "เปิดดู": {
   "en": "Open",
   "zh": "查看"
@@ -3147,6 +3263,10 @@
   "en": "Edit",
   "zh": "修改"
  },
+ "แก้/ลบได้เฉพาะหมายเหตุของตัวเอง": {
+  "en": "You can only edit/delete your own notes",
+  "zh": "只能修改/删除自己的备注"
+ },
  "แก้ราคา {name}: {text}": {
   "en": "Changed price {name}: {text}",
   "zh": "修改价格 {name}：{text}"
@@ -3163,9 +3283,21 @@
   "en": "Edit the estimate in the bar below",
   "zh": "可在下方栏修改估价"
  },
+ "แก้ล่าสุด": {
+  "en": "Last edited",
+  "zh": "最后编辑"
+ },
  "แก้สิทธิ์บทบาท {code}: +{len} / -{len2}": {
   "en": "Changed role {code} permissions: +{len} / -{len2}",
   "zh": "修改角色 {code} 权限：+{len} / -{len2}"
+ },
+ "แก้หมายเหตุ: {text}": {
+  "en": "Edited note: {text}",
+  "zh": "修改备注：{text}"
+ },
+ "แก้หมายเหตุแล้ว": {
+  "en": "Note updated",
+  "zh": "备注已修改"
  },
  "แก้ไข": {
   "en": "Edit",
@@ -3227,6 +3359,10 @@
   "en": "Edited device #{id}",
   "zh": "编辑设备 #{id}"
  },
+ "แก้ไขแล้ว": {
+  "en": "edited",
+  "zh": "已编辑"
+ },
  "แดง": {
   "en": "Red",
   "zh": "红色"
@@ -3283,6 +3419,10 @@
   "en": "Show",
   "zh": "显示"
  },
+ "แสดงรหัสผ่าน": {
+  "en": "Show password",
+  "zh": "显示密码"
+ },
  "โมดูล": {
   "en": "Module",
   "zh": "模块"
@@ -3306,6 +3446,10 @@
  "ใช้งานอยู่": {
   "en": "Active",
   "zh": "启用中"
+ },
+ "ในชีตกด แชร์ → ทุกคนที่มีลิงก์ (ผู้มีสิทธิ์อ่าน) แล้วคัดลอกลิงก์มาวาง · ระบบอ่านแท็บที่เปิดอยู่ในลิงก์": {
+  "en": "In the sheet click Share → Anyone with the link (Viewer), then paste the link · the tab open in the link is read",
+  "zh": "在表格中点击 共享 → 知道链接的任何人（查看者），然后粘贴链接 · 系统读取链接中打开的工作表"
  },
  "ใบราคาซ่อม": {
   "en": "Repair price list",
@@ -3342,6 +3486,10 @@
  "ให้ผู้ดูแลเพิ่มที่เมนู บริษัท": {
   "en": "Ask an admin to add it under Companies",
   "zh": "请管理员在“公司”菜单中添加"
+ },
+ "ให้ผู้ใช้ตั้งรหัสใหม่เองเมื่อเข้าระบบครั้งถัดไป": {
+  "en": "Ask the user to set their own password at next sign-in",
+  "zh": "要求用户下次登录时自行设置新密码"
  },
  "ไทย": {
   "en": "ไทย",
@@ -3474,6 +3622,10 @@
  "ไม่พบหน้าที่ต้องการ": {
   "en": "Page not found",
   "zh": "页面不存在"
+ },
+ "ไม่พบหมายเหตุ": {
+  "en": "Note not found",
+  "zh": "未找到备注"
  },
  "ไม่พบอาการ": {
   "en": "Condition not found",

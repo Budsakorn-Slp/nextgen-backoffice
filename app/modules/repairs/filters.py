@@ -10,7 +10,7 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from flask import current_app
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select
 
 from app.core.normalize import normalize_phone, normalize_serial
 from app.core.timeutil import parse_thai_date, to_local, utcnow
@@ -41,7 +41,7 @@ def apply_tab(stmt: Select, tab: str, stale_days: int) -> Select:
     if tab == "waiting":
         return stmt.where(RepairStatus.is_closed.is_(False), RepairStatus.code != REPAIRING)
     if tab == "overdue":
-        return stmt.where(RepairStatus.is_closed.is_(False), Repair.received_at < stale_cutoff(stale_days))
+        return stmt.where(RepairStatus.is_closed.is_(False), overdue_clause(stale_days))
     if tab == "done":
         return stmt.where(RepairStatus.is_closed.is_(True))
     return stmt
@@ -77,6 +77,14 @@ def utc_bounds(start: date, end: date) -> tuple[datetime, datetime]:
     lo = datetime.combine(start, time.min, tzinfo=z).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
     hi = datetime.combine(end + timedelta(days=1), time.min, tzinfo=z).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
     return lo, hi
+
+
+def overdue_clause(stale_days: int):
+    """เลยกำหนดส่งแล้ว: กำหนดส่งที่ตั้งไว้ < วันนี้ หรือ (ไม่ได้ตั้ง) วันรับ + stale_days < วันนี้"""
+    today = local_today()
+    default_cutoff, _ = utc_bounds(today - timedelta(days=stale_days), today)
+    return or_(and_(Repair.due_date.is_not(None), Repair.due_date < today),
+               and_(Repair.due_date.is_(None), Repair.received_at < default_cutoff))
 
 
 def stale_cutoff(days: int) -> datetime:

@@ -8,8 +8,9 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from flask import current_app
@@ -40,7 +41,7 @@ MAX_ITEMS = 20
 MAX_ATTACHMENTS = 30
 ATTACHMENT_KINDS = {"STICKER": "สติ๊กเกอร์หลังเครื่อง", "PHOTO": "สภาพเครื่อง", "REF": "ภาพแนบอ้างอิง"}
 AUDIT_FIELDS = ["received_at", "problem_description", "accessories", "condition_note", "repair_shop_id",
-                "technician_id", "qc_id", "estimated_price", "battery_health", "conditions"]
+                "technician_id", "qc_id", "estimated_price", "battery_health", "conditions", "parts_origin", "due_date"]
 
 
 class StaleVersion(ValidationError):
@@ -68,6 +69,8 @@ class RepairData:
     items: list[ItemData] = field(default_factory=list)
     battery_health: str | int | None = None
     conditions: list[str] | None = None
+    parts_origin: str | None = None  # ORI / NON
+    due_date: date | None = None  # กำหนดส่ง (ว่าง = วันรับ + repair.stale_days)
 
 
 # ---------------------------------------------------------------- helpers
@@ -85,6 +88,28 @@ def _text(value: str | None, limit: int, label: str, field_name: str, required: 
     if len(text) > limit:
         raise ValidationError(f"{label}ยาวเกิน {limit} ตัวอักษร", field=field_name)
     return text or None
+
+
+PARTS_ORIGINS = ("ORI", "NON")
+
+
+def parts_origin(value) -> str | None:
+    """ORI / NON (รับ ori, original, แท้, non, ไม่แท้ ได้) → "ORI" | "NON" | None; อ่านไม่ออก → ValueError"""
+    text = re.sub(r"[\s.\-_]", "", str(value or "")).upper()
+    if not text:
+        return None
+    if text in ("ORI", "ORIGINAL", "แท้", "O"):
+        return "ORI"
+    if text in ("NON", "NONORI", "NONORIGINAL", "ไม่แท้", "N"):
+        return "NON"
+    raise ValueError(value)
+
+
+def _parts_origin(value) -> str | None:
+    try:
+        return parts_origin(value)
+    except ValueError:
+        raise ValidationError("ORI/NON ต้องเป็น ORI หรือ NON", field="parts_origin") from None
 
 
 def _soh(value) -> int | None:
@@ -106,12 +131,16 @@ def _clean(data: RepairData) -> tuple[dict, list[dict]]:
         "qc_id": data.qc_id or None,
         "estimated_price": master.parse_price(data.estimated_price),
         "battery_health": _soh(data.battery_health),
+        "parts_origin": _parts_origin(data.parts_origin),
         "conditions": [c.strip()[:100] for c in dict.fromkeys(data.conditions or []) if c and c.strip()][:30] or None,
     }
     received = data.received_at or utcnow()
     if received > utcnow():
         raise ValidationError("วันรับเครื่องต้องไม่เป็นวันในอนาคต", field="received_at")
     values["received_at"] = received
+    values["due_date"] = data.due_date or None
+    if values["due_date"] and values["due_date"] < to_local(received).date():
+        raise ValidationError("กำหนดส่งต้องไม่ก่อนวันรับเครื่อง", field="due_date")
     if values["repair_shop_id"]:
         shop = db.session.get(RepairShop, values["repair_shop_id"])
         if shop is None:
@@ -208,8 +237,14 @@ def status_history(repair_id: int) -> list[RepairStatusHistory]:
 
 def notes(repair_id: int) -> list[RepairNote]:
     return list(db.session.execute(
-        select(RepairNote).where(RepairNote.repair_id == repair_id).order_by(RepairNote.id.desc())
+        select(RepairNote).where(RepairNote.repair_id == repair_id, RepairNote.deleted_at.is_(None))
+        .order_by(RepairNote.id.desc())
     ).unique().scalars())
+
+
+def due_date(repair: Repair, stale_days: int) -> date:
+    """กำหนดส่ง: ที่ตั้งไว้ในงาน หรือ วันรับเครื่อง + จำนวนวันค้างนาน (ตั้งค่าระบบ)"""
+    return repair.due_date or (to_local(repair.received_at).date() + timedelta(days=stale_days))
 
 
 def attachments(repair_id: int) -> list[RepairAttachment]:
@@ -342,6 +377,43 @@ def add_note(repair_id: int, body: str, actor_id: int) -> RepairNote:
         note = RepairNote(repair_id=repair_id, body=text, created_by_id=actor_id)
         db.session.add(note)
     return note
+
+
+def _own_note(repair_id: int, note_id: int, actor_id: int, can_approve: bool) -> RepairNote:
+    note = db.session.get(RepairNote, note_id)
+    if note is None or note.repair_id != repair_id or note.deleted_at is not None:
+        raise NotFound("ไม่พบหมายเหตุ")
+    if note.created_by_id != actor_id and not can_approve:
+        raise PermissionDenied("แก้/ลบได้เฉพาะหมายเหตุของตัวเอง")
+    return note
+
+
+def _short(text: str, n: int = 60) -> str:
+    text = " ".join((text or "").split())
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
+def update_note(repair_id: int, note_id: int, body: str, actor_id: int, can_approve: bool) -> RepairNote:
+    """แก้หมายเหตุ — ข้อความเดิม/ใหม่บันทึกใน audit (แสดงในประวัติการเปลี่ยนแปลงของงาน)"""
+    text = _text(body, 5000, "หมายเหตุ", "body", True)
+    with transaction():
+        note = _own_note(repair_id, note_id, actor_id, can_approve)
+        if note.body == text:
+            return note
+        before = note.body
+        note.body, note.updated_at, note.updated_by_id = text, utcnow(), actor_id
+        audit.log(AuditAction.UPDATE, "repair", repair_id, before={"note": before}, after={"note": text},
+                  actor_id=actor_id, summary=f"แก้หมายเหตุ: {_short(text)}")
+    return note
+
+
+def delete_note(repair_id: int, note_id: int, actor_id: int, can_approve: bool) -> None:
+    """ลบแบบซ่อน — ข้อความที่ลบเก็บใน audit"""
+    with transaction():
+        note = _own_note(repair_id, note_id, actor_id, can_approve)
+        note.deleted_at, note.deleted_by_id = utcnow(), actor_id
+        audit.log(AuditAction.DELETE, "repair", repair_id, before={"note": note.body}, only_changes=False,
+                  actor_id=actor_id, summary=f"ลบหมายเหตุ: {_short(note.body)}")
 
 
 def add_attachments(repair_id: int, files: list[tuple[str | None, bytes]], actor_id: int, kind: str = "PHOTO") -> int:

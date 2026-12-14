@@ -18,29 +18,47 @@ from app.modules.repairs.models import Repair
 MAX_EXPORT_ROWS = 5000
 FONT_DIR = Path(__file__).resolve().parents[2] / "resources" / "fonts"
 
-CSV_COLUMNS = [
-    ("เลขที่งาน", lambda r: r.repair_code),
-    ("วันที่รับ", lambda r: format_thai_datetime(r.received_at)),
-    ("บริษัท", lambda r: r.customer.full_name),
-    ("รุ่น", lambda r: r.device.model_name),
-    ("ความจุ", lambda r: r.device.capacity or ""),
-    ("สี", lambda r: r.device.color or ""),
-    ("Model Number", lambda r: r.device.model_number or ""),
-    ("SN", lambda r: r.device.serial_number or ""),
-    ("IMEI", lambda r: r.device.imei1 or ""),
-    ("SOH (%)", lambda r: "" if r.battery_health is None else r.battery_health),
-    ("อาการที่ตรวจพบ", lambda r: ", ".join(r.conditions or [])),
-    ("รายการซ่อม", lambda r: ", ".join(i.description for i in r.items)),
-    ("ราคารายการรวม", lambda r: _num(items_total(r))),
-    ("ราคาประเมิน", lambda r: _num(r.estimated_price)),
-    ("ราคาซ่อมจริง", lambda r: _num(r.actual_price)),
-    ("สถานะ", lambda r: r.status.name),
-    ("QC", lambda r: r.qc.name if r.qc else ""),
-    ("ร้านซ่อม", lambda r: r.repair_shop.name if r.repair_shop else ""),
-    ("วันที่ปิดงาน", lambda r: format_thai_datetime(r.closed_at) if r.closed_at else ""),
-    ("อาการที่บริษัทแจ้ง", lambda r: r.problem_description or ""),
-    ("หมายเหตุ", lambda r: r.condition_note or ""),
+def _owner(r: Repair) -> str:
+    return r.qc.name if r.qc else (r.technician.full_name if r.technician else "")
+
+
+def _detail(r: Repair) -> str:
+    found = ", ".join(r.conditions or [])
+    items = ", ".join(i.description for i in r.items) or (r.problem_description or "")
+    return "\n".join(x for x in (f"พบ: {found}" if found else "", items) if x)
+
+
+def _due(r: Repair, stale_days: int) -> str:
+    if r.closed_at:
+        return ""
+    from datetime import timedelta
+    due = r.due_date or (to_local(r.received_at).date() + timedelta(days=stale_days))
+    return format_thai_date(due)
+
+
+# template เดียวของรายการงานซ่อม — CSV / Google Sheet / PDF ใช้คอลัมน์ชุดเดียวกัน
+# (หัวคอลัมน์, ค่า(r, stale_days), ความกว้างใน PDF A4 แนวนอน (มม.), ชิดขวาไหม)
+LIST_COLUMNS = [
+    ("เลขที่งาน", lambda r, d: r.repair_code, 19, False),
+    ("วันที่รับ", lambda r, d: format_thai_date(r.received_at), 16, False),
+    ("บริษัท", lambda r, d: r.customer.full_name, 27, False),
+    ("ผู้รับผิดชอบ", lambda r, d: _owner(r), 20, False),
+    ("รุ่น / สี", lambda r, d: " · ".join(x for x in (r.device.model_name, r.device.capacity, r.device.color) if x), 30, False),
+    ("SN / IMEI", lambda r, d: " / ".join(x for x in (r.device.serial_number, r.device.imei1) if x), 26, False),
+    ("ORI/NON", lambda r, d: r.parts_origin or "", 12, False),
+    ("SOH (%)", lambda r, d: "" if r.battery_health is None else str(r.battery_health), 11, True),
+    ("อาการที่ตรวจพบ / รายการซ่อม", lambda r, d: _detail(r), 50, False),
+    ("สถานะ", lambda r, d: r.status.name, 20, False),
+    ("กำหนดส่ง", _due, 16, False),
+    ("วันที่ปิดงาน", lambda r, d: format_thai_date(r.closed_at) if r.closed_at else "", 16, False),
+    ("ราคา (บาท)", lambda r, d: _num(final_price(r)), 14, True),
 ]
+LIST_PAGE_WIDTH = 277  # A4 แนวนอน 297 มม. − ขอบซ้ายขวา 10 มม.
+assert sum(c[2] for c in LIST_COLUMNS) == LIST_PAGE_WIDTH
+
+
+def list_rows(repairs: list[Repair], stale_days: int) -> list[list[str]]:
+    return [[fn(r, stale_days) for _, fn, _, _ in LIST_COLUMNS] for r in repairs]
 
 
 def items_total(r: Repair) -> Decimal | None:
@@ -80,13 +98,14 @@ def _is_number(text: str) -> bool:
         return False
 
 
-def to_csv(repairs: list[Repair]) -> bytes:
+def to_csv(repairs: list[Repair], stale_days: int, bom: bool = True) -> bytes:
+    """CSV ตาม LIST_COLUMNS — bom=True ให้ Excel อ่านภาษาไทยถูก (Google Sheet ใช้ได้ทั้งสองแบบ)"""
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\r\n")
-    w.writerow([name for name, _ in CSV_COLUMNS])
-    for r in repairs:
-        w.writerow([_safe(fn(r)) for _, fn in CSV_COLUMNS])
-    return ("﻿" + buf.getvalue()).encode("utf-8")  # BOM → Excel อ่านภาษาไทยถูก
+    w.writerow([c[0] for c in LIST_COLUMNS])
+    for row in list_rows(repairs, stale_days):
+        w.writerow([_safe(v) for v in row])
+    return (("﻿" if bom else "") + buf.getvalue()).encode("utf-8")
 
 
 # ---------------------------------------------------------------- PDF
@@ -126,28 +145,23 @@ class _Pdf(FPDF):
 HEAD = FontFace(emphasis="BOLD", fill_color=(232, 236, 248))
 
 
-def list_pdf(repairs: list[Repair], subtitle: str) -> bytes:
+def list_pdf(repairs: list[Repair], subtitle: str, stale_days: int) -> bytes:
+    """A4 แนวนอน คอลัมน์เดียวกับ CSV — หัวตารางซ้ำทุกหน้า"""
     pdf = _Pdf("รายงานงานซ่อม", orientation="L")
+    pdf.set_margins(10, 10, 10)
     pdf.add_page()
     pdf.heading("รายงานงานซ่อม", subtitle)
-    pdf.set_font("Sarabun", size=9)
-    cols = ("เลขที่งาน", "วันที่รับ", "บริษัท", "เครื่อง", "SN / IMEI", "อาการที่พบ / รายการซ่อม", "QC", "สถานะ",
-            "ปิดงาน", "ราคา (บาท)")
+    pdf.set_font("Sarabun", size=8)
     total = Decimal("0")
-    with pdf.table(col_widths=(20, 19, 28, 32, 32, 60, 18, 26, 19, 19), headings_style=HEAD, line_height=5,
-                   text_align=("LEFT",) * 9 + ("RIGHT",), padding=1.2) as table:
-        table.row(cols)
-        for r in repairs:
-            price = final_price(r)
-            total += price or 0
-            detail = ", ".join(i.description for i in r.items) or (r.problem_description or "")
-            if r.conditions:
-                detail = "พบ: " + ", ".join(r.conditions) + ("\n" + detail if detail else "")
-            table.row((r.repair_code, format_thai_date(r.received_at), r.customer.full_name, r.device.title,
-                       r.device.serial_number or r.device.imei1 or "-", detail, r.qc.name if r.qc else "-",
-                       r.status.name, format_thai_date(r.closed_at) if r.closed_at else "-", _money(price)))
+    with pdf.table(width=LIST_PAGE_WIDTH, col_widths=tuple(c[2] for c in LIST_COLUMNS), headings_style=HEAD,
+                   line_height=4.4, text_align=tuple("RIGHT" if c[3] else "LEFT" for c in LIST_COLUMNS),
+                   padding=1) as table:
+        table.row([c[0] for c in LIST_COLUMNS])
+        for r, row in zip(repairs, list_rows(repairs, stale_days)):
+            total += final_price(r) or 0
+            table.row([v or "-" for v in row])
     pdf.ln(3)
-    pdf.set_font("Sarabun", "B", 11)
+    pdf.set_font("Sarabun", "B", 10)
     pdf.cell(0, 7, f"รวม {len(repairs):,} งาน · ยอดรวม {_money(total)} บาท", align="R")
     return bytes(pdf.output())
 
@@ -179,6 +193,7 @@ def job_pdf(r: Repair) -> bytes:
         ("IMEI", d.imei1),
         ("Barcode", d.tag_code),
         ("SOH", f"{r.battery_health}%" if r.battery_health is not None else None),
+        ("ORI/NON", r.parts_origin),
         ("อาการที่ตรวจพบ", ", ".join(r.conditions or [])),
         ("อาการที่บริษัทแจ้ง", r.problem_description),
         ("หมายเหตุ", r.condition_note),

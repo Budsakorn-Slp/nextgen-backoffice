@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, session, url_for
@@ -21,8 +21,8 @@ from app.modules.devices.services import CAPACITIES, DeviceData
 from app.modules.master_data.models import DeviceModel
 from app.modules.master_data import services as master
 from app.modules.repairs import services
-from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt
-from app.modules.repairs import export, intake, sheet_import
+from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, local_today
+from app.modules.repairs import export, gsheet, intake, sheet_import
 from app.modules.repairs.models import Repair
 from app.extensions import limiter
 from app.services import ocr
@@ -96,14 +96,33 @@ def _data(form: RepairForm, repair=None) -> RepairData:
         received_at=_parse_local(form.received_at.data),
         accessories=_accessories(),
         condition_note=form.condition_note.data,
-        repair_shop_id=form.repair_shop_id.data,
-        technician_id=form.technician_id.data,
+        # ร้านซ่อม / ช่าง ไม่มีในหน้าแก้ไขแล้ว → คงค่าเดิมของงาน
+        repair_shop_id=form.repair_shop_id.data if "repair_shop_id" in request.form else (
+            repair.repair_shop_id if repair else None),
+        technician_id=form.technician_id.data if "technician_id" in request.form else (
+            repair.technician_id if repair else None),
         qc_id=form.qc_id.data,
         estimated_price=form.estimated_price.data,
         items=_merged_items(repair),
         battery_health=form.battery_health.data,
         conditions=request.form.getlist("conditions"),
+        parts_origin=request.form.get("parts_origin") if "parts_origin" in request.form else (
+            repair.parts_origin if repair else None),
+        due_date=_due_date(repair),
     )
+
+
+def _due_date(repair=None):
+    """ช่องกำหนดส่ง (YYYY-MM-DD) — ไม่ได้ส่งมา = คงค่าเดิม, ว่าง = ใช้ค่าเริ่มต้น (วันรับ + วันค้างนาน)"""
+    if "due_date" not in request.form:
+        return repair.due_date if repair else None
+    text = (request.form.get("due_date") or "").strip()
+    if not text:
+        return None
+    try:
+        return datetime.strptime(text, "%Y-%m-%d").date()
+    except ValueError:
+        raise ServiceError("รูปแบบวันที่ไม่ถูกต้อง", field="due_date") from None
 
 
 def _merged_items(repair=None) -> list[ItemData]:
@@ -249,10 +268,13 @@ def export_list(fmt: str):
     if len(rows) > export.MAX_EXPORT_ROWS:
         flash(f"ข้อมูลเกิน {export.MAX_EXPORT_ROWS:,} งาน กรุณากรองให้แคบลงก่อน Export", "warning")
         return redirect(url_for("repairs.index", **f.to_args()))
-    _log_export(fmt, len(rows), f)
+    gsheet = fmt == "csv" and request.args.get("to") == "gsheet"
+    _log_export("google-sheet" if gsheet else fmt, len(rows), f)
+    stale_days = settings_services.get("repair.stale_days")
     if fmt == "csv":
-        return _download(export.to_csv(rows), "text/csv", export.filename("repairs", "csv"))
-    return _download(export.list_pdf(rows, _describe(f, len(rows))), "application/pdf",
+        return _download(export.to_csv(rows, stale_days, bom=not gsheet), "text/csv",
+                         export.filename("repairs-google-sheet" if gsheet else "repairs", "csv"))
+    return _download(export.list_pdf(rows, _describe(f, len(rows)), stale_days), "application/pdf",
                      export.filename("repairs", "pdf"))
 
 
@@ -309,7 +331,8 @@ def _intake_data(v: dict, shops) -> tuple[DeviceData, RepairData]:
     repair = RepairData(problem_description=problem, received_at=_parse_local(v.get("received_at")),
                         accessories=_accessories(), condition_note=v.get("condition_note"), repair_shop_id=shop_id,
                         qc_id=qc_id, estimated_price=estimated, items=items,
-                        battery_health=v.get("battery_health"), conditions=v["conditions"])
+                        battery_health=v.get("battery_health"), conditions=v["conditions"],
+                        parts_origin=v.get("parts_origin"))
     return device, repair
 
 
@@ -382,8 +405,7 @@ def _import_options() -> dict:
     except ValueError:
         pass
     as_int = lambda k: int(f[k]) if str(f.get(k, "")).isdigit() else None  # noqa: E731
-    return {"customer_id": as_int("customer_id"), "qc_id": as_int("qc_id"),
-            "default_shop_id": as_int("repair_shop_id"), "default_date": day}
+    return {"customer_id": as_int("customer_id"), "qc_id": as_int("qc_id"), "default_date": day}
 
 
 @bp.route("/repairs/import", methods=["GET", "POST"])
@@ -393,28 +415,32 @@ def import_sheet():
     preview, error, status = None, None, 200
     text = request.form.get("sheet_text", "")
     opts = _import_options() if request.method == "POST" else {
-        "customer_id": request.args.get("customer_id", type=int), "qc_id": None, "default_shop_id": None,
-        "default_date": None}
+        "customer_id": request.args.get("customer_id", type=int), "qc_id": None, "default_date": None}
+    sheet_url = (request.form.get("sheet_url") or "").strip()
     if request.method == "POST":
         if not FlaskForm().validate_on_submit():
             error, status = ServiceError("แบบฟอร์มหมดอายุ กรุณาลองใหม่"), 400
+        elif request.form.get("action") == "fetch":  # ดึงจากลิงก์ Google Sheet → ใส่ในช่องข้อความ แล้วแสดงตัวอย่าง
+            try:
+                text = gsheet.fetch(sheet_url)
+            except ServiceError as e:
+                error, status = e, 400
         elif request.form.get("action") == "import":
             try:
-                result = sheet_import.run(text, opts["customer_id"], opts["qc_id"], opts["default_shop_id"],
-                                          opts["default_date"], current_user.id)
+                result = sheet_import.run(text, opts["customer_id"], opts["qc_id"], opts["default_date"],
+                                          current_user.id)
             except ServiceError as e:
                 error, status = e, 400
             else:
                 session["import_result"] = {"created": result.created, "failed": result.failed}
                 return redirect(url_for("repairs.import_sheet", done=1))
         if error is None or request.form.get("action") == "import":
-            preview = sheet_import.parse(text, opts["default_shop_id"], opts["default_date"])
+            preview = sheet_import.parse(text, opts["default_date"])
     done = session.pop("import_result", None) if request.args.get("done") else None
-    shops = master.named_list("shop", active_only=True)
     return render_template(
         "repairs/import_sheet.html", form=FlaskForm(), text=text, opts=opts, preview=preview, error=error,
         done=done, companies=intake.companies(opts["customer_id"]), qcs=master.named_list("qc", active_only=True),
-        shops=shops, columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
+        sheet_url=sheet_url, columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
         sample=sheet_import.template_csv().decode("utf-8").lstrip("\ufeff").replace(",", "\t"),
     ), status
 
@@ -519,6 +545,7 @@ def detail(repair_id: int):
         notes=services.notes(repair.id), attachments=services.attachments(repair.id), statuses=statuses,
         items_total=services.total_items(repair.items), final_price=export.final_price(repair), form=FlaskForm(),
         can_approve=can("repairs", "approve"), max_mb=current_app.config["UPLOAD_MAX_BYTES"] // (1024 * 1024),
+        due=services.due_date(repair, settings_services.get("repair.stale_days")), today=local_today(),
     )
 
 
@@ -551,6 +578,9 @@ def edit(repair_id: int):
     if request.method == "GET":
         form.accessories_other.data = other
     ctx = _form_context(repair.device, repair)
+    ctx["due_value"] = request.form.get("due_date", "") if request.method == "POST" else (
+        repair.due_date.isoformat() if repair.due_date else "")
+    ctx["due_default"] = to_local(repair.received_at).date() + timedelta(days=settings_services.get("repair.stale_days"))
     return render_template("repairs/form.html", form=form, customer=repair.customer, devices=[repair.device],
                            device=repair.device, repair=repair, warning=None, accessories=accessories,
                            **_symptom_state(repair, repair.device, ctx["faults"]), **ctx), status
@@ -589,6 +619,20 @@ def set_price(repair_id: int):
 def add_note(repair_id: int):
     return _action(repair_id, lambda: services.add_note(repair_id, request.form.get("body", ""), current_user.id),
                    "เพิ่มหมายเหตุแล้ว")
+
+
+@bp.post("/repairs/<int:repair_id>/notes/<int:note_id>")
+@require_permission("repairs", "edit")
+def edit_note(repair_id: int, note_id: int):
+    return _action(repair_id, lambda: services.update_note(
+        repair_id, note_id, request.form.get("body", ""), current_user.id, can("repairs", "approve")), "แก้หมายเหตุแล้ว")
+
+
+@bp.post("/repairs/<int:repair_id>/notes/<int:note_id>/delete")
+@require_permission("repairs", "edit")
+def delete_note(repair_id: int, note_id: int):
+    return _action(repair_id, lambda: services.delete_note(
+        repair_id, note_id, current_user.id, can("repairs", "approve")), "ลบหมายเหตุแล้ว")
 
 
 @bp.post("/repairs/<int:repair_id>/attachments")

@@ -105,12 +105,22 @@ def test_reset_password_forces_change(app, admin, staff):
     login(a, "admin1")
     login(s, "staff1")
     r = post(a, f"/users/{staff}/reset-password",
-             {"new_password": "Reset-Pass-1234", "confirm_password": "Reset-Pass-1234"})
+             {"new_password": "Reset-Pass-1234", "confirm_password": "Reset-Pass-1234", "force_change": "y"})
     assert r.status_code == 302
     assert _user(app, "staff1").must_change_password is True
     assert s.get("/").status_code == 302                      # session เดิมหลุด
     assert login(s, "staff1", PASSWORD).status_code == 401   # รหัสเดิมใช้ไม่ได้
     assert login(s, "staff1", "Reset-Pass-1234").headers["Location"] == "/account/password"
+
+
+def test_set_password_without_forced_change(app, admin, staff):
+    a, s = app.test_client(), app.test_client()
+    login(a, "admin1")
+    assert "#password" in a.get("/users").get_data(as_text=True)  # ปุ่มตั้งรหัสผ่านในหน้ารายการ
+    r = post(a, f"/users/{staff}/reset-password", {"new_password": "Easy1234", "confirm_password": "Easy1234"})
+    assert r.status_code == 302
+    assert _user(app, "staff1").must_change_password is False
+    assert login(s, "staff1", "Easy1234").headers["Location"] != "/account/password"  # ใช้งานได้ทันที
 
 
 def test_user_list_search_and_pagination(app, client, admin, make_user):

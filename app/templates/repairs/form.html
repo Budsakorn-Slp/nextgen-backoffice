@@ -93,7 +93,6 @@
         </div>
         <div class="row mt-3">
           <div class="col-sm-6">{{ field(form.estimated_price, attrs={'inputmode': 'decimal', 'data-estimate': '1'}, help=_('ว่างไว้ได้ — กรอกรายการซ่อมแล้วระบบรวมให้')) }}</div>
-          <div class="col-sm-6">{{ field(form.received_at, attrs={'type': 'datetime-local'}) }}</div>
         </div>
       </div></div>
 
@@ -107,38 +106,17 @@
         </div>
         {{ field(form.accessories_other) }}
         {{ field(form.condition_note, attrs={'rows': 3, 'placeholder': _('เช่น จอร้าวมุมขวาบน ขอบมีรอยบุบ')}) }}
-      </div></div>
-
-      <div class="card"><div class="card-header">{{ _('ผู้รับผิดชอบ') }}</div><div class="card-body">
         <div class="row">
-          <div class="col-sm-6 mb-3">
-            <label class="form-label" for="repair_shop_id">{{ _('ร้านซ่อม') }}</label>
-            <select class="form-select" id="repair_shop_id" name="repair_shop_id">
-              <option value="">— {{ _('ไม่ระบุ —') }}</option>
-              {% for s in shops %}<option value="{{ s.id }}" {% if form.repair_shop_id.data == s.id %}selected{% endif %}>{{ _(s.name) }}</option>{% endfor %}
-            </select>
-            {% for e in form.repair_shop_id.errors %}<div class="invalid-feedback d-block">{{ _(e) }}</div>{% endfor %}
-          </div>
-          <div class="col-sm-6 mb-3">
-            <label class="form-label" for="technician_id">{{ _('ผู้ดูแลงาน / ช่าง') }}</label>
-            <select class="form-select" id="technician_id" name="technician_id">
-              <option value="">— {{ _('ไม่ระบุ —') }}</option>
-              {% for u in techs %}<option value="{{ u.id }}" {% if form.technician_id.data == u.id %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}
-            </select>
-            {% for e in form.technician_id.errors %}<div class="invalid-feedback d-block">{{ _(e) }}</div>{% endfor %}
-          </div>
-          <div class="col-sm-6 mb-3">
-            <label class="form-label" for="qc_id">QC ({{ _('ผู้ตรวจงาน)') }}</label>
-            <select class="form-select" id="qc_id" name="qc_id">
-              <option value="">— {{ _('ไม่ระบุ —') }}</option>
-              {% for q in qcs %}<option value="{{ q.id }}" {% if form.qc_id.data == q.id %}selected{% endif %}>{{ q.name }}</option>{% endfor %}
-            </select>
-            {% for e in form.qc_id.errors %}<div class="invalid-feedback d-block">{{ _(e) }}</div>{% endfor %}
-          </div>
           <div class="col-sm-6 mb-3">
             <label class="form-label" for="battery_health">SOH (%)</label>
             <input class="form-control {{ 'is-invalid' if form.battery_health.errors }}" id="battery_health" name="battery_health" value="{{ form.battery_health.data or '' }}" inputmode="numeric" maxlength="4">
             {% for e in form.battery_health.errors %}<div class="invalid-feedback d-block">{{ _(e) }}</div>{% endfor %}
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="parts_origin">ORI/NON</label>
+            <select class="form-select" id="parts_origin" name="parts_origin">
+              <option value="">—</option>{% for o in ['ORI', 'NON'] %}<option value="{{ o }}" {{ 'selected' if (request.form.get('parts_origin') if request.method == 'POST' else repair.parts_origin) == o }}>{{ o }}</option>{% endfor %}
+            </select>
           </div>
           {% if condition_names %}<div class="col-12 mb-3">
             <div class="form-label">{{ _('สภาพเครื่องที่ตรวจพบ') }}</div>
@@ -146,6 +124,25 @@
               <input type="checkbox" class="btn-check" name="conditions" value="{{ c }}" id="cond-{{ loop.index }}" autocomplete="off" {{ 'checked' if c in picked_conditions }}>
               <label class="btn chip chip-muted" for="cond-{{ loop.index }}">{{ _(c) }}</label>{% endfor %}</div>
           </div>{% endif %}
+        </div>
+      </div></div>
+
+      <div class="card"><div class="card-header">{{ _('ผู้รับผิดชอบ') }}</div><div class="card-body">
+        <div class="row">
+          <div class="col-sm-6 mb-3 mb-sm-0">
+            <label class="form-label" for="qc_id">{{ _('ชื่อผู้รับผิดชอบ') }}</label>
+            <select class="form-select" id="qc_id" name="qc_id">
+              <option value="">— {{ _('ไม่ระบุ —') }}</option>
+              {% for q in qcs %}<option value="{{ q.id }}" {% if form.qc_id.data == q.id %}selected{% endif %}>{{ q.name }}</option>{% endfor %}
+            </select>
+            {% for e in form.qc_id.errors %}<div class="invalid-feedback d-block">{{ _(e) }}</div>{% endfor %}
+          </div>
+          <div class="col-sm-6">{{ field(form.received_at, attrs={'type': 'datetime-local'}) }}</div>
+          <div class="col-sm-6 mt-sm-3" id="due">
+            <label class="form-label" for="due_date">{{ _('กำหนดส่ง') }}</label>
+            <input class="form-control" type="date" id="due_date" name="due_date" value="{{ due_value }}">
+            <div class="form-hint">{{ _('ว่าง = ตามค่าเริ่มต้น') }} ({{ due_default | thai_date }})</div>
+          </div>
         </div>
       </div></div>
 

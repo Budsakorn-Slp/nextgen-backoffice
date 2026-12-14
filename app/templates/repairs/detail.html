@@ -95,6 +95,13 @@
           <dt class="col-sm-4">QC</dt><dd class="col-sm-8">{{ repair.qc.name if repair.qc else '-' }}</dd>
           <dt class="col-sm-4">{{ _('ผู้ดูแลงาน') }}</dt><dd class="col-sm-8">{{ repair.technician.full_name if repair.technician else '-' }}</dd>
           {% if repair.battery_health is not none %}<dt class="col-sm-4">SOH</dt><dd class="col-sm-8">{{ repair.battery_health }}%</dd>{% endif %}
+          <dt class="col-sm-4">ORI/NON</dt><dd class="col-sm-8">{{ repair.parts_origin or '-' }}</dd>
+          <dt class="col-sm-4">{{ _('กำหนดส่ง') }}</dt><dd class="col-sm-8">
+            {% set late = not repair.is_closed and due < today %}
+            <span class="{{ 'ov-late' if late }}">{{ due | thai_date }}{% if late %} · {{ _('เกินกำหนด') }}{% endif %}</span>
+            {% if not repair.due_date %}<span class="text-secondary small">({{ _('ค่าเริ่มต้น') }})</span>{% endif %}
+            {% if can('repairs', 'edit') and not repair.is_closed %}<a class="small ms-1" href="{{ url_for('repairs.edit', repair_id=repair.id) }}#due"><i class="bi bi-pencil"></i> {{ _('แก้') }}</a>{% endif %}
+          </dd>
           {% if repair.conditions %}<dt class="col-sm-4">{{ _('สภาพที่ตรวจพบ') }}</dt><dd class="col-sm-8">{% for c in repair.conditions %}<span class="badge text-bg-warning me-1">{{ _(c) }}</span>{% endfor %}</dd>{% endif %}
           <dt class="col-sm-4">{{ _('ผู้รับเครื่อง') }}</dt><dd class="col-sm-8 mb-0">{{ repair.received_by.full_name }}</dd>
         </dl>
@@ -159,7 +166,7 @@
             <input class="form-control" type="file" name="files" accept="image/jpeg,image/png,image/webp" multiple aria-label="{{ _('เลือกรูป') }}">
             <button class="btn btn-outline-primary" type="submit"><i class="bi bi-upload"></i> {{ _('อัปโหลด') }}</button>
           </div>
-          <div class="form-text">{{ _('ถ่ายจากกล้องมือถือได้ · ไฟล์ละไม่เกิน') }} {{ max_mb }} MB · {{ _('ระบบลบข้อมูลตำแหน่ง (GPS) ในรูปให้อัตโนมัติ') }}</div>
+          <div class="form-text">{{ _('ถ่ายจากกล้องมือถือได้ · ไฟล์ละไม่เกิน') }} {{ max_mb }} MB</div>
         </form>
         {% endif %}
       </div>
@@ -171,15 +178,33 @@
         {% if can('repairs', 'edit') %}
         <form class="mb-3" method="post" action="{{ url_for('repairs.add_note', repair_id=repair.id) }}">
           {{ form.hidden_tag() }}
-          <textarea class="form-control mb-2" name="body" rows="2" maxlength="5000" required placeholder="{{ _('เพิ่มหมายเหตุ (แก้ไข/ลบภายหลังไม่ได้)') }}" aria-label="{{ _('หมายเหตุ') }}"></textarea>
+          <textarea class="form-control mb-2" name="body" rows="2" maxlength="5000" required placeholder="{{ _('เพิ่มหมายเหตุ') }}" aria-label="{{ _('หมายเหตุ') }}"></textarea>
           <button class="btn btn-sm btn-outline-primary" type="submit">{{ _('เพิ่มหมายเหตุ') }}</button>
         </form>
         {% endif %}
         {% for n in notes %}
-          <div class="feed-item">
+          {% set mine = can('repairs', 'edit') and (n.created_by_id == current_user.id or can_approve) %}
+          <div class="feed-item note-item">
             <span class="avatar avatar-sm">{{ (n.created_by.full_name if n.created_by else 'S')[:1] }}</span>
-            <div><div class="text-pre-line small">{{ n.body }}</div>
-              <div class="feed-meta">{{ n.created_by.full_name if n.created_by else 'system' }} · {{ n.created_at | thai_datetime }}</div></div>
+            <div class="flex-grow-1 min-w-0"><div class="text-pre-line small">{{ n.body }}</div>
+              <div class="feed-meta">{{ n.created_by.full_name if n.created_by else 'system' }} · {{ n.created_at | thai_datetime }}{% if n.updated_at %} · {{ _('แก้ไขแล้ว') }}{% endif %}</div>
+              {% if mine %}
+              <details class="note-edit mt-1">
+                <summary class="small text-secondary">{{ _('แก้ไข') }}</summary>
+                <form class="mt-2" method="post" action="{{ url_for('repairs.edit_note', repair_id=repair.id, note_id=n.id) }}">
+                  {{ form.hidden_tag() }}
+                  <textarea class="form-control form-control-sm mb-2" name="body" rows="2" maxlength="5000" required aria-label="{{ _('หมายเหตุ') }}">{{ n.body }}</textarea>
+                  <button class="btn btn-sm btn-outline-primary" type="submit">{{ _('บันทึก') }}</button>
+                </form>
+              </details>
+              {% endif %}
+            </div>
+            {% if mine %}
+            <form method="post" action="{{ url_for('repairs.delete_note', repair_id=repair.id, note_id=n.id) }}" data-confirm="{{ _('ลบหมายเหตุนี้?') }}">
+              {{ form.hidden_tag() }}
+              <button class="btn btn-sm btn-link text-secondary p-0" type="submit" aria-label="{{ _('ลบหมายเหตุ') }}" title="{{ _('ลบหมายเหตุ') }}"><i class="bi bi-trash3"></i></button>
+            </form>
+            {% endif %}
           </div>
         {% else %}
           <div class="text-secondary small">{{ _('ยังไม่มีหมายเหตุ') }}</div>

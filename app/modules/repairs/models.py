@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, BigInteger, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text
+from sqlalchemy import JSON, BigInteger, Date, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.models.base import TimestampMixin, UtcDateTime
@@ -34,6 +34,8 @@ class Repair(TimestampMixin, db.Model):
     accessories: Mapped[str | None] = mapped_column(String(500))
     condition_note: Mapped[str | None] = mapped_column(Text)
     battery_health: Mapped[int | None] = mapped_column(SmallInteger)  # SOH % ตอนรับเครื่อง
+    due_date: Mapped[date | None] = mapped_column(Date)  # กำหนดส่งที่ตั้งเอง (ว่าง = วันรับ + repair.stale_days)
+    parts_origin: Mapped[str | None] = mapped_column(String(3))  # ORI = อะไหล่แท้เดิม / NON = เคยเปลี่ยน/ไม่แท้
     conditions: Mapped[list | None] = mapped_column(JSON)  # สภาพที่ตรวจพบ (ชื่อ ณ วันรับ)
     received_by_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
     repair_shop_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("repair_shops.id"))
@@ -100,7 +102,7 @@ class RepairStatusHistory(db.Model):
 
 
 class RepairNote(db.Model):
-    """หมายเหตุภายใน (append-only — เพิ่มได้ แก้/ลบย้อนหลังไม่ได้)"""
+    """หมายเหตุภายใน — แก้/ลบได้ (ลบแบบซ่อน) ข้อความเดิมเก็บไว้ใน audit log"""
 
     __tablename__ = "repair_notes"
 
@@ -109,8 +111,12 @@ class RepairNote(db.Model):
     body: Mapped[str] = mapped_column(Text, nullable=False)
     created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    deleted_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
 
-    created_by: Mapped[User | None] = relationship(lazy="joined")
+    created_by: Mapped[User | None] = relationship(lazy="joined", foreign_keys=[created_by_id])
 
 
 class RepairAttachment(db.Model):

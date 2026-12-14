@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header %}
-{% from "master_data/_macros.html" import row_form, add_form %}
+{% from "master_data/_macros.html" import row_form, add_form, edited %}
 {% block title %}{{ _(title) }}{% endblock %}
 {% block content %}
 {{ page_header(_('ข้อมูลหลัก'), _('ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้')) }}
 {% include "master_data/_tabs.html" %}
+{% set logs = last_edits(items[0].__tablename__ if items else '', items) %}
 <div class="row"><div class="col-lg-7">
   {% if kind == 'condition' %}<div class="alert alert-info small"><i class="bi bi-info-circle"></i> {{ _('อาการที่ผูกกับรายการซ่อม เมื่อติ๊กตอนรับเครื่อง ระบบจะดึงราคาตามรุ่นจากใบราคามาคิดให้อัตโนมัติ · อาการที่ไม่ผูก (เช่น ติด iCloud) จะไม่มีราคา') }}</div>{% endif %}
   <div class="card">
@@ -14,6 +15,7 @@
         <div class="list-group-item bg-transparent">
           {% if can('master_data', 'edit') %}{{ row_form(form, url_for('master_data.named_update', kind=kind, item_id=it.id), it.name, it.is_active, _('ชื่อ')) }}
           {% else %}{{ it.name }} {% if not it.is_active %}<span class="badge text-bg-secondary">{{ _('ปิดใช้งาน') }}</span>{% endif %}{% endif %}
+          {{ edited(logs.get(it.id)) }}
           {% if kind == 'condition' %}
             {% if can('master_data', 'edit') %}
             <form class="d-flex gap-2 mt-2 align-items-center" method="post" action="{{ url_for('master_data.condition_fault', item_id=it.id) }}">

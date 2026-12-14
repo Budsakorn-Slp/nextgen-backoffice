@@ -532,3 +532,54 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 
 a.flow-link { color: inherit; text-decoration: none; }
 a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
+.import-or { display: flex; align-items: center; gap: .6rem; }
+.import-or::before, .import-or::after { content: ""; flex: 1; border-top: 1px dashed #dfe2ef; }
+
+/* โลโก้ NG: น้ำเงินเข้ม → ดำ */
+:root { --ng-navy: #0b1f4b; --ng-ink: #0a0f1e; }
+.ng-mark { font-weight: 800; font-size: 1rem; letter-spacing: .02em; line-height: 1; color: #fff;
+  background: linear-gradient(135deg, var(--ng-navy) 0%, var(--ng-ink) 100%); box-shadow: 0 6px 14px rgba(10, 15, 30, .28); }
+.rail-logo.ng-mark { font-size: 1.05rem; }
+.auth-hero .rail-logo.ng-mark { box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 8px 18px rgba(10, 15, 30, .35); }
+.sb-name { color: var(--ng-navy); font-weight: 800; letter-spacing: .02em; }
+.sb-logo-sm { width: 30px; height: 30px; border-radius: 9px; font-size: .78rem; }
+
+/* ช่องค้นหาหน้าภาพรวม: สูงเท่าปุ่มกรอง ขอบ/ตัวอักษรชัด ปุ่มค้นหาในช่อง · จอเล็กขึ้นแถวเต็ม */
+.ov-filterbar { flex-wrap: wrap; }
+.ov-searchbox { flex: 1 1 22rem; height: 46px; padding: 0 .35rem 0 1rem; border: 1.5px solid #cfd3e6; border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+.ov-searchbox > i { font-size: 1.05rem; color: #5d6280; }
+.ov-searchbox input { font-size: 1rem; color: var(--app-text); height: 100%; }
+.ov-searchbox input::placeholder { color: #7a7f99; opacity: 1; }
+.ov-searchbox:focus-within { border-color: var(--app-primary); box-shadow: 0 0 0 3px var(--app-primary-soft); }
+.ov-search-clear { color: #a3a7bd; display: inline-flex; padding: .25rem; }
+.ov-search-clear:hover { color: var(--app-muted); }
+.ov-search-go { height: 36px; padding: 0 1rem; border-radius: 10px; font-size: .9rem; font-weight: 600; color: #fff;
+  background: var(--app-primary); border: 0; flex-shrink: 0; }
+.ov-search-go:hover { color: #fff; filter: brightness(.95); }
+.ov-filterbar .ov-fbtn { height: 46px; border-radius: 14px; }
+@media (max-width: 575.98px) {
+  .ov-searchbox { flex-basis: 100%; }
+}
+.ov-export-hint { display: block; max-width: 16rem; white-space: normal; line-height: 1.4; }
+.md-edited { font-size: .78rem; color: var(--app-muted); margin-top: .35rem; }
+
+/* ช่องค้นหาด้านบน: กล่องมีพื้น/ขอบชัด สูงเท่าปุ่มไอคอน ปุ่มกล้องอยู่ท้ายช่อง */
+.header-search { flex: 0 1 480px; height: 42px; gap: .55rem; padding: 0 .3rem 0 .9rem; background: #f4f5fa;
+  border: 1.5px solid #e1e3ef; border-radius: 12px; transition: border-color .15s, box-shadow .15s, background .15s; }
+.header-search:hover { border-color: #cfd3e6; }
+.header-search:focus-within { background: var(--app-surface); border-color: var(--app-primary); box-shadow: 0 0 0 3px var(--app-primary-soft); }
+.header-search > i { font-size: 1rem; color: #5d6280; }
+.header-search input { font-size: .95rem; color: var(--app-text); height: 100%; min-width: 0; }
+.header-search input::placeholder { color: #7a7f99; opacity: 1; }
+.header-search .hs-key { font: 600 .72rem/1 inherit; color: #6b7090; background: var(--app-surface); border: 1px solid #dcdfec;
+  border-radius: 6px; padding: .2rem .45rem; box-shadow: none; }
+.header-search:focus-within .hs-key { display: none !important; }
+.header-search .photo-search-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; margin: 0;
+  border-radius: 9px; color: #5d6280; cursor: pointer; border-left: 0; }
+.header-search .photo-search-btn:hover { background: var(--app-primary-soft); color: var(--app-primary); }
+.pw-wrap { position: relative; }
+.pw-wrap > input { padding-right: 2.6rem; }
+.pw-toggle { position: absolute; top: 50%; right: .35rem; transform: translateY(-50%); width: 2rem; height: 2rem;
+  display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--app-muted); }
+.pw-toggle:hover { background: var(--app-primary-soft); color: var(--app-primary); }

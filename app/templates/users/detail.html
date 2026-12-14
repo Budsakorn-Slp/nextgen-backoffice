@@ -27,6 +27,12 @@
       </dl>
     </div>
 
+    {% if user.id == current_user.id %}
+    <div class="card mt-3" id="password"><div class="card-body d-flex align-items-center justify-content-between gap-2">
+      <span class="small text-secondary">{{ _('นี่คือบัญชีของคุณ — เปลี่ยนรหัสผ่านได้ที่หน้าเปลี่ยนรหัสผ่าน') }}</span>
+      <a class="btn btn-outline-primary text-nowrap" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key"></i> {{ _('เปลี่ยนรหัสผ่าน') }}</a>
+    </div></div>
+    {% endif %}
     {% if can('users', 'edit') and user.id != current_user.id %}
     <div class="card mt-3">
       <div class="card-header">{{ _('จัดการบัญชี') }}</div>
@@ -45,14 +51,16 @@
         </form>
         {% endif %}
       </div>
-      <div class="card-body border-top">
-        <h3 class="h6">{{ _('รีเซ็ตรหัสผ่าน') }}</h3>
+      <div class="card-body border-top" id="password">
+        <h3 class="h6">{{ _('ตั้งรหัสผ่านใหม่') }}</h3>
         <form method="post" action="{{ url_for('users.reset_password', user_id=user.id) }}" novalidate
-              data-confirm="{{ _('รีเซ็ตรหัสผ่านของผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบและต้องตั้งรหัสใหม่') }}">
+              data-confirm="{{ _('ตั้งรหัสผ่านใหม่ให้ผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบและต้องเข้าด้วยรหัสใหม่') }}">
           {{ reset_form.hidden_tag() }}
-          {{ field(reset_form.new_password, autocomplete='new-password') }}
+          {{ field(reset_form.new_password, autocomplete='new-password',
+                   help=_('อย่างน้อย ') ~ config.PASSWORD_MIN_LENGTH ~ _(' ตัวอักษร มีทั้งตัวอักษรภาษาอังกฤษและตัวเลข และต้องไม่มีชื่อผู้ใช้อยู่ในรหัสผ่าน')) }}
           {{ field(reset_form.confirm_password, autocomplete='new-password') }}
-          <button class="btn btn-outline-primary" type="submit"><i class="bi bi-key"></i> {{ _('รีเซ็ตรหัสผ่าน') }}</button>
+          {{ field(reset_form.force_change) }}
+          <button class="btn btn-outline-primary" type="submit"><i class="bi bi-key"></i> {{ _('บันทึกรหัสผ่านใหม่') }}</button>
         </form>
       </div>
     </div>

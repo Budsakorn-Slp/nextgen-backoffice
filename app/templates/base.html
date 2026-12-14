@@ -30,7 +30,7 @@
       ('repairs.index', 'bi-clipboard-check', _('รายการงานซ่อม'), 'repairs', 'view', {}),
       ('repairs.create', 'bi-plus-square', _('รับเครื่องใหม่'), 'repairs', 'create', {}),
       ('customers.companies', 'bi-building', _('ข้อมูลบริษัท'), 'customers', 'view', {}),
-      ('master_data.price_list', 'bi-receipt', _('ค่าใช้จ่าย'), 'price_list', 'view', {}),
+      ('master_data.price_list', 'bi-receipt', _('ราคาซ่อม'), 'price_list', 'view', {}),
     ]),
     ('MASTER DATA', [
       ('master_data.index', 'bi-phone', _('ข้อมูลรุ่นเครื่อง'), 'master_data', 'view', {}),
@@ -69,7 +69,7 @@
     <aside class="app-sidebar offcanvas-lg offcanvas-start {{ 'is-collapsed' if collapsed }}" tabindex="-1" id="drawer" aria-label="{{ _('เมนูหลัก') }}">
       <div class="sb-head">
         <a class="sb-brand" href="{{ url_for('home.index') }}" aria-label="{{ _('หน้าหลัก') }}">
-          <span class="sb-logo"><i class="bi bi-wrench-adjustable"></i></span><span class="sb-label sb-name">Repair.</span></a>
+          <span class="sb-logo ng-mark" aria-hidden="true">NG</span></a>
         <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#drawer" aria-label="{{ _('ปิดเมนู') }}"></button>
       </div>
       <div class="sb-toggle-row d-none d-lg-flex">
@@ -101,14 +101,15 @@
           <i class="bi bi-list"></i>
         </button>
         <form class="header-search d-none d-md-flex" method="get" action="{{ url_for('home.search') }}" role="search">
-          <i class="bi bi-search"></i>
+          <i class="bi bi-search" aria-hidden="true"></i>
           <input type="search" name="q" placeholder="{{ _('ค้นหางาน / SN / IMEI / บริษัท') }}" aria-label="{{ _('ค้นหา') }}" value="{{ request.args.get('q', '') if request.endpoint == 'home.search' else '' }}">
+          <kbd class="hs-key d-none d-xl-inline" aria-hidden="true">/</kbd>
           {% if can('repairs', 'view') %}
           <label class="photo-search-btn" for="photo-search-input" data-bs-toggle="tooltip" data-bs-title="{{ _('ถ่ายรูปสติ๊กเกอร์หลังเครื่องเพื่อค้นหา') }}">
             <i class="bi bi-camera"></i><span class="visually-hidden">{{ _('ค้นหาด้วยรูปสติ๊กเกอร์') }}</span></label>
           {% endif %}
         </form>
-        <a class="sb-brand d-lg-none me-auto" href="{{ url_for('home.index') }}"><span class="sb-name">Repair.</span></a>
+        <a class="sb-brand d-lg-none me-auto" href="{{ url_for('home.index') }}" aria-label="{{ _('หน้าหลัก') }}"><span class="sb-logo sb-logo-sm ng-mark" aria-hidden="true">NG</span></a>
         <div class="d-flex align-items-center gap-1 ms-auto">
           {% if can('repairs', 'view') %}
             <label class="btn btn-icon d-md-none mb-0" for="photo-search-input" aria-label="{{ _('ถ่ายรูปสติ๊กเกอร์เพื่อค้นหาเครื่อง') }}"><i class="bi bi-camera"></i></label>

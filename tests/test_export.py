@@ -25,6 +25,12 @@ def test_export_csv_follows_filter(client, jobs, super_admin):  # noqa: F811
     assert rows[0][0] == "เลขที่งาน" and len(rows) == 7
     open_rows = list(csv.reader(io.StringIO(client.get("/repairs/export.csv").data.decode("utf-8").lstrip("﻿"))))
     assert len(open_rows) == 5  # header + 4 งานเปิด
+    from app.modules.repairs.export import LIST_COLUMNS
+    assert rows[0] == [c[0] for c in LIST_COLUMNS]  # template เดียวกับ PDF
+    g = client.get("/repairs/export.csv?state=all&to=gsheet")
+    assert g.status_code == 200 and not g.data.decode("utf-8").startswith("﻿")
+    assert "google-sheet" in g.headers["Content-Disposition"]
+    assert list(csv.reader(io.StringIO(g.data.decode("utf-8"))))[1:] == rows[1:]
 
 
 def test_csv_formula_injection_guard():

@@ -184,7 +184,8 @@ def test_staff_permissions(client, staff, super_admin, app):
     login(client, "staff1")
     assert client.get("/customers").status_code == 200
     assert client.get(f"/customers/{cid}/edit").status_code == 200
-    assert client.get("/master-data").status_code == 403
+    assert client.get("/master-data").status_code == 200  # ดูข้อมูลรุ่นเครื่องได้ (แก้ไม่ได้)
+    assert client.get("/master-data/statuses").status_code == 200
     r = post(client, f"/customers/{cid}/active", {"active": "0"}, token_page="/customers")
     assert r.status_code == 302  # STAFF มีสิทธิ์ edit ลูกค้า
 

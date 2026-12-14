@@ -16,3 +16,6 @@
     <button class="btn btn-sm btn-primary text-nowrap" type="submit"><i class="bi bi-plus-lg"></i> {{ _('เพิ่ม') }}</button>
   </form>
 {% endmacro %}
+{% macro edited(log) %}
+  {% if log %}<div class="md-edited"><i class="bi bi-pencil-square"></i> {{ _('แก้ล่าสุด') }}: {{ log.actor.full_name or log.actor.username if log.actor else 'system' }} · {{ log.created_at | thai_datetime }}</div>{% endif %}
+{% endmacro %}

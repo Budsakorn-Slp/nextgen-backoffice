@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import EmailField, PasswordField, SelectField, StringField
+from wtforms import BooleanField, EmailField, PasswordField, SelectField, StringField
 from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional
 
 
@@ -23,11 +23,12 @@ class UserEditForm(_UserBaseForm):
 
 
 class ResetPasswordForm(FlaskForm):
-    new_password = PasswordField("รหัสผ่านชั่วคราวใหม่", validators=[DataRequired("กรุณากรอกรหัสผ่าน"), Length(max=128)])
+    new_password = PasswordField("รหัสผ่านใหม่", validators=[DataRequired("กรุณากรอกรหัสผ่าน"), Length(max=128)])
     confirm_password = PasswordField(
         "ยืนยันรหัสผ่าน",
         validators=[DataRequired("กรุณายืนยันรหัสผ่าน"), EqualTo("new_password", "รหัสผ่านยืนยันไม่ตรงกัน")],
     )
+    force_change = BooleanField("ให้ผู้ใช้ตั้งรหัสใหม่เองเมื่อเข้าระบบครั้งถัดไป", default=True)
 
 
 class ConfirmForm(FlaskForm):

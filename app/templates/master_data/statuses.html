@@ -4,6 +4,8 @@
 {% block content %}
 {{ page_header(_('ข้อมูลหลัก'), _('สถานะของระบบ (มีไอคอนกุญแจ) เปลี่ยนชื่อ/สีได้ แต่ปิดใช้งานไม่ได้')) }}
 {% include "master_data/_tabs.html" %}
+{% from "master_data/_macros.html" import edited %}
+{% set logs = last_edits('repair_status', statuses) %}
 <div class="card mb-4">
   <div class="list-group list-group-flush">
     {% for s in statuses %}
@@ -30,6 +32,7 @@
           </div>
           {% if can('master_data', 'edit') %}<div class="col-12 col-md-1 d-grid"><button class="btn btn-sm btn-outline-primary" type="submit">{{ _('บันทึก') }}</button></div>{% endif %}
         </form>
+        {{ edited(logs.get(s.id)) }}
       </div>
     {% endfor %}
   </div>

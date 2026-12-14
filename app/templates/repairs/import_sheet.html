@@ -33,28 +33,21 @@
   <section class="card mb-3"><div class="card-body">
     <h2 class="step-title">{{ _('ข้อมูลที่ใช้กับทุกเครื่องในชุดนี้') }}</h2>
     <div class="row g-3">
-      <div class="col-md-6 col-xl-3">
+      <div class="col-md-4">
         <label class="form-label" for="customer_id"><i class="bi bi-building"></i> {{ _('บริษัท') }} <span class="text-danger">*</span></label>
         <select class="form-select" id="customer_id" name="customer_id" required>
           <option value="">— {{ _('เลือกบริษัท —') }}</option>
           {% for c in companies %}<option value="{{ c.id }}" {{ sel(c.id, opts.customer_id) }}>{{ c.full_name }}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-md-6 col-xl-3">
+      <div class="col-md-4">
         <label class="form-label" for="qc_id"><i class="bi bi-clipboard-check"></i> QC ({{ _('ผู้ตรวจงาน)') }}</label>
         <select class="form-select" id="qc_id" name="qc_id">
           <option value="">— {{ _('ไม่ระบุ —') }}</option>
           {% for q in qcs %}<option value="{{ q.id }}" {{ sel(q.id, opts.qc_id) }}>{{ q.name }}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-md-6 col-xl-3">
-        <label class="form-label" for="repair_shop_id"><i class="bi bi-shop"></i> {{ _('ร้านซ่อม (ถ้าในชีตว่าง)') }}</label>
-        <select class="form-select" id="repair_shop_id" name="repair_shop_id">
-          {% if shops|length != 1 %}<option value="">— {{ _('ไม่ระบุ —') }}</option>{% endif %}
-          {% for s in shops %}<option value="{{ s.id }}" {{ sel(s.id, opts.default_shop_id) }}>{{ _(s.name) }}</option>{% endfor %}
-        </select>
-      </div>
-      <div class="col-md-6 col-xl-3">
+      <div class="col-md-4">
         <label class="form-label" for="default_date"><i class="bi bi-calendar3"></i> {{ _('วันที่รับ (ถ้าในชีตว่าง)') }}</label>
         <input class="form-control" type="date" id="default_date" name="default_date" value="{{ opts.default_date or '' }}">
         <div class="form-hint">{{ _('ว่าง = เวลาที่กดนำเข้า') }}</div>
@@ -66,7 +59,7 @@
   <section class="card mb-3"><div class="card-body">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
       <div>
-        <h2 class="step-title mb-1">{{ _('วางข้อมูลจาก Google Sheet / Excel') }}</h2>
+        <h2 class="step-title mb-1">{{ _('ข้อมูลจาก Google Sheet / Excel') }}</h2>
         <div class="form-hint">{{ _('เลือกช่วงในชีต (รวมหัวตารางได้) → Ctrl+C → คลิกช่องด้านล่าง → Ctrl+V แล้วกด') }} "{{ _('ตรวจสอบข้อมูล') }}"</div>
       </div>
       <div class="d-flex flex-wrap gap-2">
@@ -76,6 +69,17 @@
         <button class="btn btn-light btn-sm" type="button" id="sheet-sample"><i class="bi bi-magic"></i> {{ _('ใส่ตัวอย่าง') }}</button>
       </div>
     </div>
+
+    <div class="import-link mb-3">
+      <label class="form-label small fw-semibold mb-1" for="sheet_url"><i class="bi bi-link-45deg"></i> {{ _('ลิงก์ Google Sheet') }}</label>
+      <div class="input-group">
+        <input class="form-control {{ 'is-invalid' if error and error.field == 'sheet_url' }}" type="url" id="sheet_url" name="sheet_url" value="{{ sheet_url }}"
+               inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…">
+        <button class="btn btn-outline-primary" type="submit" name="action" value="fetch" formnovalidate><i class="bi bi-cloud-download"></i> {{ _('ดึงข้อมูล') }}</button>
+      </div>
+      <div class="form-hint">{{ _('ในชีตกด แชร์ → ทุกคนที่มีลิงก์ (ผู้มีสิทธิ์อ่าน) แล้วคัดลอกลิงก์มาวาง · ระบบอ่านแท็บที่เปิดอยู่ในลิงก์') }}</div>
+    </div>
+    <div class="import-or small text-secondary mb-2">{{ _('หรือวางข้อมูลเอง') }}</div>
 
     <details class="import-guide mb-2">
       <summary class="small">{{ _('คอลัมน์ที่ระบบอ่าน (เรียงตามนี้ หรือมีหัวตารางชื่อเดียวกันก็ได้)') }}</summary>
@@ -89,7 +93,7 @@
         <li><b>{{ _('รุ่น') }}</b> {{ _('พิมพ์แบบย่อได้ เช่น 15Pro Max, 16 PLUS — ต้องตรงกับรุ่นในข้อมูลหลัก') }}</li>
         <li><b>SN / IMEI</b> {{ _('เว้นว่างได้ (มีคำเตือน) · ใส่ IMEI 2 เลขในช่องเดียวโดยคั่นด้วย /') }}</li>
         <li><b>{{ _('ร้านซ่อม') }}</b> {{ _('ข้อความที่มีชื่อร้าน เช่น') }} "{{ _('ส่งไป YB') }}" · <b>{{ _('วันที่') }}</b> {{ _('วว/ดด/ปป พ.ศ. เช่น 14/11/69') }}</li>
-        <li><b>ORI/NON</b> {{ _('บันทึกไว้ในหมายเหตุสภาพเครื่อง · ครั้งละไม่เกิน') }} {{ max_rows }} {{ _('เครื่อง') }}</li>
+        <li><b>ORI/NON</b> {{ _('ORI หรือ NON — บันทึกในช่อง ORI/NON ของงาน') }} · {{ _('ร้านซ่อม') }} {{ _('ว่างได้') }} · {{ _('ครั้งละไม่เกิน') }} {{ max_rows }} {{ _('เครื่อง') }}</li>
       </ul>
     </details>
 
