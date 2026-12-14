@@ -13,8 +13,8 @@ RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
 COPY --chown=app:app . .
-RUN mkdir -p /app/instance/uploads /app/logs \
-    && chown -R app:app /app/instance /app/logs
+RUN mkdir -p /app/instance/uploads /app/logs /app/.gunicorn \
+    && chown -R app:app /app/instance /app/logs /app/.gunicorn
 
 USER app
 
