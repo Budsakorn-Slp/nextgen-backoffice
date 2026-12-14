@@ -8,14 +8,61 @@
   {% if can('repairs', 'edit') and (not repair.is_closed or can_approve) %}
     <a class="btn btn-outline-primary" href="{{ url_for('repairs.edit', repair_id=repair.id) }}"><i class="bi bi-pencil"></i> แก้ไข</a>
   {% endif %}
+  {% if can('repairs', 'export') %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('repairs.export_job', repair_id=repair.id) }}"><i class="bi bi-filetype-pdf"></i> PDF</a>
+  {% endif %}
 {% endcall %}
+
+{# โฟลว์งาน: รับเครื่อง → ติ๊กอาการ → สรุปราคา → สถานะการซ่อม → ปิดงาน → Export #}
+{% set has_symptoms = repair.items or repair.conditions %}
+{% set has_price = repair.actual_price is not none or repair.estimated_price is not none or items_total is not none %}
+{% set steps = [
+  ('รับเครื่อง', true, repair.received_at | thai_date),
+  ('ติ๊กอาการ', has_symptoms, ((repair.conditions or []) | length) ~ ' อาการ · ' ~ (repair.items | length) ~ ' รายการซ่อม' if has_symptoms else 'ยังไม่ได้เลือก'),
+  ('สรุปราคา', has_price, money(final_price) ~ ' บาท' if has_price else 'ยังไม่มีราคา'),
+  ('สถานะการซ่อม', repair.is_closed or not repair.status.is_initial, repair.status.name),
+  ('ปิดงาน', repair.is_closed, (repair.closed_at | thai_date) if repair.is_closed else 'ยังไม่ปิด'),
+  ('Export', repair.is_closed, 'CSV / PDF'),
+] %}
+{% set ns = namespace(current=none) %}
+{% for label, done, _ in steps %}{% if not done and ns.current is none %}{% set ns.current = loop.index0 %}{% endif %}{% endfor %}
+<ol class="flow-steps mb-4" aria-label="ขั้นตอนงาน">
+  {% for label, done, info in steps %}
+  <li class="flow-step {{ 'done' if done }} {{ 'current' if ns.current == loop.index0 }}" {% if ns.current == loop.index0 %}aria-current="step"{% endif %}>
+    <span class="flow-dot">{% if done %}<i class="bi bi-check-lg"></i>{% else %}{{ loop.index }}{% endif %}</span>
+    <span class="flow-label">{{ label }}<small>{{ info }}</small></span>
+  </li>
+  {% endfor %}
+</ol>
+
+{% if can('repairs', 'edit') and not repair.is_closed %}
+{% set closers = statuses | selectattr('is_closed') | list %}
+{% if closers %}
+<div class="card mb-4 close-card"><div class="card-body d-flex flex-wrap align-items-center gap-2">
+  <div class="me-auto"><div class="fw-semibold">ปิดงาน</div>
+    <div class="small text-secondary">ซ่อมเสร็จแล้ว เลือกผลการซ่อมเพื่อปิดงาน{{ ' (ราคาที่ใช้สรุป ' ~ money(final_price) ~ ' บาท)' if has_price }}</div></div>
+  {% for s in closers %}
+  <form method="post" action="{{ url_for('repairs.change_status', repair_id=repair.id) }}" data-confirm="ปิดงานเป็น &quot;{{ s.name }}&quot;?">
+    {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}"><input type="hidden" name="status_id" value="{{ s.id }}">
+    <button class="btn {{ 'btn-success' if s.code == 'CLOSED_PASS' else 'btn-outline-danger' }}" type="submit"><i class="bi {{ 'bi-check2-circle' if s.code == 'CLOSED_PASS' else 'bi-x-circle' }}"></i> {{ s.name }}</button>
+  </form>
+  {% endfor %}
+</div></div>
+{% endif %}
+{% elif repair.is_closed and can('repairs', 'export') %}
+<div class="card mb-4 close-card"><div class="card-body d-flex flex-wrap align-items-center gap-2">
+  <div class="me-auto"><div class="fw-semibold">ปิดงานแล้ว</div><div class="small text-secondary">ดาวน์โหลดใบสรุปงานนี้ หรือไปหน้ารายการงานที่ปิดแล้วเพื่อ Export หลายงานพร้อมกัน</div></div>
+  <a class="btn btn-primary" href="{{ url_for('repairs.export_job', repair_id=repair.id) }}"><i class="bi bi-filetype-pdf"></i> ใบสรุปงาน PDF</a>
+  <a class="btn btn-outline-secondary" href="{{ url_for('repairs.index', state='closed') }}"><i class="bi bi-list-check"></i> งานที่ปิดแล้ว (Export CSV / PDF)</a>
+</div></div>
+{% endif %}
 <div class="row g-4">
   <div class="col-lg-8 d-flex flex-column gap-4">
     <div class="row g-4">
       <div class="col-md-6"><div class="card h-100"><div class="card-body">
-        <div class="small text-secondary">ลูกค้า</div>
+        <div class="small text-secondary">บริษัท</div>
         <div class="fw-semibold">{% if can('customers', 'view') %}<a href="{{ url_for('customers.detail', customer_id=repair.customer_id) }}">{{ repair.customer.full_name }}</a>{% else %}{{ repair.customer.full_name }}{% endif %}</div>
-        <div class="small">{{ repair.customer.customer_code }} · <a href="tel:{{ repair.customer.phone_normalized }}">{{ repair.customer.phone }}</a></div>
+        <div class="small">{{ repair.customer.customer_code }}{% if repair.customer.phone %} · <a href="tel:{{ repair.customer.phone_normalized }}">{{ repair.customer.phone }}</a>{% endif %}</div>
       </div></div></div>
       <div class="col-md-6"><div class="card h-100"><div class="card-body">
         <div class="small text-secondary">เครื่อง</div>
@@ -89,6 +136,7 @@
               <a href="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id) }}" target="_blank" rel="noopener">
                 <img class="thumb" loading="lazy" alt="รูปงานซ่อม {{ loop.index }}" src="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id, thumb=1) }}">
               </a>
+              <div class="small text-secondary">{{ {'STICKER': 'สติ๊กเกอร์', 'PHOTO': 'สภาพเครื่อง', 'REF': 'ภาพอ้างอิง'}.get(a.kind, '') }}</div>
               {% if can('repairs', 'delete') %}
               <form method="post" action="{{ url_for('repairs.delete_attachment', repair_id=repair.id, attachment_id=a.id) }}" data-confirm="ลบรูปนี้?">
                 {{ form.hidden_tag() }}<button class="btn btn-link btn-sm text-danger p-0" type="submit">ลบ</button>

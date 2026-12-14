@@ -34,6 +34,8 @@ def index():
     ctx = {"my_logins": services.my_login_count(current_user.id), "my_perm_count": len(user_permissions())}
     if not can("repairs", "view"):
         return render_template("home/index.html", stats=None, **ctx)
+    if not can("dashboard", "view"):
+        return _status_board()
 
     args = request.args
     period = Period.from_args(args.get("range"), _date(args.get("date_from")), _date(args.get("date_to")))
@@ -59,17 +61,36 @@ def index():
         **ctx)
 
 
+def _status_board():
+    """หน้าภาพรวมของคนที่ไม่มีสิทธิ์ดูแดชบอร์ด (เช่น คนรับงาน/QC): ตารางสถานะเครื่อง"""
+    from sqlalchemy import func, select
+
+    from app.core.pagination import paginate
+    from app.core.timeutil import utcnow
+    from app.extensions import db
+    from app.modules.repairs.filters import base_stmt
+    from app.modules.repairs.models import Repair
+
+    f = RepairFilter.from_args(request.args)
+    stale_days = settings_services.get("repair.stale_days")
+    pagination = paginate(f.order(f.apply(base_stmt(), current_user.id, stale_days)))
+    counts = dict(db.session.execute(select(Repair.status_id, func.count(Repair.id)).group_by(Repair.status_id)).all())
+    statuses = [(s, counts.get(s.id, 0)) for s in master.statuses() if s.is_active or counts.get(s.id)]
+    open_total = sum(n for s, n in statuses if not s.is_closed)
+    return render_template("home/status_board.html", pagination=pagination, f=f, statuses=statuses,
+                           open_total=open_total, qcs=master.named_list("qc"), now=utcnow(),
+                           stale_days=stale_days)
+
+
 @bp.get("/search")
 @login_required
 def search():
-    """ค้นหาจากแถบด้านบน: เลขที่งาน → งานซ่อม, อื่น ๆ → ลูกค้า"""
+    """ค้นหาจากแถบด้านบน → รายการงานซ่อม (เลขที่งาน / บริษัท / SN / IMEI)"""
     q = request.args.get("q", "").strip()
-    if q.upper().startswith("R") and can("repairs", "view") and any(ch.isdigit() for ch in q):
+    if can("repairs", "view"):
         return redirect(url_for("repairs.index", q=q, state="all"))
     if can("customers", "view"):
         return redirect(url_for("customers.index", q=q))
-    if can("repairs", "view"):
-        return redirect(url_for("repairs.index", q=q, state="all"))
     if can("users", "view"):
         return redirect(url_for("users.index", q=q))
     return redirect(url_for("home.index"))

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from flask_wtf import FlaskForm
@@ -66,15 +67,16 @@ def update_model(model_id: int):
 
 
 # ---------------------------------------------------------------- ร้านซ่อม / อาการเสีย
-NAMED_TITLES = {"shop": "ร้านซ่อม", "fault": "ประเภทอาการเสีย", "condition": "สภาพเครื่องที่ตรวจพบ (ไม่มีราคา)",
+NAMED_TITLES = {"shop": "ร้านซ่อม", "fault": "รายการซ่อม (ใบราคา)", "condition": "อาการที่ติ๊กตอนรับเครื่อง",
                 "qc": "คนรับงาน / QC"}
 
 
 @bp.get("/<any(shop, fault, condition, qc):kind>")
 @require_permission("master_data", "view")
 def named_index(kind: str):
+    faults = services.named_list("fault", active_only=True) if kind == "condition" else []
     return render_template("master_data/named.html", kind=kind, title=NAMED_TITLES[kind],
-                           items=services.named_list(kind), form=FlaskForm())
+                           items=services.named_list(kind), form=FlaskForm(), faults=faults)
 
 
 def _run_named(action, success: str, kind: str):
@@ -102,6 +104,13 @@ def named_update(kind: str, item_id: int):
         lambda: services.update_named(kind, item_id, request.form.get("name", ""), request.form.get("is_active") == "1"),
         "บันทึกแล้ว", kind,
     )
+
+
+@bp.post("/condition/<int:item_id>/fault")
+@require_permission("master_data", "edit")
+def condition_fault(item_id: int):
+    return _run_named(lambda: services.set_condition_fault(item_id, request.form.get("fault_type_id", type=int)),
+                      "บันทึกการผูกราคาแล้ว", "condition")
 
 
 # ---------------------------------------------------------------- ราคาตามรุ่น × อาการ
@@ -167,3 +176,83 @@ def status_update(status_id: int):
     return _run_status(lambda: services.update_status(status_id, f.get("name", ""), f.get("color", ""),
                                                       f.get("sort_order", ""), f.get("is_active") == "1",
                                                       current_user.id), "บันทึกสถานะแล้ว")
+
+
+# ---------------------------------------------------------------- ใบราคาซ่อม (QC เพิ่มรายการ/ราคาได้)
+def _brand(brands) -> int | None:
+    return request.values.get("brand_id", type=int) or (brands[0].id if brands else None)
+
+
+@bp.get("/price-list")
+@require_permission("price_list", "view")
+def price_list():
+    """ภาพรวมใบราคา (อ่านอย่างเดียว): แถว = รายการซ่อม, คอลัมน์ = รุ่น — กดแถวเพื่อแก้/ลบราคา"""
+    brands = services.brands()
+    brand_id = _brand(brands)
+    models = list(reversed(services.models(brand_id, active_only=True))) if brand_id else []
+    return render_template("master_data/price_list.html", brands=brands, brand_id=brand_id, models=models,
+                           faults=services.named_list("fault", active_only=True), matrix=services.price_matrix(),
+                           form=FlaskForm())
+
+
+@bp.route("/price-list/<int:fault_id>", methods=["GET", "POST"])
+@require_permission("price_list", "view")
+def price_item(fault_id: int):
+    """แก้ราคารายการเดียว ทีละรุ่น + ลบราคา + ประวัติว่าใครแก้/ลบ"""
+    try:
+        fault = services.get_fault(fault_id)
+    except ServiceError:
+        abort(404)
+    brands = services.brands()
+    brand_id = _brand(brands)
+    form = FlaskForm()
+    if request.method == "POST":
+        if not can("price_list", "edit"):
+            abort(403)
+        if form.validate_on_submit():
+            raw = {k[6:]: v for k, v in request.form.items() if k.startswith("price_") and k[6:].isdigit()}
+            try:
+                n = services.save_prices(fault.id, raw, current_user.id)
+                flash(f"บันทึกราคาแล้ว ({n} รุ่นที่เปลี่ยน)" if n else "ไม่มีราคาที่เปลี่ยน", "success")
+                return redirect(url_for("master_data.price_item", fault_id=fault.id, brand_id=brand_id))
+            except ServiceError as e:
+                flash(e.message, "danger")
+        else:
+            flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+    models = list(reversed(services.models(brand_id, active_only=True))) if brand_id else []
+    return render_template("master_data/price_item.html", fault=fault, brands=brands, brand_id=brand_id,
+                           models=models, current=services.prices_for_fault(fault.id), form=form,
+                           history=services.price_history(fault.id))
+
+
+@bp.post("/price-list/<int:fault_id>/delete")
+@require_permission("price_list", "edit")
+def price_delete(fault_id: int):
+    brand_id = request.form.get("brand_id", type=int)
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+    else:
+        model_id = request.form.get("model_id", type=int)
+        try:
+            n = services.delete_prices(fault_id, None if request.form.get("all") == "1" else [model_id or 0],
+                                       current_user.id)
+            flash(f"ลบราคาแล้ว {n} รุ่น (บันทึกประวัติผู้ลบไว้แล้ว)" if n else "ไม่มีราคาให้ลบ", "success")
+        except ServiceError as e:
+            flash(e.message, "danger")
+    return redirect(url_for("master_data.price_item", fault_id=fault_id, brand_id=brand_id))
+
+
+@bp.post("/price-list/items")
+@require_permission("price_list", "create")
+def price_list_add():
+    brand_id = request.form.get("brand_id", type=int)
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+        return redirect(url_for("master_data.price_list", brand_id=brand_id))
+    try:
+        fault = services.create_fault(request.form.get("name", ""), request.form.get("code"))
+    except ServiceError as e:
+        flash(e.message, "danger")
+        return redirect(url_for("master_data.price_list", brand_id=brand_id))
+    flash(f"เพิ่มรายการ {fault.name} แล้ว — ใส่ราคาแต่ละรุ่นด้านล่าง", "success")
+    return redirect(url_for("master_data.price_item", fault_id=fault.id, brand_id=brand_id))

@@ -38,7 +38,7 @@ log = logging.getLogger(__name__)
 ACCESSORY_CHOICES = ["ซิมการ์ด", "ถาดซิม", "เคส", "สายชาร์จ", "หัวชาร์จ", "กล่อง", "ฟิล์ม/กระจกกันรอย"]
 MAX_ITEMS = 20
 MAX_ATTACHMENTS = 30
-ATTACHMENT_KINDS = {"STICKER": "สติ๊กเกอร์หลังเครื่อง", "PHOTO": "สภาพเครื่อง"}
+ATTACHMENT_KINDS = {"STICKER": "สติ๊กเกอร์หลังเครื่อง", "PHOTO": "สภาพเครื่อง", "REF": "ภาพแนบอ้างอิง"}
 AUDIT_FIELDS = ["received_at", "problem_description", "accessories", "condition_note", "repair_shop_id",
                 "technician_id", "qc_id", "estimated_price", "battery_health", "conditions"]
 
@@ -431,3 +431,11 @@ def open_count_by_customer(customer_ids: list[int]) -> dict[int, int]:
         select(Repair.customer_id, func.count(Repair.id)).join(Repair.status)
         .where(Repair.customer_id.in_(customer_ids), RepairStatus.is_closed.is_(False)).group_by(Repair.customer_id))
     return {c: n for c, n in rows}
+
+
+def status_counts() -> tuple[list[tuple[RepairStatus, int]], int]:
+    """[(สถานะ, จำนวนงาน)] เรียงตามลำดับสถานะ + จำนวนงานที่ยังไม่ปิด (ใช้ทำแท็บสถานะ)"""
+    counts = dict(db.session.execute(select(Repair.status_id, func.count(Repair.id)).group_by(Repair.status_id)).all())
+    statuses = db.session.execute(select(RepairStatus).order_by(RepairStatus.sort_order, RepairStatus.id)).scalars()
+    rows = [(st, counts.get(st.id, 0)) for st in statuses if st.is_active or counts.get(st.id)]
+    return rows, sum(n for st, n in rows if not st.is_closed)

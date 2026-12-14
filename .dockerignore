@@ -1,14 +1,20 @@
-.git
-.github
-.venv
-venv
-__pycache__
-*.py[cod]
-.pytest_cache
+# ห้ามเอา secret / ข้อมูลเครื่อง dev เข้า image
 .env
 .env.*
 !.env.example
+.git
+.gitignore
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.claude
 instance
 uploads
 logs
+*.log
 tests
+docs
+docker-compose*.yml
+Dockerfile

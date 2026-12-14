@@ -123,15 +123,7 @@ def test_dashboard_page_and_links(client, jobs, super_admin):
     assert "รายเดือน" in html
     assert client.get("/repairs?stale=1").status_code == 200
     html = client.get("/repairs?stale=1&model_id=999999&date_from=bad").get_data(as_text=True)
-    assert "ไม่พบงานซ่อม" in html
-
-
-def test_dashboard_staff_sees_repairs_not_admin_widgets(client, jobs):
-    login(client, "staff1")
-    html = client.get("/").get_data(as_text=True)
-    assert "สรุปตาม QC" in html          # staff เห็นทุกงาน
-    assert "การแจ้งเตือนบัญชีผู้ใช้" not in html
-    assert "บัญชีของฉัน" in html
+    assert "ไม่พบรายการ" in html
 
 
 def test_login_chart_moved_to_audit(app, client, super_admin):
@@ -158,7 +150,7 @@ def test_no_inline_styles_or_scripts(client, super_admin):
 def test_search_redirects(client, super_admin):
     login(client, "root")
     r = client.get("/search?q=abc")
-    assert r.status_code == 302 and "/customers?q=abc" in r.headers["Location"]
+    assert r.status_code == 302 and "/repairs?" in r.headers["Location"] and "q=abc" in r.headers["Location"]
     r = client.get("/search?q=R6912-0001")
     assert r.status_code == 302 and "/repairs?" in r.headers["Location"]
 
@@ -179,3 +171,27 @@ def test_stats_causes_and_prices(ctx, jobs, super_admin):
     assert int(st.top_faults[0]["value"]) == 2600
     assert st.top_conditions == [("ติด iCloud", 1)]
     assert int(st.open_value) == 2600 and int(st.closed_value) == 1500
+
+
+def test_staff_overview_is_status_table(client, jobs):
+    """คนรับงาน/QC (ไม่มีสิทธิ์ dashboard.view) → หน้าภาพรวมเป็นตารางสถานะเครื่อง"""
+    login(client, "staff1")
+    html = client.get("/").get_data(as_text=True)
+    assert "สถานะเครื่อง" in html and "มูลค่างานที่กำลังซ่อม" not in html
+    assert "SN-DASH-0" in html and "SN-DASH-3" in html      # งานเปิด
+    assert "SN-DASH-4" not in html                            # งานปิดแล้ว ไม่อยู่ในค่าเริ่มต้น
+    assert "ยังไม่ปิดงาน <span class=\"status-count\">4</span>" in html
+
+    with client.application.app_context():
+        closed = _status("CLOSED_PASS").id
+    html = client.get(f"/?status_id={closed}").get_data(as_text=True)
+    assert "SN-DASH-4" in html and "SN-DASH-0" not in html
+
+    html = client.get("/?q=SN-DASH-2").get_data(as_text=True)
+    assert "SN-DASH-2" in html and "SN-DASH-1" not in html
+
+
+def test_admin_still_sees_dashboard(client, jobs, admin):
+    login(client, "admin1")
+    html = client.get("/").get_data(as_text=True)
+    assert "มูลค่างานที่กำลังซ่อม" in html and "สรุปตาม QC" in html

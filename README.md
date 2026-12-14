@@ -63,9 +63,24 @@ tests/             pytest กับ MySQL จริง
 - **Session**: เปลี่ยนรหัส / ถูกรีเซ็ต / ถูกปิดบัญชี / เปลี่ยน role → session เดิมหลุดทันที (`session_version`)
 - **เวลา**: เก็บ UTC ในฐานข้อมูล แสดงเป็นเวลาไทย ปี พ.ศ.
 
-## Production (สรุป — รายละเอียดใน Phase 8)
+## Deploy ด้วย Docker
 
-- Gunicorn: `gunicorn -w 4 -b 127.0.0.1:8000 wsgi:app` หลัง Nginx (ตั้ง `TRUSTED_PROXY_COUNT=1`)
-- ตั้ง `FLASK_ENV=production`, `SECRET_KEY` ใหม่, `SESSION_COOKIE_SECURE=true`, ใช้ HTTPS
-- `RATELIMIT_STORAGE_URI` ควรเป็น Redis เมื่อรันหลาย worker
-- แยก MySQL user สำหรับ migration (DDL) กับ user ที่แอปใช้ (DML เท่านั้น)
+ไฟล์ที่ใช้: `Dockerfile`, `docker-compose.prod.yml`, `docker/app/` (entrypoint + gunicorn), `docker/nginx/default.conf`
+
+```bash
+# 1) ตั้งค่า (ไฟล์นี้ไม่ถูก commit)
+cp .env.example .env.production      # แก้ SECRET_KEY, DB_PASSWORD, MYSQL_ROOT_PASSWORD, R2_* ฯลฯ
+
+# 2) build + รัน (Nginx :80 → Gunicorn → MySQL) — container web จะรัน db upgrade + rbac sync ให้เองทุกครั้งที่เริ่ม
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+
+# 3) สร้างผู้ดูแลระบบคนแรก (ครั้งเดียว)
+docker compose -f docker-compose.prod.yml --env-file .env.production exec web \
+  flask users create-superadmin --username admin --full-name "ผู้ดูแลระบบ"
+```
+
+- **HTTPS:** `SESSION_COOKIE_SECURE=true` ต้องเข้าผ่าน HTTPS (เช่น Cloudflare / load balancer หน้า Nginx — ตั้ง `TRUSTED_PROXY_COUNT=2`)
+  ถ้าทดสอบผ่าน http ชั่วคราว ตั้ง `SESSION_COOKIE_SECURE=false`
+- **OCR:** image ติดตั้ง Tesseract ให้แล้ว
+- **ข้อมูลถาวร:** volume `db_data` (MySQL), `uploads` (รูป ถ้า `STORAGE_BACKEND=local`), `app_logs` — สำรอง `db_data` สม่ำเสมอ
+- **Rate limit:** ค่าเริ่มต้นเก็บในหน่วยความจำของแต่ละ worker; ถ้าต้องการนับรวมให้ใช้ Redis (`RATELIMIT_STORAGE_URI`)

@@ -178,11 +178,13 @@ def sync_catalog() -> dict[str, int]:
     stats = {"permissions_added": 0, "roles_added": 0}
     with transaction():
         existing = {(p.module, p.action): p for p in db.session.execute(select(Permission)).scalars()}
+        new_keys: set[tuple[str, str]] = set()
         for order, (module, action) in enumerate(all_permission_keys()):
             if (module, action) not in existing:
                 p = Permission(module=module, action=action, description=describe(module, action), sort_order=order)
                 db.session.add(p)
                 existing[(module, action)] = p
+                new_keys.add((module, action))
                 stats["permissions_added"] += 1
             else:
                 existing[(module, action)].sort_order = order
@@ -191,6 +193,10 @@ def sync_catalog() -> dict[str, int]:
         for code, spec in DEFAULT_ROLES.items():
             role = db.session.execute(select(Role).where(Role.code == code)).scalar_one_or_none()
             if role is not None:
+                # permission ที่เพิ่งเพิ่มเข้าระบบ → ให้ role ระบบที่ค่าเริ่มต้นมีสิทธิ์นี้ (สิทธิ์เดิมไม่แตะ)
+                for key in spec["permissions"]:
+                    if key in new_keys:
+                        role.role_permissions.append(RolePermission(permission_id=existing[key].id))
                 continue
             role = Role(code=code, name=spec["name"], description=spec["description"], is_system=True, is_active=True)
             for key in spec["permissions"]:

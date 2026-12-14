@@ -48,13 +48,18 @@ class FaultType(TimestampMixin, db.Model):
     __tablename__ = "fault_types"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)  # รหัสอ้างอิง เช่น R001
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 
 class ConditionCheck(TimestampMixin, db.Model):
-    """รายการสภาพเครื่องที่ตรวจพบตอนรับ (ไม่มีราคา) เช่น ติด iCloud, Body มีรอย"""
+    """อาการ / สภาพเครื่องที่ติ๊กตอนรับ เช่น จอแตก, ติด iCloud
+
+    ผูกกับรายการซ่อมในใบราคา (fault_type) ได้ 1 รายการ → ติ๊กแล้วได้ราคาตามรุ่นอัตโนมัติ
+    ไม่ผูก = อาการที่ไม่มีราคา (เช่น ติด iCloud)
+    """
 
     __tablename__ = "condition_checks"
 
@@ -62,6 +67,9 @@ class ConditionCheck(TimestampMixin, db.Model):
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    fault_type_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("fault_types.id", ondelete="SET NULL"))
+
+    fault_type: Mapped["FaultType | None"] = relationship(lazy="joined")
 
 
 class ModelFaultPrice(TimestampMixin, db.Model):

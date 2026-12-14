@@ -28,6 +28,7 @@ MODULES: dict[str, tuple[str, list[str]]] = {
     "ocr": ("OCR", ["view", "create"]),
     "quotations": ("ใบเสนอราคา", ["view", "create", "edit", "delete", "export", "approve"]),
     "master_data": ("ข้อมูลหลัก (Master Data)", ["view", "create", "edit", "delete"]),
+    "price_list": ("ใบราคาซ่อม (รายการซ่อม + ราคา)", ["view", "create", "edit"]),
     "reports": ("รายงาน", ["view", "export"]),
     "users": ("ผู้ใช้งาน", ["view", "create", "edit"]),
     "roles": ("บทบาทและสิทธิ์", ["view", "create", "edit"]),
@@ -56,12 +57,13 @@ DEFAULT_ROLES: dict[str, dict] = {
     STAFF: {
         "name": "คนรับงาน/QC",
         "description": "รับเครื่อง ตรวจสภาพ (QC) บันทึกงานซ่อม และออกใบเสนอราคา",
+        # ไม่มี dashboard.view → หน้าภาพรวมเป็นตารางสถานะเครื่องแทนแดชบอร์ด
         "permissions": [
-            ("dashboard", "view"),
             ("customers", "view"), ("customers", "create"), ("customers", "edit"),
             ("devices", "view"), ("devices", "create"), ("devices", "edit"),
             ("repairs", "view"), ("repairs", "create"), ("repairs", "edit"),
             ("ocr", "view"), ("ocr", "create"),
+            ("price_list", "view"), ("price_list", "create"), ("price_list", "edit"),
             ("quotations", "view"), ("quotations", "create"),
         ],
     },

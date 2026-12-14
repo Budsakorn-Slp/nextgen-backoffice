@@ -10,23 +10,60 @@
   var fmt = new Intl.NumberFormat("th-TH");
   var $ = function (id) { return document.getElementById(id); };
 
-  // ---------- ราคาในชิป + รวมราคา
+  // ---------- รายการซ่อมที่ติ๊ก → ราคาตามรุ่น (ใบราคา YB)
+  var hint = $("price-hint");
+  function picked() { return form.querySelectorAll("input[name=fault_ids]:checked"); }
   function refreshPrices() {
-    var map = prices[model.value] || {};
-    var total = 0;
-    document.querySelectorAll(".chip-price").forEach(function (el) {
+    var map = prices[model.value] || {}, total = 0;
+    document.querySelectorAll(".tile-price").forEach(function (el) {
       var p = map[el.getAttribute("data-fault")];
-      el.textContent = p ? fmt.format(Number(p)) : "";
-      var box = document.getElementById("fault-" + el.getAttribute("data-fault"));
-      if (box.checked && p) total += Number(p);
+      el.textContent = p ? fmt.format(Number(p)) + " ฿" : (model.value ? "–" : "");
     });
+    picked().forEach(function (box) { var p = map[box.value]; if (p) total += Number(p); });
+    renderPriceRows(map, total);
     if (!estTouched) est.value = total ? String(total) : "";
     est.placeholder = total ? fmt.format(total) : "0";
+    if (hint) hint.textContent = !model.value ? "รุ่นนี้ไม่อยู่ในใบราคา — ใส่ราคาประเมินเองที่แถบด้านล่าง"
+      : total ? "ติ๊ก " + picked().length + " รายการ · รวม " + fmt.format(total) + " บาท" : "";
+    gate();
+  }
+  // ตารางสรุปราคา: รหัส → รายการซ่อม → ราคา
+  function renderPriceRows(map, total) {
+    var body = $("price-rows");
+    if (!body) return;
+    var rows = [];
+    picked().forEach(function (box) {
+      var p = map[box.value], tr = document.createElement("tr");
+      tr.append(text("td", "", box.getAttribute("data-fault-name")),
+                text("td", "text-end" + (p ? "" : " text-secondary small"),
+                     p ? fmt.format(Number(p)) : (model.value ? "ไม่มีราคาสำหรับรุ่นนี้" : "ไม่มีราคา")));
+      rows.push(tr);
+    });
+    if (!rows.length) {
+      var empty = document.createElement("tr"), td = text("td", "text-secondary", "ยังไม่ได้ติ๊กอาการ");
+      td.colSpan = 2; empty.append(td); rows.push(empty);
+    }
+    body.replaceChildren.apply(body, rows);
+    $("price-total").textContent = fmt.format(total);
+  }
+  // ---------- แสดงช่องติ๊กอาการเมื่อข้อมูลเครื่องครบ (รุ่น + SN หรือ IMEI)
+  function val(name) { var el = form.elements[name]; return el ? String(el.value || "").trim() : ""; }
+  function gate() {
+    var missing = [];
+    if (!model.value && !val("model_text")) missing.push("รุ่น");
+    if (!val("serial_number") && !val("imei1")) missing.push("SN หรือ IMEI");
+    var ready = !missing.length;
+    $("fault-area").hidden = !ready;
+    $("price-summary-card").hidden = !ready;
+    $("fault-locked").hidden = ready;
+    $("fault-missing").textContent = ready ? "" : "ยังขาด: " + missing.join(", ");
   }
   model.addEventListener("change", refreshPrices);
-  $("fault-chips").addEventListener("change", refreshPrices);
+  $("condition-grid").addEventListener("change", refreshPrices);
+  form.addEventListener("input", function (e) {
+    if (["serial_number", "imei1", "model_text"].indexOf(e.target.name) >= 0) gate();
+  });
   est.addEventListener("input", function () { estTouched = est.value !== ""; });
-  refreshPrices();
 
   // ---------- ค้นหาเครื่องจาก SN / IMEI
   var lookup = $("lookup"), result = $("lookup-result"), deviceId = $("device_id");
@@ -108,9 +145,16 @@
   });
 
   // ---------- สแกนด้วยกล้อง (เบราว์เซอร์ที่รองรับ BarcodeDetector เช่น Chrome บน Android)
-  if ("BarcodeDetector" in window && navigator.mediaDevices) {
-    var scanBtn = $("scan-btn"), wrap = $("scan-wrap"), video = $("scan-video"), stream = null;
-    scanBtn.classList.remove("d-none");
+  var scanBtn = $("scan-btn");
+  if (!("BarcodeDetector" in window && navigator.mediaDevices)) {
+    // คอมพิวเตอร์ส่วนใหญ่สแกนด้วยกล้องไม่ได้ → ใช้เครื่องยิงบาร์โค้ดที่ช่องค้นหาแทน
+    scanBtn.addEventListener("click", function () {
+      lookup.focus();
+      result.replaceChildren(text("span", "text-secondary",
+        "อุปกรณ์นี้สแกนด้วยกล้องไม่ได้ — ยิงเครื่องสแกนบาร์โค้ดที่ช่องค้นหา หรือพิมพ์ SN / IMEI แล้วกด Enter"));
+    });
+  } else {
+    var wrap = $("scan-wrap"), video = $("scan-video"), stream = null;
     var stop = function () {
       if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
       stream = null; wrap.classList.add("d-none");
@@ -144,6 +188,76 @@
         img.setAttribute("data-from", input.id);
         box.append(img);
       });
+      summary();
     });
   });
+
+  // ---------- แถบสรุปล่างจอ: บริษัท · เครื่อง · จำนวนอาการ
+  function selectedText(sel) { return sel.value ? sel.options[sel.selectedIndex].text : ""; }
+  function summary() {
+    var line = $("sum-line");
+    if (!line) return;
+    var company = selectedText($("customer_id"));
+    var dev = [selectedText(model) || ($("model_text") || {}).value, $("capacity").value, $("color").value]
+      .filter(Boolean).join(" ");
+    var n = form.querySelectorAll("input[name=fault_ids]:checked").length;
+    line.replaceChildren();
+    if (!company) { line.textContent = "ยังไม่ได้เลือกบริษัท"; return; }
+    line.append(text("b", "", company), " · " + (dev || "ยังไม่ได้เลือกรุ่น") + " · ซ่อม " + n + " รายการ");
+  }
+  form.addEventListener("change", summary);
+  form.addEventListener("input", summary);
+  summary();
+
+  // ---------- OCR: อ่านรูปสติ๊กเกอร์ → เติมช่องข้อมูลเครื่อง (ไม่ทับช่องที่กรอกไว้แล้ว)
+  var ocrStatus = $("ocr-status");
+  var csrf = form.elements.csrf_token.value;
+  function setField(name, value) {
+    var el = form.elements[name];
+    if (!el || !value || el.value) return false;
+    if (el.tagName === "SELECT") {
+      var ok = Array.prototype.some.call(el.options, function (o) { return o.value === String(value) || o.text === value; });
+      if (!ok) return false;
+      Array.prototype.forEach.call(el.options, function (o) { if (o.value === String(value) || o.text === value) el.value = o.value; });
+    } else {
+      el.value = value;
+    }
+    el.classList.add("ocr-filled");
+    el.addEventListener("input", function () { el.classList.remove("ocr-filled"); }, { once: true });
+    return true;
+  }
+  function runOcr(file) {
+    ocrStatus.className = "ocr-status small mt-2 text-secondary";
+    ocrStatus.textContent = "กำลังอ่านรูป…";
+    var body = new FormData();
+    body.append("file", file);
+    fetch("/repairs/api/ocr", { method: "POST", body: body, headers: { "X-CSRFToken": csrf, Accept: "application/json" } })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.j.error || "อ่านรูปไม่สำเร็จ");
+        var f = res.j.fields, filled = [];
+        [["model_id", "รุ่น"], ["capacity", "ความจุ"], ["color", "สี"], ["battery_health", "SOH"],
+         ["model_number", "Model Number"], ["serial_number", "SN"], ["imei1", "IMEI"], ["imei2", null]]
+          .forEach(function (p) { if (setField(p[0], f[p[0]]) && p[1]) filled.push(p[1]); });
+        if (filled.length) {
+          ocrStatus.className = "ocr-status small mt-2 text-success";
+          ocrStatus.textContent = "อ่านได้: " + filled.join(", ") + " — ตรวจทานช่องสีฟ้าด้านขวาก่อนบันทึก";
+        } else {
+          ocrStatus.className = "ocr-status small mt-2 text-warning-emphasis";
+          ocrStatus.textContent = res.j.found ? "อ่านได้แต่ช่องถูกกรอกไว้แล้ว — ไม่ได้เปลี่ยนค่าเดิม"
+                                              : "อ่านข้อมูลจากรูปไม่ได้ — ลองถ่ายใหม่ให้ชัดขึ้น หรือกรอกเอง";
+        }
+        refreshPrices(); summary();
+        var key = f.serial_number || f.imei1;
+        if (key && !deviceId.value) { lookup.value = key; search(); }
+      })
+      .catch(function (e) {
+        ocrStatus.className = "ocr-status small mt-2 text-danger";
+        ocrStatus.textContent = e.message || "อ่านรูปไม่สำเร็จ — กรอกเองได้";
+      });
+  }
+  form.querySelectorAll("input[type=file][data-ocr]").forEach(function (input) {
+    input.addEventListener("change", function () { if (input.files.length) runOcr(input.files[0]); });
+  });
+  refreshPrices();
 })();
