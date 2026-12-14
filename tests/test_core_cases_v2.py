@@ -351,3 +351,20 @@ def test_mig_01_data_export_restore_roundtrip(app, job, tmp_path):
     with gzip.open(bad, "wt", encoding="utf-8") as f:
         json.dump(data, f)
     assert "ไม่มีตาราง" in runner.invoke(args=["data", "restore", str(bad), "--yes"]).output
+    # ไฟล์จากเวอร์ชันก่อนหน้า (export ก่อนมี migration ใหม่) → นำเข้าได้
+    data = json.loads(gzip.open(path, "rt", encoding="utf-8").read())
+    with app.app_context():
+        from alembic.script import ScriptDirectory
+        from flask import current_app
+        script = ScriptDirectory.from_config(current_app.extensions["migrate"].migrate.get_config())
+        data["alembic"] = script.get_revision(data["alembic"]).down_revision
+    with gzip.open(bad, "wt", encoding="utf-8") as f:
+        json.dump(data, f)
+    r = runner.invoke(args=["data", "restore", str(bad), "--yes"])
+    assert r.exit_code == 0, r.output
+    # คอลัมน์ที่ไม่มีในเครื่องนี้ → ปฏิเสธ
+    data["tables"]["qc_people"]["columns"].append("no_such_col")
+    data["tables"]["qc_people"]["rows"] = [row + [None] for row in data["tables"]["qc_people"]["rows"]]
+    with gzip.open(bad, "wt", encoding="utf-8") as f:
+        json.dump(data, f)
+    assert "no_such_col" in runner.invoke(args=["data", "restore", str(bad), "--yes"]).output

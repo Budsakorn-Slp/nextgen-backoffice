@@ -165,6 +165,20 @@ def _alembic_version():
     return db.session.execute(text("SELECT version_num FROM alembic_version")).scalar()
 
 
+def _same_or_older(file_rev, current_rev) -> bool:
+    """ไฟล์จากเวอร์ชันเดียวกัน หรือเก่ากว่า (อยู่ในสายของเวอร์ชันเครื่องนี้) → นำเข้าได้
+    คอลัมน์ที่เพิ่มทีหลังจะได้ค่าเริ่มต้นของมัน; ไฟล์จากเวอร์ชันที่ใหม่กว่า/ไม่รู้จัก → ไม่รับ"""
+    if not file_rev or not current_rev:
+        return False
+    if file_rev == current_rev:
+        return True
+    from alembic.script import ScriptDirectory
+    from flask import current_app
+
+    script = ScriptDirectory.from_config(current_app.extensions["migrate"].migrate.get_config())
+    return any(rev.revision == file_rev for rev in script.iterate_revisions(current_rev, "base"))
+
+
 @data_cli.command("export")
 @click.argument("path", type=click.Path(dir_okay=False))
 def data_export(path: str) -> None:
@@ -204,9 +218,10 @@ def data_restore(path: str, yes: bool) -> None:
         raise click.ClickException("คำสั่งนี้แทนที่ผู้ใช้ บริษัท และใบราคาทั้งหมด — ใส่ --yes เพื่อยืนยัน")
     with gzip.open(path, "rt", encoding="utf-8") as f:
         data = json.load(f)
-    if data.get("alembic") != _alembic_version():
+    current = _alembic_version()
+    if not _same_or_older(data.get("alembic"), current):
         raise click.ClickException(f"เวอร์ชันฐานข้อมูลไม่ตรงกัน (ไฟล์ {data.get('alembic')}, "
-                                   f"เครื่องนี้ {_alembic_version()}) — รัน flask db upgrade ให้ตรงกันก่อน")
+                                   f"เครื่องนี้ {current}) — รัน flask db upgrade ให้ตรงกันก่อน")
     for name in JOB_TABLES:
         table = Table(name, MetaData(), autoload_with=db.engine)
         if db.session.execute(select(func.count()).select_from(table)).scalar():
@@ -219,6 +234,9 @@ def data_restore(path: str, yes: bool) -> None:
         for name in DATA_TABLES:
             table = Table(name, MetaData(), autoload_with=db.engine)
             src = data["tables"][name]
+            unknown = [c for c in src["columns"] if c not in table.columns]
+            if unknown:
+                raise click.ClickException(f"ตาราง {name} ไม่มีคอลัมน์ " + ", ".join(unknown))
             cols = [table.columns[c] for c in src["columns"]]
             db.session.execute(table.delete())
             # MariaDB เก็บ JSON เป็นข้อความ (มี CHECK json_valid) → แปลงเป็นข้อความ JSON ก่อนบันทึก
