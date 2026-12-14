@@ -1,0 +1,12 @@
+[mysqld]
+# Disk ของ Render มีโฟลเดอร์ lost+found อยู่แล้ว → เก็บข้อมูลในโฟลเดอร์ย่อยแทน (initialize ต้องการโฟลเดอร์ว่าง)
+datadir = /var/lib/mysql/data
+character-set-server = utf8mb4
+collation-server = utf8mb4_0900_ai_ci
+default-time-zone = +00:00
+# migration สร้าง trigger กันแก้ audit log
+log-bin-trust-function-creators = 1
+# เครื่อง Starter มี RAM 512 MB
+performance_schema = OFF
+innodb_buffer_pool_size = 192M
+max_connections = 80

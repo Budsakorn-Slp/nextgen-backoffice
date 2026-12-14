@@ -1,7 +1,7 @@
 """Gunicorn สำหรับ container (อยู่หลัง Nginx)"""
 import os
 
-bind = "0.0.0.0:8000"
+bind = f"0.0.0.0:{os.getenv('PORT', '8000')}"  # Render ส่ง PORT มาให้
 workers = int(os.getenv("GUNICORN_WORKERS", "3"))
 threads = int(os.getenv("GUNICORN_THREADS", "2"))
 timeout = int(os.getenv("GUNICORN_TIMEOUT", "90"))   # OCR / PDF ใช้เวลาได้ถึง ~30 วินาที

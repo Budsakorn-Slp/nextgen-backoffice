@@ -1,8 +1,8 @@
 # Test Cases — Core Features (ระบบรับเครื่อง/ติดตามงานซ่อม)
 
 ขอบเขต: เฉพาะ core feature ของ flow งานจริง
-**เข้าสู่ระบบ → บริษัท/QC → รับเครื่อง (สแกน/OCR) → ติ๊กอาการจากใบราคา YB → งานซ่อม/สถานะ → ปิดงาน → Export CSV/PDF**
-รวมใบราคา (price list), อุปกรณ์, ข้อมูลหลักที่ใช้ใน flow, แดชบอร์ด/ตารางสถานะ
+**เข้าสู่ระบบ → บริษัท/QC → รับเครื่อง (ทีละเครื่อง หรือนำเข้าหลายเครื่องจาก Google Sheet) → ติ๊กอาการจากใบราคา YB → งานซ่อม/สถานะ/หมายเหตุ/กำหนดส่ง → ปิดงาน → Export CSV/PDF**
+รวมใบราคา (price list), อุปกรณ์, ข้อมูลหลักที่ใช้ใน flow, หน้าภาพรวม (แท็บสถานะ), หลายภาษา (ไทย/อังกฤษ/จีน)
 
 ไม่อยู่ในขอบเขต: จัดการผู้ใช้/บทบาท (users, rbac), หน้า audit log, ตั้งค่าระบบ, CLI, R2 storage, logging
 
@@ -14,7 +14,7 @@ Coverage วัดเฉพาะโมดูล core (ดู `.coveragerc`) เ
 .venv\Scripts\python -m pytest --cov --cov-config=.coveragerc
 ```
 
-คอลัมน์ "Test" = ชื่อฟังก์ชัน test ที่ครอบเคส (`tests/test_core_cases.py` = ชุดใหม่, ไฟล์อื่น = ชุดเดิม)
+คอลัมน์ "Test" = ชื่อฟังก์ชัน test ที่ครอบเคส (`test_core_cases.py` = รอบแรก, `test_core_cases_v2.py` = รอบอัปเดต 14/12/2569, ไฟล์อื่น = ชุดที่มากับฟีเจอร์)
 
 ---
 
@@ -32,7 +32,7 @@ Coverage วัดเฉพาะโมดูล core (ดู `.coveragerc`) เ
 | AUTH-08 | logout ต้องเป็น POST | GET ไม่ logout | `test_logout_requires_post` |
 | AUTH-09 | ผู้ใช้ต้องเปลี่ยนรหัสครั้งแรก | ถูกบังคับไปหน้าเปลี่ยนรหัส | `test_must_change_password_forces_redirect` |
 | AUTH-10 | เปิดหน้าที่ต้อง login โดยไม่ login | redirect ไป /login | `test_core_cases.py::test_auth_10_anonymous_redirected_to_login` |
-| AUTH-11 | QC (STAFF) เรียกหน้าที่ไม่มีสิทธิ์ (ข้อมูลหลัก, export, ลบรูป) | 403 | `test_core_cases.py::test_auth_11_staff_forbidden_pages`, `test_export_needs_permission`, `test_staff_cannot_set_price_or_delete_images` |
+| AUTH-11 | QC (STAFF) เรียกหน้าที่ไม่มีสิทธิ์ (สถานะงาน, ราคาซ่อมจริง, export, ลบรูป) | 403 | `test_core_cases.py::test_auth_11_staff_forbidden_pages`, `test_export_needs_permission`, `test_staff_cannot_set_price_or_delete_images` |
 
 ## 2. COMPANY — บริษัทที่ส่งซ่อม / QC
 
@@ -86,7 +86,7 @@ Coverage วัดเฉพาะโมดูล core (ดู `.coveragerc`) เ
 | RP-05 | แก้ไขงานที่ปิดแล้วต้องมีสิทธิ์ approve | PermissionDenied / redirect | `test_update_closed_repair_requires_approve`, `test_core_cases.py::test_rp_05_edit_routes` |
 | RP-06 | แก้ไขงานผ่านหน้าเว็บ (รายการซ่อม, อุปกรณ์ที่ให้มา, version ชนกัน) | บันทึก / 400 | `test_rp_05_edit_routes` |
 | RP-07 | ราคาซ่อมจริง (approve เท่านั้น) + audit | ตามกฎ | `test_actual_price_requires_approve_and_is_audited` |
-| RP-08 | หมายเหตุ / ประวัติ append-only | แก้/ลบไม่ได้ | `test_history_and_notes_are_append_only`, `test_rp_08_notes_attachments_more` |
+| RP-08 | ประวัติสถานะ append-only | แก้/ลบไม่ได้ | `test_status_history_is_append_only`, `test_rp_08_notes_attachments_more` |
 | RP-09 | แนบรูป: ตัด EXIF, ปฏิเสธไฟล์ปลอม, ไฟล์ว่าง/ใหญ่/kind ผิด/เกินจำนวน, ลบแบบซ่อน, ดู thumbnail | ตามกฎ | `test_attachment_processing_strips_exif_and_rejects_fakes`, `test_core_cases.py::test_rp_08_notes_attachments_more` |
 | RP-10 | ดูรูปของงานอื่น | 404 | `test_attachment_of_other_repair_is_404` |
 
@@ -103,15 +103,15 @@ Coverage วัดเฉพาะโมดูล core (ดู `.coveragerc`) เ
 | PR-07 | ข้อมูลหลัก: ยี่ห้อ/รุ่น/ร้าน/อาการ/QC เพิ่ม-แก้-ซ้ำ, ผูกอาการกับราคา, หน้าราคาเดิม | ตามกฎ | `test_master_data_pages`, `test_core_cases.py::test_pr_07_master_data_routes` |
 | PR-08 | สถานะงาน: เพิ่ม/แก้, สีผิด, ลำดับผิด, รหัสซ้ำ, ปิดสถานะระบบไม่ได้ | ตามกฎ | `test_core_cases.py::test_pr_08_status_master` |
 
-## 7. LIST / DASHBOARD
+## 7. LIST / OVERVIEW (หน้าภาพรวม)
 
 | ID | กรณีทดสอบ | ผลที่คาดหวัง | Test |
 |---|---|---|---|
-| DB-01 | สถิติแดชบอร์ดตรงกับตัวกรองรายการ | ตรงกัน | `test_dashboard.py::test_stats_match_list_filters` |
+| DB-01 | ตัวกรองรายการงาน (สถานะ, ร้าน, QC, วันที่, ค้าง) | ตรงตามเงื่อนไข | `test_dashboard.py::test_list_filters`, `test_bad_query_args_are_ignored`, `test_list_page_tolerates_bad_args` |
 | DB-02 | งานค้าง (stale) > 7 วัน, งานของฉัน, กรองรุ่น | ตามสเปก | `test_scope_mine_and_model_filter` |
-| DB-03 | QC (ไม่มี dashboard.view) เห็นตารางสถานะ | status board | `test_staff_overview_is_status_table` |
+| DB-03 | หน้าภาพรวม: แท็บ ทั้งหมด/กำลังซ่อม/รอดำเนินการ/เกินกำหนด/เสร็จแล้ว + จำนวน + ค้นหา, เมนูสถิติถูกเอาออก | ตามสเปก | `test_overview_tabs_counts_and_search`, `test_stats_menu_removed`, `test_core_cases_v2.py::test_dd_02_overview_tabs_and_export_tab` |
 | DB-04 | ค้นหาจากแถบบน → รายการงาน / ลูกค้า / ผู้ใช้ / หน้าแรก ตามสิทธิ์ | redirect ตามสิทธิ์ | `test_search_redirects`, `test_core_cases.py::test_db_04_search_and_health` |
-| DB-05 | healthz | `{"status":"ok"}` | `test_db_04_search_and_health` |
+| DB-05 | healthz: ปกติ / ฐานข้อมูลล่ม | 200 `ok` / 503 `db_error` | `test_db_04_search_and_health`, `test_core_cases_v2.py::test_ops_01_healthz_db_error` |
 | DB-06 | แจ้งเตือนบัญชีล็อก/ยังไม่ตั้งรหัส, กิจกรรมล่าสุด | รายการแจ้งเตือน | `test_core_cases.py::test_db_06_alerts_and_activity` |
 
 ## 8. EXPORT
@@ -124,22 +124,77 @@ Coverage วัดเฉพาะโมดูล core (ดู `.coveragerc`) เ
 | EX-04 | Export PDF พร้อมคำอธิบายตัวกรอง (สถานะ, ช่วงวันที่รับ/ปิด, QC, คำค้น) | PDF + audit | `test_core_cases.py::test_ex_04_export_with_filters_and_limit` |
 | EX-05 | ข้อมูลเกินจำนวนสูงสุด | redirect + เตือนให้กรองก่อน | `test_ex_04_export_with_filters_and_limit` |
 | EX-06 | ไม่มีสิทธิ์ export | 403 | `test_export_needs_permission` |
+| EX-07 | Export ตามแท็บของหน้าภาพรวม (`?tab=`) | ได้เฉพาะงานในแท็บนั้น | `test_core_cases_v2.py::test_dd_02_overview_tabs_and_export_tab` |
+
+
+## 9. NOTE / DUE DATE / ORI-NON — งานซ่อม (รอบอัปเดต)
+
+| ID | กรณีทดสอบ | ผลที่คาดหวัง | Test |
+|---|---|---|---|
+| NT-01 | เพิ่ม/แก้/ลบหมายเหตุภายในผ่านหน้าเว็บ | แก้ได้, ลบแบบซ่อน, ประวัติงานบันทึก "แก้/ลบหมายเหตุ" พร้อมผู้ทำ | `test_core_cases_v2.py::test_nt_01_note_edit_delete_routes_and_ownership`, `test_notes_edit_delete_are_audited` |
+| NT-02 | QC แก้/ลบหมายเหตุของคนอื่น | ไม่ได้ (PermissionDenied) — ผู้มีสิทธิ์อนุมัติทำได้ | `test_nt_01_…`, `test_core_cases_v2.py::test_nt_02_note_rules_service` |
+| NT-03 | แก้เป็นข้อความว่าง / ข้อความเดิม / หมายเหตุที่ลบแล้ว / ของงานอื่น | ValidationError / ไม่บันทึกซ้ำ / NotFound | `test_nt_02_note_rules_service` |
+| DD-01 | ตั้งกำหนดส่ง (YYYY-MM-DD) ในหน้าแก้ไข | บันทึก + แสดงค่าเดิมในฟอร์ม | `test_core_cases_v2.py::test_dd_01_due_date_and_parts_origin_via_edit`, `test_due_date` |
+| DD-02 | กำหนดส่งว่าง | ใช้ค่าเริ่มต้น = วันรับ + วันค้าง (ตั้งค่าระบบ) | `test_dd_01_…` |
+| DD-03 | กำหนดส่งผิดรูปแบบ | 400 | `test_dd_01_…` |
+| PO-01 | ORI/NON: รับ ori/non/แท้/ไม่แท้, ค่าผิด → 400, ไม่ส่งช่อง = คงค่าเดิม | ตามกฎ | `test_parts_origin_field`, `test_dd_01_…` |
+| ED-01 | งานที่นำเข้าจากชีต ติ๊กอาการในหน้าแก้ไขได้ (ราคาเดิมคงไว้) | ราคาตามใบราคา / snapshot | `test_edit_tick_faults_for_imported_job` |
+| ED-02 | ร้าน/QC/ผู้ดูแลที่ถูกปิดใช้งาน หรืออาการที่ไม่มีในรายการแล้ว ยังแสดงในงานเดิม | ไม่หลุดจากฟอร์ม | `test_dd_01_…`, `test_edit_assignee_card_is_name_and_date_and_keeps_shop` |
+
+## 10. IMPORT — นำเข้าหลายเครื่องจาก Google Sheet / CSV
+
+| ID | กรณีทดสอบ | ผลที่คาดหวัง | Test |
+|---|---|---|---|
+| IM-01 | วางข้อมูลมีหัวตาราง / ไม่มีหัวตาราง | จับคู่รุ่น/ความจุ/สี/ร้าน/วันที่ ถูกต้อง | `test_sheet_import.py::test_parse_matches_models_shops_dates` |
+| IM-02 | ดูตัวอย่างก่อน → ยังไม่บันทึก, กดนำเข้า → สร้างงานเฉพาะแถวที่ผ่าน | ตามสเปก | `test_preview_then_import` |
+| IM-03 | วางชุดเดิมซ้ำ | แถวที่มีงานค้างถูกข้าม (กันนำเข้าซ้ำ) | `test_preview_then_import` |
+| IM-04 | แถวผิด: รุ่นไม่มี, SN/IMEI ซ้ำในชีต, ไม่มีอาการ, อาการยาวเกิน, ร้านไม่มี, วันที่อ่านไม่ได้/อนาคต, IMEI ไม่ใช่ตัวเลข | แถวนั้นเป็น error | `test_parse_matches_models_shops_dates`, `test_core_cases_v2.py::test_im_01_parse_edge_cases` |
+| IM-05 | คำเตือน: ORI/NON อ่านไม่ออก, ไม่มี SN/IMEI, IMEI checksum, วันที่เก่ากว่า 1 ปี, เครื่องมีในระบบแล้ว | นำเข้าได้ + แสดงคำเตือน | `test_im_01_parse_edge_cases` |
+| IM-06 | IMEI 2 เลข (คอลัมน์ IMEI2), หมายเหตุ, เกิน MAX_ROWS | แยก IMEI1/2, ตัดที่ MAX_ROWS + แจ้ง | `test_im_01_parse_edge_cases` |
+| IM-07 | ไม่เลือกบริษัท / ไม่มีแถวพร้อม / บริษัทปิดใช้งาน | error / แถวล้มเหลวแยกรายแถว ไม่ล้มทั้งชุด | `test_core_cases_v2.py::test_im_02_run_rules` |
+| IM-08 | วันที่ตั้งต้น + QC ที่เลือก, วันที่ตั้งต้นผิดรูปแบบถูกเมิน | ใช้กับทุกแถว | `test_im_02_run_rules`, `test_core_cases_v2.py::test_im_03_import_route_options_and_errors` |
+| IM-09 | ดาวน์โหลดเทมเพลต CSV / ต้อง login | 200 / redirect | `test_preview_then_import`, `test_import_needs_login` |
+| GS-01 | ลิงก์ Google Sheet → URL export CSV (รองรับ gid, ลิงก์ publish) | ถูกต้อง | `test_google_sheet_link` |
+| GS-02 | ลิงก์ไม่ใช่ Google / http / โดเมนปลอม / file:// | ปฏิเสธ (กัน SSRF) | `test_google_sheet_link`, `test_core_cases_v2.py::test_gs_01_fetch_errors_and_download` |
+| GS-03 | ชีตไม่ได้แชร์ (ได้ HTML / 401-403-404 / ถูกพาไปหน้าล็อกอิน) | ข้อความ "ตั้งค่าแชร์เป็นทุกคนที่มีลิงก์" | `test_google_sheet_link`, `test_gs_01_…` |
+| GS-04 | เน็ตล่ม / timeout / 5xx / ไฟล์ใหญ่เกิน 2 MB | ข้อความดึงไม่สำเร็จ / มากเกินไป | `test_gs_01_…`, `test_im_03_…` |
+
+## 11. I18N — หลายภาษา
+
+| ID | กรณีทดสอบ | ผลที่คาดหวัง | Test |
+|---|---|---|---|
+| I18N-01 | สลับภาษา (cookie), ไม่ redirect ออกนอกเว็บ, ภาษาที่ไม่รู้จักถูกเมิน | ตามสเปก | `test_i18n.py::test_set_language_cookie_and_safe_redirect` |
+| I18N-02 | หน้า login / หน้าหลักแสดงได้ 3 ภาษา | ข้อความแปล | `test_login_page_in_three_languages`, `test_pages_render_in_english` |
+| I18N-03 | หน้า core ทุกหน้าเปิดได้ใน th/en/zh | 200 ทุกหน้า | `test_core_cases_v2.py::test_i18n_01_translate_and_catalog` |
+| I18N-04 | ข้อความที่มีค่าแทรก, ข้อความที่ไม่มีคำแปล → ใช้ภาษาไทย | ตามสเปก | `test_translate_patterns_and_fallback`, `test_i18n_01_…` |
+| I18N-05 | คำแปลครบทุก template/JS และ placeholder ตรงกัน | ครบ | `test_catalog_entries_complete_and_placeholders_match`, `test_every_template_and_js_string_is_translated` |
+
+## 12. DEPLOY — ย้ายข้อมูลตั้งต้น / ระบบ production
+
+| ID | กรณีทดสอบ | ผลที่คาดหวัง | Test |
+|---|---|---|---|
+| MIG-01 | `flask data export` → `flask data restore --yes` บนเครื่องใหม่ | บริษัท, QC, ผู้ใช้, ใบราคา ตรงกับต้นทาง (ทศนิยม/วันที่ไม่เพี้ยน) | `test_core_cases_v2.py::test_mig_01_data_export_restore_roundtrip` |
+| MIG-02 | restore ไม่ใส่ `--yes` / เครื่องที่มีงานซ่อมแล้ว / ไฟล์คนละเวอร์ชัน schema / ไฟล์ขาดตาราง | ปฏิเสธ ไม่แตะข้อมูล | `test_mig_01_…` |
+| DEP-01 | image production + MySQL image ของ Render (datadir โฟลเดอร์ย่อย) : migrate, rbac sync, restore, healthz | `{"status":"ok"}` | ทดสอบมือใน Docker (ดูผลด้านล่าง) |
+| DEP-02 | หลัง deploy: login แล้วเปิดหน้าหลัก/งานซ่อม/รับเครื่อง/นำเข้า/บริษัท/ใบราคา/QC, export CSV/PDF, สลับภาษา, Tesseract มีใน image | 200 ทุกหน้า, PDF/CSV ถูกชนิด | ทดสอบมือใน Docker (ดูผลด้านล่าง) |
 
 ---
 
-## ผลการทดสอบ (14/12/2569)
+## ผลการทดสอบ (14/12/2569 — รอบอัปเดต)
 
-- รันทั้งชุด: **154 passed, 0 failed** (ชุดเดิม 123 + ชุดใหม่ `tests/test_core_cases.py` 31)
-- Coverage เฉพาะ core: **97.6%** (3,094 statements, ไม่ถูกรัน 75) — ผ่านเกณฑ์ 90%
+- รันทั้งชุด: **179 passed, 0 failed, 0 skipped** (รวมชุดใหม่ `tests/test_core_cases_v2.py` 12 test)
+- DEP-01/02 (Docker ในเครื่อง จำลอง Render): migrate + restore ข้อมูลจริง (บริษัท 2, QC 2, ผู้ใช้ 2, ราคา 336) ผ่าน, 10 หน้าหลักตอบ 200, export CSV/PDF ถูกชนิดไฟล์, Tesseract 5.5.0
+- Coverage เฉพาะ core: **98.0%** (3,465 statements, ไม่ถูกรัน 70) — ผ่านเกณฑ์ 90%
 
 | โมดูล | Coverage |
 |---|---|
-| repairs (routes / services / intake / export / filters / images) | 93–100% |
+| repairs/routes.py, services.py, export.py, sheet_import.py, gsheet.py | 98–99% |
+| repairs/intake.py, filters.py, images.py | 93–100% |
 | master_data (ใบราคา, ข้อมูลหลัก) | 94–99% |
-| devices | 97–100% |
-| customers (บริษัท) | 95–97% |
+| devices / customers | 95–100% |
 | auth | 94–96% |
-| home (แดชบอร์ด / ตารางสถานะ) | 97–100% |
+| home (หน้าภาพรวม) | 100% |
+| core/i18n.py | 95% |
 | services/ocr.py | 99% |
 
 บรรทัดที่เหลือส่วนใหญ่เป็นกิ่ง "แบบฟอร์มหมดอายุ" ใน route ซึ่งไปไม่ถึงจริง เพราะ `CSRFProtect` ตอบ 400 ก่อนถึง route

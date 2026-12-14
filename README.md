@@ -63,6 +63,28 @@ tests/             pytest กับ MySQL จริง
 - **Session**: เปลี่ยนรหัส / ถูกรีเซ็ต / ถูกปิดบัญชี / เปลี่ยน role → session เดิมหลุดทันที (`session_version`)
 - **เวลา**: เก็บ UTC ในฐานข้อมูล แสดงเป็นเวลาไทย ปี พ.ศ.
 
+## Deploy บน Render
+
+ไฟล์: `render.yaml` (Blueprint), `docker/render-mysql/` (MySQL 8.4 + config)
+
+- **nextgen-backoffice** — Web Service (Docker, Starter) ใช้ `Dockerfile` เดิม: ทุกครั้งที่เริ่มจะรัน `flask db upgrade` + `flask rbac sync`
+- **backoffice-mysql** — Private Service (Starter) + Disk 5 GB ที่ `/var/lib/mysql` (ไม่เปิดออกอินเทอร์เน็ต)
+- SECRET_KEY และรหัสผ่าน MySQL ให้ Render สุ่มเอง, รูปงานซ่อมเก็บใน Cloudflare R2 (ใส่ `R2_*` ตอนสร้าง Blueprint)
+
+ขั้นตอนครั้งแรก
+
+1. Render Dashboard → **New → Blueprint** → เลือก repo นี้ (branch `main`) → ใส่ค่า `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` → **Apply**
+2. รอให้ `nextgen-backoffice` ขึ้นสถานะ Live (`/healthz` = ok)
+3. ย้ายข้อมูลตั้งต้น (บริษัท, QC, ผู้ใช้, ใบราคา — ไม่รวมเครื่อง/งานซ่อม/log) จากเครื่อง dev:
+
+   ```powershell
+   $env:FLASK_APP="wsgi.py"; $env:FLASK_ENV="development"; .venv\Scripts\python -m flask data export backups\seed-for-render.json.gz
+   ```
+
+   แล้วนำไฟล์ขึ้น Shell ของ `nextgen-backoffice` และรัน `flask data restore <ไฟล์> --yes`
+   (ไฟล์มีข้อมูลบริษัทและ hash รหัสผ่าน — เก็บใน `backups/` ซึ่งไม่ถูก commit)
+   หรือถ้าเริ่มใหม่เปล่า ๆ: `flask users create-superadmin --username admin --full-name "ผู้ดูแลระบบ"`
+
 ## Deploy ด้วย Docker
 
 ไฟล์ที่ใช้: `Dockerfile`, `docker-compose.prod.yml`, `docker/app/` (entrypoint + gunicorn), `docker/nginx/default.conf`

@@ -22,3 +22,4 @@ Dockerfile
 .coverage.*
 .coveragerc
 htmlcov
+backups

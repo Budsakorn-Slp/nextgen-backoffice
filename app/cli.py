@@ -4,6 +4,8 @@
     flask users create-superadmin           สร้างผู้ดูแลระบบสูงสุด (ถามรหัสผ่านแบบซ่อน)
     flask master-data load-prices FILE      นำเข้าตารางราคาซ่อม (CSV: รายการ × รุ่น)
     flask storage check                     ทดสอบการเชื่อมต่อ storage (อัปโหลด/อ่าน/ลบไฟล์ทดสอบ)
+    flask data export FILE                  ส่งออกข้อมูลตั้งต้น (บริษัท, QC, ผู้ใช้, ใบราคา ...) ไม่รวมเครื่อง/งานซ่อม/log
+    flask data restore FILE --yes           นำข้อมูลที่ export ไว้เข้าเครื่องใหม่ (แทนที่ตารางข้อมูลตั้งต้นทั้งหมด)
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ rbac_cli = AppGroup("rbac", help="จัดการสิทธิ์")
 users_cli = AppGroup("users", help="จัดการผู้ใช้")
 storage_cli = AppGroup("storage", help="ตรวจสอบ storage")
 master_cli = AppGroup("master-data", help="ข้อมูลหลัก")
+data_cli = AppGroup("data", help="ย้ายข้อมูลตั้งต้นระหว่างเครื่อง")
 
 
 @rbac_cli.command("sync")
@@ -109,7 +112,128 @@ def load_prices(csv_path: str, brand: str) -> None:
     click.echo(f"เพิ่มอาการ {result['faults_added']}, ราคาที่เปลี่ยน {result['prices_changed']}")
 
 
+# ---------------------------------------------------------------- ย้ายข้อมูลตั้งต้นขึ้นเครื่องใหม่
+# ตารางที่ย้าย: ข้อมูลหลัก + ผู้ใช้/สิทธิ์ + บริษัท — ไม่ย้ายเครื่อง งานซ่อม รูป และ log
+DATA_TABLES = [
+    "roles", "permissions", "role_permissions", "users", "system_settings", "document_sequences",
+    "brands", "device_models", "fault_types", "condition_checks", "repair_shops", "repair_statuses",
+    "model_fault_prices", "qc_people", "customers",
+]
+JOB_TABLES = ["devices", "repairs"]
+
+
+def _encode(value):
+    import base64
+    from datetime import date, datetime
+    from decimal import Decimal
+
+    if isinstance(value, datetime | date):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, bytes):
+        return base64.b64encode(value).decode()
+    return value
+
+
+def _decode(column, value):
+    import base64
+    from datetime import date, datetime
+    from decimal import Decimal
+
+    from sqlalchemy import types
+
+    if value is None:
+        return None
+    t = column.type
+    if isinstance(t, types.DateTime):
+        return datetime.fromisoformat(value)
+    if isinstance(t, types.Date):
+        return date.fromisoformat(value)
+    if isinstance(t, types.Numeric) and not isinstance(t, types.Float | types.Integer):
+        return Decimal(value)
+    if isinstance(t, types.LargeBinary):
+        return base64.b64decode(value)
+    return value
+
+
+def _alembic_version():
+    from sqlalchemy import text
+
+    from app.extensions import db
+
+    return db.session.execute(text("SELECT version_num FROM alembic_version")).scalar()
+
+
+@data_cli.command("export")
+@click.argument("path", type=click.Path(dir_okay=False))
+def data_export(path: str) -> None:
+    """เขียนไฟล์ .json.gz (มีข้อมูลบริษัทและ hash รหัสผ่าน — เก็บเป็นความลับ ห้าม commit)"""
+    import gzip
+    import json
+
+    from sqlalchemy import MetaData, Table
+
+    from app.extensions import db
+
+    out = {"alembic": _alembic_version(), "tables": {}}
+    for name in DATA_TABLES:
+        table = Table(name, MetaData(), autoload_with=db.engine)
+        cols = [c.name for c in table.columns]
+        rows = db.session.execute(table.select().order_by(*table.primary_key.columns)).all()
+        out["tables"][name] = {"columns": cols, "rows": [[_encode(v) for v in r] for r in rows]}
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False)
+    click.echo(", ".join(f"{n} {len(t['rows'])}" for n, t in out["tables"].items()))
+
+
+@data_cli.command("restore")
+@click.argument("path", type=click.Path(exists=True, dir_okay=False))
+@click.option("--yes", is_flag=True, help="ยืนยันว่าจะแทนที่ข้อมูลตั้งต้นทั้งหมดในฐานข้อมูลนี้")
+def data_restore(path: str, yes: bool) -> None:
+    """แทนที่ตารางข้อมูลตั้งต้นด้วยข้อมูลจากไฟล์ — ใช้กับเครื่องใหม่ที่ยังไม่มีงานซ่อมเท่านั้น"""
+    import gzip
+    import json
+
+    from sqlalchemy import MetaData, Table, func, select, text
+
+    from app.extensions import db
+
+    if not yes:
+        raise click.ClickException("คำสั่งนี้แทนที่ผู้ใช้ บริษัท และใบราคาทั้งหมด — ใส่ --yes เพื่อยืนยัน")
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        data = json.load(f)
+    if data.get("alembic") != _alembic_version():
+        raise click.ClickException(f"เวอร์ชันฐานข้อมูลไม่ตรงกัน (ไฟล์ {data.get('alembic')}, "
+                                   f"เครื่องนี้ {_alembic_version()}) — รัน flask db upgrade ให้ตรงกันก่อน")
+    for name in JOB_TABLES:
+        table = Table(name, MetaData(), autoload_with=db.engine)
+        if db.session.execute(select(func.count()).select_from(table)).scalar():
+            raise click.ClickException(f"ตาราง {name} มีข้อมูลแล้ว — ใช้คำสั่งนี้กับเครื่องใหม่เท่านั้น")
+    missing = [n for n in DATA_TABLES if n not in data["tables"]]
+    if missing:
+        raise click.ClickException("ไฟล์ไม่มีตาราง: " + ", ".join(missing))
+    try:
+        db.session.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+        for name in DATA_TABLES:
+            table = Table(name, MetaData(), autoload_with=db.engine)
+            src = data["tables"][name]
+            cols = [table.columns[c] for c in src["columns"]]
+            db.session.execute(table.delete())
+            rows = [{c.name: _decode(c, v) for c, v in zip(cols, row)} for row in src["rows"]]
+            if rows:
+                db.session.execute(table.insert(), rows)
+        db.session.execute(text("SET FOREIGN_KEY_CHECKS=1"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        db.session.execute(text("SET FOREIGN_KEY_CHECKS=1"))
+        raise
+    click.echo(", ".join(f"{n} {len(t['rows'])}" for n, t in data["tables"].items()))
+
+
 def register_cli(app: Flask) -> None:
+    app.cli.add_command(data_cli)
     app.cli.add_command(master_cli)
     app.cli.add_command(rbac_cli)
     app.cli.add_command(users_cli)

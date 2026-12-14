@@ -1,0 +1,82 @@
+# Render Blueprint: เว็บ (Docker: Gunicorn) + MySQL 8.4 (Private Service + Disk)
+# Dashboard → New → Blueprint → เลือก repo นี้ → ใส่ค่า R2_* ที่ถามตอนสร้าง → Apply
+# ค่าลับ (SECRET_KEY, รหัสผ่านฐานข้อมูล) Render สุ่มให้เอง — ไม่ต้องใส่ในไฟล์นี้
+services:
+  - type: pserv
+    name: backoffice-mysql
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./docker/render-mysql/Dockerfile
+    dockerContext: ./docker/render-mysql
+    autoDeploy: false
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 5
+    envVars:
+      - key: MYSQL_DATABASE
+        value: backoffice
+      - key: MYSQL_USER
+        value: backoffice
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+      - key: TZ
+        value: UTC
+
+  - type: web
+    name: nextgen-backoffice
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PORT
+        value: "8000"
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: backoffice-mysql
+          property: host
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: backoffice
+      - key: DB_USER
+        value: backoffice
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: backoffice-mysql
+          envVarKey: MYSQL_PASSWORD
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "5"
+      - key: GUNICORN_WORKERS
+        value: "2"
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: APP_TIMEZONE
+        value: Asia/Bangkok
+      # รูปงานซ่อมเก็บใน Cloudflare R2 (bucket private) — ใส่ค่าเองตอนสร้าง Blueprint
+      - key: STORAGE_BACKEND
+        value: r2
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false

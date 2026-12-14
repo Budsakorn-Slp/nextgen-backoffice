@@ -16,3 +16,6 @@ logs/
 .coverage
 .coverage.*
 htmlcov/
+
+# สำรองฐานข้อมูล / ข้อมูลย้ายระบบ (มีข้อมูลลูกค้า ห้าม commit)
+backups/
