@@ -12,9 +12,20 @@
 {% if done %}
 <section class="card mb-3 border-success-subtle"><div class="card-body">
   <h2 class="h6 fw-bold text-success mb-2"><i class="bi bi-check-circle-fill"></i> {{ _('นำเข้าแล้ว') }} {{ done.created|length }} {{ _('เครื่อง') }}</h2>
-  <div class="d-flex flex-wrap gap-1">
-    {% for rid, code in done.created %}<a class="badge text-bg-light text-decoration-none" href="{{ url_for('repairs.detail', repair_id=rid) }}">{{ code }}</a>{% endfor %}
-  </div>
+  {% if done.jobs %}
+  <div class="form-hint mb-2">{{ _('ข้อมูลเครื่องครบแล้ว — กดแต่ละเครื่องเพื่อติ๊กอาการ ใส่ราคา และแนบรูป / วิดีโอได้ทันที') }}</div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>{{ _('เลขที่งาน') }}</th><th>{{ _('เครื่อง') }}</th><th>{{ _('อาการ') }}</th><th>{{ _('รูป / วิดีโอ') }}</th><th></th></tr></thead>
+    <tbody>{% for j in done.jobs %}{% set r = j.repair %}
+      <tr>
+        <td class="text-nowrap">{{ r.repair_code }}</td>
+        <td>{{ r.device.title }}<div class="small text-secondary font-monospace">{{ r.device.serial_number or r.device.imei1 or '-' }}</div></td>
+        <td>{% if r.items %}<span class="text-success"><i class="bi bi-check-circle"></i> {{ r.items|length }} {{ _('รายการ') }}</span>{% else %}<span class="text-warning-emphasis">{{ _('ยังไม่ติ๊ก') }}</span>{% endif %}</td>
+        <td>{% if j.media %}<span class="text-success"><i class="bi bi-check-circle"></i> {{ j.media }} {{ _('ไฟล์') }}</span>{% else %}<span class="text-warning-emphasis">{{ _('ยังไม่แนบ') }}</span>{% endif %}</td>
+        <td class="text-end"><a class="btn btn-sm btn-primary text-nowrap" href="{{ url_for('repairs.detail', repair_id=r.id) }}#symptoms"><i class="bi bi-ui-checks-grid"></i> {{ _('ติ๊กอาการ / แนบรูป') }}</a></td>
+      </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
   {% if done.failed %}
   <div class="alert alert-warning small mt-3 mb-0">
     <b>{{ _('นำเข้าไม่ได้') }} {{ done.failed|length }} {{ _('แถว') }}</b>

@@ -249,6 +249,12 @@
           ocrStatus.textContent = res.j.found ? t("อ่านได้แต่ช่องถูกกรอกไว้แล้ว — ไม่ได้เปลี่ยนค่าเดิม")
                                               : t("อ่านข้อมูลจากรูปไม่ได้ — ลองถ่ายใหม่ให้ชัดขึ้น หรือกรอกเอง");
         }
+        if (f.imei_unsure && form.elements.imei1.classList.contains("ocr-filled")) {
+          form.elements.imei1.classList.add("is-invalid");
+          form.elements.imei1.addEventListener("input", function () { form.elements.imei1.classList.remove("is-invalid"); }, { once: true });
+          ocrStatus.className = "ocr-status small mt-2 text-warning-emphasis";
+          ocrStatus.textContent += " · " + t("IMEI ที่อ่านได้ไม่ผ่านการตรวจเลขท้าย อาจมีตัวเลขอ่านผิด 1 ตัว — เทียบกับสติ๊กเกอร์แล้วแก้ก่อนบันทึก");
+        }
         refreshPrices(); summary();
         var key = f.serial_number || f.imei1;
         if (key && !deviceId.value) { lookup.value = key; search(); }

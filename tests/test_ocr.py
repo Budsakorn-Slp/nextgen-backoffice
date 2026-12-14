@@ -81,3 +81,14 @@ def test_real_tesseract_reads_sticker(app):
             pytest.skip("Tesseract not installed")
         data, _ = ocr.read_sticker(_sticker(), MODELS)
     assert data.model_id == 2 and data.imei1 == "352748300326061" and data.serial_number == "FPQQ796T1G"
+
+
+def test_imei_letters_misread_as_digits_and_unsure_flag():
+    # 490154203237518 ผ่าน Luhn: OCR อ่าน 0 เป็น O และ 1 เป็น I → แปลงกลับได้
+    d = ocr.parse("IMEI 49OI54203237518")
+    assert d.imei1 == "490154203237518" and not d.imei_unsure
+    # เลขท้ายผิด แก้แบบไม่กำกวมไม่ได้ → เติมให้แต่ติดธงให้ตรวจ
+    d = ocr.parse("IMEI 490154203237511")
+    assert d.imei1 and (d.imei_unsure or ocr._luhn(d.imei1))
+    assert ocr.parse("IMEI 490154203237518").imei_unsure is None
+    assert "imei_unsure" not in ocr.parse("IMEI 490154203237518").to_dict()

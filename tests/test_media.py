@@ -97,3 +97,26 @@ def test_detail_page_saves_ticked_faults_and_estimate(app, client, setup):
         job = db.session.get(Repair, rid)
         assert [i.fault_type_id for i in job.items] == [fid] and str(job.estimated_price) == "1250.00"
         assert job.accessories == "สายชาร์จ" and job.problem_description == "จอแตก" and job.version == 2
+
+
+def test_sticker_photo_alone_is_not_enough(app, client, setup):
+    """รูปสติ๊กเกอร์ใช้อ่านข้อมูลเครื่องเท่านั้น ไม่นับเป็นรูปตอนรับเครื่อง"""
+    login(client, "root")
+    data = {"customer_id": setup["customer"], "device_id": setup["device"], "model_id": setup["model"],
+            "problem_description": "จอแตก", "then": "view"}
+    r = post(client, "/repairs/new", {**data, "sticker_photos": media_file("sticker.png")}, token_page="/repairs")
+    assert r.status_code == 400 and "แนบรูปหรือวิดีโอ" in r.get_data(as_text=True)
+    page = client.get("/repairs/new").get_data(as_text=True)
+    assert page.index('id="sticker-box"') < page.index('id="condition-grid"') < page.index('id="intake-media"')
+
+
+def test_intake_choose_file_accepts_video_in_photos_field(app, client, setup):
+    """ปุ่ม "เลือกไฟล์" ช่องเดียว รับได้ทั้งรูปและวิดีโอ"""
+    login(client, "root")
+    data = {"customer_id": setup["customer"], "device_id": setup["device"], "model_id": setup["model"],
+            "problem_description": "จอแตก", "then": "view"}
+    r = post(client, "/repairs/new", {**data, "photos": (io.BytesIO(mp4_bytes(10)), "clip.mov")}, token_page="/repairs")
+    assert r.status_code == 302
+    rid = int(r.headers["Location"].rsplit("/", 1)[1])
+    with app.app_context():
+        assert [a.kind for a in rs.attachments(rid)] == ["VIDEO"]

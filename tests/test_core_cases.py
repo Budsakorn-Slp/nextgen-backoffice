@@ -288,6 +288,8 @@ def test_in_05_intake_next_and_bad_photo(app, client, world):
     with app.app_context():
         assert db.session.execute(select(func.count(Repair.id)).where(Repair.customer_id == world["co2"])).scalar() == 0
     r = _intake(client, data, {"sticker_photos": (io.BytesIO(_png()), "s.png")})
+    assert r.status_code == 400  # สติ๊กเกอร์อย่างเดียวไม่พอ ต้องมีรูป/วิดีโอตอนรับเครื่อง
+    r = _intake(client, data, {"sticker_photos": (io.BytesIO(_png()), "s.png"), "photos": media_file()})
     assert r.status_code == 302
     loc = r.headers["Location"]
     assert "/repairs/new?" in loc and f"customer_id={world['co2']}" in loc and f"qc_id={world['qc']}" in loc
@@ -296,7 +298,7 @@ def test_in_05_intake_next_and_bad_photo(app, client, world):
         assert rep.estimated_price == Decimal("2600.00") and rep.problem_description == "เปลี่ยนหน้าจอ"
         assert rep.repair_shop.name == "YB"  # มีร้านเดียว → เลือกให้อัตโนมัติ
         kinds = [a.kind for a in db.session.execute(select(RepairAttachment)).scalars()]
-        assert kinds == ["STICKER"]
+        assert sorted(kinds) == ["PHOTO", "STICKER"]
 
 
 def test_in_07_lookup_api(client, world):

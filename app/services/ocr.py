@@ -41,6 +41,7 @@ class StickerData:
     serial_number: str | None = None
     imei1: str | None = None
     imei2: str | None = None
+    imei_unsure: bool | None = None  # IMEI ที่อ่านได้ไม่ผ่าน checksum — ให้คนตรวจเทียบกับสติ๊กเกอร์
 
     def to_dict(self) -> dict:
         return {k: v for k, v in asdict(self).items() if v not in (None, "")}
@@ -104,6 +105,30 @@ def _luhn(digits: str) -> bool:
     return total % 10 == 0
 
 
+# ตัวอักษรที่ OCR มักอ่านสลับกับตัวเลข และตัวเลขที่หน้าตาคล้ายกัน
+LETTER_DIGIT = str.maketrans({"O": "0", "Q": "0", "D": "0", "I": "1", "L": "1", "|": "1", "Z": "2", "S": "5",
+                              "B": "8", "G": "6", "T": "7"})
+DIGIT_LOOKALIKE = {"0": "689", "1": "7", "2": "7", "3": "85", "4": "9", "5": "63", "6": "850", "7": "12",
+                   "8": "3609", "9": "804"}
+
+
+def _imei_candidates(up: str) -> list[str]:
+    """กลุ่มตัวเลข 15 หลัก (อนุญาตช่องว่างคั่น และตัวอักษรที่หน้าตาเหมือนตัวเลขได้ไม่เกิน 2 ตัว)"""
+    out = []
+    for m in re.finditer(r"(?<![A-Z0-9])([0-9OQDILZSBGT|][0-9OQDILZSBGT| ]{13,21}[0-9OQDILZSBGT|])(?![A-Z0-9])", up):
+        raw = m.group(1).replace(" ", "")
+        if len(raw) == 15 and sum(not c.isdigit() for c in raw) <= 2:
+            out.append(raw.translate(LETTER_DIGIT))
+    return out
+
+
+def _fix_one_digit(digits: str) -> str | None:
+    """IMEI ไม่ผ่าน Luhn → ลองแก้ตัวเลขที่หน้าตาคล้ายกันทีละ 1 ตำแหน่ง ใช้ได้เมื่อมีคำตอบเดียวเท่านั้น"""
+    fixes = {digits[:i] + alt + digits[i + 1:] for i, ch in enumerate(digits) for alt in DIGIT_LOOKALIKE[ch]}
+    valid = [f for f in fixes if _luhn(f)]
+    return valid[0] if len(valid) == 1 else None
+
+
 def _squash(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
@@ -119,18 +144,18 @@ def parse(text: str, models: list[tuple[int, str]] | None = None) -> StickerData
     d = StickerData()
     up = text.upper()
 
-    # IMEI: ตัวเลข 15 หลัก (อนุญาตช่องว่างคั่น) ที่ผ่าน Luhn ก่อน
-    candidates = re.findall(r"(?<!\d)\d{15}(?!\d)", up)  # ติดกันพอดี 15 หลัก
-    for m in re.finditer(r"(?<!\d)(\d[\d ]{13,19}\d)(?!\d)", up):  # OCR เว้นวรรคกลางเลข
-        digits = m.group(1).replace(" ", "")
-        if len(digits) == 15:
-            candidates.append(digits)
+    # IMEI: 15 หลักที่ผ่าน Luhn ก่อน → ไม่ผ่านให้ลองแก้ตัวเลขที่ OCR มักอ่านผิด → ยังไม่ผ่านก็เติมแต่ติดธงให้ตรวจ
+    candidates = list(dict.fromkeys(_imei_candidates(up)))
     valid = [c for c in candidates if _luhn(c)]
-    imeis = list(dict.fromkeys(valid or candidates))
+    if not valid:
+        valid = [f for f in dict.fromkeys(_fix_one_digit(c) for c in candidates) if f]
+    imeis = valid or candidates
     if imeis:
         d.imei1 = imeis[0]
         if len(imeis) > 1:
             d.imei2 = imeis[1]
+        if not _luhn(d.imei1):
+            d.imei_unsure = True
 
     # Model Number เช่น MU163TH/A, MTP03TH/A
     mn = re.search(r"\b([A-Z0-9]{4,6}[A-Z]{2}/[A-Z])\b", up)

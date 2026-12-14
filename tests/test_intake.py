@@ -64,7 +64,7 @@ def test_new_device_with_prices_and_photos(app, client, base):
     assert "LOUIN" in page and "ผลการตรวจสอบอาการจริง" in page and 'id="price-data"' in page
     assert f'name="fault_ids" value="{base["screen"]}"' in page and 'id="fault-locked"' in page
     assert 'class="step-no' not in page  # ไม่มีเลขนำหน้าหัวข้อ
-    assert "R002" not in page and 'name="ref_photos"' in page  # หน้ารับเครื่องไม่แสดงรหัสอ้างอิง
+    assert "R002" not in page and page.count('data-preview="photo-prev"') == 3  # หน้ารับเครื่องไม่แสดงรหัสอ้างอิง
     assert 'style="' not in page and "<script>" not in page
     r = _submit(client, {
         "customer_id": base["louin"], "qc_id": base["qc"], "model_id": base["m15"], "capacity": "128GB",

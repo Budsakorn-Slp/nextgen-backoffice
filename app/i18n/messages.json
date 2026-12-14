@@ -47,6 +47,10 @@
   "en": "IMEI must be numeric",
   "zh": "IMEI 必须为数字"
  },
+ "IMEI ที่อ่านได้ไม่ผ่านการตรวจเลขท้าย อาจมีตัวเลขอ่านผิด 1 ตัว — เทียบกับสติ๊กเกอร์แล้วแก้ก่อนบันทึก": {
+  "en": "The IMEI read failed its check digit — one digit may be misread. Compare with the sticker and fix it before saving",
+  "zh": "读取的 IMEI 未通过校验位，可能有 1 位数字读错 — 请对照贴纸修正后再保存"
+ },
  "IMEI ไม่ผ่านการตรวจเลขท้าย (checksum) อาจพิมพ์ผิด": {
   "en": "IMEI failed the checksum — possibly mistyped",
   "zh": "IMEI 校验位不通过，可能输入有误"
@@ -450,6 +454,10 @@
  "ข้อมูลเครื่อง": {
   "en": "Device details",
   "zh": "设备信息"
+ },
+ "ข้อมูลเครื่องครบแล้ว — กดแต่ละเครื่องเพื่อติ๊กอาการ ใส่ราคา และแนบรูป / วิดีโอได้ทันที": {
+  "en": "Device details are complete — open each device to tick faults, set the price and attach photos / videos right away",
+  "zh": "设备信息已齐全 — 点开每台设备即可勾选故障、填写价格并附上照片 / 视频"
  },
  "ข้าม": {
   "en": "Skipped",
@@ -923,6 +931,10 @@
   "en": "Tick faults",
   "zh": "勾选故障"
  },
+ "ติ๊กอาการ / แนบรูป": {
+  "en": "Tick faults / attach",
+  "zh": "勾选故障 / 附件"
+ },
  "ติ๊กอาการ / ใส่ราคา": {
   "en": "Tick faults / set prices",
   "zh": "勾选故障 / 填写价格"
@@ -986,6 +998,10 @@
  "ถ่ายวิดีโอ": {
   "en": "Record video",
   "zh": "录制视频"
+ },
+ "ถ่ายสติ๊กเกอร์ให้เห็นรุ่น สี SOH SN IMEI ชัด ๆ ระบบจะกรอกข้อมูลเครื่องให้ ไม่ต้องพิมพ์เอง — ตรวจทานก่อนบันทึก": {
+  "en": "Photograph the sticker so model, color, SOH, SN and IMEI are clear — the system fills in the device details for you. Check before saving",
+  "zh": "拍摄贴纸，确保型号、颜色、SOH、SN、IMEI 清晰 — 系统会自动填写设备信息，保存前请核对"
  },
  "ถ่ายให้เห็นรุ่น สี SOH SN IMEI ชัด ๆ ระบบจะอ่านแล้วกรอกข้อมูลด้านขวาให้ ตรวจทานก่อนบันทึก": {
   "en": "Make model, colour, SOH, SN and IMEI clearly visible; the system reads them and fills the right side — check before saving",
@@ -1631,6 +1647,10 @@
   "en": "{in_use} users still have this role — move them before deactivating",
   "zh": "仍有 {in_use} 位用户使用此角色，请先转移用户再停用"
  },
+ "ยังไม่ติ๊ก": {
+  "en": "Not ticked",
+  "zh": "未勾选"
+ },
  "ยังไม่ปิด": {
   "en": "Open",
   "zh": "未结单"
@@ -1682,6 +1702,10 @@
  "ยังไม่มีอุปกรณ์": {
   "en": "No devices yet",
   "zh": "暂无设备"
+ },
+ "ยังไม่แนบ": {
+  "en": "None yet",
+  "zh": "未附"
  },
  "ยังไม่ได้ตั้งค่าสถานะเริ่มต้น (รัน flask rbac sync)": {
   "en": "No initial status configured (run flask rbac sync)",
@@ -2159,9 +2183,17 @@
   "en": "Model does not match the chosen brand",
   "zh": "型号与所选品牌不符"
  },
+ "รูป / วิดีโอ": {
+  "en": "Photos / videos",
+  "zh": "照片 / 视频"
+ },
  "รูป / วิดีโอตอนปิดงาน": {
   "en": "Photos / videos at closing",
   "zh": "结案照片 / 视频"
+ },
+ "รูป / วิดีโอตอนรับเครื่อง": {
+  "en": "Photos / videos at intake",
+  "zh": "收机照片 / 视频"
  },
  "รูปงานซ่อม": {
   "en": "Repair photos",
@@ -2507,6 +2539,14 @@
   "en": "Device condition",
   "zh": "设备状况"
  },
+ "สภาพเครื่อง หน้า / หลัง / ขอบ / จุดเสียหาย": {
+  "en": "Device condition: front / back / edges / damage",
+  "zh": "设备状况：正面 / 背面 / 边框 / 损坏处"
+ },
+ "สภาพเครื่อง หน้า / หลัง / ขอบ / จุดเสียหาย, ใบส่งซ่อมของบริษัท, หน้าจอแจ้ง error": {
+  "en": "Device condition (front / back / edges / damage), the company's repair slip, error screens",
+  "zh": "设备状况（正面 / 背面 / 边框 / 损坏处）、公司送修单、错误画面"
+ },
  "สภาพเครื่องก่อนรับซ่อม": {
   "en": "Condition before repair",
   "zh": "维修前设备状况"
@@ -2835,6 +2875,10 @@
   "en": "Couldn't read the photo — retake it more clearly, or type it in",
   "zh": "无法从照片识别 — 请重新拍清楚或手动填写"
  },
+ "อ่านข้อมูลจากสติ๊กเกอร์": {
+  "en": "Read details from sticker",
+  "zh": "从贴纸读取信息"
+ },
  "อ่านความยาววิดีโอไม่ได้ ไฟล์อาจเสีย": {
   "en": "Couldn't read the video length — the file may be damaged",
   "zh": "无法读取视频时长，文件可能已损坏"
@@ -3006,6 +3050,10 @@
  "เช่น จอร้าวมุมขวาบน ขอบมีรอยบุบ": {
   "en": "e.g. cracked top-right screen, dented edge",
   "zh": "例如 屏幕右上角破裂、边框凹陷"
+ },
+ "เช่น จอร้าวมุมขวาบน ขอบมีรอยบุบ ลูกค้าขอให้เก็บข้อมูล": {
+  "en": "e.g. Top-right screen crack, dented frame, customer asks to keep data",
+  "zh": "例如：屏幕右上角裂、边框凹痕、客户要求保留数据"
  },
  "เช่น เปลี่ยนจอแล้ว ทดสอบทัชครบทุกจุด": {
   "en": "e.g. Screen replaced, touch tested everywhere",
@@ -3702,6 +3750,10 @@
  "ไฟล์ไม่ใช่รูปภาพ หรือไฟล์เสีย": {
   "en": "The file is not an image or is corrupt",
   "zh": "文件不是图片或已损坏"
+ },
+ "ไม่บังคับ": {
+  "en": "Optional",
+  "zh": "可选"
  },
  "ไม่บังคับ)": {
   "en": "optional)",

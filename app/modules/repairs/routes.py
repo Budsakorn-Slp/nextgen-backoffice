@@ -374,7 +374,7 @@ def create():
             try:
                 # ไฟล์แนบตอนรับเครื่อง: ต้องมีรูปหรือวิดีโออย่างน้อย 1 ไฟล์ และตรวจทั้งหมดก่อนสร้างงาน
                 groups = [(kind, _uploads(name)) for name, kind in INTAKE_MEDIA]
-                if not any(files for _, files in groups):
+                if not any(files for kind, files in groups if kind != "STICKER"):  # สติ๊กเกอร์ไว้อ่านข้อมูลเท่านั้น
                     raise ServiceError("กรุณาแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์", field="media")
                 prepared = [(kind, services.prepare_media(files)) for kind, files in groups if files]
                 device_data, repair_data = _intake_data(v, shops)
@@ -453,7 +453,13 @@ def import_sheet():
                 return redirect(url_for("repairs.import_sheet", done=1))
         if error is None or request.form.get("action") == "import":
             preview = sheet_import.parse(text, opts["default_date"])
-    done = session.pop("import_result", None) if request.args.get("done") else None
+    # ผลนำเข้าล่าสุดเก็บไว้ใน session (ไม่ลบ) → กลับมาหน้านี้แล้วเห็นว่าเครื่องไหนยังไม่ติ๊กอาการ / ยังไม่แนบรูป
+    done = session.get("import_result") if request.args.get("done") else None
+    if done:
+        jobs = {r.id: r for r in db.session.execute(
+            select(Repair).where(Repair.id.in_([rid for rid, _ in done["created"]]))).unique().scalars()}
+        done = {**done, "jobs": [{"repair": jobs[rid], "media": services.media_count(rid)}
+                                 for rid, _ in done["created"] if rid in jobs]}
     return render_template(
         "repairs/import_sheet.html", form=FlaskForm(), text=text, opts=opts, preview=preview, error=error,
         done=done, companies=intake.companies(opts["customer_id"]), qcs=master.named_list("qc", active_only=True),

@@ -135,7 +135,7 @@
   $(document).on("submit", "form[data-require-media]", function (e) {
     if (mediaPending > 0) { e.preventDefault(); window.alert(t("กำลังเตรียมไฟล์ รอสักครู่แล้วกดอีกครั้ง")); return; }
     var n = 0;
-    $(this).find("input[type=file][data-media]").each(function () { n += this.files.length; });
+    $(this).find("input[type=file][data-media]:not([data-media-optional])").each(function () { n += this.files.length; });
     if (!n) { e.preventDefault(); window.alert($(this).data("require-media")); }
   });
 

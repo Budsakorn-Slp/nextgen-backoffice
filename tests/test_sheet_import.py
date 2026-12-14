@@ -79,6 +79,8 @@ def test_preview_then_import(app, client, company, staff):
     assert r.status_code == 302 and r.headers["Location"].endswith("/repairs/import?done=1")
     html = client.get(r.headers["Location"]).get_data(as_text=True)
     assert "นำเข้าแล้ว 3 เครื่อง" in html
+    assert html.count("#symptoms") == 3 and html.count("ยังไม่แนบ") == 3  # ติ๊กอาการ / แนบรูปต่อได้ทันที
+    assert "นำเข้าแล้ว 3 เครื่อง" in client.get(r.headers["Location"]).get_data(as_text=True)  # กลับมาดูซ้ำได้
     with app.app_context():
         reps = list(db.session.execute(select(Repair).order_by(Repair.id)).unique().scalars())
         assert len(reps) == 3 and all(x.customer_id == company for x in reps)
