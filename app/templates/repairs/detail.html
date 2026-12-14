@@ -30,7 +30,9 @@
   {% for label, done, info in steps %}
   <li class="flow-step {{ 'done' if done }} {{ 'current' if ns.current == loop.index0 }}" {% if ns.current == loop.index0 %}aria-current="step"{% endif %}>
     <span class="flow-dot">{% if done %}<i class="bi bi-check-lg"></i>{% else %}{{ loop.index }}{% endif %}</span>
-    <span class="flow-label">{{ label }}<small>{{ info }}</small></span>
+    {% if loop.index0 == 1 and can('repairs', 'edit') and not repair.is_closed %}
+    <a class="flow-label flow-link" href="{{ url_for('repairs.edit', repair_id=repair.id) }}#symptoms">{{ label }}<small>{{ info }}</small></a>
+    {% else %}<span class="flow-label">{{ label }}<small>{{ info }}</small></span>{% endif %}
   </li>
   {% endfor %}
 </ol>
@@ -76,6 +78,9 @@
       <div class="card-header">{{ _('อาการและรายการซ่อม') }}</div>
       <div class="card-body">
         <p class="text-pre-line mb-3">{{ repair.problem_description }}</p>
+        {% if not repair.items and can('repairs', 'edit') and not repair.is_closed %}
+        <a class="btn btn-sm btn-primary mb-3" href="{{ url_for('repairs.edit', repair_id=repair.id) }}#symptoms"><i class="bi bi-ui-checks-grid"></i> {{ _('ติ๊กอาการ / ใส่ราคา') }}</a>
+        {% endif %}
         {% if repair.items %}
         <div class="table-responsive"><table class="table table-sm">
           <thead><tr><th>{{ _('รายการ') }}</th><th class="text-end">{{ _('ราคา (snapshot)') }}</th></tr></thead>

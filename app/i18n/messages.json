@@ -839,6 +839,14 @@
   "en": "Tick faults",
   "zh": "勾选故障"
  },
+ "ติ๊กอาการ / ใส่ราคา": {
+  "en": "Tick faults / set prices",
+  "zh": "勾选故障 / 填写价格"
+ },
+ "ติ๊กอาการที่พบ": {
+  "en": "Tick the faults found",
+  "zh": "勾选发现的故障"
+ },
  "ติ๊กอาการที่พบ ราคาขึ้นตามรุ่นที่เลือก": {
   "en": "Tick the faults found; prices follow the chosen model",
   "zh": "勾选发现的故障，价格按所选型号显示"
@@ -958,6 +966,10 @@
  "ธ.ค.": {
   "en": "Dec",
   "zh": "12月"
+ },
+ "นอกใบราคา ไม่บังคับ": {
+  "en": "not in price list, optional",
+  "zh": "价目表外，选填"
  },
  "นำเข้า": {
   "en": "Import",
@@ -1847,6 +1859,10 @@
   "en": "Price per model · editable or removable, every change is logged",
   "zh": "按型号定价 · 可修改或删除，每次都有记录"
  },
+ "ราคาตามใบราคาของรุ่นนี้": {
+  "en": "Prices from this model's price list",
+  "zh": "按此型号价目表计价"
+ },
  "ราคาต้องอยู่ระหว่าง 0 – 9,999,999.99": {
   "en": "Price must be between 0 and 9,999,999.99",
   "zh": "价格须在 0 – 9,999,999.99 之间"
@@ -1918,6 +1934,10 @@
  "รายการรับเครื่องซ่อม": {
   "en": "Repair intake list",
   "zh": "收机列表"
+ },
+ "รายการเพิ่มเติม": {
+  "en": "Extra items",
+  "zh": "附加项目"
  },
  "รายงาน": {
   "en": "Reports",

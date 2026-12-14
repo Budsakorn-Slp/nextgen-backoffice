@@ -297,3 +297,45 @@ def test_load_yb_price_list(ctx, super_admin):
         ms.load_price_list(bad, super_admin)
     with pytest.raises(ValidationError):
         ms.load_price_list([["x", "iPhone 99"], ["a", "1"]], super_admin)
+
+
+def test_edit_tick_faults_for_imported_job(app, client, setup):
+    """งานที่นำเข้าจากชีต (ยังไม่มีรายการซ่อม) → ติ๊กอาการในหน้าแก้ไขได้ ราคาตามใบราคาของรุ่น"""
+    from app.modules.master_data.models import ModelFaultPrice
+    with app.app_context():
+        screen, battery = _fault().id, _fault("เปลี่ยนแบตเตอรี่").id
+        for fid, price in ((screen, "4500"), (battery, "1800")):
+            row = db.session.execute(select(ModelFaultPrice).where(
+                ModelFaultPrice.model_id == setup["model"], ModelFaultPrice.fault_type_id == fid)).scalar_one_or_none()
+            if row is None:
+                db.session.add(ModelFaultPrice(model_id=setup["model"], fault_type_id=fid, price=Decimal(price)))
+            else:
+                row.price = Decimal(price)
+        db.session.commit()
+        rid = _create(setup, problem="แบตเสื่อม").id
+    login(client, "root")
+    assert 'href="/repairs/%d/edit#symptoms"' % rid in client.get(f"/repairs/{rid}").get_data(as_text=True)
+    page = client.get(f"/repairs/{rid}/edit").get_data(as_text=True)
+    assert 'name="fault_ids"' in page and 'id="symptoms"' in page
+    received = re.search(r'name="received_at"[^>]*value="([^"]+)"', page).group(1)
+
+    def save(version, fault_ids, extra=None):
+        data = {"problem_description": "แบตเสื่อม", "received_at": received, "version": version,
+                "fault_ids": [str(f) for f in fault_ids], "estimated_price": ""}
+        data.update(extra or {})
+        r = post(client, f"/repairs/{rid}/edit", data, token_page=f"/repairs/{rid}/edit")
+        assert r.status_code == 302, r.get_data(as_text=True)[:800]
+        db.session.remove()
+        return db.session.get(Repair, rid)
+
+    with app.app_context():
+        rep = save(1, [screen, battery], {"item_fault": [""], "item_desc": ["ค่าแรง"], "item_price": ["200"]})
+        assert sorted((i.fault_type_id, i.price) for i in rep.items if i.fault_type_id) == \
+            sorted([(screen, Decimal("4500")), (battery, Decimal("1800"))])
+        assert [i.description for i in rep.items if not i.fault_type_id] == ["ค่าแรง"]
+        # ราคาในใบราคาเปลี่ยนภายหลัง → งานเดิมยังใช้ราคา snapshot · เอาติ๊กออก = ลบรายการนั้น
+        db.session.execute(ModelFaultPrice.__table__.update().where(
+            ModelFaultPrice.fault_type_id == screen).values(price=Decimal("9999")))
+        db.session.commit()
+        rep = save(rep.version, [screen])
+        assert [(i.fault_type_id, i.price) for i in rep.items] == [(screen, Decimal("4500"))]

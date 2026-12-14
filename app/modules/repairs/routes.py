@@ -90,7 +90,7 @@ def _items() -> list[ItemData]:
     return items
 
 
-def _data(form: RepairForm) -> RepairData:
+def _data(form: RepairForm, repair=None) -> RepairData:
     return RepairData(
         problem_description=form.problem_description.data or "",
         received_at=_parse_local(form.received_at.data),
@@ -100,10 +100,44 @@ def _data(form: RepairForm) -> RepairData:
         technician_id=form.technician_id.data,
         qc_id=form.qc_id.data,
         estimated_price=form.estimated_price.data,
-        items=_items(),
+        items=_merged_items(repair),
         battery_health=form.battery_health.data,
         conditions=request.form.getlist("conditions"),
     )
+
+
+def _merged_items(repair=None) -> list[ItemData]:
+    """อาการที่ติ๊ก (ราคาตามใบราคา หรือราคาเดิมของงานถ้าเคยติ๊กไว้) + รายการเพิ่มเติมที่พิมพ์เอง"""
+    ticked = list(dict.fromkeys(_ids("fault_ids")))
+    kept = {i.fault_type_id: i for i in (repair.items if repair else []) if i.fault_type_id}
+    fresh = {i.fault_type_id: i for i in intake.build_items(
+        repair.device.model_id if repair and repair.device else None, [f for f in ticked if f not in kept])}
+    items = []
+    for fid in ticked:
+        if fid in kept:
+            old = kept[fid]
+            items.append(ItemData(description=old.description, fault_type_id=fid,
+                                  price="" if old.price is None else str(old.price)))
+        elif fid in fresh:
+            items.append(fresh[fid])
+    return items + [i for i in _items() if i.fault_type_id not in ticked]
+
+
+def _symptom_state(repair, device, faults) -> dict:
+    """ช่องติ๊กอาการ: อาการที่ติ๊ก, ราคาที่แสดงบนแต่ละช่อง, แถวรายการเพิ่มเติม"""
+    prices = master.price_map(device.model_id if device else None)
+    active = {f.id for f in faults}
+    existing = [i for i in (repair.items if repair else [])]
+    for i in existing:
+        if i.fault_type_id in active and i.price is not None:
+            prices[i.fault_type_id] = str(i.price)  # ราคาที่บันทึกไว้ในงาน (snapshot)
+    if request.method == "POST":
+        ticked = _ids("fault_ids")
+        rows = [r for r in _form_items(repair) if r["fault_type_id"] not in ticked]
+    else:
+        ticked = [i.fault_type_id for i in existing if i.fault_type_id in active]
+        rows = [r for r in _form_items(repair) if r["fault_type_id"] not in ticked]
+    return {"ticked_faults": ticked, "tick_prices": prices, "items": rows}
 
 
 def _form_context(device, repair=None) -> dict:
@@ -505,7 +539,7 @@ def edit(repair_id: int):
     if request.method == "POST":
         if form.validate_on_submit():
             try:
-                services.update_repair(repair.id, _data(form), _version(), current_user.id, can("repairs", "approve"))
+                services.update_repair(repair.id, _data(form, repair), _version(), current_user.id, can("repairs", "approve"))
                 flash("บันทึกงานซ่อมแล้ว", "success")
                 return redirect(url_for("repairs.detail", repair_id=repair.id))
             except ServiceError as e:
@@ -516,9 +550,10 @@ def edit(repair_id: int):
     accessories, other = _selected_accessories(repair)
     if request.method == "GET":
         form.accessories_other.data = other
+    ctx = _form_context(repair.device, repair)
     return render_template("repairs/form.html", form=form, customer=repair.customer, devices=[repair.device],
-                           device=repair.device, repair=repair, warning=None, items=_form_items(repair),
-                           accessories=accessories, **_form_context(repair.device, repair)), status
+                           device=repair.device, repair=repair, warning=None, accessories=accessories,
+                           **_symptom_state(repair, repair.device, ctx["faults"]), **ctx), status
 
 
 def _action(repair_id: int, fn, success: str):

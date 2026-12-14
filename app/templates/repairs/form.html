@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header, field %}
+{% from "repairs/_status.html" import money %}
 {% block title %}{{ _('แก้ไข ') ~ repair.repair_code if repair else _('รับเครื่อง') }}{% endblock %}
 {% block content %}
 {% if repair %}
@@ -51,34 +52,41 @@
     <div class="col-lg-8 d-flex flex-column gap-4">
       <div class="card"><div class="card-header">{{ _('อาการและรายการซ่อม') }}</div><div class="card-body">
         {{ field(form.problem_description, attrs={'rows': 3}) }}
-        <label class="form-label">{{ _('รายการซ่อม') }} <span class="text-secondary small">({{ _('เลือกอาการ ระบบจะใส่ราคาอ้างอิงตามรุ่นให้ แก้ได้)') }}</span></label>
-        <div data-items data-prices="{{ price_map | tojson | forceescape }}">
+        <div data-items>
+          <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2" id="symptoms">
+            <label class="form-label mb-0 fw-semibold">{{ _('ติ๊กอาการที่พบ') }}</label>
+            <span class="text-secondary small">{{ _('ราคาตามใบราคาของรุ่นนี้') }}{% if device and device.model %} ({{ device.model.name }}){% endif %}</span>
+          </div>
+          {% if faults %}
+          <div class="check-grid mb-3">
+            {% for f in faults %}{% set p = tick_prices.get(f.id) %}
+            <label class="check-tile" for="fault-{{ f.id }}">
+              <input class="form-check-input" type="checkbox" name="fault_ids" value="{{ f.id }}" id="fault-{{ f.id }}"
+                     data-fault-tick data-price="{{ p or '' }}" {{ 'checked' if f.id in ticked_faults }}>
+              <span class="tile-body"><span class="tile-name">{{ _(f.name) }}</span></span>
+              <span class="tile-price">{{ money(p | float) if p else '–' }}</span>
+            </label>
+            {% endfor %}
+          </div>
+          {% if not tick_prices %}<div class="form-hint mb-3">{{ _('รุ่นนี้ไม่อยู่ในใบราคา — ใส่ราคาประเมินเองที่แถบด้านล่าง') }}</div>{% endif %}
+          {% endif %}
+          <label class="form-label">{{ _('รายการเพิ่มเติม') }} <span class="text-secondary small">({{ _('นอกใบราคา ไม่บังคับ') }})</span></label>
           <template data-item-template>
             <div class="row g-2 mb-2 align-items-center" data-item-row>
-              <div class="col-12 col-md-4">
-                <select class="form-select form-select-sm" name="item_fault" aria-label="{{ _('อาการ') }}" data-item-fault>
-                  <option value="">— {{ _('เลือกอาการ —') }}</option>
-                  {% for f in faults %}<option value="{{ f.id }}">{{ _(f.name) }}</option>{% endfor %}
-                </select>
-              </div>
-              <div class="col-12 col-md-4"><input class="form-control form-control-sm" name="item_desc" maxlength="255" placeholder="{{ _('รายละเอียด') }}" aria-label="{{ _('รายละเอียด') }}" data-item-desc></div>
+              <input type="hidden" name="item_fault" value="">
+              <div class="col-12 col-md-8"><input class="form-control form-control-sm" name="item_desc" maxlength="255" placeholder="{{ _('รายละเอียด') }}" aria-label="{{ _('รายละเอียด') }}" data-item-desc></div>
               <div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" placeholder="{{ _('ราคา') }}" aria-label="{{ _('ราคา') }}" data-item-price></div>
               <div class="col-3 col-md-1 d-grid"><button class="btn btn-sm btn-outline-secondary" type="button" data-item-remove aria-label="{{ _('ลบแถว') }}"><i class="bi bi-x-lg"></i></button></div>
             </div>
           </template>
           <div data-item-list>
             {% for it in items %}
-              <div class="row g-2 mb-2 align-items-center" data-item-row>
-                <div class="col-12 col-md-4">
-                  <select class="form-select form-select-sm" name="item_fault" aria-label="{{ _('อาการ') }}" data-item-fault>
-                    <option value="">— {{ _('เลือกอาการ —') }}</option>
-                    {% for f in faults %}<option value="{{ f.id }}" {% if it.fault_type_id == f.id %}selected{% endif %}>{{ _(f.name) }}</option>{% endfor %}
-                  </select>
-                </div>
-                <div class="col-12 col-md-4"><input class="form-control form-control-sm" name="item_desc" maxlength="255" value="{{ it.description }}" placeholder="{{ _('รายละเอียด') }}" aria-label="{{ _('รายละเอียด') }}" data-item-desc></div>
-                <div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" value="{{ it.price }}" placeholder="{{ _('ราคา') }}" aria-label="{{ _('ราคา') }}" data-item-price></div>
-                <div class="col-3 col-md-1 d-grid"><button class="btn btn-sm btn-outline-secondary" type="button" data-item-remove aria-label="{{ _('ลบแถว') }}"><i class="bi bi-x-lg"></i></button></div>
-              </div>
+            <div class="row g-2 mb-2 align-items-center" data-item-row>
+              <input type="hidden" name="item_fault" value="{{ it.fault_type_id or '' }}">
+              <div class="col-12 col-md-8"><input class="form-control form-control-sm" name="item_desc" maxlength="255" value="{{ it.description }}" placeholder="{{ _('รายละเอียด') }}" aria-label="{{ _('รายละเอียด') }}" data-item-desc></div>
+              <div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" value="{{ it.price }}" placeholder="{{ _('ราคา') }}" aria-label="{{ _('ราคา') }}" data-item-price></div>
+              <div class="col-3 col-md-1 d-grid"><button class="btn btn-sm btn-outline-secondary" type="button" data-item-remove aria-label="{{ _('ลบแถว') }}"><i class="bi bi-x-lg"></i></button></div>
+            </div>
             {% endfor %}
           </div>
           <button class="btn btn-sm btn-outline-primary" type="button" data-item-add><i class="bi bi-plus-lg"></i> {{ _('เพิ่มรายการ') }}</button>
