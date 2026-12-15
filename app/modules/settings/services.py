@@ -37,11 +37,6 @@ class SettingDef:
 REGISTRY: dict[str, SettingDef] = {
     s.key: s
     for s in [
-        SettingDef("company.name", "ชื่อร้าน / บริษัท", "str", "", "ข้อมูลกิจการ", max_length=150),
-        SettingDef("company.address", "ที่อยู่", "text", "", "ข้อมูลกิจการ", max_length=500),
-        SettingDef("company.phone", "เบอร์โทรศัพท์", "str", "", "ข้อมูลกิจการ", max_length=50),
-        SettingDef("company.tax_id", "เลขประจำตัวผู้เสียภาษี", "str", "", "ข้อมูลกิจการ",
-                   help="13 หลัก (เว้นว่างได้)", pattern=r"^(\d{13})?$"),
         SettingDef("tax.vat_rate", "อัตราภาษีมูลค่าเพิ่ม (%)", "decimal", "7.00", "ภาษี", min=0, max=100),
         SettingDef("tax.price_includes_vat", "ราคาที่กรอกรวม VAT แล้ว", "bool", False, "ภาษี"),
         SettingDef("repair.stale_days", "จำนวนวันที่ถือว่างานค้างนาน", "int", 7, "งานซ่อม", min=1, max=365),
@@ -132,8 +127,12 @@ def update(raw_values: dict[str, Any], actor_id: int) -> int:
 
 
 def sync_defaults() -> int:
+    """เติมค่าตั้งค่าที่ยังไม่มี + บริษัทผู้ออกเอกสารค่าเริ่มต้น (ข้อมูลกิจการย้ายไปหน้า "บริษัทผู้ออกเอกสาร")"""
+    from app.modules.settings.companies import ensure_default
+
     added = 0
     with transaction():
+        ensure_default()
         existing = set(db.session.execute(select(SystemSetting.key)).scalars())
         for key, defn in REGISTRY.items():
             if key not in existing:

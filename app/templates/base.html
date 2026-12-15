@@ -42,6 +42,7 @@
       ('users.index', 'bi-people', _('จัดการผู้ใช้งาน'), 'users', 'view', {}),
       ('rbac.index', 'bi-shield-check', _('กำหนดสิทธิ์'), 'roles', 'view', {}),
       ('audit.index', 'bi-journal-text', _('ประวัติการใช้งาน'), 'audit', 'view', {}),
+      ('settings.companies', 'bi-building-check', _('บริษัทผู้ออกเอกสาร'), 'settings', 'view', {}),
       ('settings.index', 'bi-gear', _('ตั้งค่าระบบ'), 'settings', 'view', {}),
     ]),
   ] %}
@@ -56,7 +57,7 @@
     {% set endpoint, icon, label, module, action, args = item %}
     {% if args %}{% set active = request.endpoint == endpoint and view_kind == args.kind %}
     {% elif endpoint == 'customers.companies' %}{% set active = request.endpoint == endpoint %}
-    {% elif endpoint.startswith('home.') %}{% set active = request.endpoint == endpoint %}
+    {% elif endpoint.startswith('home.') or endpoint.startswith('settings.') %}{% set active = request.endpoint == endpoint %}
     {% elif endpoint == 'master_data.price_list' %}{% set active = request.endpoint in ['master_data.price_list', 'master_data.price_item'] %}
     {% elif endpoint == 'repairs.create' %}{% set active = request.endpoint in intake_pages %}
     {% elif endpoint == 'repairs.summary_page' %}{% set active = request.endpoint in summary_pages %}

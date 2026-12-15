@@ -120,6 +120,8 @@ DATA_TABLES = [
     "model_fault_prices", "qc_people", "customers",
 ]
 JOB_TABLES = ["devices", "repairs"]
+# ตารางที่เพิ่มทีหลัง: ไฟล์เก่าไม่มี → ข้าม (คงค่าที่ระบบสร้างไว้) แทนที่จะปฏิเสธทั้งไฟล์
+OPTIONAL_TABLES = ["issuer_companies"]
 
 
 def _encode(value):
@@ -191,7 +193,7 @@ def data_export(path: str) -> None:
     from app.extensions import db
 
     out = {"alembic": _alembic_version(), "tables": {}}
-    for name in DATA_TABLES:
+    for name in DATA_TABLES + OPTIONAL_TABLES:
         table = Table(name, MetaData(), autoload_with=db.engine)
         cols = [c.name for c in table.columns]
         rows = db.session.execute(table.select().order_by(*table.primary_key.columns)).all()
@@ -231,7 +233,7 @@ def data_restore(path: str, yes: bool) -> None:
         raise click.ClickException("ไฟล์ไม่มีตาราง: " + ", ".join(missing))
     try:
         db.session.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-        for name in DATA_TABLES:
+        for name in DATA_TABLES + [n for n in OPTIONAL_TABLES if n in data["tables"]]:
             table = Table(name, MetaData(), autoload_with=db.engine)
             src = data["tables"][name]
             unknown = [c for c in src["columns"] if c not in table.columns]

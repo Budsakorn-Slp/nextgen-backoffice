@@ -143,7 +143,7 @@ class _Sheet:
             lines = max(lines, sum(max(1, math.ceil(len(part) / per_line)) for part in str(text).split("\n")))
         self.heights[r] = max(self.heights.get(r, 0), minimum, lines * line + 3)
 
-    def xml(self, header_row: int) -> str:
+    def xml(self, header_row: int, drawing: bool = False) -> str:
         rows: dict[int, list[str]] = {}
         for (r, c), (value, style) in sorted(self.cells.items()):
             ref, s = f"{_col(c)}{r + 1}", _XF_ID[style]
@@ -175,10 +175,24 @@ class _Sheet:
                 '<pageMargins left="0.45" right="0.45" top="0.55" bottom="0.6" header="0.3" footer="0.3"/>'
                 '<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>'
                 '<headerFooter><oddFooter>&amp;R&amp;8หน้า &amp;P/&amp;N</oddFooter></headerFooter>'
+                + ('<drawing r:id="rId1"/>' if drawing else '')
+                + 
                 '</worksheet>')
 
 
-def build(s: sm.Summary, company: dict, status_text: str, today: date) -> bytes:
+def _logo_size(png: bytes) -> tuple[int, int] | None:
+    """ขนาดโลโก้ในแผ่นงาน (พิกเซล) — สูงไม่เกิน 52 กว้างไม่เกิน 190; อ่านรูปไม่ได้ = ไม่ฝัง"""
+    from PIL import Image
+    try:
+        with Image.open(io.BytesIO(png)) as img:
+            w, h = img.size
+    except Exception:  # noqa: BLE001
+        return None
+    scale = min(52 / h, 190 / w, 1.0)
+    return max(1, int(w * scale)), max(1, int(h * scale))
+
+
+def build(s: sm.Summary, company, status_text: str, today: date, logo: bytes | None = None) -> bytes:
     o = s.options
     cols, rows = sm.table(s)
     n = len(cols)
@@ -193,15 +207,22 @@ def build(s: sm.Summary, company: dict, status_text: str, today: date) -> bytes:
 
     # ---- หัวกระดาษ
     r = 0
-    sh.put(r, 0, "NG", "logo")  # โลโก้ (ยังไม่มีชื่อกิจการจริง = แสดงแค่ NG)
-    if company.get("name") and left > 1:
-        sh.put(r, 1, company["name"], "company", left - 1)
+    logo_px = _logo_size(logo) if logo else None
+    if logo_px:  # โลโก้บริษัทลอยบนแถวแรก ชื่อบริษัทอยู่แถวถัดไป
+        sh.put(r, 0, None, "text")
+    else:
+        sh.put(r, 0, "NG", "logo")  # ไม่มีโลโก้ = ตัวอักษร NG
+        if company.get("name") and left > 1:
+            sh.put(r, 1, company.get("name"), "company", left - 1)
     sh.put(r, left, SHEET_NAME, "title", right) if right else None
-    sh.heights[r] = 30
+    sh.heights[r] = max(30, logo_px[1] * 0.75 + 6) if logo_px else 30
     r += 1
+    if logo_px and company.get("name"):
+        sh.put(r, 0, company.get("name"), "company", left)
+        sh.heights[r] = 18
     sh.put(r, left, "REPAIR SUMMARY", "muted_r", right) if right else None
-    info = [x for x in (company.get("address"), company.get("phone") and f"โทร {company['phone']}",
-                        company.get("tax_id") and f"เลขประจำตัวผู้เสียภาษี {company['tax_id']}") if x]
+    info = [x for x in (company.get("address"), company.get("phone") and f"โทร {company.get('phone')}",
+                        company.get("tax_id") and f"เลขประจำตัวผู้เสียภาษี {company.get('tax_id')}") if x]
     meta = [("เลขที่", o.doc_no), ("วันที่ออก", format_thai_date(today)), (sm.period_label(s), o.period()),
             ("จำนวนเครื่อง", f"{len(s.rows)} เครื่อง")]
     for i in range(max(len(info), len(meta))):
@@ -312,10 +333,26 @@ def build(s: sm.Summary, company: dict, status_text: str, today: date) -> bytes:
         sh.put(r + 1, c0, "วันที่ ......../......../........", "muted_c", line)
     sh.heights[r - 1] = 28  # เว้นที่เซ็นชื่อเหนือเส้น
 
-    return _package(sh.xml(header_row), header_row)
+    return _package(sh.xml(header_row, drawing=bool(logo_px)), header_row, logo if logo_px else None, logo_px)
 
 
-def _package(sheet_xml: str, header_row: int) -> bytes:
+def _drawing_xml(px: tuple[int, int]) -> str:
+    emu = 9525  # 1 พิกเซล = 9525 EMU
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" '
+            'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            '<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row>'
+            '<xdr:rowOff>19050</xdr:rowOff></xdr:from>'
+            f'<xdr:ext cx="{px[0] * emu}" cy="{px[1] * emu}"/>'
+            '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/>'
+            '</xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch>'
+            '</xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/>'
+            f'<a:ext cx="{px[0] * emu}" cy="{px[1] * emu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+            '</xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>')
+
+
+def _package(sheet_xml: str, header_row: int, logo: bytes | None = None, logo_px: tuple[int, int] | None = None) -> bytes:
     title_rows = f"'{SHEET_NAME}'!${header_row + 1}:${header_row + 1}"
     files = {
         "[Content_Types].xml": (
@@ -323,6 +360,10 @@ def _package(sheet_xml: str, header_row: int) -> bytes:
             '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
             '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
             '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Default Extension="png" ContentType="image/png"/>'
+            + ('<Override PartName="/xl/drawings/drawing1.xml" '
+               'ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' if logo else '')
+            + 
             '<Override PartName="/xl/workbook.xml" '
             'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
             '<Override PartName="/xl/worksheets/sheet1.xml" '
@@ -355,8 +396,18 @@ def _package(sheet_xml: str, header_row: int) -> bytes:
         "xl/styles.xml": _styles_xml(),
         "xl/worksheets/sheet1.xml": sheet_xml,
     }
+    if logo and logo_px:
+        rel = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+               '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+               '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/{t}" '
+               'Target="{target}"/></Relationships>')
+        files["xl/worksheets/_rels/sheet1.xml.rels"] = rel.format(t="drawing", target="../drawings/drawing1.xml")
+        files["xl/drawings/drawing1.xml"] = _drawing_xml(logo_px)
+        files["xl/drawings/_rels/drawing1.xml.rels"] = rel.format(t="image", target="../media/image1.png")
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for name, content in files.items():
             z.writestr(name, content.encode("utf-8"))
+        if logo and logo_px:
+            z.writestr("xl/media/image1.png", logo)
     return buf.getvalue()

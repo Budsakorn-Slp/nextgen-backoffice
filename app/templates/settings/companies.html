@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% block title %}{{ _('บริษัทผู้ออกเอกสาร') }}{% endblock %}
+{% block content %}
+{{ page_header(_('บริษัทผู้ออกเอกสาร'), _('ชื่อ ที่อยู่ และโลโก้ที่แสดงบนหัวใบสรุปรายการซ่อม · เลือกบริษัทได้ตอนออกเอกสาร')) }}
+
+{% macro company_fields(c, prefix) %}
+  <div class="row g-2">
+    <div class="col-12">
+      <label class="form-label small" for="{{ prefix }}-name">{{ _('ชื่อบริษัท') }} <span class="text-danger">*</span></label>
+      <input class="form-control" id="{{ prefix }}-name" name="name" maxlength="150" required value="{{ c.name if c else '' }}" {{ 'disabled' if not editable }}>
+    </div>
+    <div class="col-12">
+      <label class="form-label small" for="{{ prefix }}-address">{{ _('ที่อยู่') }}</label>
+      <textarea class="form-control" id="{{ prefix }}-address" name="address" rows="2" maxlength="500" {{ 'disabled' if not editable }}>{{ c.address if c and c.address else '' }}</textarea>
+    </div>
+    <div class="col-sm-6">
+      <label class="form-label small" for="{{ prefix }}-phone">{{ _('เบอร์โทรศัพท์') }}</label>
+      <input class="form-control" id="{{ prefix }}-phone" name="phone" maxlength="50" value="{{ c.phone if c and c.phone else '' }}" {{ 'disabled' if not editable }}>
+    </div>
+    <div class="col-sm-6">
+      <label class="form-label small" for="{{ prefix }}-tax">{{ _('เลขประจำตัวผู้เสียภาษี') }}</label>
+      <input class="form-control" id="{{ prefix }}-tax" name="tax_id" inputmode="numeric" maxlength="17" placeholder="{{ _('13 หลัก (เว้นว่างได้)') }}"
+             value="{{ c.tax_id if c and c.tax_id else '' }}" {{ 'disabled' if not editable }}>
+    </div>
+  </div>
+{% endmacro %}
+
+<div class="row g-3">
+  {% for c in companies %}
+  <div class="col-12 col-xxl-6">
+    <div class="card h-100">
+      <div class="card-header d-flex align-items-center gap-2">
+        <span class="fw-semibold">{{ c.name }}</span>
+        {% if c.is_default %}<span class="badge text-bg-primary">{{ _('ค่าเริ่มต้น') }}</span>{% endif %}
+        {% if not c.is_active %}<span class="badge text-bg-secondary">{{ _('ปิดใช้งาน') }}</span>{% endif %}
+        {% if editable and not c.is_default and c.is_active %}
+        <form class="ms-auto" method="post" action="{{ url_for('settings.company_default', company_id=c.id) }}">
+          {{ form.hidden_tag() }}
+          <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-star"></i> {{ _('ตั้งเป็นค่าเริ่มต้น') }}</button>
+        </form>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <div class="company-logo-row">
+          <div class="company-logo-box">
+            {% if c.logo_key %}<img src="{{ url_for('settings.company_logo', company_id=c.id, v=c.logo_key[-12:]) }}" alt="{{ _('โลโก้') }} {{ c.name }}">
+            {% else %}<span class="doc-logo" aria-hidden="true">NG</span>{% endif %}
+          </div>
+          {% if editable %}
+          <div class="flex-grow-1">
+            <form class="d-flex flex-wrap gap-2 align-items-center" method="post" enctype="multipart/form-data"
+                  action="{{ url_for('settings.company_logo_upload', company_id=c.id) }}">
+              {{ form.hidden_tag() }}
+              <input class="form-control form-control-sm company-logo-input" type="file" name="logo" accept="image/png,image/jpeg,image/webp" required
+                     aria-label="{{ _('ไฟล์โลโก้') }} {{ c.name }}">
+              <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-upload"></i> {{ _('อัปโหลดโลโก้') }}</button>
+            </form>
+            <div class="form-text">{{ _('PNG / JPG / WebP ไม่เกิน 5 MB · แนะนำพื้นหลังโปร่งใสหรือพื้นเข้ม รูปเก็บใน Cloudflare R2') }}</div>
+            {% if c.logo_key %}
+            <form method="post" action="{{ url_for('settings.company_logo_delete', company_id=c.id) }}" data-confirm="{{ _('ลบโลโก้ของบริษัทนี้?') }}">
+              {{ form.hidden_tag() }}
+              <button class="btn btn-sm btn-link text-danger px-0" type="submit"><i class="bi bi-trash"></i> {{ _('ลบโลโก้ (ใช้ตัวอักษร NG แทน)') }}</button>
+            </form>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+        <form method="post" action="{{ url_for('settings.company_update', company_id=c.id) }}" class="mt-3">
+          {{ form.hidden_tag() }}
+          {{ company_fields(c, 'c' ~ c.id) }}
+          <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="c{{ c.id }}-active" name="is_active" value="1"
+                     {{ 'checked' if c.is_active }} {{ 'disabled' if not editable or c.is_default }}>
+              <label class="form-check-label" for="c{{ c.id }}-active">{{ _('เปิดใช้งาน') }}</label>
+              {% if c.is_default %}<input type="hidden" name="is_active" value="1">{% endif %}
+            </div>
+            {% if editable %}<button class="btn btn-primary btn-sm ms-auto" type="submit">{{ _('บันทึก') }}</button>{% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if editable %}
+  <div class="col-12 col-xxl-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-plus-lg"></i> {{ _('เพิ่มบริษัท') }}</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('settings.company_create') }}">
+          {{ form.hidden_tag() }}
+          <input type="hidden" name="is_active" value="1">
+          {{ company_fields(None, 'new') }}
+          <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" id="new-default" name="is_default" value="1">
+              <label class="form-check-label" for="new-default">{{ _('ตั้งเป็นค่าเริ่มต้น') }}</label>
+            </div>
+            <button class="btn btn-primary btn-sm ms-auto" type="submit">{{ _('เพิ่มบริษัท') }}</button>
+          </div>
+          <div class="form-text">{{ _('เพิ่มแล้วค่อยอัปโหลดโลโก้ในการ์ดของบริษัทนั้น') }}</div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

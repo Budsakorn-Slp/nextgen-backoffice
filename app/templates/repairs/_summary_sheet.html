@@ -2,9 +2,10 @@
     <article class="doc-sheet" aria-label="{{ _('ตัวอย่างใบสรุปรายการซ่อม') }}">
       <header class="doc-head">
         <div class="doc-issuer">
-          <span class="doc-logo" aria-hidden="true">NG</span>
+          {% if company.logo_key %}<img class="doc-logo-img" src="{{ url_for('settings.company_logo', company_id=company.id, v=company.logo_key[-12:]) }}" alt="{{ company.name }}">
+          {% else %}<span class="doc-logo" aria-hidden="true">NG</span>{% endif %}
           <div>
-            {# ชื่อกิจการจากหน้าตั้งค่า (ยังไม่ตั้ง = แสดงแค่โลโก้ NG ไม่ใช้ชื่อเว็บแทน) #}
+            {# บริษัทผู้ออกเอกสาร (เลือกได้ / ค่าเริ่มต้น) — ไม่มีบริษัท = แสดงแค่โลโก้ NG ไม่ใช้ชื่อเว็บแทน #}
             {% if company.name %}<div class="doc-issuer-name">{{ company.name }}</div>{% endif %}
             {% if company.address %}<div class="text-pre-line">{{ company.address }}</div>{% endif %}
             {% if company.phone %}<div>{{ _('โทร') }} {{ company.phone }}</div>{% endif %}

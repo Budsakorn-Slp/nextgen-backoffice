@@ -90,6 +90,11 @@
         </div>
         <div>
         <h2 class="job-h">{{ _('ข้อมูลเอกสาร') }}</h2>
+        <label class="form-label small mb-1" for="issuer">{{ _('บริษัทผู้ออกเอกสาร (หัวบิล)') }}</label>
+        <select class="form-select mb-1" id="issuer" name="issuer">
+          {% for c in issuers %}<option value="{{ c.id }}" {{ 'selected' if c.id == company.id }}>{{ c.name }}{% if c.is_default %} ({{ _('ค่าเริ่มต้น') }}){% endif %}</option>{% endfor %}
+        </select>
+        {% if can('settings', 'view') %}<a class="small d-inline-block mb-2" href="{{ url_for('settings.companies') }}"><i class="bi bi-pencil-square"></i> {{ _('จัดการบริษัท / โลโก้') }}</a>{% endif %}
         <label class="form-label small mb-1" for="doc_no">{{ _('เลขที่เอกสาร') }}</label>
         <input class="form-control mb-2" id="doc_no" name="doc_no" maxlength="40" value="{{ o.doc_no }}">
         <label class="form-label small mb-1" for="note">{{ _('หมายเหตุในเอกสาร') }}</label>

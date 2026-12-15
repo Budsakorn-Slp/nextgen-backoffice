@@ -59,7 +59,8 @@ def test_settings_update_and_audit(app, client, super_admin):
         assert settings_service.get("repair.stale_days") == 14
         assert settings_service.get("tax.price_includes_vat") is True
         log = db.session.execute(select(AuditLog).where(AuditLog.entity_type == "system_settings")).scalar_one()
-        assert log.after_data["company.name"] == "ร้านทดสอบ"
+        assert log.after_data["repair.stale_days"] == 14
+        assert "company.name" not in log.after_data  # ข้อมูลกิจการย้ายไปหน้าบริษัทผู้ออกเอกสาร
 
 
 # ---------- time / พ.ศ. ----------

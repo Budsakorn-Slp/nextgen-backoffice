@@ -296,7 +296,9 @@ def _summary():
     statuses = repair_summary.statuses()
     opts = repair_summary.SummaryOptions.from_args(request.args, statuses)
     s = repair_summary.build(opts, Decimal(str(settings_services.get("tax.vat_rate") or "7")))
-    company = {k: settings_services.get(f"company.{k}") for k in ("name", "address", "phone", "tax_id")}
+    from app.modules.settings import companies as issuers
+    issuer = request.args.get("issuer", "")
+    company = issuers.for_document(int(issuer) if issuer.isdigit() else None)  # หัวบิล: บริษัทที่เลือก / ค่าเริ่มต้น
     return s, statuses, company, repair_summary.status_label(s, statuses)
 
 
@@ -330,7 +332,9 @@ def _summary_context() -> dict:
 @require_permission("repairs", "export")
 def summary_page():
     ctx = _summary_context()
+    from app.modules.settings import companies as issuers
     return render_template("repairs/summary.html", companies=intake.companies(ctx["o"].customer_id),
+                           issuers=issuers.all_companies(active_only=True),
                            qcs=master.named_list("qc"), shops=master.named_list("shop"), **ctx)
 
 
@@ -350,7 +354,8 @@ def summary_xlsx():
     from app.modules.repairs import summary_xlsx as xlsx
     s, _statuses, company, status_text = _summary()
     _log_summary("xlsx", s)
-    return _download(xlsx.build(s, company, status_text, local_today()),
+    from app.modules.settings.companies import logo_bytes
+    return _download(xlsx.build(s, company, status_text, local_today(), logo=logo_bytes(company.logo_key)),
                      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                      export.filename(_doc_slug(s), "xlsx"))
 

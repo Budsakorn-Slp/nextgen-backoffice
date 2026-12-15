@@ -646,6 +646,7 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .doc-sheet, .doc-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .doc-logo { flex: none; width: 15mm; height: 15mm; border-radius: 3mm; background: #1f2333; color: #fff; display: inline-flex;
   align-items: center; justify-content: center; font-weight: 800; font-size: 12pt; letter-spacing: .5px; }
+.doc-logo-img { flex: none; max-width: 40mm; max-height: 18mm; width: auto; height: auto; object-fit: contain; }
 .doc-title-box { text-align: right; min-width: 62mm; }
 .doc-title { font-size: 18pt; font-weight: 700; line-height: 1.15; }
 .doc-subtitle { font-size: 9pt; color: #6b7085; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 2mm; }
@@ -707,3 +708,10 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
   .doc-print { background: #fff; padding: 0; }
   .doc-print-bar { display: none !important; }
 }
+
+/* บริษัทผู้ออกเอกสาร: ตัวอย่างโลโก้ + อัปโหลด */
+.company-logo-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.company-logo-box { flex: none; width: 160px; height: 80px; border: 1px dashed var(--bs-border-color); border-radius: .5rem;
+  display: grid; place-items: center; padding: .35rem; background: #f6f7fb; }
+.company-logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.company-logo-input { max-width: 260px; }

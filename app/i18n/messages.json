@@ -79,6 +79,10 @@
   "en": "Can't read ORI/NON \"{v1}\" (use ORI or NON) — left blank",
   "zh": "无法识别 ORI/NON“{v1}”（请用 ORI 或 NON）— 将留空"
  },
+ "PNG / JPG / WebP ไม่เกิน 5 MB · แนะนำพื้นหลังโปร่งใสหรือพื้นเข้ม รูปเก็บใน Cloudflare R2": {
+  "en": "PNG / JPG / WebP up to 5 MB · a transparent or dark background works best · stored in Cloudflare R2",
+  "zh": "PNG / JPG / WebP，不超过 5 MB · 建议透明或深色背景 · 存储于 Cloudflare R2"
+ },
  "QC (ผู้ตรวจงาน)": {
   "en": "QC (inspector)",
   "zh": "QC（检验员）"
@@ -699,6 +703,10 @@
   "en": "Province",
   "zh": "府"
  },
+ "จัดการบริษัท / โลโก้": {
+  "en": "Manage companies / logos",
+  "zh": "管理公司 / 标志"
+ },
  "จัดการบัญชี": {
   "en": "Manage account",
   "zh": "账户管理"
@@ -742,6 +750,10 @@
  "ชื่อ": {
   "en": "Name",
   "zh": "名称"
+ },
+ "ชื่อ ที่อยู่ และโลโก้ที่แสดงบนหัวใบสรุปรายการซ่อม · เลือกบริษัทได้ตอนออกเอกสาร": {
+  "en": "Name, address and logo shown on the repair summary header · choose the company when issuing a document",
+  "zh": "显示在维修汇总单抬头的名称、地址和标志 · 出具文件时可选择公司"
  },
  "ชื่อ-นามสกุล": {
   "en": "Full name",
@@ -974,6 +986,10 @@
  "ตั้งรหัสผ่านใหม่ให้ผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบและต้องเข้าด้วยรหัสใหม่": {
   "en": "Set a new password for this user? They will be signed out and must sign in with the new password",
   "zh": "为此用户设置新密码？该用户将被登出，需使用新密码登录"
+ },
+ "ตั้งเป็นค่าเริ่มต้น": {
+  "en": "Set as default",
+  "zh": "设为默认"
  },
  "ตั้งแต่": {
   "en": "From",
@@ -1214,6 +1230,14 @@
  "บริษัทที่ส่งซ่อม": {
   "en": "Client companies",
   "zh": "送修公司"
+ },
+ "บริษัทผู้ออกเอกสาร": {
+  "en": "Issuing companies",
+  "zh": "开具公司"
+ },
+ "บริษัทผู้ออกเอกสาร (หัวบิล)": {
+  "en": "Issuing company (letterhead)",
+  "zh": "开具公司（抬头）"
  },
  "บัญชี {username} ถูกล็อก": {
   "en": "Account {username} is locked",
@@ -2443,6 +2467,14 @@
   "en": "Remove row",
   "zh": "删除行"
  },
+ "ลบโลโก้ (ใช้ตัวอักษร NG แทน)": {
+  "en": "Remove logo (use NG lettering)",
+  "zh": "删除标志（改用 NG 字样）"
+ },
+ "ลบโลโก้ของบริษัทนี้?": {
+  "en": "Remove this company's logo?",
+  "zh": "删除该公司的标志？"
+ },
  "ลบไฟล์นี้": {
   "en": "Remove this file",
   "zh": "删除此文件"
@@ -2919,6 +2951,10 @@
   "en": "Photos uploaded",
   "zh": "照片已上传"
  },
+ "อัปโหลดโลโก้": {
+  "en": "Upload logo",
+  "zh": "上传标志"
+ },
  "อัปโหลดไฟล์แล้ว": {
   "en": "Files uploaded",
   "zh": "文件已上传"
@@ -3367,6 +3403,10 @@
   "en": "Open",
   "zh": "查看"
  },
+ "เปิดใช้งาน": {
+  "en": "Active",
+  "zh": "启用"
+ },
  "เปิดไฟล์ CSV": {
   "en": "Open CSV file",
   "zh": "打开 CSV 文件"
@@ -3482,6 +3522,10 @@
  "เพิ่มแล้ว": {
   "en": "Added",
   "zh": "已添加"
+ },
+ "เพิ่มแล้วค่อยอัปโหลดโลโก้ในการ์ดของบริษัทนั้น": {
+  "en": "After adding, upload the logo on that company's card",
+  "zh": "添加后在该公司的卡片中上传标志"
  },
  "เม.ย.": {
   "en": "Apr",
@@ -3827,6 +3871,10 @@
   "en": "Module",
   "zh": "模块"
  },
+ "โลโก้": {
+  "en": "Logo",
+  "zh": "标志"
+ },
  "โหมดดูอย่างเดียว": {
   "en": "Read-only mode",
   "zh": "只读模式"
@@ -3930,6 +3978,10 @@
  "ไฟล์ว่างเปล่า": {
   "en": "The file is empty",
   "zh": "文件为空"
+ },
+ "ไฟล์โลโก้": {
+  "en": "Logo file",
+  "zh": "标志文件"
  },
  "ไฟล์ใหญ่เกินกำหนด": {
   "en": "File is too large",
