@@ -3595,6 +3595,10 @@
   "en": "Choose fault —",
   "zh": "选择故障 —"
  },
+ "เลือกเครื่องพิมพ์ \"บันทึกเป็น PDF\" (Save as PDF) แล้วกดบันทึก": {
+  "en": "Choose the \"Save as PDF\" printer, then save",
+  "zh": "选择打印机“另存为 PDF”(Save as PDF)，然后保存"
+ },
  "เลือกเงื่อนไขแล้วดูตัวอย่าง A4 — ตัวอย่างคือหน้าที่พิมพ์ออกมาจริง": {
   "en": "Choose conditions and preview the A4 page — the preview is exactly what prints",
   "zh": "选择条件后预览 A4 — 预览即实际打印页面"

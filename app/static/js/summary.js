@@ -16,3 +16,12 @@
   window.addEventListener("afterprint", fit);
   fit();
 })();
+
+/* หน้าดาวน์โหลด PDF (แผ่น A4 เดียวกับตัวอย่าง): เปิดหน้าต่างบันทึกเป็น PDF ให้ทันที */
+(function () {
+  "use strict";
+  var btn = document.querySelector("[data-print-now]");
+  if (!btn) return;
+  btn.addEventListener("click", function () { window.print(); });
+  window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 300); });
+})();

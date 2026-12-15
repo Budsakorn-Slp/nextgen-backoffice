@@ -2,7 +2,7 @@
 
 ค่าเริ่มต้น = งานที่ปิดแล้ว (สรุปค่าซ่อม) · เลือกสถานะอื่นได้ เช่น "รับเครื่องแล้ว" ไว้สรุปตอนรับเครื่อง
 เลือกบริษัท ช่วงวันที่ (ปิดงาน / รับเครื่อง) สถานะ ฯลฯ → รายการเครื่อง รายละเอียดการซ่อม ราคา และยอดรวม (เลือกคิด VAT ได้)
-พิมพ์ / บันทึกเป็น PDF จากเบราว์เซอร์ (หน้าตัวอย่างคือหน้าที่พิมพ์ออกมาจริง) หรือดาวน์โหลด CSV ชุดเดียวกัน
+PDF = หน้าแผ่น A4 template เดียวกับตัวอย่าง (บันทึกเป็น PDF จากเบราว์เซอร์) · CSV / Google Sheet ใช้คอลัมน์และยอดรวมชุดเดียวกัน
 """
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from fpdf.fonts import FontFace
 from sqlalchemy import select
 
 from app.core.timeutil import format_thai_date
@@ -25,8 +24,9 @@ from app.modules.repairs.filters import RepairFilter, _date, base_stmt, local_to
 from app.modules.repairs.models import Repair
 
 MAX_ROWS = 500
-# คอลัมน์ที่เลือกแสดงได้ (ลำดับ เลขที่งาน เครื่อง และราคา แสดงเสมอ)
+# คอลัมน์ที่เลือกแสดงได้ (ลำดับ เครื่อง และราคา แสดงเสมอ · เลขที่งานซ่อนไว้ก่อน ผู้ใช้ไม่ได้ใช้)
 COLUMNS = {
+    "code": "เลขที่งาน",
     "sn": "SN / IMEI",
     "detail": "รายละเอียดการซ่อม",
     "result": "สถานะ / ผลการซ่อม",
@@ -201,8 +201,9 @@ def _owner(r: Repair) -> str:
 
 def columns(s: Summary) -> list[Col]:
     o = s.options
-    cols = [Col("no", "ลำดับ", 9, "center", lambda n, row: str(n)),
-            Col("code", "เลขที่งาน", 21, "left", lambda n, row: row.repair.repair_code)]
+    cols = [Col("no", "ลำดับ", 9, "center", lambda n, row: str(n))]
+    if "code" in o.columns:
+        cols.append(Col("code", "เลขที่งาน", 21, "left", lambda n, row: row.repair.repair_code))
     if not s.customer:
         cols.append(Col("company", "บริษัท", 24, "left", lambda n, row: row.repair.customer.full_name))
     cols.append(Col("device", "เครื่อง", 30, "left", lambda n, row: row.repair.device.title))
@@ -219,7 +220,7 @@ def columns(s: Summary) -> list[Col]:
             f"{row.repair.battery_health}%" if row.repair.battery_health is not None else "-",
             row.repair.parts_origin or "-"))),
     }
-    cols += [optional[k] for k in COLUMNS if k in o.columns]
+    cols += [optional[k] for k in COLUMNS if k in o.columns and k in optional]
     cols.append(Col("price", "ราคา (บาท)", 19, "right", lambda n, row: _money(row.price)))
     return cols
 
@@ -286,188 +287,6 @@ def to_csv(s: Summary, company: dict, status_text: str, today: date, bom: bool =
     if o.note:
         w.writerow(safe(["หมายเหตุ", o.note]))
     return (("\ufeff" if bom else "") + buf.getvalue()).encode("utf-8")
-
-
-# ---------------------------------------------------------------- PDF (หน้าตาเดียวกับหน้าตัวอย่าง A4)
-INK, MUTED, LINE, HEAD_FILL, BOX_FILL = (31, 35, 51), (107, 112, 133), (217, 219, 229), (238, 240, 246), (244, 245, 249)
-PAGE_W, MARGIN = 210, 13
-
-
-class _SheetPdf(export._Pdf):
-    def footer(self):
-        if self.pages_count > 1 or self.page_no() > 1:
-            self.set_y(-10)
-            self.set_font("Sarabun", size=8)
-            self.set_text_color(*MUTED)
-            self.cell(0, 5, f"{self.doc_title} · หน้า {self.page_no()}/{{nb}}", align="R")
-
-
-def to_pdf(s: Summary, company: dict, status_text: str, today: date) -> bytes:
-    o = s.options
-    pdf = _SheetPdf(f"ใบสรุปรายการซ่อม {o.doc_no}")
-    pdf.set_margins(MARGIN, 14, MARGIN)
-    pdf.set_auto_page_break(True, margin=14)
-    pdf.add_page()
-    width = PAGE_W - 2 * MARGIN
-    top = pdf.get_y()
-
-    # หัวกระดาษ: โลโก้ + ข้อมูลกิจการ (ซ้าย) · ชื่อเอกสาร + เลขที่ (ขวา)
-    pdf.set_fill_color(*INK)
-    pdf.rect(MARGIN, top, 15, 15, style="F", round_corners=True, corner_radius=3)
-    pdf.set_text_color(255, 255, 255)
-    pdf.set_font("Sarabun", "B", 12)
-    pdf.set_xy(MARGIN, top + 4.5)
-    pdf.cell(15, 6, "NG", align="C")
-    left_x, left_w = MARGIN + 19, 82
-    pdf.set_xy(left_x, top)
-    pdf.set_text_color(*INK)
-    pdf.set_font("Sarabun", "B", 12)
-    pdf.multi_cell(left_w, 6, company.get("name") or "NextGen Backoffice", new_x="LEFT", new_y="NEXT")
-    pdf.set_font("Sarabun", size=9)
-    pdf.set_text_color(*MUTED)
-    for line in [company.get("address"), company.get("phone") and f"โทร {company['phone']}",
-                 company.get("tax_id") and f"เลขประจำตัวผู้เสียภาษี {company['tax_id']}"]:
-        if line:
-            pdf.multi_cell(left_w, 4.6, line, new_x="LEFT", new_y="NEXT")
-    left_bottom = max(pdf.get_y(), top + 15)
-
-    right_w = 72
-    right_x = PAGE_W - MARGIN - right_w
-    pdf.set_xy(right_x, top - 1)
-    pdf.set_text_color(*INK)
-    pdf.set_font("Sarabun", "B", 18)
-    pdf.cell(right_w, 9, "ใบสรุปรายการซ่อม", align="R", new_x="LEFT", new_y="NEXT")
-    pdf.set_font("Sarabun", size=8)
-    pdf.set_text_color(*MUTED)
-    pdf.set_char_spacing(1)
-    pdf.cell(right_w, 4.5, "REPAIR SUMMARY", align="R", new_x="LEFT", new_y="NEXT")
-    pdf.set_char_spacing(0)
-    pdf.ln(1.5)
-    for label, value in [("เลขที่", o.doc_no), ("วันที่ออก", format_thai_date(today)),
-                         (period_label(s), o.period()), ("จำนวนเครื่อง", f"{len(s.rows)} เครื่อง")]:
-        pdf.set_x(right_x)
-        pdf.set_font("Sarabun", size=9)
-        pdf.set_text_color(*MUTED)
-        pdf.cell(right_w - 40, 5, label, align="R")
-        pdf.set_font("Sarabun", "B", 9)
-        pdf.set_text_color(*INK)
-        pdf.cell(40, 5, value, align="R", new_x="LMARGIN", new_y="NEXT")
-    y = max(left_bottom, pdf.get_y()) + 4
-    pdf.set_draw_color(*INK)
-    pdf.set_line_width(0.6)
-    pdf.line(MARGIN, y, PAGE_W - MARGIN, y)
-
-    # ลูกค้า / สถานะงาน
-    y += 4
-    party_w = width * 0.6
-    def label(x, yy, text):
-        pdf.set_xy(x, yy)
-        pdf.set_font("Sarabun", "B", 8)
-        pdf.set_text_color(*MUTED)
-        pdf.cell(0, 4.5, text, new_x="LEFT", new_y="NEXT")
-    label(MARGIN, y, "ลูกค้า")
-    pdf.set_font("Sarabun", "B", 9.5)
-    pdf.set_text_color(*INK)
-    pdf.multi_cell(party_w - 6, 5, s.customer.full_name if s.customer else "ทุกบริษัท", new_x="LEFT", new_y="NEXT")
-    pdf.set_font("Sarabun", size=9)
-    for line in customer_lines(s.customer):
-        pdf.multi_cell(party_w - 6, 4.8, line, new_x="LEFT", new_y="NEXT")
-    party_bottom = pdf.get_y()
-    label(MARGIN + party_w, y, "สถานะงาน")
-    pdf.set_font("Sarabun", size=9.5)
-    pdf.set_text_color(*INK)
-    pdf.multi_cell(width - party_w, 5, status_text, new_x="LEFT", new_y="NEXT")
-    y = max(party_bottom, pdf.get_y()) + 3
-    pdf.set_draw_color(*LINE)
-    pdf.set_line_width(0.2)
-    pdf.line(MARGIN, y, PAGE_W - MARGIN, y)
-    pdf.set_y(y + 4)
-
-    # ตาราง (หัวตารางซ้ำทุกหน้า)
-    cols, rows = table(s)
-    scale = width / sum(c.width for c in cols)
-    pdf.set_font("Sarabun", size=8.5)
-    pdf.set_text_color(*INK)
-    pdf.set_draw_color(*LINE)
-    pdf.set_fill_color(255, 255, 255)  # ตารางใช้สีพื้นปัจจุบันกับแถวข้อมูล — ต้องเป็นสีขาว ไม่ใช่สีโลโก้
-    head = FontFace(emphasis="BOLD", fill_color=HEAD_FILL, color=INK)
-    with pdf.table(width=width, col_widths=tuple(c.width * scale for c in cols), headings_style=head,
-                   line_height=4.4, padding=(1.6, 1.4), borders_layout="HORIZONTAL_LINES",
-                   text_align=tuple(c.align.upper() for c in cols)) as tbl:
-        tbl.row([c.header for c in cols])
-        for values in rows:
-            tbl.row(values)
-        if not rows:
-            r = tbl.row()
-            r.cell("ไม่มีงานที่ปิดแล้วตามเงื่อนไขนี้" if o.closed_only else "ไม่มีงานตามเงื่อนไขนี้",
-                   colspan=len(cols), align="CENTER", style=FontFace(color=MUTED))
-
-    # จำนวนเงินตัวอักษร (ซ้าย) · ยอดรวม (ขวา)
-    if pdf.get_y() > 297 - 14 - 60:
-        pdf.add_page()
-    y = pdf.get_y() + 5
-    tot_w = 74
-    words_w = width - tot_w - 8
-    label(MARGIN, y, "จำนวนเงิน (ตัวอักษร)")
-    pdf.set_fill_color(*BOX_FILL)
-    pdf.set_font("Sarabun", "B", 9.5)
-    pdf.set_text_color(*INK)
-    pdf.multi_cell(words_w, 8, f"({baht_text(s.total)})", fill=True, padding=(0, 3), new_x="LEFT", new_y="NEXT")
-    if o.note:
-        pdf.ln(1.5)
-        label(MARGIN, pdf.get_y(), "หมายเหตุ")
-        pdf.set_font("Sarabun", size=9)
-        pdf.set_text_color(*INK)
-        pdf.multi_cell(words_w, 4.8, o.note, new_x="LEFT", new_y="NEXT")
-    words_bottom = pdf.get_y()
-    tx = PAGE_W - MARGIN - tot_w
-    pdf.set_xy(tx, y)
-    for text, amount, grand in totals(s):
-        if grand:
-            yy = pdf.get_y() + 0.8
-            pdf.set_draw_color(*INK)
-            pdf.set_line_width(0.4)
-            pdf.line(tx, yy, tx + tot_w, yy)
-            pdf.set_y(yy + 0.8)
-            pdf.set_x(tx)
-            pdf.set_font("Sarabun", "B", 11)
-            pdf.set_text_color(*INK)
-            pdf.cell(tot_w - 30, 7, text)
-            pdf.cell(30, 7, _money(amount), align="R", new_x="LMARGIN", new_y="NEXT")
-            yy = pdf.get_y() + 0.5
-            pdf.set_line_width(0.3)
-            pdf.line(tx, yy, tx + tot_w, yy)
-            pdf.line(tx, yy + 0.8, tx + tot_w, yy + 0.8)
-            pdf.set_y(yy + 1)
-        else:
-            pdf.set_x(tx)
-            pdf.set_font("Sarabun", size=9.5)
-            pdf.set_text_color(68, 74, 94)
-            pdf.cell(tot_w - 30, 6, text)
-            pdf.set_text_color(*INK)
-            pdf.cell(30, 6, _money(amount), align="R", new_x="LMARGIN", new_y="NEXT")
-    y = max(words_bottom, pdf.get_y()) + 18
-
-    # ช่องลงชื่อ 3 ช่อง
-    if y > 297 - 14 - 22:
-        pdf.add_page()
-        y = pdf.get_y() + 12
-    gap = 10
-    sign_w = (width - 2 * gap) / 3
-    pdf.set_draw_color(*MUTED)
-    pdf.set_line_width(0.2)
-    pdf.set_dash_pattern(dash=0.6, gap=0.8)
-    for i, role in enumerate(["ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้รับรอง (ลูกค้า)"]):
-        x = MARGIN + i * (sign_w + gap)
-        pdf.line(x, y, x + sign_w, y)
-        pdf.set_xy(x, y + 1.5)
-        pdf.set_font("Sarabun", size=9)
-        pdf.set_text_color(*INK)
-        pdf.cell(sign_w, 5, role, align="C", new_x="LEFT", new_y="NEXT")
-        pdf.set_text_color(*MUTED)
-        pdf.cell(sign_w, 5, "วันที่ ......../......../........", align="C")
-    pdf.set_dash_pattern()
-    return bytes(pdf.output())
 
 
 # ---------------------------------------------------------------- จำนวนเงินเป็นตัวอักษร

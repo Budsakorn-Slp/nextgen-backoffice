@@ -313,29 +313,33 @@ def _log_summary(fmt: str, s) -> None:
                   summary=f"Export ใบสรุปรายการซ่อม {s.options.doc_no} ({fmt}) {len(s.rows)} งาน")
 
 
-@bp.get("/repairs/summary")
-@require_permission("repairs", "export")
-def summary_page():
+def _summary_context() -> dict:
     s, statuses, company, status_text = _summary()
     cols, rows = repair_summary.table(s)
-    return render_template(
-        "repairs/summary.html", s=s, o=s.options, company=company, columns=repair_summary.COLUMNS,
+    return dict(
+        s=s, o=s.options, company=company, columns=repair_summary.COLUMNS,
         table_cols=cols, table_rows=rows, totals=repair_summary.totals(s), status_text=status_text,
         period_label=repair_summary.period_label(s), customer_lines=repair_summary.customer_lines(s.customer),
-        vat_modes=repair_summary.VAT_MODES, companies=intake.companies(s.options.customer_id),
-        statuses=list(statuses.values()), date_bases=repair_summary.DATE_BASES,
-        qcs=master.named_list("qc"), shops=master.named_list("shop"),
+        vat_modes=repair_summary.VAT_MODES, statuses=list(statuses.values()), date_bases=repair_summary.DATE_BASES,
         baht_text=repair_summary.baht_text, query=request.args.to_dict(flat=False), max_rows=repair_summary.MAX_ROWS,
         today=local_today())
 
 
-@bp.get("/repairs/summary.pdf")
+@bp.get("/repairs/summary")
 @require_permission("repairs", "export")
-def summary_pdf():
-    s, _statuses, company, status_text = _summary()
-    _log_summary("pdf", s)
-    data = repair_summary.to_pdf(s, company, status_text, local_today())
-    return _download(data, "application/pdf", export.filename(_doc_slug(s), "pdf"))
+def summary_page():
+    ctx = _summary_context()
+    return render_template("repairs/summary.html", companies=intake.companies(ctx["o"].customer_id),
+                           qcs=master.named_list("qc"), shops=master.named_list("shop"), **ctx)
+
+
+@bp.get("/repairs/summary/print")
+@require_permission("repairs", "export")
+def summary_print():
+    """ดาวน์โหลด PDF: หน้าแผ่น A4 template เดียวกับตัวอย่าง แล้วเปิดหน้าต่างบันทึกเป็น PDF ของเบราว์เซอร์"""
+    ctx = _summary_context()
+    _log_summary("pdf", ctx["s"])
+    return render_template("repairs/summary_print.html", **ctx)
 
 
 @bp.get("/repairs/summary.csv")

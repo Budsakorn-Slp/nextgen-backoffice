@@ -1,0 +1,68 @@
+{# แผ่น A4 ใบสรุปรายการซ่อม — template เดียวใช้ทั้งหน้าตัวอย่าง และหน้าดาวน์โหลด / พิมพ์ PDF #}
+    <article class="doc-sheet" aria-label="{{ _('ตัวอย่างใบสรุปรายการซ่อม') }}">
+      <header class="doc-head">
+        <div class="doc-issuer">
+          <span class="doc-logo" aria-hidden="true">NG</span>
+          <div>
+            <div class="doc-issuer-name">{{ company.name or 'NextGen Backoffice' }}</div>
+            {% if company.address %}<div class="text-pre-line">{{ company.address }}</div>{% endif %}
+            {% if company.phone %}<div>{{ _('โทร') }} {{ company.phone }}</div>{% endif %}
+            {% if company.tax_id %}<div>{{ _('เลขประจำตัวผู้เสียภาษี') }} {{ company.tax_id }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="doc-title-box">
+          <div class="doc-title">{{ _('ใบสรุปรายการซ่อม') }}</div>
+          <div class="doc-subtitle">Repair Summary</div>
+          <table class="doc-meta">
+            <tr><th>{{ _('เลขที่') }}</th><td>{{ o.doc_no }}</td></tr>
+            <tr><th>{{ _('วันที่ออก') }}</th><td>{{ today | thai_date }}</td></tr>
+            <tr><th>{{ _(period_label) }}</th><td>{{ o.period() }}</td></tr>
+            <tr><th>{{ _('จำนวนเครื่อง') }}</th><td>{{ s.rows | length }} {{ _('เครื่อง') }}</td></tr>
+          </table>
+        </div>
+      </header>
+
+      <section class="doc-party">
+        <div>
+          <div class="doc-label">{{ _('ลูกค้า') }}</div>
+          <div class="fw-semibold">{{ s.customer.full_name if s.customer else _('ทุกบริษัท') }}</div>
+          {% for line in customer_lines %}<div>{{ line }}</div>{% endfor %}
+        </div>
+        <div>
+          <div class="doc-label">{{ _('สถานะงาน') }}</div>
+          <div>{{ _(status_text) }}</div>
+        </div>
+      </section>
+
+      <table class="doc-table">
+        <thead><tr>
+          {% for c in table_cols %}<th class="c-{{ c.align }}{{ ' c-no' if c.key == 'no' }}">{{ _(c.header) }}</th>{% endfor %}
+        </tr></thead>
+        <tbody>
+        {% for values in table_rows %}
+          <tr>{% for c in table_cols %}<td class="c-{{ c.align }}{{ ' c-mono' if c.mono }}{{ ' text-pre-line' if c.key in ('sn', 'detail') }}">{{ values[loop.index0] }}</td>{% endfor %}</tr>
+        {% else %}
+          <tr><td colspan="{{ table_cols | length }}" class="doc-empty">{{ _('ไม่มีงานที่ปิดแล้วตามเงื่อนไขนี้') if o.closed_only else _('ไม่มีงานตามเงื่อนไขนี้') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+
+      <section class="doc-foot">
+        <div class="doc-words">
+          <div class="doc-label">{{ _('จำนวนเงิน (ตัวอักษร)') }}</div>
+          <div class="doc-words-box">({{ baht_text(s.total) }})</div>
+          {% if o.note %}<div class="doc-label mt-2">{{ _('หมายเหตุ') }}</div><div class="text-pre-line">{{ o.note }}</div>{% endif %}
+        </div>
+        <table class="doc-totals">
+          {% for label, amount, grand in totals %}
+          <tr class="{{ 'doc-grand' if grand }}"><th>{{ _(label) if not label.startswith('ภาษี') else _('ภาษีมูลค่าเพิ่ม') ~ ' ' ~ ('%g' % s.vat_rate) ~ '%' }}</th><td>{{ '{:,.2f}'.format(amount) }}</td></tr>
+          {% endfor %}
+        </table>
+      </section>
+
+      <section class="doc-signs">
+        {% for role in [_('ผู้จัดทำ'), _('ผู้ตรวจสอบ'), _('ผู้รับรอง (ลูกค้า)')] %}
+        <div class="doc-sign"><div class="doc-sign-line"></div><div>{{ role }}</div><div class="doc-sign-date">{{ _('วันที่') }} ......../......../........</div></div>
+        {% endfor %}
+      </section>
+    </article>

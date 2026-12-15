@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="{{ current_lang() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# ชื่อไฟล์ตอน "บันทึกเป็น PDF" มาจาก title #}
+  <title>{{ _('ใบสรุปรายการซ่อม') }} {{ o.doc_no }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="doc-print">
+  <div class="doc-print-bar">
+    <span><i class="bi bi-info-circle"></i> {{ _('เลือกเครื่องพิมพ์ "บันทึกเป็น PDF" (Save as PDF) แล้วกดบันทึก') }}</span>
+    <button class="btn btn-primary btn-sm" type="button" data-print-now>{{ _('ดาวน์โหลด PDF') }}</button>
+  </div>
+  <div class="doc-scroll" data-fit-sheet>
+    {% include "repairs/_summary_sheet.html" %}
+  </div>
+<script src="{{ url_for('static', filename='js/summary.js') }}"></script>
+</body>
+</html>

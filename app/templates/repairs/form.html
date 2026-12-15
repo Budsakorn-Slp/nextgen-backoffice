@@ -13,7 +13,8 @@
   <input type="hidden" name="customer_id" value="{{ customer.id }}">
   {% include "_confirm.html" %}
   <div class="row g-4">
-    <div class="col-lg-4 d-flex flex-column gap-4">
+    {# เรียงลงมาคอลัมน์เดียว: ลูกค้า → เครื่อง → อาการ/ราคา → สภาพเครื่อง ฯลฯ #}
+    <div class="col-12 d-flex flex-column gap-4">
       <div class="card"><div class="card-body">
         <div class="d-flex justify-content-between align-items-start">
           <div>
@@ -49,7 +50,7 @@
       </div>
     </div>
 
-    <div class="col-lg-8 d-flex flex-column gap-4">
+    <div class="col-12 d-flex flex-column gap-4">
       <div class="card"><div class="card-header">{{ _('อาการและรายการซ่อม') }}</div><div class="card-body">
         {{ field(form.problem_description, attrs={'rows': 3}) }}
         {% include "repairs/_symptoms.html" %}
