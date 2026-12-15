@@ -119,8 +119,14 @@ def test_repair_summary_closed_only(client, jobs, super_admin):  # noqa: F811
     r = client.get(base.replace("/summary?", "/summary.csv?"))
     assert r.status_code == 200 and r.mimetype == "text/csv"
     rows = list(csv.reader(io.StringIO(r.data.decode("utf-8").lstrip("﻿"))))
-    assert len(rows) == 1 + 2 + 2 and rows[-1][-1] == "1070.00"
-    assert client.post("/repairs/summary/printed", data={"doc_no": "RS1"}).status_code in (200, 400)
+    assert rows[0][0] == "ใบสรุปรายการซ่อม" and ["ลูกค้า", "ทุกบริษัท"] in rows  # หัวเอกสารเหมือนหน้าตัวอย่าง
+    head = rows.index(next(x for x in rows if x and x[0] == "ลำดับ"))
+    assert rows[head][-1] == "ราคา (บาท)" and {rows[head + 1][1], rows[head + 2][1]} == {c_pass, c_fail}
+    assert any(x[-2:] == ["จำนวนเงินรวมทั้งสิ้น", "1070.00"] for x in rows)
+    assert rows[-1][-1] == "หนึ่งพันเจ็ดสิบบาทถ้วน"
+    pdf = client.get(base.replace("/summary?", "/summary.pdf?") + "&doc_no=RS/1\"x")
+    assert pdf.status_code == 200 and pdf.data.startswith(b"%PDF") and pdf.mimetype == "application/pdf"
+    assert 'filename="repair-summary-RS1x-' in pdf.headers["Content-Disposition"]
     g = client.get(base.replace("/summary?", "/summary.csv?") + "&to=gsheet")
     assert g.status_code == 200 and not g.data.decode("utf-8").startswith("\ufeff")
     assert "google-sheet" in g.headers["Content-Disposition"]

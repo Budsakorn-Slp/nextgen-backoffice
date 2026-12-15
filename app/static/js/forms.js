@@ -21,7 +21,8 @@
   });
 
   // ฟอร์มตัวกรอง: เปลี่ยนตัวเลือก (select / checkbox / radio / วันที่) แล้วกรองทันที ไม่ต้องกดปุ่ม
-  $("form[data-autosubmit]").on("change", "select, input[type=checkbox], input[type=radio], input[type=date]", function () {
+  // ช่องพิมพ์ข้อความ: กรองเมื่อพิมพ์เสร็จ (กด Enter หรือออกจากช่อง)
+  $("form[data-autosubmit]").on("change", "select, input[type=checkbox], input[type=radio], input[type=date], input[type=search], input[type=text], textarea", function () {
     var form = this.form;
     // หน้ารายการ: เลือกสถานะเจาะจง → ดูทุกงาน (เปิด+ปิด) · เปลี่ยนงานเปิด/ปิด → ล้างสถานะที่ไม่เข้ากัน
     if (this.name === "status_id" && this.value && form.elements.state) { form.elements.state.value = "all"; }

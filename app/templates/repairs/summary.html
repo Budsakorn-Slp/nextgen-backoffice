@@ -1,18 +1,17 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header %}
-{% from "repairs/_status.html" import money %}
 {% block title %}{{ _('ใบสรุปรายการซ่อม') }}{% endblock %}
 {% block body_class %}doc-page{% endblock %}
 {% macro sel(value, current) %}{{ 'selected' if value|string == (current or '')|string }}{% endmacro %}
 {% block content %}
 <div class="doc-tools">
 {% call page_header(_('ใบสรุปรายการซ่อม'), _('เลือกเงื่อนไขแล้วดูตัวอย่าง A4 — ตัวอย่างคือหน้าที่พิมพ์ออกมาจริง')) %}
-  <button class="btn btn-primary" type="button" data-print-doc data-log-url="{{ url_for('repairs.summary_printed') }}" data-doc-no="{{ o.doc_no }}" {{ 'disabled' if not s.rows }}>
-    <i class="bi bi-printer"></i> {{ _('พิมพ์ / บันทึก PDF') }}</button>
+  <a class="btn btn-primary" href="{{ url_for('repairs.summary_pdf', **query) }}"><i class="bi bi-filetype-pdf"></i> {{ _('ดาวน์โหลด PDF') }}</a>
   <div class="dropdown">
     <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-box-arrow-up"></i> {{ _('ส่งออกไฟล์') }}</button>
     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-      <li><h6 class="dropdown-header">{{ _('ใบสรุปนี้') }}</h6></li>
+      <li><h6 class="dropdown-header">{{ _('ใบสรุปนี้ (ตามตัวอย่าง)') }}</h6></li>
+      <li><a class="dropdown-item" href="{{ url_for('repairs.summary_pdf', **query) }}"><i class="bi bi-filetype-pdf me-2"></i>PDF (A4)</a></li>
       <li><a class="dropdown-item" href="{{ url_for('repairs.summary_csv', **query) }}"><i class="bi bi-filetype-csv me-2"></i>CSV (Excel)</a></li>
       <li><a class="dropdown-item" href="{{ url_for('repairs.summary_csv', to='gsheet', **query) }}" data-open-after="https://sheets.new"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Google Sheet</a></li>
       <li><hr class="dropdown-divider"></li>
@@ -95,9 +94,8 @@
         <textarea class="form-control mb-3" id="note" name="note" rows="2" maxlength="500">{{ o.note }}</textarea>
         </div>
         </div>
-        <div class="d-grid gap-2 doc-filter-actions">
-          <button class="btn btn-primary" type="submit"><i class="bi bi-eye"></i> {{ _('แสดงตัวอย่าง') }}</button>
-          <a class="btn btn-link btn-sm" href="{{ url_for('repairs.summary_page') }}">{{ _('ล้างเงื่อนไข') }}</a>
+        <div class="doc-filter-actions">
+          <a class="btn btn-link btn-sm px-0" href="{{ url_for('repairs.summary_page') }}"><i class="bi bi-arrow-counterclockwise"></i> {{ _('ล้างเงื่อนไข') }}</a>
         </div>
       </div>
     </form>
@@ -107,6 +105,7 @@
   <div class="doc-preview">
     {% if s.truncated %}<div class="alert alert-warning doc-tools small">{{ _('งานเกิน {n} งาน แสดงเฉพาะ {n} งานแรก — กรุณาเลือกช่วงวันที่ให้แคบลง').replace('{n}', max_rows|string) }}</div>{% endif %}
     {% if s.unpriced %}<div class="alert alert-info doc-tools small"><i class="bi bi-info-circle"></i> {{ _('มี {n} งานที่ยังไม่มีราคา (แสดงเป็น -) ไม่ถูกนับในยอดรวม').replace('{n}', s.unpriced|string) }}</div>{% endif %}
+    <div class="doc-preview-tag"><i class="bi bi-eye"></i> {{ _('ตัวอย่าง A4 — ไฟล์ PDF ที่ดาวน์โหลดจะออกมาแบบนี้') }}</div>
     <div class="doc-scroll" data-fit-sheet>
     <article class="doc-sheet" aria-label="{{ _('ตัวอย่างใบสรุปรายการซ่อม') }}">
       <header class="doc-head">
@@ -125,7 +124,7 @@
           <table class="doc-meta">
             <tr><th>{{ _('เลขที่') }}</th><td>{{ o.doc_no }}</td></tr>
             <tr><th>{{ _('วันที่ออก') }}</th><td>{{ today | thai_date }}</td></tr>
-            <tr><th>{{ _('ช่วงวันที่ปิดงาน') if o.date_by == 'closed' else _('ช่วงวันที่รับเครื่อง') }}</th><td>{{ o.period() }}</td></tr>
+            <tr><th>{{ _(period_label) }}</th><td>{{ o.period() }}</td></tr>
             <tr><th>{{ _('จำนวนเครื่อง') }}</th><td>{{ s.rows | length }} {{ _('เครื่อง') }}</td></tr>
           </table>
         </div>
@@ -134,56 +133,24 @@
       <section class="doc-party">
         <div>
           <div class="doc-label">{{ _('ลูกค้า') }}</div>
-          {% if s.customer %}
-            <div class="fw-semibold">{{ s.customer.full_name }}</div>
-            {% set addr = [s.customer.address, s.customer.subdistrict, s.customer.district, s.customer.province, s.customer.postal_code] | select | join(' ') %}
-            {% if addr %}<div>{{ addr }}</div>{% endif %}
-            {% if s.customer.tax_id %}<div>{{ _('เลขประจำตัวผู้เสียภาษี') }} {{ s.customer.tax_id }}{% if s.customer.branch_code %} · {{ _('สาขา') }} {{ s.customer.branch_code }}{% endif %}</div>{% endif %}
-            {% if s.customer.phone %}<div>{{ _('โทร') }} {{ s.customer.phone }}</div>{% endif %}
-          {% else %}<div class="fw-semibold">{{ _('ทุกบริษัท') }}</div>{% endif %}
+          <div class="fw-semibold">{{ s.customer.full_name if s.customer else _('ทุกบริษัท') }}</div>
+          {% for line in customer_lines %}<div>{{ line }}</div>{% endfor %}
         </div>
         <div>
           <div class="doc-label">{{ _('สถานะงาน') }}</div>
-          {% set rname = statuses | selectattr('id', 'equalto', o.status_id) | map(attribute='name') | first %}
-          <div>{{ _(rname) if rname else (_('ทุกสถานะ') if o.scope == 'all' else _('งานที่ปิดแล้วทั้งหมด')) }}</div>
+          <div>{{ _(status_text) }}</div>
         </div>
       </section>
 
       <table class="doc-table">
         <thead><tr>
-          <th class="c-no">{{ _('ลำดับ') }}</th>
-          <th>{{ _('เลขที่งาน') }}</th>
-          {% if not s.customer %}<th>{{ _('บริษัท') }}</th>{% endif %}
-          <th>{{ _('เครื่อง') }}</th>
-          {% if 'sn' in o.columns %}<th>SN / IMEI</th>{% endif %}
-          {% if 'detail' in o.columns %}<th>{{ _('รายละเอียดการซ่อม') }}</th>{% endif %}
-          {% if 'result' in o.columns %}<th>{{ _('ผลการซ่อม') if o.closed_only else _('สถานะ') }}</th>{% endif %}
-          {% if 'received' in o.columns %}<th>{{ _('วันที่รับ') }}</th>{% endif %}
-          {% if 'closed' in o.columns %}<th>{{ _('วันที่ปิด') }}</th>{% endif %}
-          {% if 'owner' in o.columns %}<th>{{ _('ผู้รับผิดชอบ') }}</th>{% endif %}
-          {% if 'soh' in o.columns %}<th>SOH / ORI</th>{% endif %}
-          <th class="c-num">{{ _('ราคา (บาท)') }}</th>
+          {% for c in table_cols %}<th class="c-{{ c.align }}{{ ' c-no' if c.key == 'no' }}">{{ _(c.header) }}</th>{% endfor %}
         </tr></thead>
         <tbody>
-        {% for row in s.rows %}{% set r = row.repair %}
-          <tr>
-            <td class="c-no">{{ loop.index }}</td>
-            <td class="text-nowrap">{{ r.repair_code }}</td>
-            {% if not s.customer %}<td>{{ r.customer.full_name }}</td>{% endif %}
-            <td>{{ r.device.title }}</td>
-            {% if 'sn' in o.columns %}<td class="c-mono">{{ r.device.serial_number or '' }}{% if r.device.imei1 %}<div>{{ r.device.imei1 }}</div>{% endif %}</td>{% endif %}
-            {% if 'detail' in o.columns %}<td>
-              {% for d, p in row.items %}<div class="doc-item"><span>{{ _(d) }}</span>{% if p is not none and row.items|length > 1 %}<span class="doc-item-price">{{ money(p) }}</span>{% endif %}</div>{% else %}-{% endfor %}
-            </td>{% endif %}
-            {% if 'result' in o.columns %}<td>{{ _(r.status.name) }}</td>{% endif %}
-            {% if 'received' in o.columns %}<td class="text-nowrap">{{ r.received_at | thai_date }}</td>{% endif %}
-            {% if 'closed' in o.columns %}<td class="text-nowrap">{{ r.closed_at | thai_date }}</td>{% endif %}
-            {% if 'owner' in o.columns %}<td>{{ r.qc.name if r.qc else (r.technician.full_name if r.technician else '-') }}</td>{% endif %}
-            {% if 'soh' in o.columns %}<td class="text-nowrap">{{ (r.battery_health ~ '%') if r.battery_health is not none else '-' }} · {{ r.parts_origin or '-' }}</td>{% endif %}
-            <td class="c-num">{{ money(row.price) }}</td>
-          </tr>
+        {% for values in table_rows %}
+          <tr>{% for c in table_cols %}<td class="c-{{ c.align }}{{ ' c-mono' if c.mono }}{{ ' text-pre-line' if c.key in ('sn', 'detail') }}">{{ values[loop.index0] }}</td>{% endfor %}</tr>
         {% else %}
-          <tr><td colspan="12" class="doc-empty">{{ _('ไม่มีงานที่ปิดแล้วตามเงื่อนไขนี้') if o.closed_only else _('ไม่มีงานตามเงื่อนไขนี้') }}</td></tr>
+          <tr><td colspan="{{ table_cols | length }}" class="doc-empty">{{ _('ไม่มีงานที่ปิดแล้วตามเงื่อนไขนี้') if o.closed_only else _('ไม่มีงานตามเงื่อนไขนี้') }}</td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -195,12 +162,9 @@
           {% if o.note %}<div class="doc-label mt-2">{{ _('หมายเหตุ') }}</div><div class="text-pre-line">{{ o.note }}</div>{% endif %}
         </div>
         <table class="doc-totals">
-          <tr><th>{{ _('รวมเป็นเงิน') }}</th><td>{{ money(s.subtotal) }}</td></tr>
-          {% if o.vat != 'none' %}
-          <tr><th>{{ _('ราคาก่อนภาษี') }}</th><td>{{ money(s.before_vat) }}</td></tr>
-          <tr><th>{{ _('ภาษีมูลค่าเพิ่ม') }} {{ '%g' % s.vat_rate }}%</th><td>{{ money(s.vat_amount) }}</td></tr>
-          {% endif %}
-          <tr class="doc-grand"><th>{{ _('จำนวนเงินรวมทั้งสิ้น') }}</th><td>{{ money(s.total) }}</td></tr>
+          {% for label, amount, grand in totals %}
+          <tr class="{{ 'doc-grand' if grand }}"><th>{{ _(label) if not label.startswith('ภาษี') else _('ภาษีมูลค่าเพิ่ม') ~ ' ' ~ ('%g' % s.vat_rate) ~ '%' }}</th><td>{{ '{:,.2f}'.format(amount) }}</td></tr>
+          {% endfor %}
         </table>
       </section>
 

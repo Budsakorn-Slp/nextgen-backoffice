@@ -83,6 +83,10 @@
   "en": "SN/IMEI duplicates row {v1}",
   "zh": "SN/IMEI 与第 {v1} 行重复"
  },
+ "SOH / ORI": {
+  "en": "SOH / ORI",
+  "zh": "SOH / ORI"
+ },
  "SOH ต้องเป็นตัวเลข 0–100": {
   "en": "SOH must be a number 0–100",
   "zh": "SOH 必须为 0–100 的数字"
@@ -863,6 +867,10 @@
   "en": "Not repaired / closed",
   "zh": "维修失败 / 结单"
  },
+ "ดาวน์โหลด PDF": {
+  "en": "Download PDF",
+  "zh": "下载 PDF"
+ },
  "ดาวน์โหลดเทมเพลต": {
   "en": "Download template",
   "zh": "下载模板"
@@ -922,6 +930,10 @@
  "ตัวกรองเพิ่มเติม": {
   "en": "More filters",
   "zh": "更多筛选"
+ },
+ "ตัวอย่าง A4 — ไฟล์ PDF ที่ดาวน์โหลดจะออกมาแบบนี้": {
+  "en": "A4 preview — the downloaded PDF looks exactly like this",
+  "zh": "A4 预览 — 下载的 PDF 与此一致"
  },
  "ตัวอย่างก่อนนำเข้า": {
   "en": "Preview before import",
@@ -1610,10 +1622,6 @@
  "พอร์ตชาร์จมีปัญหา": {
   "en": "Charging port issue",
   "zh": "充电口故障"
- },
- "พิมพ์ / บันทึก PDF": {
-  "en": "Print / Save PDF",
-  "zh": "打印 / 保存 PDF"
  },
  "พิมพ์ชื่อ / เบอร์โทร / รหัสลูกค้า": {
   "en": "Type name / phone / customer code",
@@ -3795,10 +3803,6 @@
   "en": "Show",
   "zh": "显示"
  },
- "แสดงตัวอย่าง": {
-  "en": "Show preview",
-  "zh": "显示预览"
- },
  "แสดงรหัสผ่าน": {
   "en": "Show password",
   "zh": "显示密码"
@@ -3851,9 +3855,9 @@
   "en": "Job summary PDF",
   "zh": "工单汇总 PDF"
  },
- "ใบสรุปนี้": {
-  "en": "This summary",
-  "zh": "本汇总单"
+ "ใบสรุปนี้ (ตามตัวอย่าง)": {
+  "en": "This summary (as previewed)",
+  "zh": "本汇总单（与预览一致）"
  },
  "ใบสรุปรายการซ่อม": {
   "en": "Repair summary",

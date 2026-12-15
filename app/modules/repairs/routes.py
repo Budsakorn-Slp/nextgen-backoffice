@@ -291,48 +291,62 @@ def export_list(fmt: str):
 
 # ---------------------------------------------------------------- ใบสรุปรายการซ่อม (เมนู Export)
 def _summary():
+    """ข้อมูลชุดเดียวกันสำหรับหน้าตัวอย่าง / PDF / CSV / Google Sheet"""
     from decimal import Decimal
-    opts = repair_summary.SummaryOptions.from_args(request.args, repair_summary.statuses())
-    vat_rate = Decimal(str(settings_services.get("tax.vat_rate") or "7"))
-    return repair_summary.build(opts, vat_rate)
+    statuses = repair_summary.statuses()
+    opts = repair_summary.SummaryOptions.from_args(request.args, statuses)
+    s = repair_summary.build(opts, Decimal(str(settings_services.get("tax.vat_rate") or "7")))
+    company = {k: settings_services.get(f"company.{k}") for k in ("name", "address", "phone", "tax_id")}
+    return s, statuses, company, repair_summary.status_label(s, statuses)
+
+
+def _doc_slug(s) -> str:
+    """ชื่อไฟล์: ใช้เฉพาะตัวอักษรอังกฤษ/ตัวเลขจากเลขที่เอกสาร (กันอักขระแปลกใน header)"""
+    import re
+    return "repair-summary-" + (re.sub(r"[^A-Za-z0-9_-]", "", s.options.doc_no)[:30] or "doc")
+
+
+def _log_summary(fmt: str, s) -> None:
+    with transaction():
+        audit.log(AuditAction.EXPORT, "repair", None, actor_id=current_user.id, only_changes=False,
+                  after={"format": f"summary-{fmt}", "count": len(s.rows), "doc_no": s.options.doc_no},
+                  summary=f"Export ใบสรุปรายการซ่อม {s.options.doc_no} ({fmt}) {len(s.rows)} งาน")
 
 
 @bp.get("/repairs/summary")
 @require_permission("repairs", "export")
 def summary_page():
-    s = _summary()
-    company = {k: settings_services.get(f"company.{k}") for k in ("name", "address", "phone", "tax_id")}
+    s, statuses, company, status_text = _summary()
+    cols, rows = repair_summary.table(s)
     return render_template(
         "repairs/summary.html", s=s, o=s.options, company=company, columns=repair_summary.COLUMNS,
+        table_cols=cols, table_rows=rows, totals=repair_summary.totals(s), status_text=status_text,
+        period_label=repair_summary.period_label(s), customer_lines=repair_summary.customer_lines(s.customer),
         vat_modes=repair_summary.VAT_MODES, companies=intake.companies(s.options.customer_id),
-        statuses=list(repair_summary.statuses().values()), date_bases=repair_summary.DATE_BASES, qcs=master.named_list("qc"), shops=master.named_list("shop"),
+        statuses=list(statuses.values()), date_bases=repair_summary.DATE_BASES,
+        qcs=master.named_list("qc"), shops=master.named_list("shop"),
         baht_text=repair_summary.baht_text, query=request.args.to_dict(flat=False), max_rows=repair_summary.MAX_ROWS,
         today=local_today())
+
+
+@bp.get("/repairs/summary.pdf")
+@require_permission("repairs", "export")
+def summary_pdf():
+    s, _statuses, company, status_text = _summary()
+    _log_summary("pdf", s)
+    data = repair_summary.to_pdf(s, company, status_text, local_today())
+    return _download(data, "application/pdf", export.filename(_doc_slug(s), "pdf"))
 
 
 @bp.get("/repairs/summary.csv")
 @require_permission("repairs", "export")
 def summary_csv():
-    s = _summary()
+    s, _statuses, company, status_text = _summary()
     gsheet_target = request.args.get("to") == "gsheet"
-    fmt = "Google Sheet" if gsheet_target else "CSV"
-    with transaction():
-        audit.log(AuditAction.EXPORT, "repair", None, actor_id=current_user.id, only_changes=False,
-                  after={"format": "summary-gsheet" if gsheet_target else "summary-csv", "count": len(s.rows)},
-                  summary=f"Export ใบสรุปรายการซ่อม {fmt} {len(s.rows)} งาน")
-    name = export.filename("repair-summary-google-sheet" if gsheet_target else "repair-summary", "csv")
-    return _download(repair_summary.to_csv(s, bom=not gsheet_target), "text/csv", name)
-
-
-@bp.post("/repairs/summary/printed")
-@require_permission("repairs", "export")
-def summary_printed():
-    """บันทึกประวัติเมื่อกดพิมพ์ / บันทึก PDF (พิมพ์จากเบราว์เซอร์)"""
-    with transaction():
-        audit.log(AuditAction.EXPORT, "repair", None, actor_id=current_user.id, only_changes=False,
-                  after={"format": "summary-print", "doc_no": (request.form.get("doc_no") or "")[:40]},
-                  summary="พิมพ์ใบสรุปรายการซ่อม " + (request.form.get("doc_no") or "")[:40])
-    return {"ok": True}
+    _log_summary("gsheet" if gsheet_target else "csv", s)
+    name = export.filename(_doc_slug(s) + ("-google-sheet" if gsheet_target else ""), "csv")
+    return _download(repair_summary.to_csv(s, company, status_text, local_today(), bom=not gsheet_target),
+                     "text/csv", name)
 
 
 @bp.get("/repairs/<int:repair_id>/export.pdf")

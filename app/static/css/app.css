@@ -658,7 +658,12 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .doc-table tbody td { padding: 1.8mm; border-bottom: 1px solid #e4e6ee; vertical-align: top; }
 .doc-table tbody tr { break-inside: avoid; page-break-inside: avoid; }
 .doc-table thead { display: table-header-group; }
-.doc-table .c-no { width: 9mm; text-align: center; }
+.doc-table .c-no { width: 9mm; }
+.doc-table .c-center { text-align: center; }
+.doc-table .c-right { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.doc-preview-tag { display: inline-flex; align-items: center; gap: .4rem; margin-bottom: .5rem; padding: .25rem .7rem;
+  border-radius: 999px; background: var(--bs-body-bg); color: var(--bs-secondary-color); font-size: .8rem;
+  box-shadow: 0 1px 4px rgba(30, 34, 60, .08); }
 .doc-table .c-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .doc-table .c-mono { font-family: var(--bs-font-monospace); font-size: 8pt; }
 .doc-item { display: flex; justify-content: space-between; gap: 3mm; }
@@ -678,7 +683,8 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 
 @page { size: A4 portrait; margin: 10mm; }
 @media print {
-  .doc-page .app-sidebar, .doc-page .app-layout header, .doc-page .doc-tools, .doc-page .alert { display: none !important; }
+  .doc-page .app-sidebar, .doc-page .app-layout header, .doc-page .doc-tools, .doc-page .alert,
+  .doc-page .doc-preview-tag { display: none !important; }
   .doc-page, .doc-page .app-main, .doc-page .app-layout { background: #fff !important; padding: 0 !important; margin: 0 !important; }
   .doc-page .row { display: block; margin: 0; }
   .doc-page .doc-preview { width: 100%; }
