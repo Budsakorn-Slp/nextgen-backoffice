@@ -24,9 +24,9 @@ from app.modules.repairs.filters import RepairFilter, _date, base_stmt, local_to
 from app.modules.repairs.models import Repair
 
 MAX_ROWS = 500
-# คอลัมน์ที่เลือกแสดงได้ (ลำดับ เครื่อง และราคา แสดงเสมอ · เลขที่งานซ่อนไว้ก่อน ผู้ใช้ไม่ได้ใช้)
+# คอลัมน์ที่เลือกแสดงได้ (ลำดับ เครื่อง และราคา แสดงเสมอ)
+# เลขที่งานไม่แสดงในใบสรุป (ผู้ใช้ไม่ได้ใช้) — ระบบยังเก็บไว้อ้างอิงทุกงาน และบันทึกในประวัติการ export
 COLUMNS = {
-    "code": "เลขที่งาน",
     "sn": "SN / IMEI",
     "detail": "รายละเอียดการซ่อม",
     "result": "สถานะ / ผลการซ่อม",
@@ -202,8 +202,6 @@ def _owner(r: Repair) -> str:
 def columns(s: Summary) -> list[Col]:
     o = s.options
     cols = [Col("no", "ลำดับ", 9, "center", lambda n, row: str(n))]
-    if "code" in o.columns:
-        cols.append(Col("code", "เลขที่งาน", 21, "left", lambda n, row: row.repair.repair_code))
     if not s.customer:
         cols.append(Col("company", "บริษัท", 24, "left", lambda n, row: row.repair.customer.full_name))
     cols.append(Col("device", "เครื่อง", 30, "left", lambda n, row: row.repair.device.title))
@@ -220,7 +218,7 @@ def columns(s: Summary) -> list[Col]:
             f"{row.repair.battery_health}%" if row.repair.battery_health is not None else "-",
             row.repair.parts_origin or "-"))),
     }
-    cols += [optional[k] for k in COLUMNS if k in o.columns and k in optional]
+    cols += [optional[k] for k in COLUMNS if k in o.columns]
     cols.append(Col("price", "ราคา (บาท)", 19, "right", lambda n, row: _money(row.price)))
     return cols
 

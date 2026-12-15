@@ -105,26 +105,27 @@ def test_repair_summary_closed_only(client, jobs, super_admin):  # noqa: F811
     login(client, "root")
     start = (local_today().replace(day=1).replace(year=local_today().year - 1)).isoformat()
     base = f"/repairs/summary?date_from={start}&date_to={local_today().isoformat()}"
-    assert "เลขที่งาน" not in client.get(base).get_data(as_text=True).split("doc-table")[1]  # ซ่อนเป็นค่าเริ่มต้น
-    base += "&cols_set=1&cols=code&cols=sn&cols=detail&cols=result&cols=closed"
+    first = client.get(base + "&cols_set=1&cols=code").get_data(as_text=True)
+    assert "เลขที่งาน" not in first.split("doc-table")[1] and 'value="code"' not in first  # ไม่แสดง เลือกไม่ได้
     html = client.get(base).get_data(as_text=True)
     assert "ใบสรุปรายการซ่อม" in html and 'style="' not in html
     assert "SN-DASH-4" in html  # ค่าเริ่มต้นแสดง SN / IMEI
     with client.application.app_context():
-        c_open, c_pass, c_fail = (db.session.get(Repair, i).repair_code for i in (ids[1], ids[4], ids[5]))
-    assert c_pass in html and c_fail in html and c_open not in html  # เฉพาะงานที่ปิดแล้ว
+        c_pass = db.session.get(Repair, ids[4]).repair_code
+    assert "SN-DASH-4" in html and "SN-DASH-5" in html and "SN-DASH-1" not in html  # เฉพาะงานที่ปิดแล้ว
+    assert c_pass not in html  # เลขที่งานไม่อยู่ในใบสรุป
     assert "1,070.00" in html and "หนึ่งพันเจ็ดสิบบาทถ้วน" in html
     vat = client.get(base + "&vat=incl").get_data(as_text=True)
     assert "1,000.00" in vat and "70.00" in vat
-    cols = client.get(base.split("&cols_set")[0] + "&cols_set=1&cols=detail").get_data(as_text=True)
+    cols = client.get(base + "&cols_set=1&cols=detail").get_data(as_text=True)
     assert "SN-DASH-4" not in cols and "ทดสอบ" in cols
     r = client.get(base.replace("/summary?", "/summary.csv?"))
     assert r.status_code == 200 and r.mimetype == "text/csv"
     rows = list(csv.reader(io.StringIO(r.data.decode("utf-8").lstrip("﻿"))))
     assert rows[0][0] == "ใบสรุปรายการซ่อม" and ["ลูกค้า", "ทุกบริษัท"] in rows  # หัวเอกสารเหมือนหน้าตัวอย่าง
     head = rows.index(next(x for x in rows if x and x[0] == "ลำดับ"))
-    assert rows[head][-1] == "ราคา (บาท)" and rows[head][1] == "เลขที่งาน"
-    assert {rows[head + 1][1], rows[head + 2][1]} == {c_pass, c_fail}
+    assert rows[head][-1] == "ราคา (บาท)" and "เลขที่งาน" not in rows[head]
+    assert {rows[head + 1][3], rows[head + 2][3]} == {"SN-DASH-4", "SN-DASH-5"}
     assert any(x[-2:] == ["จำนวนเงินรวมทั้งสิ้น", "1070.00"] for x in rows)
     assert rows[-1][-1] == "หนึ่งพันเจ็ดสิบบาทถ้วน"
     # ดาวน์โหลด PDF = แผ่น A4 template เดียวกับหน้าตัวอย่าง (บันทึกเป็น PDF จากเบราว์เซอร์)
@@ -136,12 +137,11 @@ def test_repair_summary_closed_only(client, jobs, super_admin):  # noqa: F811
     assert "google-sheet" in g.headers["Content-Disposition"]
     # เลือกทุกสถานะ → มีงานที่ยังไม่ปิดด้วย (ช่วงวันที่ตามวันรับเครื่อง)
     every = client.get(base + "&status=all&date_by=received").get_data(as_text=True)
-    assert c_open in every and c_pass in every
+    assert "SN-DASH-1" in every and "SN-DASH-4" in every
     with client.application.app_context():
         received = str(_status("RECEIVED").id)
-        c_new = db.session.get(Repair, ids[0]).repair_code
     rec = client.get(base + "&status=" + received).get_data(as_text=True)  # สถานะยังไม่ปิด → ใช้วันที่รับเครื่องอัตโนมัติ
-    assert c_new in rec and c_pass not in rec and "ช่วงวันที่รับเครื่อง" in rec
+    assert "SN-DASH-0" in rec and "SN-DASH-4" not in rec and "ช่วงวันที่รับเครื่อง" in rec
 
 
 def test_repair_summary_permission_and_menu(client, jobs, super_admin):  # noqa: F811

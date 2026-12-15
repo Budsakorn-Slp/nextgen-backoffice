@@ -309,7 +309,8 @@ def _doc_slug(s) -> str:
 def _log_summary(fmt: str, s) -> None:
     with transaction():
         audit.log(AuditAction.EXPORT, "repair", None, actor_id=current_user.id, only_changes=False,
-                  after={"format": f"summary-{fmt}", "count": len(s.rows), "doc_no": s.options.doc_no},
+                  after={"format": f"summary-{fmt}", "count": len(s.rows), "doc_no": s.options.doc_no,
+                         "repair_codes": [row.repair.repair_code for row in s.rows]},  # อ้างอิงว่าใบนี้มีงานไหน
                   summary=f"Export ใบสรุปรายการซ่อม {s.options.doc_no} ({fmt}) {len(s.rows)} งาน")
 
 
