@@ -1,4 +1,4 @@
-# Render Blueprint (production, เสียเงิน): เว็บ (Docker: Gunicorn) + MySQL 8.4 (Private Service + Disk)
+# Render Blueprint (production, เสียเงิน): เว็บ (Docker: Gunicorn) + MySQL 8.4 (Private Service + Disk) + Cron สำรองข้อมูล
 # Dashboard → New → Blueprint → เลือก repo นี้ → Blueprint Path = render.production.yaml → ใส่ค่า R2_* → Apply
 # ค่าลับ (SECRET_KEY, รหัสผ่านฐานข้อมูล) Render สุ่มให้เอง — ไม่ต้องใส่ในไฟล์นี้
 services:
@@ -35,6 +35,8 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
+    # ไม่ deploy ตาม push ทุกครั้ง (main มีงานฟีเจอร์เข้าบ่อย) — ทดสอบบนตัวทดสอบก่อน แล้วกด Manual Deploy เอง
+    autoDeploy: false
     envVars:
       - key: FLASK_ENV
         value: production
@@ -83,4 +85,49 @@ services:
         sync: false
       # ข้อมูลตั้งต้นครั้งแรก (ค่าเดียวกับตัวทดสอบ / `flask data export` แล้ว base64) — โหลดเฉพาะตอนยังไม่มีผู้ใช้
       - key: SEED_DATA_B64
+        sync: false
+
+  # สำรองฐานข้อมูลทุกวัน 02:00 น. (เวลาไทย) → R2 (bucket private) — วิธีกู้คืนดู docker/render-backup/README.md
+  - type: cron
+    name: backoffice-db-backup
+    runtime: docker
+    plan: starter
+    region: singapore
+    schedule: "0 19 * * *"
+    dockerfilePath: ./docker/render-backup/Dockerfile
+    dockerContext: ./docker/render-backup
+    autoDeploy: false
+    envVars:
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: backoffice-mysql
+          property: host
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: backoffice
+      - key: DB_USER
+        value: backoffice
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: backoffice-mysql
+          envVarKey: MYSQL_PASSWORD
+      # ใช้เฉพาะตอนกู้คืนเข้าฐานข้อมูลใหม่ (ต้องสร้าง database)
+      - key: DB_ROOT_PASSWORD
+        fromService:
+          type: pserv
+          name: backoffice-mysql
+          envVarKey: MYSQL_ROOT_PASSWORD
+      - key: BACKUP_PREFIX
+        value: mysql/
+      # ค่าเดียวกับของเว็บ; R2_BACKUP_BUCKET = bucket private แยกสำหรับไฟล์สำรอง (เว้นว่าง = ใช้ R2_BUCKET)
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BACKUP_BUCKET
         sync: false
