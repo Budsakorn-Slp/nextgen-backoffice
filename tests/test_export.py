@@ -131,7 +131,18 @@ def test_repair_summary_closed_only(client, jobs, super_admin):  # noqa: F811
     # ดาวน์โหลด PDF = แผ่น A4 template เดียวกับหน้าตัวอย่าง (บันทึกเป็น PDF จากเบราว์เซอร์)
     printed = client.get(base.replace("/summary?", "/summary/print?")).get_data(as_text=True)
     sheet = html[html.index('<article class="doc-sheet"'):html.index("</article>")]
+    assert "NextGen Backoffice" not in sheet and ">NG<" in sheet  # ไม่ใช้ชื่อเว็บแทนชื่อกิจการ
     assert sheet in printed and "data-print-now" in printed and 'style="' not in printed
+    # Excel จัดหน้า A4: ไฟล์ .xlsx จริง มีหัวเอกสาร ตาราง ยอดรวม ตั้งค่าพิมพ์ A4
+    import zipfile
+    x = client.get(base.replace("/summary?", "/summary.xlsx?") + "&note=ชำระ <30> วัน")
+    assert x.status_code == 200 and x.data[:2] == b"PK" and x.headers["Content-Disposition"].endswith('.xlsx"')
+    with zipfile.ZipFile(io.BytesIO(x.data)) as z:
+        sheet = z.read("xl/worksheets/sheet1.xml").decode("utf-8")
+        assert "xl/styles.xml" in z.namelist() and "Print_Titles" in z.read("xl/workbook.xml").decode("utf-8")
+    assert 'paperSize="9"' in sheet and "ใบสรุปรายการซ่อม" in sheet and "SN-DASH-4" in sheet
+    assert "<v>1070.00</v>" in sheet and "หนึ่งพันเจ็ดสิบบาทถ้วน" in sheet and "ชำระ &lt;30&gt; วัน" in sheet
+    assert c_pass not in sheet
     g = client.get(base.replace("/summary?", "/summary.csv?") + "&to=gsheet")
     assert g.status_code == 200 and not g.data.decode("utf-8").startswith("\ufeff")
     assert "google-sheet" in g.headers["Content-Disposition"]

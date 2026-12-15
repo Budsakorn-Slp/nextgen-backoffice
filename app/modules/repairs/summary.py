@@ -265,7 +265,7 @@ def to_csv(s: Summary, company: dict, status_text: str, today: date, bom: bool =
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\r\n")
     safe = lambda row: [export._safe(v) for v in row]  # noqa: E731
-    w.writerow(safe(["ใบสรุปรายการซ่อม", company.get("name") or "NextGen Backoffice"]))
+    w.writerow(safe(["ใบสรุปรายการซ่อม", company.get("name") or "NG"]))
     w.writerow(safe(["เลขที่", o.doc_no]))
     w.writerow(safe(["วันที่ออก", format_thai_date(today)]))
     w.writerow(safe([period_label(s), o.period()]))

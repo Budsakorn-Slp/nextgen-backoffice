@@ -23,6 +23,14 @@
   "en": "Body scratched",
   "zh": "机身有划痕"
  },
+ "CSV (ข้อมูลล้วน)": {
+  "en": "CSV (data only)",
+  "zh": "CSV（仅数据）"
+ },
+ "Excel (จัดหน้า A4)": {
+  "en": "Excel (A4 layout)",
+  "zh": "Excel（A4 排版）"
+ },
  "Export / ใบสรุปงานซ่อม": {
   "en": "Export / Repair summary",
   "zh": "导出 / 维修汇总单"

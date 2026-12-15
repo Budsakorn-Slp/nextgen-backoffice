@@ -13,7 +13,8 @@
     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
       <li><h6 class="dropdown-header">{{ _('ใบสรุปนี้ (ตามตัวอย่าง)') }}</h6></li>
       <li><a class="dropdown-item" href="{{ url_for('repairs.summary_print', **query) }}" target="_blank" rel="noopener"><i class="bi bi-filetype-pdf me-2"></i>PDF (A4)</a></li>
-      <li><a class="dropdown-item" href="{{ url_for('repairs.summary_csv', **query) }}"><i class="bi bi-filetype-csv me-2"></i>CSV (Excel)</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('repairs.summary_xlsx', **query) }}"><i class="bi bi-file-earmark-excel me-2"></i>{{ _('Excel (จัดหน้า A4)') }}</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('repairs.summary_csv', **query) }}"><i class="bi bi-filetype-csv me-2"></i>{{ _('CSV (ข้อมูลล้วน)') }}</a></li>
       <li><a class="dropdown-item" href="{{ url_for('repairs.summary_csv', to='gsheet', **query) }}" data-open-after="https://sheets.new"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Google Sheet</a></li>
       <li><hr class="dropdown-divider"></li>
       <li><h6 class="dropdown-header">{{ _('รายการงานซ่อมทั้งหมด (ทุกสถานะ)') }}</h6></li>

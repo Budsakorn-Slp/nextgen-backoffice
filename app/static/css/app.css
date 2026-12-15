@@ -642,6 +642,8 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .doc-head { display: flex; justify-content: space-between; gap: 8mm; padding-bottom: 5mm; border-bottom: 2px solid #1f2333; }
 .doc-issuer { display: flex; gap: 4mm; font-size: 9pt; color: #444a5e; }
 .doc-issuer-name { font-size: 12pt; font-weight: 700; color: #1f2333; }
+/* พิมพ์ / บันทึก PDF: ให้พื้นสีโลโก้ หัวตาราง และกล่องจำนวนเงินติดไปด้วย (เบราว์เซอร์ตัดพื้นหลังโดยค่าเริ่มต้น) */
+.doc-sheet, .doc-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .doc-logo { flex: none; width: 15mm; height: 15mm; border-radius: 3mm; background: #1f2333; color: #fff; display: inline-flex;
   align-items: center; justify-content: center; font-weight: 800; font-size: 12pt; letter-spacing: .5px; }
 .doc-title-box { text-align: right; min-width: 62mm; }

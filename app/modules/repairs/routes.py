@@ -343,6 +343,18 @@ def summary_print():
     return render_template("repairs/summary_print.html", **ctx)
 
 
+@bp.get("/repairs/summary.xlsx")
+@require_permission("repairs", "export")
+def summary_xlsx():
+    """Excel จัดหน้าแบบแผ่น A4 เดียวกับตัวอย่าง (หัวกระดาษ ตาราง ยอดรวม ช่องลงชื่อ ตั้งค่าพิมพ์ A4)"""
+    from app.modules.repairs import summary_xlsx as xlsx
+    s, _statuses, company, status_text = _summary()
+    _log_summary("xlsx", s)
+    return _download(xlsx.build(s, company, status_text, local_today()),
+                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                     export.filename(_doc_slug(s), "xlsx"))
+
+
 @bp.get("/repairs/summary.csv")
 @require_permission("repairs", "export")
 def summary_csv():

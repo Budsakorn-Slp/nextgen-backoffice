@@ -4,7 +4,8 @@
         <div class="doc-issuer">
           <span class="doc-logo" aria-hidden="true">NG</span>
           <div>
-            <div class="doc-issuer-name">{{ company.name or 'NextGen Backoffice' }}</div>
+            {# ชื่อกิจการจากหน้าตั้งค่า (ยังไม่ตั้ง = แสดงแค่โลโก้ NG ไม่ใช้ชื่อเว็บแทน) #}
+            {% if company.name %}<div class="doc-issuer-name">{{ company.name }}</div>{% endif %}
             {% if company.address %}<div class="text-pre-line">{{ company.address }}</div>{% endif %}
             {% if company.phone %}<div>{{ _('โทร') }} {{ company.phone }}</div>{% endif %}
             {% if company.tax_id %}<div>{{ _('เลขประจำตัวผู้เสียภาษี') }} {{ company.tax_id }}</div>{% endif %}
