@@ -27,7 +27,8 @@ services:
         value: UTC
 
   - type: web
-    name: nextgen-backoffice
+    # ชื่อไม่ซ้ำกับตัวทดสอบ (nextgen-backoffice) — Blueprint จะไม่ไปแตะตัวทดสอบเดิม
+    name: nextgen-backoffice-prod
     runtime: docker
     plan: starter
     region: singapore
@@ -79,4 +80,7 @@ services:
       - key: R2_SECRET_ACCESS_KEY
         sync: false
       - key: R2_BUCKET
+        sync: false
+      # ข้อมูลตั้งต้นครั้งแรก (ค่าเดียวกับตัวทดสอบ / `flask data export` แล้ว base64) — โหลดเฉพาะตอนยังไม่มีผู้ใช้
+      - key: SEED_DATA_B64
         sync: false

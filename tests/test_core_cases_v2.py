@@ -330,6 +330,15 @@ def test_mig_01_data_export_restore_roundtrip(app, job, tmp_path):
             db.session.execute(db.text(f"DELETE FROM {t}"))
         db.session.execute(db.text("SET FOREIGN_KEY_CHECKS=1"))
         db.session.commit()
+    # --if-empty (เครื่องจริง): มีผู้ใช้อยู่แล้ว → ข้าม ไม่ทับข้อมูล
+    r = runner.invoke(args=["data", "restore", str(path), "--yes", "--if-empty"])
+    assert r.exit_code == 0 and "ข้าม" in r.output
+    with app.app_context():
+        assert not ms.named_list("qc")
+    # ไฟล์มีบริษัทผู้ออกเอกสาร (issuer_companies) ด้วย
+    import gzip
+    import json
+    assert "issuer_companies" in json.loads(gzip.open(path, "rt", encoding="utf-8").read())["tables"]
     r = runner.invoke(args=["data", "restore", str(path), "--yes"])
     assert r.exit_code == 0, r.output
     with app.app_context():

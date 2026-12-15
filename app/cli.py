@@ -207,7 +207,9 @@ def data_export(path: str) -> None:
 @data_cli.command("restore")
 @click.argument("path", type=click.Path(exists=True, dir_okay=False))
 @click.option("--yes", is_flag=True, help="ยืนยันว่าจะแทนที่ข้อมูลตั้งต้นทั้งหมดในฐานข้อมูลนี้")
-def data_restore(path: str, yes: bool) -> None:
+@click.option("--if-empty", is_flag=True,
+              help="โหลดเฉพาะครั้งแรก (ยังไม่มีผู้ใช้ในระบบ) — ใช้กับเครื่องจริง ไม่ทับข้อมูลที่แก้ไขไว้แล้ว")
+def data_restore(path: str, yes: bool, if_empty: bool) -> None:
     """แทนที่ตารางข้อมูลตั้งต้นด้วยข้อมูลจากไฟล์ — ใช้กับเครื่องใหม่ที่ยังไม่มีงานซ่อมเท่านั้น"""
     import gzip
     import json
@@ -218,6 +220,11 @@ def data_restore(path: str, yes: bool) -> None:
 
     if not yes:
         raise click.ClickException("คำสั่งนี้แทนที่ผู้ใช้ บริษัท และใบราคาทั้งหมด — ใส่ --yes เพื่อยืนยัน")
+    if if_empty:
+        users = Table("users", MetaData(), autoload_with=db.engine)
+        if db.session.execute(select(func.count()).select_from(users)).scalar():
+            click.echo("มีผู้ใช้ในระบบแล้ว — ข้ามการโหลดข้อมูลตั้งต้น")
+            return
     with gzip.open(path, "rt", encoding="utf-8") as f:
         data = json.load(f)
     current = _alembic_version()
