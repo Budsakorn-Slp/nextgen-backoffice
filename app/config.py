@@ -79,7 +79,7 @@ class BaseConfig:
     APP_TIMEZONE = _env("APP_TIMEZONE", "Asia/Bangkok")
 
     # ---- Upload / Storage ----
-    # รูปต้นฉบับรับได้ถึงขนาดนี้ (ระบบย่อให้ไฟล์ที่เก็บไม่เกิน 6 MB) · วิดีโอ MP4/MOV ไม่เกิน 200 MB และ 1 นาที
+    # รูปต้นฉบับรับได้ถึงขนาดนี้ (ระบบย่อให้ไฟล์ที่เก็บไม่เกิน 6 MB) · วิดีโอ MP4/MOV ไม่เกิน 200 MB และ 1 นาที 30 วินาที
     UPLOAD_MAX_BYTES = _int("UPLOAD_MAX_BYTES", 30 * 1024 * 1024)
     VIDEO_MAX_BYTES = _int("VIDEO_MAX_BYTES", 200 * 1024 * 1024)
     # ทั้งคำขอ (หน้ารับเครื่องแนบรูปจากมือถือได้หลายรูปพร้อมกัน) — ขนาดต่อไฟล์ยังจำกัดด้วย UPLOAD_MAX_BYTES

@@ -70,16 +70,7 @@
   </div>
 
   {% if can('repairs', 'export') %}
-  <div class="dropdown">
-    <button class="btn ov-fbtn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Export"><i class="bi bi-download"></i></button>
-    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', tab=tab, **f.to_args()) }}"><i class="bi bi-filetype-csv me-2"></i>CSV (Excel)</a></li>
-      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', to='gsheet', tab=tab, **f.to_args()) }}" data-open-after="https://sheets.new"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Google Sheet</a></li>
-      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='pdf', tab=tab, **f.to_args()) }}"><i class="bi bi-filetype-pdf me-2"></i>PDF (A4)</a></li>
-      <li><hr class="dropdown-divider"></li>
-      <li><span class="dropdown-item-text small text-secondary ov-export-hint">{{ _('Google Sheet: ไฟล์ CSV จะถูกดาวน์โหลดและเปิดชีตใหม่ให้ — เลือก ไฟล์ › นำเข้า › อัปโหลด') }}</span></li>
-    </ul>
-  </div>
+  <a class="btn ov-fbtn" href="{{ url_for('repairs.summary_page') }}" aria-label="{{ _('ใบสรุปรายการซ่อม') }}" title="{{ _('ใบสรุปรายการซ่อม') }}"><i class="bi bi-box-arrow-up"></i></a>
   {% endif %}
 </div>
 

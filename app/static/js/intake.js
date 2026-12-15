@@ -132,12 +132,21 @@
   }
   lookup.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); search(); } });
   $("lookup-btn").addEventListener("click", search);
+  // ล้างข้อมูลเครื่องทั้งหมด (เครื่องเดิมที่ค้นเจอ / ค่าที่ OCR เคยเติม) — ใช้ตอน "ไม่ใช่เครื่องนี้" และตอนอ่านสติ๊กเกอร์ใหม่
+  var DEVICE_EXTRA = ["battery_health", "parts_origin"];
+  function resetDevice(message) {
+    deviceId.value = "";
+    lookup.value = "";
+    FIELDS.concat(DEVICE_EXTRA).forEach(function (k) {
+      var el = form.elements[k];
+      if (el) { el.value = ""; el.classList.remove("ocr-filled", "is-invalid"); }
+    });
+    result.replaceChildren(text("span", "text-secondary", message));
+    refreshPrices();
+  }
   result.addEventListener("click", function (e) {
     if (!e.target.hasAttribute("data-clear-device")) return;
-    deviceId.value = "";
-    FIELDS.forEach(function (k) { var el = form.elements[k]; if (el) el.value = ""; });
-    result.replaceChildren(text("span", "text-secondary", t("เครื่องใหม่ — กรอกรายละเอียดด้านล่าง")));
-    refreshPrices();
+    resetDevice(t("เครื่องใหม่ — กรอกรายละเอียดด้านล่าง"));
   });
   // ห้าม Enter ในช่องอื่นส่งฟอร์มโดยไม่ตั้งใจ (เครื่องสแกนบาร์โค้ดส่ง Enter ต่อท้าย)
   form.addEventListener("keydown", function (e) {
@@ -176,23 +185,7 @@
     $("scan-stop").addEventListener("click", stop);
   }
 
-  // ---------- พรีวิวรูป
-  document.querySelectorAll("input[type=file][data-preview]").forEach(function (input) {
-    input.addEventListener("change", function () {
-      var box = $(input.getAttribute("data-preview"));
-      box.querySelectorAll("[data-from='" + input.id + "']").forEach(function (n) { n.remove(); });
-      if (!input.id) input.id = "f" + Math.random().toString(36).slice(2);
-      Array.prototype.forEach.call(input.files, function (f) {
-        var video = /^video\//.test(f.type) || /\.(mp4|mov|m4v)$/i.test(f.name);
-        var img = document.createElement(video ? "video" : "img");
-        img.src = URL.createObjectURL(f); img.className = "thumb";
-        if (video) { img.muted = true; img.preload = "metadata"; } else { img.alt = f.name; }
-        img.setAttribute("data-from", input.id);
-        box.append(img);
-      });
-      summary();
-    });
-  });
+  // พรีวิวรูป / วิดีโอ + ปุ่มลบ: app.js (input[data-media][data-preview])
 
   // ---------- แถบสรุปล่างจอ: บริษัท · เครื่อง · จำนวนอาการ
   function selectedText(sel) { return sel.value ? sel.options[sel.selectedIndex].text : ""; }
@@ -238,6 +231,7 @@
       .then(function (res) {
         if (!res.ok) throw new Error((res.j.error && t(res.j.error)) || t("อ่านรูปไม่สำเร็จ"));
         var f = res.j.fields, filled = [];
+        if (res.j.found) resetDevice(t("กำลังค้นหาเครื่องจากสติ๊กเกอร์ใหม่…"));  // สติ๊กเกอร์ใหม่ = เครื่องใหม่ ไม่ใช้ค่าเก่า
         [["model_id", t("รุ่น")], ["capacity", t("ความจุ")], ["color", t("สี")], ["battery_health", "SOH"],
          ["model_number", "Model Number"], ["serial_number", "SN"], ["imei1", "IMEI"], ["imei2", null]]
           .forEach(function (p) { if (setField(p[0], f[p[0]]) && p[1]) filled.push(p[1]); });
@@ -264,8 +258,20 @@
         ocrStatus.textContent = e.message || t("อ่านรูปไม่สำเร็จ — กรอกเองได้");
       });
   }
-  form.querySelectorAll("input[type=file][data-ocr]").forEach(function (input) {
-    input.addEventListener("change", function () { if (input.files.length) runOcr(input.files[0]); });
+  var ocrInputs = form.querySelectorAll("input[type=file][data-ocr]");
+  ocrInputs.forEach(function (input) {
+    input.addEventListener("change", function () {
+      if (!input.files.length) return;
+      var file = input.files[input.files.length - 1];
+      // เก็บเฉพาะรูปสติ๊กเกอร์ล่าสุด: ล้างรูปเก่าทั้งในช่องนี้และอีกช่อง
+      ocrInputs.forEach(function (other) {
+        if (other === input) return;
+        other._kept = [];
+        other.value = "";
+        document.querySelectorAll("#sticker-prev [data-from='" + other.id + "']").forEach(function (n) { n.remove(); });
+      });
+      runOcr(file);
+    });
   });
   refreshPrices();
 })();

@@ -45,8 +45,8 @@
   });
 
   // ---------- ไฟล์แนบ (รูป / วิดีโอ) — input[data-media]
-  // รูปเกิน 6 MB → ย่อในเครื่องก่อนส่ง (เซิร์ฟเวอร์ย่อซ้ำอีกชั้น) · วิดีโอต้องยาวไม่เกิน 1 นาทีและไม่เกิน 200 MB
-  var IMAGE_MAX = 6 * 1024 * 1024, VIDEO_MAX = 200 * 1024 * 1024, VIDEO_SECONDS = 60;
+  // รูปเกิน 6 MB → ย่อในเครื่องก่อนส่ง (เซิร์ฟเวอร์ย่อซ้ำอีกชั้น) · วิดีโอต้องยาวไม่เกิน 1 นาที 30 วินาทีและไม่เกิน 200 MB
+  var IMAGE_MAX = 6 * 1024 * 1024, VIDEO_MAX = 200 * 1024 * 1024, VIDEO_SECONDS = 90;
   var mediaPending = 0;
 
   function isVideo(f) { return /^video\//.test(f.type) || /\.(mp4|mov|m4v)$/i.test(f.name); }
@@ -82,54 +82,80 @@
     });
   }
 
-  async function checkMedia(input) {
-    var keep = [], problems = [], changed = false;
-    for (var i = 0; i < input.files.length; i++) {
-      var f = input.files[i];
+  // ตรวจ / ย่อไฟล์ที่เพิ่งเลือก → คืนไฟล์ที่ใช้ได้
+  async function checkMedia(files) {
+    var keep = [], problems = [];
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
       if (isVideo(f)) {
-        if (f.size > VIDEO_MAX) { problems.push(f.name + ": " + t("วิดีโอใหญ่เกิน 200 MB")); changed = true; continue; }
+        if (f.size > VIDEO_MAX) { problems.push(f.name + ": " + t("วิดีโอใหญ่เกิน 200 MB")); continue; }
         var sec = await videoSeconds(f);
         if (sec && sec > VIDEO_SECONDS + 0.5) {
-          problems.push(f.name + ": " + t("วิดีโอยาวเกิน 1 นาที ({n} วินาที)", { n: Math.round(sec) }));
-          changed = true; continue;
+          problems.push(f.name + ": " + t("วิดีโอยาวเกิน 1 นาที 30 วินาที ({n} วินาที)", { n: Math.round(sec) }));
+          continue;
         }
         keep.push(f);
       } else {
         var small = f;
         try { small = await shrinkImage(f); } catch (e) { small = f; }
-        if (small !== f) changed = true;
         keep.push(small);
       }
     }
-    if (changed && window.DataTransfer) {
-      var dt = new DataTransfer();
-      keep.forEach(function (f) { dt.items.add(f); });
-      input.files = dt.files;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    }
     if (problems.length) window.alert(problems.join("\n"));
+    return keep;
   }
 
-  document.addEventListener("change", function (e) {
-    var input = e.target;
-    if (!input.matches || !input.matches("input[type=file][data-media]") || input._mediaChecking) return;
-    if (!input.files.length) return;
-    input._mediaChecking = true; mediaPending++;
-    checkMedia(input).finally(function () { input._mediaChecking = false; mediaPending--; });
-  }, true);
+  function setFiles(input, list) {
+    var dt = new DataTransfer();
+    list.forEach(function (f) { dt.items.add(f); });
+    input.files = dt.files;
+  }
 
-  // พรีวิวไฟล์ที่เลือก (หน้ารับเครื่องใช้ intake.js ของตัวเอง)
-  $(document).on("change", "input[type=file][data-media][data-preview]:not(#intake-form *)", function () {
-    var box = document.getElementById(this.getAttribute("data-preview"));
+  // พรีวิว + ปุ่มลบรายไฟล์ (กล่องเดียวใช้ร่วมกันหลายช่องได้ — แยกด้วย data-from)
+  function renderPreview(input) {
+    var box = document.getElementById(input.getAttribute("data-preview") || "");
     if (!box) return;
-    box.replaceChildren();
-    Array.prototype.forEach.call(this.files, function (f) {
+    if (!input.id) input.id = "f" + Math.random().toString(36).slice(2);
+    box.querySelectorAll("[data-from='" + input.id + "']").forEach(function (n) { n.remove(); });
+    var list = input._kept || Array.prototype.slice.call(input.files);
+    list.forEach(function (f, idx) {
+      var wrap = document.createElement("div");
+      wrap.className = "thumb-wrap"; wrap.setAttribute("data-from", input.id);
       var el = document.createElement(isVideo(f) ? "video" : "img");
       el.src = URL.createObjectURL(f); el.className = "thumb";
       if (el.tagName === "VIDEO") { el.muted = true; el.preload = "metadata"; } else { el.alt = f.name; }
-      box.append(el);
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "thumb-del";
+      del.setAttribute("aria-label", t("ลบไฟล์นี้") + " " + f.name); del.title = t("ลบไฟล์นี้");
+      del.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
+      del.addEventListener("click", function () {
+        var kept = (input._kept || Array.prototype.slice.call(input.files)).slice();
+        kept.splice(idx, 1);
+        input._kept = kept;
+        if (window.DataTransfer) setFiles(input, kept);
+        renderPreview(input);
+        input.dispatchEvent(new CustomEvent("media-removed", { bubbles: true }));
+      });
+      wrap.append(el, del);
+      box.append(wrap);
     });
-  });
+  }
+
+  // เลือกไฟล์เพิ่ม → ต่อท้ายไฟล์เดิม (ไม่ทับ) เช่น ถ่ายรูปทีละรูปหลายครั้ง
+  document.addEventListener("change", function (e) {
+    var input = e.target;
+    if (!input.matches || !input.matches("input[type=file][data-media]")) return;
+    var fresh = Array.prototype.slice.call(input.files);
+    var before = input.hasAttribute("data-media-replace") ? [] : (input._kept || []);  // สติ๊กเกอร์: ใช้รูปล่าสุดรูปเดียว
+    if (!window.DataTransfer) { renderPreview(input); return; }  // เบราว์เซอร์เก่า: ใช้ไฟล์ชุดล่าสุดอย่างเดียว
+    if (!fresh.length) { setTimeout(function () { setFiles(input, before); }); return; }  // กดยกเลิก → คงไฟล์เดิม
+    mediaPending++;
+    checkMedia(fresh).then(function (ok) {
+      input._kept = before.concat(ok);
+      setFiles(input, input._kept);
+      renderPreview(input);
+    }).finally(function () { mediaPending--; });
+  }, true);
 
   // ฟอร์มที่ต้องมีไฟล์แนบอย่างน้อย 1 ไฟล์
   $(document).on("submit", "form[data-require-media]", function (e) {

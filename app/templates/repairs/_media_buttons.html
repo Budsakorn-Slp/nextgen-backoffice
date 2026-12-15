@@ -1,0 +1,11 @@
+{# ปุ่มแนบไฟล์ 3 แบบ: ถ่ายรูป · ถ่ายวิดีโอ · เลือกไฟล์ (รูป/วิดีโอ) — ทุกช่องใช้ชื่อเดียวกัน พรีวิว + ปุ่มลบจาก app.js #}
+{% macro media_buttons(name, preview) -%}
+<div class="media-buttons">
+  <label class="btn btn-light btn-sm"><i class="bi bi-camera-fill"></i> {{ _('ถ่ายรูป') }}
+    <input class="visually-hidden" type="file" name="{{ name }}" accept="image/*" capture="environment" data-media data-preview="{{ preview }}"></label>
+  <label class="btn btn-light btn-sm"><i class="bi bi-camera-video-fill"></i> {{ _('ถ่ายวิดีโอ') }}
+    <input class="visually-hidden" type="file" name="{{ name }}" accept="video/*" capture="environment" data-media data-preview="{{ preview }}"></label>
+  <label class="btn btn-light btn-sm"><i class="bi bi-paperclip"></i> {{ _('เลือกไฟล์') }}
+    <input class="visually-hidden" type="file" name="{{ name }}" accept="image/*,video/mp4,video/quicktime,video/*" multiple data-media data-preview="{{ preview }}"></label>
+</div>
+{%- endmacro %}

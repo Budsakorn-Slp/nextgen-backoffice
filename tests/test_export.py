@@ -75,3 +75,65 @@ def test_customer_menu_removed(client, super_admin):
     login(client, "root")
     html = client.get("/").get_data(as_text=True)
     assert 'href="/customers"' not in html and 'href="/companies"' in html
+
+
+# ---------------------------------------------------------------- ตัวกรองรายการ + ใบสรุปรายการซ่อม
+def test_list_filter_status_with_state_and_text_search(client, jobs, super_admin):  # noqa: F811
+    from tests.test_dashboard import _list_ids
+    ids = jobs["ids"]
+    with client.application.app_context():
+        closed = _status("CLOSED_PASS").id
+        # แท็บสถานะ (ไม่ระบุ state) → ดูตามสถานะ · ระบุ state ขัดกัน → ไม่พบ (ไม่ใช่เมินตัวเลือก)
+        assert _list_ids({"status_id": str(closed)}) == {ids[4]}
+        assert _list_ids({"status_id": str(closed), "state": "open"}) == set()
+        # ค้นหาจากชื่อรุ่นได้
+        assert _list_ids({"q": "iPhone 13", "state": "all"}) == {ids[1], ids[3], ids[5]}
+    login(client, "root")
+    html = client.get("/repairs").get_data(as_text=True)
+    assert "data-autosubmit" in html and "/repairs/summary" in html and "bi-download" not in html
+
+
+def test_repair_summary_closed_only(client, jobs, super_admin):  # noqa: F811
+    from decimal import Decimal
+    from sqlalchemy import update
+    from app.modules.repairs.models import Repair
+    from app.modules.repairs.filters import local_today
+    ids = jobs["ids"]
+    with client.application.app_context():
+        db.session.execute(update(Repair).where(Repair.id.in_([ids[1], ids[4]])).values(actual_price=Decimal("1070")))
+        db.session.commit()
+    login(client, "root")
+    start = (local_today().replace(day=1).replace(year=local_today().year - 1)).isoformat()
+    base = f"/repairs/summary?closed_from={start}&closed_to={local_today().isoformat()}"
+    html = client.get(base).get_data(as_text=True)
+    assert "ใบสรุปรายการซ่อม" in html and 'style="' not in html
+    assert "SN-DASH-4" in html  # ค่าเริ่มต้นแสดง SN / IMEI
+    with client.application.app_context():
+        c_open, c_pass, c_fail = (db.session.get(Repair, i).repair_code for i in (ids[1], ids[4], ids[5]))
+    assert c_pass in html and c_fail in html and c_open not in html  # เฉพาะงานที่ปิดแล้ว
+    assert "1,070.00" in html and "หนึ่งพันเจ็ดสิบบาทถ้วน" in html
+    vat = client.get(base + "&vat=incl").get_data(as_text=True)
+    assert "1,000.00" in vat and "70.00" in vat
+    cols = client.get(base + "&cols_set=1&cols=detail").get_data(as_text=True)
+    assert "SN-DASH-4" not in cols and "ทดสอบ" in cols
+    r = client.get(base.replace("/summary?", "/summary.csv?"))
+    assert r.status_code == 200 and r.mimetype == "text/csv"
+    rows = list(csv.reader(io.StringIO(r.data.decode("utf-8").lstrip("﻿"))))
+    assert len(rows) == 1 + 2 + 2 and rows[-1][-1] == "1070.00"
+    assert client.post("/repairs/summary/printed", data={"doc_no": "RS1"}).status_code in (200, 400)
+
+
+def test_repair_summary_permission_and_menu(client, jobs, super_admin):  # noqa: F811
+    login(client, "staff1")
+    assert client.get("/repairs/summary").status_code == 403
+    assert "/repairs/summary" not in client.get("/repairs").get_data(as_text=True)
+
+
+def test_baht_text():
+    from decimal import Decimal
+    from app.modules.repairs.summary import baht_text
+    assert baht_text(Decimal("0")) == "ศูนย์บาทถ้วน"
+    assert baht_text(Decimal("21")) == "ยี่สิบเอ็ดบาทถ้วน"
+    assert baht_text(Decimal("1250.50")) == "หนึ่งพันสองร้อยห้าสิบบาทห้าสิบสตางค์"
+    assert baht_text(Decimal("11000000")) == "สิบเอ็ดล้านบาทถ้วน"
+    assert baht_text(Decimal("101")) == "หนึ่งร้อยเอ็ดบาทถ้วน"

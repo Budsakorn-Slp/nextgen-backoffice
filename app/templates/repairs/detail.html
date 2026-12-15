@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% from "repairs/_status.html" import status_pill, money %}
+{% from "repairs/_media_buttons.html" import media_buttons %}
 {% block title %}{{ repair.repair_code }}{% endblock %}
 {% block content %}
 {% set editable = can('repairs', 'edit') and not repair.is_closed %}
 {% set closers = statuses | selectattr('is_closed') | list %}
 {% set others = statuses | rejectattr('is_closed') | list %}
-{% set media_hint = _('รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที ไม่เกิน 200 MB') %}
-{% set media_accept = 'image/*,video/mp4,video/quicktime,video/*' %}
+{% set media_hint = _('รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที 30 วินาที ไม่เกิน 200 MB') %}
 
 <div class="card job-sheet">
  <div class="card-body">
@@ -76,10 +76,10 @@
         <label class="btn {{ 'btn-outline-success' if s.code == 'CLOSED_PASS' else 'btn-outline-danger' }}" for="close-{{ s.id }}">{{ _(s.name) }}</label>
         {% endfor %}
       </div>
-      <label class="form-label small fw-semibold mb-1" for="close_files"><i class="bi bi-camera"></i> {{ _('รูป / วิดีโอตอนปิดงาน') }}
+      <div class="form-label small fw-semibold mb-1"><i class="bi bi-camera"></i> {{ _('รูป / วิดีโอตอนปิดงาน') }}
         {% if close_media %}<span class="text-success fw-normal">· {{ _('แนบแล้ว') }} {{ close_media }} {{ _('ไฟล์') }}</span>
-        {% else %}<span class="badge text-bg-danger fw-normal">{{ _('ต้องแนบอย่างน้อย 1 ไฟล์') }}</span>{% endif %}</label>
-      <input class="form-control" type="file" id="close_files" name="close_files" accept="{{ media_accept }}" multiple data-media data-preview="close-prev">
+        {% else %}<span class="badge text-bg-danger fw-normal">{{ _('ต้องแนบอย่างน้อย 1 ไฟล์') }}</span>{% endif %}</div>
+      {{ media_buttons('close_files', 'close-prev') }}
       <div class="form-text">{{ media_hint }}</div>
       <div class="thumbs" id="close-prev"></div>
       <label class="form-label small fw-semibold mt-3" for="close_note">{{ _('หมายเหตุปิดงาน') }}</label>
@@ -191,9 +191,9 @@
     {% if can('repairs', 'edit') %}
     <form class="mb-3" method="post" enctype="multipart/form-data" action="{{ url_for('repairs.upload', repair_id=repair.id) }}">
       {{ form.hidden_tag() }}
-      <div class="input-group">
-        <input class="form-control" type="file" name="files" accept="{{ media_accept }}" multiple data-media data-preview="upload-prev" aria-label="{{ _('เลือกรูปหรือวิดีโอ') }}">
-        <button class="btn btn-outline-primary" type="submit"><i class="bi bi-upload"></i> {{ _('แนบไฟล์') }}</button>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        {{ media_buttons('files', 'upload-prev') }}
+        <button class="btn btn-sm btn-outline-primary ms-auto" type="submit"><i class="bi bi-upload"></i> {{ _('อัปโหลด') }}</button>
       </div>
       <div class="form-text">{{ media_hint }}</div>
       <div class="thumbs" id="upload-prev"></div>

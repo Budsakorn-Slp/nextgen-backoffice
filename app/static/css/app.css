@@ -616,3 +616,65 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
   .job-dl { grid-template-columns: 1fr; gap: 0; }
   .job-dl dd { margin-bottom: .4rem; }
 }
+
+/* พรีวิวไฟล์ที่เลือก + ปุ่มลบ */
+.thumb-wrap { position: relative; width: 72px; height: 72px; }
+.thumb-wrap .thumb { width: 72px; height: 72px; object-fit: cover; border-radius: .6rem; display: block; }
+.thumb-del { position: absolute; top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff;
+  background: var(--bs-danger); color: #fff; display: inline-flex; align-items: center; justify-content: center;
+  font-size: .7rem; padding: 0; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.thumb-del:hover, .thumb-del:focus-visible { background: #b02a37; outline: 2px solid var(--bs-danger); outline-offset: 1px; }
+@media (pointer: coarse) { .thumb-del { width: 30px; height: 30px; } }
+.media-buttons { display: flex; flex-wrap: wrap; gap: .35rem; }
+
+/* ---------- ใบสรุปรายการซ่อม (A4 แนวตั้ง แบบใบเสนอราคา) ---------- */
+.doc-filter { position: sticky; top: 1rem; }
+.doc-scroll { overflow-x: auto; padding-bottom: .5rem; }
+.doc-sheet { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 14mm 13mm; background: #fff; color: #1f2333;
+  box-shadow: 0 4px 24px rgba(30, 34, 60, .12); border-radius: 4px; font-size: 10.5pt; line-height: 1.45; }
+.doc-head { display: flex; justify-content: space-between; gap: 8mm; padding-bottom: 5mm; border-bottom: 2px solid #1f2333; }
+.doc-issuer { display: flex; gap: 4mm; font-size: 9pt; color: #444a5e; }
+.doc-issuer-name { font-size: 12pt; font-weight: 700; color: #1f2333; }
+.doc-logo { flex: none; width: 15mm; height: 15mm; border-radius: 3mm; background: #1f2333; color: #fff; display: inline-flex;
+  align-items: center; justify-content: center; font-weight: 800; font-size: 12pt; letter-spacing: .5px; }
+.doc-title-box { text-align: right; min-width: 62mm; }
+.doc-title { font-size: 18pt; font-weight: 700; line-height: 1.15; }
+.doc-subtitle { font-size: 9pt; color: #6b7085; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 2mm; }
+.doc-meta { margin-left: auto; font-size: 9pt; }
+.doc-meta th { font-weight: 400; color: #6b7085; padding: .3mm 3mm .3mm 0; text-align: right; white-space: nowrap; }
+.doc-meta td { font-weight: 600; text-align: right; }
+.doc-party { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8mm; padding: 5mm 0; border-bottom: 1px solid #d9dbe5; font-size: 9.5pt; }
+.doc-label { font-size: 8.5pt; font-weight: 700; color: #6b7085; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .8mm; }
+.doc-table { width: 100%; border-collapse: collapse; margin-top: 5mm; font-size: 9pt; }
+.doc-table thead th { background: #eef0f6; color: #1f2333; font-weight: 700; padding: 2mm 1.8mm; text-align: left;
+  border-top: 1px solid #c9ccd9; border-bottom: 1px solid #c9ccd9; vertical-align: bottom; }
+.doc-table tbody td { padding: 1.8mm; border-bottom: 1px solid #e4e6ee; vertical-align: top; }
+.doc-table tbody tr { break-inside: avoid; page-break-inside: avoid; }
+.doc-table thead { display: table-header-group; }
+.doc-table .c-no { width: 9mm; text-align: center; }
+.doc-table .c-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.doc-table .c-mono { font-family: var(--bs-font-monospace); font-size: 8pt; }
+.doc-item { display: flex; justify-content: space-between; gap: 3mm; }
+.doc-item-price { color: #6b7085; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.doc-empty { text-align: center; color: #8a8fa8; padding: 10mm 0 !important; }
+.doc-foot { display: grid; grid-template-columns: 1fr 74mm; gap: 8mm; margin-top: 5mm; break-inside: avoid; }
+.doc-words-box { background: #f4f5f9; border-radius: 2mm; padding: 2.5mm 3mm; font-weight: 600; }
+.doc-totals { width: 100%; font-size: 9.5pt; border-collapse: collapse; }
+.doc-totals th { font-weight: 400; color: #444a5e; padding: 1.2mm 0; }
+.doc-totals td { text-align: right; font-variant-numeric: tabular-nums; padding: 1.2mm 0; }
+.doc-totals .doc-grand th, .doc-totals .doc-grand td { font-weight: 700; font-size: 11pt; color: #1f2333;
+  border-top: 1.5px solid #1f2333; border-bottom: 3px double #1f2333; padding: 2mm 0; }
+.doc-signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10mm; margin-top: 18mm; text-align: center; font-size: 9pt;
+  break-inside: avoid; }
+.doc-sign-line { border-bottom: 1px dotted #444a5e; height: 12mm; margin-bottom: 1.5mm; }
+.doc-sign-date { color: #6b7085; margin-top: 1mm; }
+
+@page { size: A4 portrait; margin: 10mm; }
+@media print {
+  .doc-page .app-sidebar, .doc-page .app-layout header, .doc-page .doc-tools, .doc-page .alert { display: none !important; }
+  .doc-page, .doc-page .app-main, .doc-page .app-layout { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+  .doc-page .row { display: block; margin: 0; }
+  .doc-page .col-xl-9 { width: 100%; max-width: none; padding: 0; }
+  .doc-scroll { overflow: visible; padding: 0; }
+  .doc-sheet { width: auto; min-height: 0; padding: 0; box-shadow: none; border-radius: 0; margin: 0; }
+}

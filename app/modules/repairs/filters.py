@@ -16,7 +16,7 @@ from app.core.normalize import normalize_phone, normalize_serial
 from app.core.timeutil import parse_thai_date, to_local, utcnow
 from app.modules.customers.models import Customer
 from app.modules.devices.models import Device, DeviceIdentifier
-from app.modules.master_data.models import RepairStatus
+from app.modules.master_data.models import DeviceModel, QcPerson, RepairStatus
 from app.modules.repairs.models import Repair
 
 STATES = ("open", "closed", "all")
@@ -133,9 +133,11 @@ class RepairFilter:
             f.date_from, f.date_to = f.date_to, f.date_from
         if f.closed_from or f.closed_to:
             f.state = "closed"
-        if f.status_id or f.stale:
-            # เลือกสถานะเจาะจง/งานค้าง → ไม่ต้องจำกัดงานเปิด/ปิดซ้ำ (งานค้างเป็นงานเปิดอยู่แล้ว)
-            f.state = "all" if f.status_id else "open"
+        explicit_state = args.get("state") in STATES
+        if f.status_id and not explicit_state:
+            f.state = "all"  # แท็บสถานะ (ไม่ได้ระบุงานเปิด/ปิด) → ดูตามสถานะนั้นอย่างเดียว
+        if f.stale:
+            f.state = "open"  # งานค้างเป็นงานเปิดเสมอ
         return f
 
     @property
@@ -169,6 +171,12 @@ class RepairFilter:
                 if phone and len(phone) >= 3:
                     conds += [Customer.phone_normalized.contains(phone),
                               Customer.alt_phone_normalized.contains(phone)]
+            # รุ่น / สี / ความจุ / Model Number ของเครื่อง และชื่อผู้รับผิดชอบ (QC)
+            text_cols = (DeviceModel.name, Device.model_text, Device.color, Device.capacity, Device.model_number)
+            conds.append(Repair.device_id.in_(
+                select(Device.id).outerjoin(DeviceModel, DeviceModel.id == Device.model_id)
+                .where(or_(*(c.contains(q, autoescape=True) for c in text_cols)))))
+            conds.append(Repair.qc_id.in_(select(QcPerson.id).where(QcPerson.name.contains(q, autoescape=True))))
             ident = normalize_serial(q)
             if ident and len(ident) >= 4:
                 conds.append(Repair.device_id.in_(

@@ -4,7 +4,7 @@
 {% macro sel(value, current) %}{{ 'selected' if value|string == (current or '')|string }}{% endmacro %}
 {% macro photo_input(name, icon, label, preview, capture=false, ocr=false, accept='image/*') -%}
   <label class="btn btn-light btn-sm"><i class="bi {{ icon }}"></i> {{ label }}
-    <input class="visually-hidden" type="file" name="{{ name }}" accept="{{ accept }}" data-preview="{{ preview }}" data-media {% if ocr %}data-ocr data-media-optional{% endif %}
+    <input class="visually-hidden" type="file" name="{{ name }}" accept="{{ accept }}" data-preview="{{ preview }}" data-media {% if ocr %}data-ocr data-media-optional data-media-replace{% endif %}
            {% if capture %}capture="environment"{% else %}multiple{% endif %}></label>
 {%- endmacro %}
 {% block content %}
@@ -180,7 +180,7 @@
       </div>
       <div class="col-lg-7">
         <h2 class="step-title">{{ _('รูป / วิดีโอตอนรับเครื่อง') }} <span class="badge text-bg-danger fw-normal">{{ _('ต้องแนบอย่างน้อย 1 ไฟล์') }}</span></h2>
-        <div class="form-hint mb-2">{{ _('สภาพเครื่อง หน้า / หลัง / ขอบ / จุดเสียหาย, ใบส่งซ่อมของบริษัท, หน้าจอแจ้ง error') }} · {{ _('รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที ไม่เกิน 200 MB') }}</div>
+        <div class="form-hint mb-2">{{ _('สภาพเครื่อง หน้า / หลัง / ขอบ / จุดเสียหาย, ใบส่งซ่อมของบริษัท, หน้าจอแจ้ง error') }} · {{ _('รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที 30 วินาที ไม่เกิน 200 MB') }}</div>
         <div class="photo-box photo-box-alt">
           {{ photo_input('photos', 'bi-camera-fill', _('ถ่ายรูป'), 'photo-prev', capture=true) }}
           {{ photo_input('videos', 'bi-camera-video-fill', _('ถ่ายวิดีโอ'), 'photo-prev', capture=true, accept='video/*') }}

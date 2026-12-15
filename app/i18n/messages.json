@@ -23,6 +23,10 @@
   "en": "Body scratched",
   "zh": "机身有划痕"
  },
+ "Export / ใบสรุปงานซ่อม": {
+  "en": "Export / Repair summary",
+  "zh": "导出 / 维修汇总单"
+ },
  "Export {fmt} งานซ่อม {n} งาน": {
   "en": "Export {fmt} {n} repair jobs",
   "zh": "导出 {fmt} {n} 个维修工单"
@@ -343,6 +347,10 @@
   "en": "Usage",
   "zh": "使用"
  },
+ "กำลังค้นหาเครื่องจากสติ๊กเกอร์ใหม่…": {
+  "en": "Looking up the device from the new sticker…",
+  "zh": "正在根据新贴纸查找设备…"
+ },
  "กำลังค้นหา…": {
   "en": "Searching…",
   "zh": "搜索中…"
@@ -459,6 +467,10 @@
   "en": "Device details are complete — open each device to tick faults, set the price and attach photos / videos right away",
   "zh": "设备信息已齐全 — 点开每台设备即可勾选故障、填写价格并附上照片 / 视频"
  },
+ "ข้อมูลเอกสาร": {
+  "en": "Document details",
+  "zh": "单据信息"
+ },
  "ข้าม": {
   "en": "Skipped",
   "zh": "跳过"
@@ -490,6 +502,10 @@
  "คอลัมน์ที่ระบบอ่าน (เรียงตามนี้ หรือมีหัวตารางชื่อเดียวกันก็ได้)": {
   "en": "Columns read (in this order, or with the same header names)",
   "zh": "系统读取的列（按此顺序，或使用相同表头）"
+ },
+ "คอลัมน์ที่แสดง": {
+  "en": "Columns shown",
+  "zh": "显示的列"
  },
  "คำขอไม่ถูกต้อง": {
   "en": "Bad request",
@@ -619,6 +635,10 @@
   "en": "Closed jobs can only be edited by approvers",
   "zh": "已结工单仅审批权限者可修改"
  },
+ "งานที่ปิดแล้วทั้งหมด": {
+  "en": "All closed jobs",
+  "zh": "全部已结案工单"
+ },
  "งานที่ยังไม่ปิด": {
   "en": "Open jobs",
   "zh": "未结工单"
@@ -634,6 +654,10 @@
  "งานอยู่ในสถานะนี้อยู่แล้ว": {
   "en": "The job is already in this status",
   "zh": "工单已处于此状态"
+ },
+ "งานเกิน {n} งาน แสดงเฉพาะ {n} งานแรก — กรุณาเลือกช่วงวันที่ให้แคบลง": {
+  "en": "More than {n} jobs; showing the first {n} only — please narrow the date range",
+  "zh": "超过 {n} 个工单，仅显示前 {n} 个 — 请缩小日期范围"
  },
  "งานเปิด/ปิด": {
   "en": "Open/closed",
@@ -682,6 +706,18 @@
  "จำนวนวันที่ถือว่างานค้างนาน": {
   "en": "Days before a job counts as overdue",
   "zh": "工单视为逾期的天数"
+ },
+ "จำนวนเครื่อง": {
+  "en": "Devices",
+  "zh": "设备数量"
+ },
+ "จำนวนเงิน (ตัวอักษร)": {
+  "en": "Amount in words",
+  "zh": "金额（大写）"
+ },
+ "จำนวนเงินรวมทั้งสิ้น": {
+  "en": "Grand total",
+  "zh": "总计"
  },
  "ชีตมีข้อมูลมากเกินไป — แบ่งเป็นหลายชุด": {
   "en": "The sheet is too large — split it into batches",
@@ -762,6 +798,10 @@
  "ชื่อสถานะ": {
   "en": "Status name",
   "zh": "状态名称"
+ },
+ "ช่วงวันที่ปิดงาน": {
+  "en": "Closing period",
+  "zh": "结案日期范围"
  },
  "ช่างซ่อม": {
   "en": "Repair shop",
@@ -875,6 +915,10 @@
   "en": "Preview before import",
   "zh": "导入前预览"
  },
+ "ตัวอย่างใบสรุปรายการซ่อม": {
+  "en": "Repair summary preview",
+  "zh": "维修汇总单预览"
+ },
  "ตัวอักษร มีทั้งตัวอักษรภาษาอังกฤษและตัวเลข และต้องไม่มีชื่อผู้ใช้อยู่ในรหัสผ่าน": {
   "en": "characters, with both letters and numbers, and must not contain the username",
   "zh": "个字符，须同时包含英文字母和数字，且不能包含用户名"
@@ -914,6 +958,10 @@
  "ตาราง": {
   "en": "Table",
   "zh": "表格"
+ },
+ "ตาราง PDF (A4 แนวนอน)": {
+  "en": "PDF table (A4 landscape)",
+  "zh": "PDF 表格（A4 横向）"
  },
  "ตำบล / แขวง": {
   "en": "Subdistrict",
@@ -1047,9 +1095,17 @@
   "en": "All roles",
   "zh": "全部角色"
  },
+ "ทุกบริษัท": {
+  "en": "All companies",
+  "zh": "所有公司"
+ },
  "ทุกประเภท": {
   "en": "All types",
   "zh": "全部类型"
+ },
+ "ทุกผล (งานที่ปิดแล้วทั้งหมด)": {
+  "en": "All results (all closed jobs)",
+  "zh": "所有结果（全部已结案工单）"
  },
  "ทุกผลลัพธ์": {
   "en": "All results",
@@ -1435,6 +1491,10 @@
   "en": "Linked price for condition {name}",
   "zh": "关联状况价格 {name}"
  },
+ "ผู้จัดทำ": {
+  "en": "Prepared by",
+  "zh": "制单人"
+ },
  "ผู้ดำเนินการ": {
   "en": "Actor",
   "zh": "操作人"
@@ -1459,6 +1519,10 @@
   "en": "inspector)",
   "zh": "检验员）"
  },
+ "ผู้ตรวจสอบ": {
+  "en": "Checked by",
+  "zh": "审核人"
+ },
  "ผู้รับงาน": {
   "en": "Intake staff",
   "zh": "收机员"
@@ -1470,6 +1534,10 @@
  "ผู้รับผิดชอบ / QC": {
   "en": "Owners / QC",
   "zh": "负责人 / QC"
+ },
+ "ผู้รับรอง (ลูกค้า)": {
+  "en": "Approved by (customer)",
+  "zh": "确认人（客户）"
  },
  "ผู้รับเครื่อง": {
   "en": "Received by",
@@ -1535,6 +1603,10 @@
   "en": "Charging port issue",
   "zh": "充电口故障"
  },
+ "พิมพ์ / บันทึก PDF": {
+  "en": "Print / Save PDF",
+  "zh": "打印 / 保存 PDF"
+ },
  "พิมพ์ชื่อ / เบอร์โทร / รหัสลูกค้า": {
   "en": "Type name / phone / customer code",
   "zh": "输入 姓名 / 电话 / 客户编号"
@@ -1587,6 +1659,10 @@
   "en": "Tax",
   "zh": "税务"
  },
+ "ภาษีมูลค่าเพิ่ม": {
+  "en": "VAT",
+  "zh": "增值税"
+ },
  "ภาษีและที่อยู่": {
   "en": "Tax & address",
   "zh": "税务与地址"
@@ -1598,6 +1674,10 @@
  "มิ.ย.": {
   "en": "Jun",
   "zh": "6月"
+ },
+ "มี {n} งานที่ยังไม่มีราคา (แสดงเป็น -) ไม่ถูกนับในยอดรวม": {
+  "en": "{n} jobs have no price yet (shown as -) and are not counted in the total",
+  "zh": "有 {n} 个工单尚无价格（显示为 -），未计入合计"
  },
  "มี.ค.": {
   "en": "Mar",
@@ -1798,6 +1878,10 @@
  "รวมรายการซ่อม": {
   "en": "Repair items total",
   "zh": "维修项目合计"
+ },
+ "รวมเป็นเงิน": {
+  "en": "Subtotal",
+  "zh": "小计"
  },
  "รหัส": {
   "en": "Code",
@@ -2011,6 +2095,10 @@
   "en": "Price (THB)",
   "zh": "价格（泰铢）"
  },
+ "ราคาก่อนภาษี": {
+  "en": "Amount before VAT",
+  "zh": "税前金额"
+ },
  "ราคาซ่อม": {
   "en": "Repair prices",
   "zh": "维修价格"
@@ -2059,6 +2147,14 @@
   "en": "Estimate (THB)",
   "zh": "估价（泰铢）"
  },
+ "ราคายังไม่รวม VAT (บวกเพิ่ม)": {
+  "en": "Prices exclude VAT (add on top)",
+  "zh": "价格未含增值税（另加）"
+ },
+ "ราคารวม VAT แล้ว": {
+  "en": "Prices include VAT",
+  "zh": "价格已含增值税"
+ },
  "ราคาอ้างอิงที่ระบบแนะนำตอนรับเครื่อง — งานซ่อมเก็บราคา ณ วันที่บันทึกแยกไว้ แก้ที่นี่ไม่กระทบงานเก่า": {
   "en": "Reference prices suggested at intake — each job keeps its own price, so edits here don't affect old jobs",
   "zh": "收机时建议的参考价格 — 工单单独保存当时价格，此处修改不影响旧工单"
@@ -2078,6 +2174,10 @@
  "รายการงานซ่อม": {
   "en": "Repair jobs",
   "zh": "维修工单"
+ },
+ "รายการงานซ่อมทั้งหมด (ทุกสถานะ)": {
+  "en": "All repair jobs (any status)",
+  "zh": "全部维修工单（所有状态）"
  },
  "รายการซ่อม": {
   "en": "Repair items",
@@ -2126,6 +2226,10 @@
  "รายละเอียด": {
   "en": "Details",
   "zh": "详情"
+ },
+ "รายละเอียดการซ่อม": {
+  "en": "Repair details",
+  "zh": "维修明细"
  },
  "รายละเอียดงาน": {
   "en": "Job details",
@@ -2239,9 +2343,9 @@
   "en": "Image is too large",
   "zh": "图片过大"
  },
- "รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที ไม่เกิน 200 MB": {
-  "en": "Photos up to 6 MB (larger ones are resized automatically) · MP4 / MOV videos up to 1 minute and 200 MB",
-  "zh": "照片不超过 6 MB（更大的会自动缩小）· MP4 / MOV 视频不超过 1 分钟、200 MB"
+ "รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที 30 วินาที ไม่เกิน 200 MB": {
+  "en": "Photos up to 6 MB (larger ones are resized automatically) · MP4 / MOV videos up to 1 min 30 s and 200 MB",
+  "zh": "照片不超过 6 MB（更大的会自动缩小）· MP4 / MOV 视频不超过 1 分 30 秒、200 MB"
  },
  "ร้าน": {
   "en": "Shop",
@@ -2315,6 +2419,10 @@
   "en": "Remove row",
   "zh": "删除行"
  },
+ "ลบไฟล์นี้": {
+  "en": "Remove this file",
+  "zh": "删除此文件"
+ },
  "ลบไฟล์นี้?": {
   "en": "Delete this file?",
   "zh": "删除此文件？"
@@ -2379,6 +2487,10 @@
   "en": "Clear filters",
   "zh": "清除筛选"
  },
+ "ล้างเงื่อนไข": {
+  "en": "Reset conditions",
+  "zh": "清除条件"
+ },
  "วว/ดด/ปป พ.ศ. เช่น 14/11/69": {
   "en": "dd/mm/yy Buddhist year, e.g. 14/11/69",
   "zh": "日/月/佛历年，例如 14/11/69"
@@ -2390,6 +2502,10 @@
  "วันที่": {
   "en": "Date",
   "zh": "日期"
+ },
+ "วันที่ปิด": {
+  "en": "Closed",
+  "zh": "结案日期"
  },
  "วันที่ปิดงาน": {
   "en": "Closed date",
@@ -2415,6 +2531,10 @@
   "en": "Received date is in the future",
   "zh": "收机日期为未来日期"
  },
+ "วันที่ออก": {
+  "en": "Issue date",
+  "zh": "开具日期"
+ },
  "วันรับเครื่องต้องไม่เป็นวันในอนาคต": {
   "en": "Received date cannot be in the future",
   "zh": "收机日期不能是未来日期"
@@ -2439,9 +2559,9 @@
   "en": "Repair video",
   "zh": "维修视频"
  },
- "วิดีโอยาวเกิน 1 นาที ({n} วินาที)": {
-  "en": "Video is longer than 1 minute ({n} s)",
-  "zh": "视频超过 1 分钟（{n} 秒）"
+ "วิดีโอยาวเกิน 1 นาที 30 วินาที ({n} วินาที)": {
+  "en": "Video is longer than 1 min 30 s ({n} s)",
+  "zh": "视频超过 1 分 30 秒（{n} 秒）"
  },
  "วิดีโอใหญ่เกิน 200 MB": {
   "en": "Video is larger than 200 MB",
@@ -2559,6 +2679,10 @@
   "en": "Condition & accessories",
   "zh": "设备状况与配件"
  },
+ "สรุปค่าซ่อมของงานที่ปิดแล้ว · เลือกเงื่อนไขด้านซ้าย ตัวอย่างด้านขวาคือหน้าที่พิมพ์ออกมาจริง (A4)": {
+  "en": "Repair costs of closed jobs · choose conditions on the left; the preview on the right is exactly what prints (A4)",
+  "zh": "已结案工单的维修费用汇总 · 左侧选择条件，右侧预览即实际打印页面 (A4)"
+ },
  "สรุปราคา": {
   "en": "Price summary",
   "zh": "价格汇总"
@@ -2643,6 +2767,10 @@
   "en": "Export",
   "zh": "导出"
  },
+ "ส่งออกไฟล์": {
+  "en": "Export file",
+  "zh": "导出文件"
+ },
  "ส่งไป YB": {
   "en": "ส่งไป YB",
   "zh": "ส่งไป YB"
@@ -2694,6 +2822,10 @@
  "หมายเหตุเพิ่มเติม": {
   "en": "Additional notes",
   "zh": "补充备注"
+ },
+ "หมายเหตุในเอกสาร": {
+  "en": "Note on document",
+  "zh": "单据备注"
  },
  "หรือ IMEI": {
   "en": "or IMEI",
@@ -3359,6 +3491,14 @@
   "en": "Job no. / model",
   "zh": "工单号 / 型号"
  },
+ "เลขที่งาน / รุ่น / SN / IMEI": {
+  "en": "Job no. / model / SN / IMEI",
+  "zh": "工单号 / 型号 / SN / IMEI"
+ },
+ "เลขที่เอกสาร": {
+  "en": "Document no.",
+  "zh": "单据编号"
+ },
  "เลขประจำตัวผู้เสียภาษี": {
   "en": "Tax ID",
   "zh": "税号"
@@ -3390,6 +3530,10 @@
  "เลือก QC —": {
   "en": "Choose QC —",
   "zh": "选择 QC —"
+ },
+ "เลือกงาน": {
+  "en": "Select jobs",
+  "zh": "选择工单"
  },
  "เลือกช่วงในชีต (รวมหัวตารางได้) → Ctrl+C → คลิกช่องด้านล่าง → Ctrl+V แล้วกด": {
   "en": "Select the range in the sheet (header optional) → Ctrl+C → click the box below → Ctrl+V, then press",
@@ -3635,9 +3779,17 @@
   "en": "Show",
   "zh": "显示"
  },
+ "แสดงตัวอย่าง": {
+  "en": "Show preview",
+  "zh": "显示预览"
+ },
  "แสดงรหัสผ่าน": {
   "en": "Show password",
   "zh": "显示密码"
+ },
+ "โทร": {
+  "en": "Tel.",
+  "zh": "电话"
  },
  "โมดูล": {
   "en": "Module",
@@ -3682,6 +3834,14 @@
  "ใบสรุปงาน PDF": {
   "en": "Job summary PDF",
   "zh": "工单汇总 PDF"
+ },
+ "ใบสรุปนี้": {
+  "en": "This summary",
+  "zh": "本汇总单"
+ },
+ "ใบสรุปรายการซ่อม": {
+  "en": "Repair summary",
+  "zh": "维修汇总单"
  },
  "ใบเสนอราคา": {
   "en": "Quotations",
@@ -3750,6 +3910,10 @@
  "ไฟล์ไม่ใช่รูปภาพ หรือไฟล์เสีย": {
   "en": "The file is not an image or is corrupt",
   "zh": "文件不是图片或已损坏"
+ },
+ "ไม่คิด VAT": {
+  "en": "No VAT",
+  "zh": "不计增值税"
  },
  "ไม่บังคับ": {
   "en": "Optional",
@@ -3882,6 +4046,10 @@
  "ไม่มีงานซ่อม": {
   "en": "No repair jobs",
   "zh": "暂无维修工单"
+ },
+ "ไม่มีงานที่ปิดแล้วตามเงื่อนไขนี้": {
+  "en": "No closed jobs match these conditions",
+  "zh": "没有符合条件的已结案工单"
  },
  "ไม่มีราคา": {
   "en": "No price",

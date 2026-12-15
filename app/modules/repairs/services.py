@@ -454,7 +454,7 @@ def prepare_media(files: list) -> list[PreparedMedia]:
     """ตรวจ/แปลงไฟล์ทั้งหมดก่อนบันทึก — มีไฟล์ใดผิด โยน ValidationError และไม่บันทึกอะไรเลย
 
     รูป: รับไฟล์ต้นฉบับได้ถึง UPLOAD_MAX_BYTES แล้วย่อ/บีบอัดให้ไฟล์ที่เก็บไม่เกิน 6 MB
-    วิดีโอ: MP4 / MOV ไม่เกิน VIDEO_MAX_BYTES และยาวไม่เกิน 1 นาที
+    วิดีโอ: MP4 / MOV ไม่เกิน VIDEO_MAX_BYTES และยาวไม่เกิน 1 นาที 30 วินาที
     """
     image_limit = current_app.config["UPLOAD_MAX_BYTES"]
     video_limit = current_app.config["VIDEO_MAX_BYTES"]

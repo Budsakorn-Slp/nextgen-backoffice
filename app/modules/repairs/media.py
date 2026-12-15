@@ -12,7 +12,7 @@ from typing import BinaryIO
 
 from app.core.exceptions import ValidationError
 
-VIDEO_MAX_SECONDS = 60
+VIDEO_MAX_SECONDS = 90
 _CONTAINERS = {b"moov", b"trak", b"mdia", b"minf", b"stbl", b"udta"}
 
 
@@ -97,7 +97,7 @@ def inspect(stream: BinaryIO, max_bytes: int) -> VideoInfo:
     if duration is None:
         raise ValidationError("อ่านความยาววิดีโอไม่ได้ ไฟล์อาจเสีย")
     if duration > VIDEO_MAX_SECONDS * 1000 + 500:  # เผื่อเศษเสี้ยววินาทีจากกล้อง
-        raise ValidationError(f"วิดีโอยาวเกิน 1 นาที ({duration / 1000:.0f} วินาที)")
+        raise ValidationError(f"วิดีโอยาวเกิน 1 นาที 30 วินาที ({duration / 1000:.0f} วินาที)")
     if brand == b"qt  ":
         return VideoInfo("video/quicktime", "mov", duration, size)
     return VideoInfo("video/mp4", "mp4", duration, size)

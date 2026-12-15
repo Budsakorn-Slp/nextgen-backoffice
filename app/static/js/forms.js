@@ -20,6 +20,17 @@
     filter();
   });
 
+  // ฟอร์มตัวกรอง: เปลี่ยนตัวเลือก (select / checkbox / radio / วันที่) แล้วกรองทันที ไม่ต้องกดปุ่ม
+  $("form[data-autosubmit]").on("change", "select, input[type=checkbox], input[type=radio], input[type=date]", function () {
+    var form = this.form;
+    // หน้ารายการ: เลือกสถานะเจาะจง → ดูทุกงาน (เปิด+ปิด) · เปลี่ยนงานเปิด/ปิด → ล้างสถานะที่ไม่เข้ากัน
+    if (this.name === "status_id" && this.value && form.elements.state) { form.elements.state.value = "all"; }
+    if (this.name === "state" && form.elements.status_id) { form.elements.status_id.value = ""; }
+    if (this.name === "brand_id" && form.elements.model_id) { form.elements.model_id.value = ""; }
+    if (this.type === "date" && this.value && !/^\d{4}-\d{2}-\d{2}$/.test(this.value)) { return; }
+    if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+  });
+
   // รหัสสาขาใช้เฉพาะนิติบุคคล
   var $type = $("#customer_type");
   if ($type.length) {

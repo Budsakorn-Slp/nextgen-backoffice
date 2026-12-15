@@ -5,16 +5,7 @@
 {% block content %}
 {% call page_header(_('รายการรับเครื่องซ่อม'), _('กดที่แถวเพื่อดูรายละเอียด')) %}
   {% if can('repairs', 'export') %}
-  <div class="dropdown">
-    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download"></i> Export</button>
-    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', **f.to_args()) }}"><i class="bi bi-filetype-csv me-2"></i>CSV (Excel)</a></li>
-      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', to='gsheet', **f.to_args()) }}" data-open-after="https://sheets.new"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Google Sheet</a></li>
-      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='pdf', **f.to_args()) }}"><i class="bi bi-filetype-pdf me-2"></i>PDF (A4)</a></li>
-      <li><hr class="dropdown-divider"></li>
-      <li><span class="dropdown-item-text small text-secondary ov-export-hint">{{ _('Google Sheet: ไฟล์ CSV จะถูกดาวน์โหลดและเปิดชีตใหม่ให้ — เลือก ไฟล์ › นำเข้า › อัปโหลด') }}</span></li>
-    </ul>
-  </div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('repairs.summary_page') }}"><i class="bi bi-box-arrow-up"></i> {{ _('ใบสรุปรายการซ่อม') }}</a>
   {% endif %}
   {% if can('repairs', 'create') %}<a class="btn btn-primary" href="{{ url_for('repairs.create') }}"><i class="bi bi-plus-lg"></i> {{ _('เพิ่มรายการซ่อม') }}</a>{% endif %}
 {% endcall %}
@@ -28,7 +19,7 @@
   {% endfor %}
   <a class="status-tab {% if not f.status_id and f.state == 'all' %}active{% endif %}" href="{{ url_for('repairs.index', **f.to_args(status_id=None, state='all')) }}">{{ _('ทั้งหมด') }}</a>
 </nav>
-<form class="card mb-3" method="get" id="repair-filters">
+<form class="card mb-3" method="get" id="repair-filters" data-autosubmit>
   <div class="card-body">
     <div class="row g-2">
       <div class="col-12 col-lg-4"><input class="form-control" type="search" name="q" value="{{ f.q }}" placeholder="{{ _('เลขที่งาน / ชื่อ / เบอร์ / IMEI / Serial') }}" aria-label="{{ _('ค้นหา') }}"></div>

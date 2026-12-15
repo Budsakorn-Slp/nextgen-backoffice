@@ -20,9 +20,9 @@ def test_inspect_video_type_size_and_duration():
     assert (info.content_type, info.extension, info.duration_ms) == ("video/mp4", "mp4", 42500)
     mov = media.inspect(io.BytesIO(mp4_bytes(5, brand=b"qt  ")), 10_000_000)
     assert (mov.content_type, mov.extension) == ("video/quicktime", "mov")
-    assert media.inspect(io.BytesIO(mp4_bytes(60.3)), 10_000_000).duration_ms == 60300  # เผื่อเศษจากกล้อง
-    with pytest.raises(ValidationError, match="ยาวเกิน 1 นาที"):
-        media.inspect(io.BytesIO(mp4_bytes(61.5)), 10_000_000)
+    assert media.inspect(io.BytesIO(mp4_bytes(90.3)), 10_000_000).duration_ms == 90300  # เผื่อเศษจากกล้อง
+    with pytest.raises(ValidationError, match="ยาวเกิน 1 นาที 30 วินาที"):
+        media.inspect(io.BytesIO(mp4_bytes(91.5)), 10_000_000)
     with pytest.raises(ValidationError, match="ใหญ่เกิน"):
         media.inspect(io.BytesIO(mp4_bytes(5, mdat=2000)), 1000)
     with pytest.raises(ValidationError, match="MP4 / MOV"):
@@ -47,8 +47,8 @@ def test_video_saved_with_stage_and_duration(ctx, setup):
     assert len(vids) == 1 and vids[0].duration_ms == 12000 and vids[0].stage == "CLOSE"
     assert vids[0].content_type == "video/mp4" and vids[0].thumb_key is None
     assert rs.media_count(r.id, "CLOSE") == 2 and rs.media_count(r.id, "INTAKE") == 0
-    with pytest.raises(ValidationError, match="ยาวเกิน 1 นาที"):
-        rs.add_attachments(r.id, [("long.mp4", mp4_bytes(90))], setup["user"])
+    with pytest.raises(ValidationError, match="ยาวเกิน 1 นาที 30 วินาที"):
+        rs.add_attachments(r.id, [("long.mp4", mp4_bytes(120))], setup["user"])
     assert len(rs.attachments(r.id)) == 2  # ไฟล์ผิด → ไม่บันทึกเลย
 
 
