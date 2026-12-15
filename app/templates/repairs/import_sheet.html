@@ -108,6 +108,7 @@
       </ul>
     </details>
 
+    <input type="hidden" name="source_file" id="source_file" value="{{ request.form.get('source_file', '') }}">
     <textarea class="form-control font-monospace import-text" id="sheet_text" name="sheet_text" rows="8" spellcheck="false"
               placeholder="{{ _('ลำดับ	รุ่น	ความจุ	สี	SN	IMEI	อาการ	ORI/NON	ร้านซ่อม	วันที่') }}">{{ text }}</textarea>
     <template id="sheet-sample-data">{{ sample }}</template>

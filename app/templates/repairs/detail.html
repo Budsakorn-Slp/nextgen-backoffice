@@ -127,8 +127,9 @@
   {# ── อาการและรายการซ่อม + ราคาประเมิน (บันทึกในฟอร์มเดียว) ── #}
   {% if editable %}<form method="post" action="{{ url_for('repairs.save_items', repair_id=repair.id) }}">
     {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}">{% endif %}
+  {# เรียงลงมาคอลัมน์เดียว: อาการ → ราคาประเมิน #}
   <div class="row g-4 job-section">
-  <section class="col-lg-8">
+  <section class="col-12">
     <h2 class="job-h">{{ _('อาการและรายการซ่อม') }}</h2>
     <div class="job-quote text-pre-line mb-3">{{ repair.problem_description or '-' }}</div>
     {% if editable %}
@@ -141,15 +142,15 @@
     {% else %}<div class="text-secondary small">{{ _('ยังไม่ได้เลือกอาการ') }}</div>{% endif %}
   </section>
 
-  <section class="col-lg-4">
+  <section class="col-12">
     <div class="job-price">
     <h2 class="job-h">{{ _('ราคาประเมิน') }}</h2>
     <div class="row g-3">
-      <div class="col-sm-4 col-lg-12">
+      <div class="col-sm-6 col-lg-4">
         <div class="small text-secondary">{{ _('รวมรายการซ่อม') }}</div>
         <div class="kpi-value">{{ money(items_total) }}</div>
       </div>
-      <div class="col-sm-4 col-lg-12">
+      <div class="col-sm-6 col-lg-4">
         {% if editable %}
         <label class="form-label small text-secondary mb-1" for="estimated_price">{{ _('ราคาประเมิน') }}</label>
         <input class="form-control text-end" id="estimated_price" name="estimated_price" inputmode="decimal" data-estimate="1"
@@ -158,7 +159,7 @@
         <div class="small text-secondary">{{ _('ราคาประเมิน') }}</div><div class="kpi-value">{{ money(repair.estimated_price) }}</div>
         {% endif %}
       </div>
-      <div class="col-sm-4 col-lg-12">
+      <div class="col-sm-6 col-lg-4">
         <div class="small text-secondary">{{ _('ราคาซ่อมจริง') }}</div>
         {% if can_approve %}
         <div class="input-group">
@@ -170,8 +171,8 @@
       </div>
     </div>
     {% if editable %}
-    <div class="d-grid mt-3">
-      <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> {{ _('บันทึกอาการและราคา') }}</button>
+    <div class="d-grid d-sm-flex justify-content-sm-end mt-3">
+      <button class="btn btn-primary px-sm-4" type="submit"><i class="bi bi-save"></i> {{ _('บันทึกอาการและราคา') }}</button>
     </div>
     {% endif %}
     </div>
@@ -186,7 +187,7 @@
 
   {# ── รูปภาพและวิดีโอ ── #}
   <div class="row g-4 job-section">
-  <section class="col-lg-8">
+  <section class="col-12">
     <h2 class="job-h">{{ _('รูปภาพและวิดีโอ') }} <span class="text-secondary fw-normal">({{ attachments | length }})</span></h2>
     {% if can('repairs', 'edit') %}
     <form class="mb-3" method="post" enctype="multipart/form-data" action="{{ url_for('repairs.upload', repair_id=repair.id) }}">
@@ -201,7 +202,7 @@
     {% endif %}
     <div class="row g-2">
       {% for a in attachments %}
-        <div class="col-6 col-sm-4 col-xl-3">
+        <div class="col-6 col-sm-4 col-md-3 col-xl-2">
           {% if a.is_video %}
           <video class="thumb thumb-video" controls preload="metadata" playsinline
                  src="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id) }}"
@@ -226,7 +227,7 @@
   </section>
 
   {# ── หมายเหตุ ── #}
-  <section class="col-lg-4">
+  <section class="col-12 job-notes">
     <h2 class="job-h">{{ _('หมายเหตุ') }}</h2>
     {% for n in notes %}
       {% set mine = can('repairs', 'edit') and (n.created_by_id == current_user.id or can_approve) %}

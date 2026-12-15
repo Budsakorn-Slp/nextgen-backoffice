@@ -292,7 +292,7 @@ def export_list(fmt: str):
 # ---------------------------------------------------------------- ใบสรุปรายการซ่อม (เมนู Export)
 def _summary():
     from decimal import Decimal
-    opts = repair_summary.SummaryOptions.from_args(request.args)
+    opts = repair_summary.SummaryOptions.from_args(request.args, repair_summary.statuses())
     vat_rate = Decimal(str(settings_services.get("tax.vat_rate") or "7"))
     return repair_summary.build(opts, vat_rate)
 
@@ -305,7 +305,7 @@ def summary_page():
     return render_template(
         "repairs/summary.html", s=s, o=s.options, company=company, columns=repair_summary.COLUMNS,
         vat_modes=repair_summary.VAT_MODES, companies=intake.companies(s.options.customer_id),
-        results=repair_summary.closed_statuses(), qcs=master.named_list("qc"), shops=master.named_list("shop"),
+        statuses=list(repair_summary.statuses().values()), date_bases=repair_summary.DATE_BASES, qcs=master.named_list("qc"), shops=master.named_list("shop"),
         baht_text=repair_summary.baht_text, query=request.args.to_dict(flat=False), max_rows=repair_summary.MAX_ROWS,
         today=local_today())
 
@@ -314,11 +314,14 @@ def summary_page():
 @require_permission("repairs", "export")
 def summary_csv():
     s = _summary()
+    gsheet_target = request.args.get("to") == "gsheet"
+    fmt = "Google Sheet" if gsheet_target else "CSV"
     with transaction():
         audit.log(AuditAction.EXPORT, "repair", None, actor_id=current_user.id, only_changes=False,
-                  after={"format": "summary-csv", "count": len(s.rows)},
-                  summary=f"Export ใบสรุปรายการซ่อม CSV {len(s.rows)} งาน")
-    return _download(repair_summary.to_csv(s), "text/csv", export.filename("repair-summary", "csv"))
+                  after={"format": "summary-gsheet" if gsheet_target else "summary-csv", "count": len(s.rows)},
+                  summary=f"Export ใบสรุปรายการซ่อม {fmt} {len(s.rows)} งาน")
+    name = export.filename("repair-summary-google-sheet" if gsheet_target else "repair-summary", "csv")
+    return _download(repair_summary.to_csv(s, bom=not gsheet_target), "text/csv", name)
 
 
 @bp.post("/repairs/summary/printed")
@@ -488,12 +491,18 @@ def import_sheet():
                 error, status = e, 400
         elif request.form.get("action") == "import":
             try:
+                source, source_name = "PASTE", None
+                if sheet_import.sheet_id(sheet_url):
+                    source, source_name = "GSHEET", sheet_import.sheet_id(sheet_url)
+                elif request.form.get("source_file"):
+                    source, source_name = "CSV", request.form.get("source_file", "")[:255]
                 result = sheet_import.run(text, opts["customer_id"], opts["qc_id"], opts["default_date"],
-                                          current_user.id)
+                                          current_user.id, source=source, source_name=source_name)
             except ServiceError as e:
                 error, status = e, 400
             else:
-                session["import_result"] = {"created": result.created, "failed": result.failed}
+                session["import_result"] = {"created": result.created, "failed": result.failed,
+                                            "batch": result.batch_code}
                 return redirect(url_for("repairs.import_sheet", done=1))
         if error is None or request.form.get("action") == "import":
             preview = sheet_import.parse(text, opts["default_date"])

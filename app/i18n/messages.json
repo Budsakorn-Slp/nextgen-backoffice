@@ -639,6 +639,10 @@
   "en": "All closed jobs",
   "zh": "全部已结案工单"
  },
+ "งานที่ปิดแล้วทั้งหมด (สรุปค่าซ่อม)": {
+  "en": "All closed jobs (repair cost summary)",
+  "zh": "全部已结案工单（维修费用汇总）"
+ },
  "งานที่ยังไม่ปิด": {
   "en": "Open jobs",
   "zh": "未结工单"
@@ -799,9 +803,17 @@
   "en": "Status name",
   "zh": "状态名称"
  },
+ "ช่วงวันที่ตาม": {
+  "en": "Date range by",
+  "zh": "日期范围依据"
+ },
  "ช่วงวันที่ปิดงาน": {
   "en": "Closing period",
   "zh": "结案日期范围"
+ },
+ "ช่วงวันที่รับเครื่อง": {
+  "en": "Received period",
+  "zh": "收机日期范围"
  },
  "ช่างซ่อม": {
   "en": "Repair shop",
@@ -1102,10 +1114,6 @@
  "ทุกประเภท": {
   "en": "All types",
   "zh": "全部类型"
- },
- "ทุกผล (งานที่ปิดแล้วทั้งหมด)": {
-  "en": "All results (all closed jobs)",
-  "zh": "所有结果（全部已结案工单）"
  },
  "ทุกผลลัพธ์": {
   "en": "All results",
@@ -2611,6 +2619,10 @@
   "en": "Status",
   "zh": "状态"
  },
+ "สถานะ / ผลการซ่อม": {
+  "en": "Status / result",
+  "zh": "状态 / 维修结果"
+ },
  "สถานะ {name}": {
   "en": "Status {name}",
   "zh": "状态 {name}"
@@ -2626,6 +2638,10 @@
  "สถานะของระบบปิดใช้งานไม่ได้": {
   "en": "System statuses cannot be deactivated",
   "zh": "系统状态不能停用"
+ },
+ "สถานะงาน": {
+  "en": "Job status",
+  "zh": "工单状态"
  },
  "สถานะงานซ่อม": {
   "en": "Repair statuses",
@@ -2678,10 +2694,6 @@
  "สภาพเครื่องและของที่ให้มา": {
   "en": "Condition & accessories",
   "zh": "设备状况与配件"
- },
- "สรุปค่าซ่อมของงานที่ปิดแล้ว · เลือกเงื่อนไขด้านซ้าย ตัวอย่างด้านขวาคือหน้าที่พิมพ์ออกมาจริง (A4)": {
-  "en": "Repair costs of closed jobs · choose conditions on the left; the preview on the right is exactly what prints (A4)",
-  "zh": "已结案工单的维修费用汇总 · 左侧选择条件，右侧预览即实际打印页面 (A4)"
  },
  "สรุปราคา": {
   "en": "Price summary",
@@ -3575,6 +3587,10 @@
   "en": "Choose fault —",
   "zh": "选择故障 —"
  },
+ "เลือกเงื่อนไขแล้วดูตัวอย่าง A4 — ตัวอย่างคือหน้าที่พิมพ์ออกมาจริง": {
+  "en": "Choose conditions and preview the A4 page — the preview is exactly what prints",
+  "zh": "选择条件后预览 A4 — 预览即实际打印页面"
+ },
  "เลือกไฟล์": {
   "en": "Choose file",
   "zh": "选择文件"
@@ -4046,6 +4062,10 @@
  "ไม่มีงานซ่อม": {
   "en": "No repair jobs",
   "zh": "暂无维修工单"
+ },
+ "ไม่มีงานตามเงื่อนไขนี้": {
+  "en": "No jobs match these conditions",
+  "zh": "没有符合条件的工单"
  },
  "ไม่มีงานที่ปิดแล้วตามเงื่อนไขนี้": {
   "en": "No closed jobs match these conditions",

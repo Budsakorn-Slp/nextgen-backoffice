@@ -104,7 +104,7 @@ def test_repair_summary_closed_only(client, jobs, super_admin):  # noqa: F811
         db.session.commit()
     login(client, "root")
     start = (local_today().replace(day=1).replace(year=local_today().year - 1)).isoformat()
-    base = f"/repairs/summary?closed_from={start}&closed_to={local_today().isoformat()}"
+    base = f"/repairs/summary?date_from={start}&date_to={local_today().isoformat()}"
     html = client.get(base).get_data(as_text=True)
     assert "ใบสรุปรายการซ่อม" in html and 'style="' not in html
     assert "SN-DASH-4" in html  # ค่าเริ่มต้นแสดง SN / IMEI
@@ -121,6 +121,17 @@ def test_repair_summary_closed_only(client, jobs, super_admin):  # noqa: F811
     rows = list(csv.reader(io.StringIO(r.data.decode("utf-8").lstrip("﻿"))))
     assert len(rows) == 1 + 2 + 2 and rows[-1][-1] == "1070.00"
     assert client.post("/repairs/summary/printed", data={"doc_no": "RS1"}).status_code in (200, 400)
+    g = client.get(base.replace("/summary?", "/summary.csv?") + "&to=gsheet")
+    assert g.status_code == 200 and not g.data.decode("utf-8").startswith("\ufeff")
+    assert "google-sheet" in g.headers["Content-Disposition"]
+    # เลือกทุกสถานะ → มีงานที่ยังไม่ปิดด้วย (ช่วงวันที่ตามวันรับเครื่อง)
+    every = client.get(base + "&status=all&date_by=received").get_data(as_text=True)
+    assert c_open in every and c_pass in every
+    with client.application.app_context():
+        received = str(_status("RECEIVED").id)
+        c_new = db.session.get(Repair, ids[0]).repair_code
+    rec = client.get(base + "&status=" + received).get_data(as_text=True)  # สถานะยังไม่ปิด → ใช้วันที่รับเครื่องอัตโนมัติ
+    assert c_new in rec and c_pass not in rec and "ช่วงวันที่รับเครื่อง" in rec
 
 
 def test_repair_summary_permission_and_menu(client, jobs, super_admin):  # noqa: F811

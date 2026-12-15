@@ -75,7 +75,7 @@ def test_preview_then_import(app, client, company, staff):
     r = _post(client, {"sheet_text": SHEET, "action": "import"})  # ไม่เลือกบริษัท
     assert r.status_code == 400 and "กรุณาเลือกบริษัท" in r.get_data(as_text=True)
 
-    r = _post(client, {"sheet_text": SHEET, "customer_id": company, "action": "import"})
+    r = _post(client, {"sheet_text": SHEET, "customer_id": company, "action": "import", "source_file": "yb-ชุด1.csv"})
     assert r.status_code == 302 and r.headers["Location"].endswith("/repairs/import?done=1")
     html = client.get(r.headers["Location"]).get_data(as_text=True)
     assert "นำเข้าแล้ว 3 เครื่อง" in html
@@ -90,6 +90,14 @@ def test_preview_then_import(app, client, company, staff):
         assert reps[0].received_at.date() == date(2026, 11, 14)
         assert reps[1].device.serial_number is None and reps[1].device.capacity == "128GB"
         assert db.session.execute(select(func.count(Device.id))).scalar_one() == 3
+        # บันทึกว่าเข้ามาชุดไหน (เก็บ log ไว้ ยังไม่มีหน้าแสดง)
+        from app.modules.repairs.models import ImportBatch
+        batch = db.session.execute(select(ImportBatch)).scalar_one()
+        assert batch.batch_code.startswith("IMP") and batch.source == "CSV" and batch.source_name == "yb-ชุด1.csv"
+        assert batch.customer_id == company and batch.total_rows == 6 and batch.created_count == 3
+        assert batch.failed_count == 3 and [x[0] for x in batch.failed_rows] == [4, 5, 6]  # แถวที่ข้าม + เหตุผล
+        assert batch.finished_at is not None
+        assert {x.import_batch_id for x in reps} == {batch.id}
 
     # วางชุดเดิมซ้ำ → เครื่องที่มีงานค้างถูกข้าม (กันนำเข้าซ้ำ)
     html = _post(client, {"sheet_text": SHEET, "customer_id": company, "action": "preview"}).get_data(as_text=True)
@@ -137,3 +145,9 @@ def test_google_sheet_link(app, client, company, staff, monkeypatch):
     assert r.status_code == 400 and "ทุกคนที่มีลิงก์" in r.get_data(as_text=True)
     with app.app_context():
         assert db.session.execute(select(func.count(Repair.id))).scalar_one() == 0
+
+
+def test_sheet_id_keeps_only_the_id():
+    from app.modules.repairs.sheet_import import sheet_id
+    assert sheet_id("https://docs.google.com/spreadsheets/d/1AbCdEfGhIjK_lm-n/edit#gid=0") == "1AbCdEfGhIjK_lm-n"
+    assert sheet_id("https://example.com/x") is None

@@ -47,6 +47,8 @@ class Repair(TimestampMixin, db.Model):
     estimated_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     actual_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     external_ref: Mapped[str | None] = mapped_column(String(100), unique=True)  # External ID จาก Google Sheets
+    # นำเข้ามาในชุดไหน (รับหลายเครื่องจาก Sheet / CSV) — ว่าง = รับทีละเครื่อง
+    import_batch_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("import_batches.id"), index=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
@@ -65,6 +67,27 @@ class Repair(TimestampMixin, db.Model):
     @property
     def is_closed(self) -> bool:
         return self.status.is_closed
+
+
+class ImportBatch(db.Model):
+    """ประวัติการนำเข้าหลายเครื่อง (1 ครั้งที่กดนำเข้า = 1 ชุด) — เก็บไว้ก่อน ยังไม่มีหน้าแสดง"""
+
+    __tablename__ = "import_batches"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    batch_code: Mapped[str | None] = mapped_column(String(30), unique=True)  # IMP691215-0001
+    source: Mapped[str] = mapped_column(String(10), nullable=False)  # PASTE / CSV / GSHEET
+    source_name: Mapped[str | None] = mapped_column(String(255))  # ชื่อไฟล์ CSV หรือรหัสชีต (ไม่เก็บลิงก์เต็ม)
+    customer_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("customers.id"))
+    qc_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("qc_people.id"))
+    default_date: Mapped[date | None] = mapped_column(Date)
+    total_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # แถวในข้อมูลทั้งหมด
+    created_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    failed_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # ข้ามตอนตรวจ + พังตอนบันทึก
+    failed_rows: Mapped[list | None] = mapped_column(JSON)  # [[บรรทัด, ข้อความ], ...]
+    created_by_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
 
 class RepairItem(db.Model):

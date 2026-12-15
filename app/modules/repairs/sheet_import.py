@@ -15,13 +15,17 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from flask import current_app
+from sqlalchemy import update
 
 from app.core.exceptions import ServiceError
 from app.core.normalize import imei_problem, normalize_imei, normalize_serial
+from app.core.timeutil import utcnow
+from app.extensions import db
 from app.modules.devices.services import DeviceData
 from app.modules.master_data import services as master
 from app.modules.repairs import intake, services
 from app.modules.repairs.filters import local_today
+from app.modules.repairs.models import ImportBatch, Repair
 from app.modules.repairs.services import RepairData, parts_origin
 from app.services.ocr import COLORS
 
@@ -102,6 +106,7 @@ class Preview:
 
 @dataclass
 class Result:
+    batch_code: str = ""
     created: list[tuple[int, str]] = field(default_factory=list)  # (repair_id, repair_code)
     failed: list[tuple[int, str]] = field(default_factory=list)   # (line, message)
 
@@ -299,13 +304,39 @@ def _device_data(r: Row) -> DeviceData:
                       serial_number=r.sn or None, imei1=r.imei1 or None, imei2=r.imei2 or None)
 
 
-def run(text: str, customer_id: int | None, qc_id: int | None, default_date: date | None, actor_id: int) -> Result:
+SOURCES = ("PASTE", "CSV", "GSHEET")
+
+
+def sheet_id(url: str) -> str | None:
+    """เก็บเฉพาะรหัสชีต ไม่เก็บลิงก์เต็ม (ลิงก์แชร์อาจเปิดดูได้ทุกคน)"""
+    m = re.search(r"/spreadsheets/d/([A-Za-z0-9_-]{10,})", url or "")
+    return m.group(1) if m else None
+
+
+def _start_batch(preview: Preview, source: str, source_name: str | None, customer_id: int, qc_id: int | None,
+                 default_date: date | None, actor_id: int) -> ImportBatch:
+    """บันทึกชุดการนำเข้าก่อนเริ่ม (แต่ละแถว commit แยก จึงต้องมีชุดอยู่ก่อน)"""
+    batch = ImportBatch(source=source if source in SOURCES else "PASTE", source_name=(source_name or None) and source_name[:255],
+                        customer_id=customer_id, qc_id=qc_id, default_date=default_date, total_rows=len(preview.rows),
+                        created_by_id=actor_id)
+    db.session.add(batch)
+    db.session.flush()
+    today = local_today()
+    batch.batch_code = f"IMP{(today.year + 543) % 100:02d}{today.month:02d}{today.day:02d}-{batch.id:04d}"
+    db.session.commit()
+    return batch
+
+
+def run(text: str, customer_id: int | None, qc_id: int | None, default_date: date | None, actor_id: int,
+        source: str = "PASTE", source_name: str | None = None) -> Result:
     if not customer_id:
         raise ServiceError("กรุณาเลือกบริษัทที่ส่งมาซ่อม", field="customer_id")
     preview = parse(text, default_date)
     if not preview.ready:
         raise ServiceError("ไม่มีแถวที่พร้อมนำเข้า")
-    result = Result()
+    batch = _start_batch(preview, source, source_name, customer_id, qc_id, default_date, actor_id)
+    result = Result(batch_code=batch.batch_code)
+    skipped = [(r.line, "; ".join(r.errors)) for r in preview.rows if not r.ok]
     for r in preview.ready:
         repair_data = RepairData(problem_description=r.symptom, received_at=_received_at(r.received),
                                  condition_note=r.note or None, parts_origin=r.grade or None,
@@ -316,6 +347,14 @@ def run(text: str, customer_id: int | None, qc_id: int | None, default_date: dat
             result.failed.append((r.line, e.message))
         else:
             result.created.append((out.repair.id, out.repair.repair_code))
+            db.session.execute(update(Repair).where(Repair.id == out.repair.id).values(import_batch_id=batch.id))
+            db.session.commit()
+    batch = db.session.get(ImportBatch, batch.id)
+    batch.created_count = len(result.created)
+    batch.failed_count = len(skipped) + len(result.failed)
+    batch.failed_rows = [[line, msg[:300]] for line, msg in sorted(skipped + result.failed)] or None
+    batch.finished_at = utcnow()
+    db.session.commit()
     return result
 
 

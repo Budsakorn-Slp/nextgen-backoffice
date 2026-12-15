@@ -608,7 +608,6 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .job-dl dd { margin: 0; overflow-wrap: anywhere; }
 .job-quote { background: #f4f5fa; border-left: 3px solid var(--tone-blue); border-radius: 8px; padding: .75rem 1rem; }
 .job-price { border: 1px solid var(--bs-border-color); border-radius: 12px; padding: 1rem; }
-@media (min-width: 992px) { .job-price { position: sticky; top: 1rem; } }
 @media (max-width: 575.98px) {
   .job-sheet > .card-body { padding: 1rem; }
   .job-status { text-align: left; }
@@ -628,8 +627,16 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .media-buttons { display: flex; flex-wrap: wrap; gap: .35rem; }
 
 /* ---------- ใบสรุปรายการซ่อม (A4 แนวตั้ง แบบใบเสนอราคา) ---------- */
-.doc-filter { position: sticky; top: 1rem; }
-.doc-scroll { overflow-x: auto; padding-bottom: .5rem; }
+.doc-layout { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1200px) {
+  /* จอคอม: กรอบเงื่อนไขกินพื้นที่ที่เหลือทั้งหมด (ไม่เหลือช่องว่าง) ตัวอย่าง A4 ชิดขวา */
+  .doc-layout { grid-template-columns: minmax(320px, 1fr) auto; align-items: start; }
+  .doc-filter { position: sticky; top: 1rem; }
+}
+.doc-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 1.5rem; }
+.doc-filter-actions { max-width: 360px; }
+.doc-scroll { overflow: hidden; padding-bottom: .5rem; }
+.doc-scroll.is-scaled .doc-sheet { transform-origin: top left; }
 .doc-sheet { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 14mm 13mm; background: #fff; color: #1f2333;
   box-shadow: 0 4px 24px rgba(30, 34, 60, .12); border-radius: 4px; font-size: 10.5pt; line-height: 1.45; }
 .doc-head { display: flex; justify-content: space-between; gap: 8mm; padding-bottom: 5mm; border-bottom: 2px solid #1f2333; }
@@ -674,7 +681,11 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
   .doc-page .app-sidebar, .doc-page .app-layout header, .doc-page .doc-tools, .doc-page .alert { display: none !important; }
   .doc-page, .doc-page .app-main, .doc-page .app-layout { background: #fff !important; padding: 0 !important; margin: 0 !important; }
   .doc-page .row { display: block; margin: 0; }
-  .doc-page .col-xl-9 { width: 100%; max-width: none; padding: 0; }
+  .doc-page .doc-preview { width: 100%; }
   .doc-scroll { overflow: visible; padding: 0; }
-  .doc-sheet { width: auto; min-height: 0; padding: 0; box-shadow: none; border-radius: 0; margin: 0; }
+  .doc-sheet { width: auto; min-height: 0; padding: 0; box-shadow: none; border-radius: 0; margin: 0; zoom: 1 !important; }
+  .doc-layout { display: block; }
 }
+
+/* หน้าใบงาน: หมายเหตุอยู่ใต้รูป (คอลัมน์เดียว) */
+.job-notes { border-top: 1px solid var(--bs-border-color); padding-top: 1.25rem; }

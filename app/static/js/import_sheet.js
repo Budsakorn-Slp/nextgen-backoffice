@@ -36,10 +36,21 @@
         return;
       }
       var reader = new FileReader();
-      reader.onload = function () { text.value = String(reader.result).replace(/^\uFEFF/, ""); update(); file.value = ""; };
+      reader.onload = function () {
+        text.value = String(reader.result).replace(/^\uFEFF/, "");
+        var src = document.getElementById("source_file");
+        if (src) src.value = f.name;  // บันทึกว่านำเข้าจากไฟล์ไหน (ประวัติชุดการนำเข้า)
+        update(); file.value = "";
+      };
       reader.readAsText(f, "utf-8");
     });
   }
+
+  // วางข้อมูลเองทับไฟล์ → ไม่นับว่ามาจากไฟล์นั้นแล้ว
+  text.addEventListener("paste", function () {
+    var src = document.getElementById("source_file");
+    if (src) src.value = "";
+  });
 
   var preview = document.getElementById("import-preview");
   if (preview) preview.scrollIntoView({ block: "start" });
