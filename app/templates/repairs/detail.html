@@ -13,7 +13,8 @@
   {# ── หัว: บริษัท | เครื่อง ................ สถานะ ── #}
   <header class="job-head">
     <div class="min-w-0">
-      <div class="job-eyebrow">{{ repair.repair_code }} · {{ _('รับเครื่อง ') }}{{ repair.received_at | thai_datetime }}</div>
+      <div class="job-eyebrow">{{ repair.repair_code }} · {{ _('รับเครื่อง ') }}{{ repair.received_at | thai_datetime }}
+        {%- if repair.import_batch %} · <a class="link-secondary" href="{{ url_for('repairs.index', batch_id=repair.import_batch_id) }}" title="{{ _('ดูทุกเครื่องในล็อตนี้') }}"><i class="bi bi-tags"></i> {{ _('ล็อต') }} {{ repair.import_batch.lot_ref or repair.import_batch.batch_code }}</a>{% endif %}</div>
       <h1 class="job-title">
         {% if can('customers', 'view') %}<a href="{{ url_for('customers.detail', customer_id=repair.customer_id) }}">{{ repair.customer.full_name }}</a>{% else %}{{ repair.customer.full_name }}{% endif %}
         <span class="job-sep">|</span>

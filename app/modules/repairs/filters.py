@@ -106,6 +106,7 @@ class RepairFilter:
     date_to: date | None = None
     closed_from: date | None = None
     closed_to: date | None = None
+    batch_id: int | None = None  # ล็อตของลูกค้า (ชุดนำเข้า)
     stale: bool = False
     mine: bool = False
     sort: str = "received_desc"
@@ -125,6 +126,7 @@ class RepairFilter:
             date_to=_date(args.get("date_to")),
             closed_from=_date(args.get("closed_from")),
             closed_to=_date(args.get("closed_to")),
+            batch_id=_int(args.get("batch_id")),
             stale=args.get("stale") == "1",
             mine=args.get("mine") == "1",
             sort=args.get("sort") if args.get("sort") in SORTS else "received_desc",
@@ -136,6 +138,8 @@ class RepairFilter:
         explicit_state = args.get("state") in STATES
         if f.status_id and not explicit_state:
             f.state = "all"  # แท็บสถานะ (ไม่ได้ระบุงานเปิด/ปิด) → ดูตามสถานะนั้นอย่างเดียว
+        if f.batch_id and not explicit_state and not f.status_id:
+            f.state = "all"  # ดูทั้งล็อต (ทั้งงานที่ยังเปิดและปิดแล้ว)
         if f.stale:
             f.state = "open"  # งานค้างเป็นงานเปิดเสมอ
         return f
@@ -144,7 +148,7 @@ class RepairFilter:
     def advanced_count(self) -> int:
         """จำนวนตัวกรองขั้นสูงที่ใช้อยู่ (แสดงบนปุ่ม)"""
         return sum(bool(v) for v in (self.technician_id, self.qc_id, self.brand_id, self.model_id, self.date_from, self.date_to,
-                                     self.closed_from, self.closed_to, self.stale, self.mine))
+                                     self.closed_from, self.closed_to, self.batch_id, self.stale, self.mine))
 
     def to_args(self, **override) -> dict:
         """dict สำหรับ url_for (ตัดค่าว่างออก)"""
@@ -177,6 +181,9 @@ class RepairFilter:
                 select(Device.id).outerjoin(DeviceModel, DeviceModel.id == Device.model_id)
                 .where(or_(*(c.contains(q, autoescape=True) for c in text_cols)))))
             conds.append(Repair.qc_id.in_(select(QcPerson.id).where(QcPerson.name.contains(q, autoescape=True))))
+            from app.modules.repairs import import_lots
+
+            conds.append(Repair.import_batch_id.in_(import_lots.search_ids(q)))  # ชื่อล็อตของลูกค้า / หัวชีต / รหัส IMP
             if "-" in q:  # รหัสล็อต / รหัสเคส / เลขเคสภายนอก-วันที่ (เก็บหลังบ้าน ค้นหาได้แต่ไม่แสดง)
                 from app.modules.repairs import lots
 
@@ -194,6 +201,8 @@ class RepairFilter:
             stmt = stmt.where(Repair.status_id == self.status_id)
         if self.shop_id:
             stmt = stmt.where(Repair.repair_shop_id == self.shop_id)
+        if self.batch_id:
+            stmt = stmt.where(Repair.import_batch_id == self.batch_id)
         if self.technician_id:
             stmt = stmt.where(Repair.technician_id == self.technician_id)
         if self.qc_id:

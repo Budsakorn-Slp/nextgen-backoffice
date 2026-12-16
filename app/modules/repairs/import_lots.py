@@ -1,0 +1,109 @@
+"""ล็อตของลูกค้าจากการนำเข้าหลายเครื่อง — 1 ครั้งที่นำเข้า = 1 ล็อต
+
+- อ่านบรรทัดเหนือหัวตาราง (เช่น "ส่งซ่อมYB ล็อต 70 26/11/69") เก็บไว้ตามจริง และเติมเป็นชื่อล็อตให้ผู้นำเข้ายืนยัน/แก้
+  (ไม่ตีความเอง: "ล็อต 70" อาจเป็นล็อตที่ 70 หรือ 70 เครื่องก็ได้)
+- วันที่ในหัวชีตเติมเป็น "วันที่รับ" ให้ แก้ได้
+- นำเข้าซ้ำได้ (ส่งกลับมาซ่อมรอบใหม่) แต่เตือนก่อนถ้าล็อต/ชีตเดียวกันเคยนำเข้าแล้ว
+- ใช้กรองรายการงานซ่อม และเลือกทั้งล็อตในใบสรุป A4
+"""
+from __future__ import annotations
+
+import re
+from datetime import date
+
+from sqlalchemy import and_, case, func, or_, select, update
+
+from app.extensions import db
+from app.modules.repairs import sheet_import
+from app.modules.master_data.models import RepairStatus
+from app.modules.repairs.models import ImportBatch, Repair
+
+MAX_REF = 100
+CHOICES = 200  # ล็อตล่าสุดที่แสดงในตัวเลือก
+
+
+def clean_ref(text: str | None) -> str:
+    return " ".join((text or "").split())[:MAX_REF]
+
+
+def sheet_title(text: str) -> str:
+    """ข้อความบรรทัดเหนือหัวตาราง ("" ถ้าหัวตารางอยู่บรรทัดแรกหรือไม่มีหัวตาราง)"""
+    table = sheet_import._cells(text)
+    start = sheet_import._find_header(table)
+    if not start:
+        return ""
+    lines = [" ".join(c for c in row if c) for row in table[:start]]
+    return " / ".join(ln for ln in lines if ln)[:255]
+
+
+def title_date(title: str, today: date) -> date | None:
+    """วันที่แรกในหัวชีต (14/11/69, 14/11/2569 ...) — ข้ามถ้าอ่านไม่ได้หรือเป็นวันในอนาคต"""
+    for m in re.finditer(r"\d{1,2}/\d{1,2}/(?:\d{4}|\d{2})(?!\d)", title or ""):
+        try:
+            day = sheet_import.parse_date(m.group(0))
+        except ValueError:
+            continue
+        if day and day <= today:
+            return day
+    return None
+
+
+def previous(lot_ref: str, sheet_id: str | None, limit: int = 5) -> list[ImportBatch]:
+    """ชุดนำเข้าก่อนหน้าที่ชื่อล็อตเดียวกัน หรือมาจากชีตเดียวกัน (ไว้เตือนก่อนนำเข้าซ้ำ)"""
+    conds = []
+    if lot_ref:
+        conds.append(ImportBatch.lot_ref == lot_ref)
+    if sheet_id:
+        conds.append(and_(ImportBatch.source == "GSHEET", ImportBatch.source_name == sheet_id))
+    if not conds:
+        return []
+    stmt = (select(ImportBatch).where(or_(*conds), ImportBatch.created_count > 0)
+            .order_by(ImportBatch.created_at.desc()).limit(limit))
+    return list(db.session.execute(stmt).unique().scalars())
+
+
+def tag(batch_code: str, title: str, lot_ref: str) -> None:
+    """บันทึกชื่อล็อตให้ชุดที่เพิ่งนำเข้า"""
+    if not batch_code:
+        return
+    db.session.execute(update(ImportBatch).where(ImportBatch.batch_code == batch_code)
+                       .values(sheet_title=(title or None) and title[:255], lot_ref=clean_ref(lot_ref) or None))
+    db.session.commit()
+
+
+def get(batch_id: int | None) -> ImportBatch | None:
+    return db.session.get(ImportBatch, batch_id) if batch_id else None
+
+
+def label(batch: ImportBatch) -> str:
+    """ชื่อที่แสดง: ชื่อล็อต (ถ้ามี) · รหัสนำเข้า"""
+    return f"{batch.lot_ref} · {batch.batch_code}" if batch.lot_ref else (batch.batch_code or f"#{batch.id}")
+
+
+def choices(selected: int | None = None, customer_id: int | None = None) -> list[ImportBatch]:
+    """ล็อตล่าสุดที่มีงาน (ใหม่ → เก่า) สำหรับช่องเลือกล็อต — ล็อตที่เลือกอยู่แสดงเสมอแม้เก่ากว่า"""
+    stmt = select(ImportBatch).where(ImportBatch.created_count > 0)
+    if customer_id:
+        stmt = stmt.where(ImportBatch.customer_id == customer_id)
+    rows = list(db.session.execute(stmt.order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc())
+                                   .limit(CHOICES)).unique().scalars())
+    if selected and all(b.id != selected for b in rows):
+        extra = get(selected)
+        if extra:
+            rows.append(extra)
+    return rows
+
+
+def search_ids(q: str):
+    """subquery: ชุดนำเข้าที่ชื่อล็อต / หัวชีต / รหัสนำเข้า ตรงกับคำค้น"""
+    return select(ImportBatch.id).where(or_(ImportBatch.lot_ref.contains(q, autoescape=True),
+                                            ImportBatch.sheet_title.contains(q, autoescape=True),
+                                            ImportBatch.batch_code == q.upper()))
+
+
+def progress(batch_id: int) -> tuple[int, int]:
+    """(งานทั้งหมดในล็อต, ปิดงานแล้ว)"""
+    total, closed = db.session.execute(
+        select(func.count(Repair.id), func.coalesce(func.sum(case((RepairStatus.is_closed.is_(True), 1), else_=0)), 0))
+        .join(Repair.status).where(Repair.import_batch_id == batch_id)).one()
+    return int(total), int(closed)

@@ -50,6 +50,7 @@ class Repair(TimestampMixin, db.Model):
     source_doc: Mapped[dict | None] = mapped_column(JSON)  # ข้อมูลที่อ่านจากเอกสารต้นทาง (แบบฟอร์มส่งมอบ PDF)
     # นำเข้ามาในชุดไหน (รับหลายเครื่องจาก Sheet / CSV) — ว่าง = รับทีละเครื่อง
     import_batch_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("import_batches.id"), index=True)
+    import_batch: Mapped[ImportBatch | None] = relationship(lazy="select")
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
@@ -71,7 +72,7 @@ class Repair(TimestampMixin, db.Model):
 
 
 class ImportBatch(db.Model):
-    """ประวัติการนำเข้าหลายเครื่อง (1 ครั้งที่กดนำเข้า = 1 ชุด) — เก็บไว้ก่อน ยังไม่มีหน้าแสดง"""
+    """ประวัติการนำเข้าหลายเครื่อง (1 ครั้งที่กดนำเข้า = 1 ชุด = 1 ล็อตของลูกค้า)"""
 
     __tablename__ = "import_batches"
 
@@ -79,6 +80,8 @@ class ImportBatch(db.Model):
     batch_code: Mapped[str | None] = mapped_column(String(30), unique=True)  # IMP691215-0001
     source: Mapped[str] = mapped_column(String(10), nullable=False)  # PASTE / CSV / GSHEET
     source_name: Mapped[str | None] = mapped_column(String(255))  # ชื่อไฟล์ CSV หรือรหัสชีต (ไม่เก็บลิงก์เต็ม)
+    sheet_title: Mapped[str | None] = mapped_column(String(255))  # บรรทัดเหนือหัวตาราง ตามที่เขียนในชีต เช่น "ส่งซ่อมYB ล็อต 70 26/11/69"
+    lot_ref: Mapped[str | None] = mapped_column(String(100), index=True)  # ชื่อ/เลขล็อตของลูกค้า (ผู้นำเข้ายืนยัน/แก้ได้) ไว้สืบกลับ
     customer_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("customers.id"))
     qc_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("qc_people.id"))
     default_date: Mapped[date | None] = mapped_column(Date)
@@ -89,6 +92,8 @@ class ImportBatch(db.Model):
     created_by_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+    customer: Mapped[Customer | None] = relationship(lazy="joined")
 
 
 class RepairItem(db.Model):

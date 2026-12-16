@@ -15,6 +15,10 @@
   "en": "(reopened)",
   "zh": "（重新打开）"
  },
+ "(ไม่ได้ตั้งชื่อ)": {
+  "en": "(unnamed)",
+  "zh": "(未命名)"
+ },
  "13 หลัก (เว้นว่างได้)": {
   "en": "13 digits (optional)",
   "zh": "13 位（可留空）"
@@ -883,6 +887,10 @@
   "en": "Customer name",
   "zh": "客户姓名"
  },
+ "ชื่อล็อต / เลขอ้างอิงของลูกค้า": {
+  "en": "Lot name / customer reference",
+  "zh": "批次名称 / 客户参考号"
+ },
  "ชื่อสถานะ": {
   "en": "Status name",
   "zh": "状态名称"
@@ -983,9 +991,17 @@
   "en": "Show the correct template example",
   "zh": "查看正确模板示例"
  },
+ "ดูทุกเครื่องในล็อตนี้": {
+  "en": "View every device in this lot",
+  "zh": "查看此批次所有设备"
+ },
  "ดูรายการ": {
   "en": "Show items",
   "zh": "查看明细"
+ },
+ "ดูรายการล็อตนี้": {
+  "en": "View this lot",
+  "zh": "查看此批次"
  },
  "ดูรายละเอียด": {
   "en": "View details",
@@ -1094,6 +1110,10 @@
  "ตาราง": {
   "en": "Table",
   "zh": "表格"
+ },
+ "ตาราง PDF": {
+  "en": "PDF table",
+  "zh": "PDF 表格"
  },
  "ตาราง PDF (A4 แนวนอน)": {
   "en": "PDF table (A4 landscape)",
@@ -1263,6 +1283,10 @@
   "en": "All shops",
   "zh": "全部维修店"
  },
+ "ทุกล็อต": {
+  "en": "All lots",
+  "zh": "所有批次"
+ },
  "ทุกสถานะ": {
   "en": "All statuses",
   "zh": "全部状态"
@@ -1290,6 +1314,10 @@
  "นำเข้าจาก Google Sheet": {
   "en": "Import from Google Sheet",
   "zh": "从 Google 表格导入"
+ },
+ "นำเข้าซ้ำได้ถ้าเป็นการส่งกลับมาซ่อมรอบใหม่ — ตรวจก่อนว่าไม่ได้กดนำเข้าซ้ำ": {
+  "en": "You can import it again if the devices came back for another repair — check that this is not an accidental duplicate",
+  "zh": "如果是设备再次送修，可以再次导入 — 请先确认不是重复导入"
  },
  "นำเข้าแล้ว": {
   "en": "Imported",
@@ -1623,6 +1651,10 @@
   "en": "Job closed",
   "zh": "已结单"
  },
+ "ปิดงานแล้ว {done} จาก {total} เครื่อง": {
+  "en": "{done} of {total} devices closed",
+  "zh": "已结单 {done} / {total} 台"
+ },
  "ปิดเมนู": {
   "en": "Close menu",
   "zh": "关闭菜单"
@@ -1898,6 +1930,10 @@
  "ยกเลิก": {
   "en": "Cancel",
   "zh": "取消"
+ },
+ "ยกเลิกกรองล็อต": {
+  "en": "Clear lot filter",
+  "zh": "取消批次筛选"
  },
  "ยอดสุทธิ": {
   "en": "Net total",
@@ -2703,6 +2739,18 @@
   "en": "Locked until",
   "zh": "锁定至"
  },
+ "ล็อต": {
+  "en": "Lot",
+  "zh": "批次"
+ },
+ "ล็อต (นำเข้าหลายเครื่อง)": {
+  "en": "Lot (bulk import)",
+  "zh": "批次（批量导入）"
+ },
+ "ล็อตนี้เคยนำเข้าแล้ว": {
+  "en": "This lot was imported before",
+  "zh": "此批次之前已导入"
+ },
  "ล้าง": {
   "en": "Clear",
   "zh": "清除"
@@ -3127,6 +3175,10 @@
   "en": "Charger",
   "zh": "充电头"
  },
+ "หัวชีต": {
+  "en": "Sheet title",
+  "zh": "表格标题"
+ },
  "หากใส่รหัสผ่านผิดติดกันหลายครั้ง บัญชีจะถูกล็อกชั่วคราว": {
   "en": "Too many wrong passwords will temporarily lock the account",
   "zh": "多次输错密码，账户将被临时锁定"
@@ -3491,6 +3543,10 @@
   "en": "e.g. Top-right screen crack, dented frame, customer asks to keep data",
   "zh": "例如：屏幕右上角裂、边框凹痕、客户要求保留数据"
  },
+ "เช่น ส่งซ่อมYB ล็อต 70": {
+  "en": "e.g. YB repair lot 70",
+  "zh": "例如 YB 送修 第70批"
+ },
  "เช่น เปลี่ยนจอแล้ว ทดสอบทัชครบทุกจุด": {
   "en": "e.g. Screen replaced, touch tested everywhere",
   "zh": "例如：已更换屏幕，触控全部测试通过"
@@ -3502,6 +3558,14 @@
  "เช่น ใบส่งซ่อมของบริษัท, รูปอาการ / จุดเสียหาย, หน้าจอแจ้ง error — แนบได้หลายรูป": {
   "en": "e.g. the company's repair form, fault / damage photos, error screens — multiple allowed",
   "zh": "例如 公司送修单、故障 / 损坏照片、错误提示画面 — 可上传多张"
+ },
+ "เติมจากหัวชีตให้แล้ว แก้ได้": {
+  "en": "Filled in from the sheet title — you can edit it",
+  "zh": "已根据表格标题填写，可修改"
+ },
+ "เติมวันที่รับจากหัวชีตให้แล้ว": {
+  "en": "Received date filled in from the sheet title",
+  "zh": "已根据表格标题填写接收日期"
  },
  "เทา": {
   "en": "Grey",
@@ -3915,6 +3979,10 @@
   "en": "Choose photos or videos",
   "zh": "选择照片或视频"
  },
+ "เลือกล็อต = ทุกเครื่องในล็อตนั้น ไม่จำกัดช่วงวันที่ และใช้บริษัทของล็อต": {
+  "en": "Choosing a lot includes every device in it, ignores the date range and uses the lot's company",
+  "zh": "选择批次 = 包含该批次所有设备，不限日期范围，并使用该批次的公司"
+ },
  "เลือกวิดีโอ": {
   "en": "Choose video",
   "zh": "选择视频"
@@ -4083,6 +4151,10 @@
   "en": "edited",
   "zh": "已编辑"
  },
+ "แก้ได้ที่ช่อง \"วันที่รับ\" ด้านบน": {
+  "en": "change it in the \"Received date\" field above",
+  "zh": "可在上方“接收日期”栏修改"
+ },
  "แดง": {
   "en": "Red",
   "zh": "红色"
@@ -4183,6 +4255,10 @@
   "en": "Apply",
   "zh": "应用"
  },
+ "ใช้ค้นหา กรองรายการงานซ่อม และพิมพ์ใบสรุปทั้งล็อตภายหลัง": {
+  "en": "Used to search, filter the repair list and print a summary of the whole lot later",
+  "zh": "用于搜索、筛选维修列表以及之后打印整批汇总"
+ },
  "ใช้งาน": {
   "en": "Active",
   "zh": "启用"
@@ -4214,6 +4290,10 @@
  "ใบราคาทั้งหมด": {
   "en": "Full price list",
   "zh": "全部价目"
+ },
+ "ใบสรุป A4 ทั้งล็อต": {
+  "en": "A4 summary for the whole lot",
+  "zh": "整批 A4 汇总"
  },
  "ใบสรุปงาน PDF": {
   "en": "Job summary PDF",
@@ -4558,6 +4638,10 @@
  "ไม่สำเร็จ": {
   "en": "Failed",
   "zh": "失败"
+ },
+ "ไม่เลือกล็อต — ใช้ช่วงวันที่": {
+  "en": "No lot — use the date range",
+  "zh": "不选批次 — 按日期范围"
  },
  "ไม่ใช่": {
   "en": "No",

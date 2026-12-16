@@ -24,9 +24,9 @@ from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
 from app.modules.repairs import services
 from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, local_today
-from app.modules.repairs import export, gsheet, handover_pdf, intake, lots, pdf_import, sheet_import
+from app.modules.repairs import export, gsheet, handover_pdf, import_lots, intake, lots, pdf_import, sheet_import
 from app.modules.repairs import summary as repair_summary
-from app.modules.repairs.models import Repair
+from app.modules.repairs.models import ImportBatch, Repair
 from app.extensions import limiter
 from app.services import ocr
 from app.core import audit
@@ -222,7 +222,10 @@ def index():
     pagination = paginate(f.order(f.apply(base_stmt(), current_user.id, stale_days)))
     brands = master.brands()
     counts, open_total = services.status_counts()
+    batch = import_lots.get(f.batch_id)
     return render_template("repairs/index.html", pagination=pagination, f=f, statuses=master.statuses(),
+                           lots=import_lots.choices(f.batch_id), batch=batch,
+                           lot_progress=import_lots.progress(batch.id) if batch else None,
                            shops=master.named_list("shop"), techs=services.technicians(), brands=brands,
                            models=master.models(), stale_days=stale_days, sorts=SORT_LABELS,
                            qcs=master.named_list("qc"), status_counts=counts, open_total=open_total)
@@ -258,6 +261,9 @@ def _describe(f: RepairFilter, n: int) -> str:
     if f.qc_id:
         q = next((q for q in master.named_list("qc") if q.id == f.qc_id), None)
         parts.append(f"QC {q.name}" if q else "")
+    if f.batch_id:
+        b = import_lots.get(f.batch_id)
+        parts.append(f"ล็อต {import_lots.label(b)}" if b else "")
     if f.q:
         parts.append(f"ค้นหา \"{f.q}\"")
     parts.append(f"{n:,} งาน")
@@ -339,7 +345,8 @@ def summary_page():
     from app.modules.settings import companies as issuers
     return render_template("repairs/summary.html", companies=intake.companies(ctx["o"].customer_id),
                            issuers=issuers.all_companies(active_only=True),
-                           qcs=master.named_list("qc"), shops=master.named_list("shop"), **ctx)
+                           qcs=master.named_list("qc"), shops=master.named_list("shop"),
+                           lots=import_lots.choices(ctx["o"].batch_id), **ctx)
 
 
 @bp.get("/repairs/summary/print")
@@ -606,11 +613,24 @@ def _import_options() -> dict:
     return {"customer_id": as_int("customer_id"), "qc_id": as_int("qc_id"), "default_date": day}
 
 
+def _import_lot(text: str, opts: dict) -> dict:
+    """ชื่อล็อตจากหัวชีต: ชีตใหม่ (หัวชีตเปลี่ยน) → เติมชื่อล็อตและวันที่รับให้ · ชีตเดิม → ใช้ค่าที่ผู้ใช้แก้ไว้"""
+    title = import_lots.sheet_title(text)
+    lot = {"title": title, "ref": import_lots.clean_ref(request.form.get("lot_ref")), "date": None, "previous": []}
+    if title != request.form.get("lot_title_seen", ""):
+        lot["ref"] = import_lots.clean_ref(title)
+        day = import_lots.title_date(title, local_today())
+        if day and opts["default_date"] is None:
+            opts["default_date"] = lot["date"] = day
+    return lot
+
+
 @bp.route("/repairs/import", methods=["GET", "POST"])
 @require_permission("repairs", "create")
 def import_sheet():
     """แท็บ 2: เพิ่มหลายเครื่องจาก Google Sheet / Excel — วางข้อมูล → ดูตัวอย่าง → นำเข้า"""
     preview, error, status = None, None, 200
+    lot = {"title": "", "ref": "", "date": None, "previous": []}
     text = request.form.get("sheet_text", "")
     opts = _import_options() if request.method == "POST" else {
         "customer_id": request.args.get("customer_id", type=int), "qc_id": None, "default_date": None}
@@ -623,7 +643,8 @@ def import_sheet():
                 text = gsheet.fetch(sheet_url)
             except ServiceError as e:
                 error, status = e, 400
-        elif request.form.get("action") == "import":
+        lot = _import_lot(text, opts)
+        if error is None and request.form.get("action") == "import":
             try:
                 source, source_name = "PASTE", None
                 if sheet_import.sheet_id(sheet_url):
@@ -635,14 +656,18 @@ def import_sheet():
             except ServiceError as e:
                 error, status = e, 400
             else:
+                import_lots.tag(result.batch_code, lot["title"], lot["ref"])
                 session["import_result"] = {"created": result.created, "failed": result.failed,
-                                            "batch": result.batch_code}
+                                            "batch": result.batch_code, "lot_ref": lot["ref"]}
                 return redirect(url_for("repairs.import_sheet", done=1))
         if error is None or request.form.get("action") == "import":
             preview = sheet_import.parse(text, opts["default_date"])
+            lot["previous"] = import_lots.previous(lot["ref"], sheet_import.sheet_id(sheet_url))
     # ผลนำเข้าล่าสุดเก็บไว้ใน session (ไม่ลบ) → กลับมาหน้านี้แล้วเห็นว่าเครื่องไหนยังไม่ติ๊กอาการ / ยังไม่แนบรูป
     done = session.get("import_result") if request.args.get("done") else None
     if done:
+        batch = db.session.execute(select(ImportBatch).where(ImportBatch.batch_code == done.get("batch"))).scalar()
+        done = {**done, "batch_id": batch.id if batch else None}
         jobs = {r.id: r for r in db.session.execute(
             select(Repair).where(Repair.id.in_([rid for rid, _ in done["created"]]))).unique().scalars()}
         done = {**done, "jobs": [{"repair": jobs[rid], "media": services.media_count(rid)}
@@ -650,7 +675,7 @@ def import_sheet():
     return render_template(
         "repairs/import_sheet.html", form=FlaskForm(), text=text, opts=opts, preview=preview, error=error,
         done=done, companies=intake.companies(opts["customer_id"]), qcs=master.named_list("qc", active_only=True),
-        sheet_url=sheet_url, columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
+        sheet_url=sheet_url, columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS, lot=lot,
         template_rows=sheet_import.template_rows(),
         sample=sheet_import.template_csv().decode("utf-8").lstrip("\ufeff").replace(",", "\t"),
     ), status

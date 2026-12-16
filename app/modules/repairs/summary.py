@@ -19,7 +19,7 @@ from app.core.timeutil import format_thai_date
 from app.extensions import db
 from app.modules.customers.models import Customer
 from app.modules.master_data.models import RepairStatus
-from app.modules.repairs import export
+from app.modules.repairs import export, import_lots
 from app.modules.repairs.filters import RepairFilter, _date, base_stmt, local_today
 from app.modules.repairs.models import Repair
 
@@ -53,6 +53,8 @@ class SummaryOptions:
     qc_id: int | None = None
     shop_id: int | None = None
     q: str = ""
+    batch_id: int | None = None  # ทั้งล็อตของลูกค้า (ไม่จำกัดช่วงวันที่)
+    lot_label: str = ""
     columns: tuple[str, ...] = DEFAULT_COLUMNS
     vat: str = "none"
     doc_no: str = ""
@@ -72,13 +74,20 @@ class SummaryOptions:
         start, end = _date(args.get("date_from")), _date(args.get("date_to"))
         if start and end and start > end:
             start, end = end, start
-        if not start and not end and not args.get("cols_set"):
+        batch = import_lots.get(_int(args.get("batch_id")))
+        if batch:
+            start = end = None  # เลือกล็อต = ทั้งล็อต ไม่สนช่วงวันที่
+        elif not start and not end and not args.get("cols_set"):
             start = today.replace(day=1)  # เปิดหน้าครั้งแรก: ต้นเดือนถึงวันนี้
         end = end or (today if start else None)
+        customer_id = _int(args.get("customer_id"))
+        if batch and batch.customer_id:
+            customer_id = batch.customer_id
         cols = tuple(c for c in args.getlist("cols") if c in COLUMNS) if args.get("cols_set") else DEFAULT_COLUMNS
-        return cls(customer_id=_int(args.get("customer_id")), date_from=start, date_to=end, date_by=date_by,
+        return cls(customer_id=customer_id, date_from=start, date_to=end, date_by=date_by,
                    scope=scope, status_id=status_id, qc_id=_int(args.get("qc_id")), shop_id=_int(args.get("shop_id")),
                    q=(args.get("q") or "").strip()[:100], columns=cols,
+                   batch_id=batch.id if batch else None, lot_label=import_lots.label(batch) if batch else "",
                    vat=args.get("vat") if args.get("vat") in VAT_MODES else "none",
                    doc_no=(args.get("doc_no") or "").strip()[:40] or default_doc_no(today),
                    note=(args.get("note") or "").strip()[:500])
@@ -93,9 +102,11 @@ class SummaryOptions:
         else:
             dates = {"date_from": self.date_from, "date_to": self.date_to}
         return RepairFilter(q=self.q, state="closed" if self.closed_only else "all", status_id=self.status_id,
-                            qc_id=self.qc_id, shop_id=self.shop_id, **dates)
+                            qc_id=self.qc_id, shop_id=self.shop_id, batch_id=self.batch_id, **dates)
 
     def period(self) -> str:
+        if self.batch_id:
+            return self.lot_label
         if self.date_from and self.date_to:
             return f"{format_thai_date(self.date_from)} – {format_thai_date(self.date_to)}"
         return format_thai_date(self.date_from or self.date_to) if (self.date_from or self.date_to) else "ทุกช่วงเวลา"
@@ -120,6 +131,8 @@ class Summary:
     total: Decimal = Decimal("0")
     vat_rate: Decimal = Decimal("7")
     unpriced: int = 0
+    lot_total: int = 0  # เลือกล็อต: งานทั้งหมดในล็อต / ปิดแล้ว
+    lot_closed: int = 0
 
 
 def _int(value) -> int | None:
@@ -145,10 +158,13 @@ def build(opts: SummaryOptions, vat_rate: Decimal) -> Summary:
     if opts.customer_id:
         stmt = stmt.where(Repair.customer_id == opts.customer_id)
     when = Repair.closed_at if opts.date_by == "closed" else Repair.received_at
-    stmt = stmt.order_by(when.asc(), Repair.id.asc()).limit(MAX_ROWS + 1)
+    order = (Repair.id.asc(),) if opts.batch_id else (when.asc(), Repair.id.asc())  # ทั้งล็อต: เรียงตามแถวในชีต
+    stmt = stmt.order_by(*order).limit(MAX_ROWS + 1)
     repairs = list(db.session.execute(stmt).unique().scalars())
     s = Summary(options=opts, customer=db.session.get(Customer, opts.customer_id) if opts.customer_id else None,
                 truncated=len(repairs) > MAX_ROWS, vat_rate=vat_rate)
+    if opts.batch_id:
+        s.lot_total, s.lot_closed = import_lots.progress(opts.batch_id)
     for r in repairs[:MAX_ROWS]:
         items = [(i.description, i.price) for i in r.items]
         if not items and r.problem_description:
@@ -244,6 +260,8 @@ def status_label(s: Summary, statuses: dict[int, RepairStatus]) -> str:
 
 
 def period_label(s: Summary) -> str:
+    if s.options.batch_id:
+        return "ล็อต"
     return "ช่วงวันที่ปิดงาน" if s.options.date_by == "closed" else "ช่วงวันที่รับเครื่อง"
 
 

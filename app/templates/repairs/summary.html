@@ -37,6 +37,12 @@
         <div class="doc-filter-grid">
         <div>
         <h2 class="job-h">{{ _('เลือกงาน') }}</h2>
+        <label class="form-label small mb-1" for="batch_id"><i class="bi bi-tags"></i> {{ _('ล็อต (นำเข้าหลายเครื่อง)') }}</label>
+        <select class="form-select mb-1" id="batch_id" name="batch_id">
+          <option value="">{{ _('ไม่เลือกล็อต — ใช้ช่วงวันที่') }}</option>
+          {% for b in lots %}<option value="{{ b.id }}" {{ sel(b.id, o.batch_id) }}>{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }} · {{ b.batch_code }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %} · {{ b.created_count }} {{ _('เครื่อง') }}</option>{% endfor %}
+        </select>
+        <div class="form-hint mb-2">{{ _('เลือกล็อต = ทุกเครื่องในล็อตนั้น ไม่จำกัดช่วงวันที่ และใช้บริษัทของล็อต') }}</div>
         <label class="form-label small mb-1" for="customer_id">{{ _('บริษัท') }}</label>
         <select class="form-select mb-2" id="customer_id" name="customer_id">
           <option value="">{{ _('ทุกบริษัท') }}</option>
@@ -111,6 +117,7 @@
   {# ---------------- ตัวอย่าง A4 ---------------- #}
   <div class="doc-preview">
     {% if s.truncated %}<div class="alert alert-warning doc-tools small">{{ _('งานเกิน {n} งาน แสดงเฉพาะ {n} งานแรก — กรุณาเลือกช่วงวันที่ให้แคบลง').replace('{n}', max_rows|string) }}</div>{% endif %}
+    {% if o.batch_id %}<div class="alert {{ 'alert-success' if s.lot_total and s.lot_closed == s.lot_total else 'alert-secondary' }} doc-tools small"><i class="bi bi-tags"></i> {{ _('ล็อต') }} {{ o.lot_label }} — {{ _('ปิดงานแล้ว {done} จาก {total} เครื่อง').replace('{done}', s.lot_closed|string).replace('{total}', s.lot_total|string) }}</div>{% endif %}
     {% if s.unpriced %}<div class="alert alert-info doc-tools small"><i class="bi bi-info-circle"></i> {{ _('มี {n} งานที่ยังไม่มีราคา (แสดงเป็น -) ไม่ถูกนับในยอดรวม').replace('{n}', s.unpriced|string) }}</div>{% endif %}
     <div class="doc-preview-tag"><i class="bi bi-eye"></i> {{ _('ตัวอย่าง A4 — ไฟล์ PDF ที่ดาวน์โหลดจะออกมาแบบนี้') }}</div>
     <div class="doc-scroll" data-fit-sheet>

@@ -14,6 +14,13 @@
 {% if done %}
 <section class="card mb-3 border-success-subtle"><div class="card-body">
   <h2 class="h6 fw-bold text-success mb-2"><i class="bi bi-check-circle-fill"></i> {{ _('นำเข้าแล้ว') }} {{ done.created|length }} {{ _('เครื่อง') }}</h2>
+  {% if done.batch_id %}
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
+    <span><i class="bi bi-tags"></i> {{ _('ล็อต') }}: <b>{{ done.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }}</b> · {{ done.batch }}</span>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('repairs.index', batch_id=done.batch_id) }}"><i class="bi bi-funnel"></i> {{ _('ดูรายการล็อตนี้') }}</a>
+    {% if can('repairs', 'export') %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('repairs.summary_page', batch_id=done.batch_id, status='all') }}"><i class="bi bi-file-earmark-text"></i> {{ _('ใบสรุป A4 ทั้งล็อต') }}</a>{% endif %}
+  </div>
+  {% endif %}
   {% if done.jobs %}
   <div class="form-hint mb-2">{{ _('ข้อมูลเครื่องครบแล้ว — กดแต่ละเครื่องเพื่อติ๊กอาการ ใส่ราคา และแนบรูป / วิดีโอได้ทันที') }}</div>
   <div class="table-responsive"><table class="table table-sm align-middle mb-0">
@@ -167,6 +174,23 @@
       {% endif %}
     </div>
     {% endif %}
+    <div class="import-lot mb-3">
+      <input type="hidden" name="lot_title_seen" value="{{ lot.title }}">
+      <label class="form-label small fw-semibold mb-1" for="lot_ref"><i class="bi bi-tags"></i> {{ _('ชื่อล็อต / เลขอ้างอิงของลูกค้า') }}</label>
+      <input class="form-control" id="lot_ref" name="lot_ref" maxlength="100" value="{{ lot.ref }}" placeholder="{{ _('เช่น ส่งซ่อมYB ล็อต 70') }}">
+      <div class="form-hint">{% if lot.title %}{{ _('เติมจากหัวชีตให้แล้ว แก้ได้') }} · {% endif %}{{ _('ใช้ค้นหา กรองรายการงานซ่อม และพิมพ์ใบสรุปทั้งล็อตภายหลัง') }}</div>
+      {% if lot.date %}<div class="form-hint text-success"><i class="bi bi-calendar-check"></i> {{ _('เติมวันที่รับจากหัวชีตให้แล้ว') }}: {{ lot.date | thai_date }} · {{ _('แก้ได้ที่ช่อง "วันที่รับ" ด้านบน') }}</div>{% endif %}
+      {% if lot.previous %}
+      <div class="alert alert-warning small mt-2 mb-0" role="alert">
+        <div class="fw-semibold"><i class="bi bi-exclamation-triangle-fill"></i> {{ _('ล็อตนี้เคยนำเข้าแล้ว') }}</div>
+        <div>{{ _('นำเข้าซ้ำได้ถ้าเป็นการส่งกลับมาซ่อมรอบใหม่ — ตรวจก่อนว่าไม่ได้กดนำเข้าซ้ำ') }}</div>
+        <ul class="mb-0">{% for b in lot.previous %}
+          <li><a href="{{ url_for('repairs.index', batch_id=b.id) }}" target="_blank" rel="noopener">{{ b.batch_code }}</a>
+            · {{ b.lot_ref or '-' }} · {{ b.created_at | thai_datetime }} · {{ b.created_count }} {{ _('เครื่อง') }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %}</li>
+        {% endfor %}</ul>
+      </div>
+      {% endif %}
+    </div>
     {% if preview.too_many %}<div class="alert alert-warning small">{{ _('ข้อมูลเกิน') }} {{ max_rows }} {{ _('แถว — แสดงและนำเข้าเฉพาะ') }} {{ max_rows }} {{ _('แถวแรก') }}</div>{% endif %}
     {% if not preview.rows %}
       <div class="text-secondary text-center py-4">{{ _('ไม่พบข้อมูล — วางข้อมูลจากชีตในช่องด้านบนก่อน') }}</div>
@@ -202,7 +226,7 @@
       <span class="small text-secondary">{% if preview.failed %}{{ _('แถวที่มี') }} <i class="bi bi-x-circle-fill text-danger"></i> {{ _('จะถูกข้าม — แก้ในช่องด้านบนแล้วกดตรวจสอบอีกครั้ง') }}{% else %}{{ _('ตรวจเรียบร้อย') }}{% endif %}</span>
       {% if preview.ready %}
       <button class="btn btn-success" type="submit" name="action" value="import"
-              data-confirm-submit="{{ _('นำเข้า') }} {{ preview.ready|length }} {{ _('เครื่อง เข้าบริษัทที่เลือก?') }}">
+              data-confirm-submit="{% if lot.previous %}{{ _('ล็อตนี้เคยนำเข้าแล้ว') }} — {% endif %}{{ _('นำเข้า') }} {{ preview.ready|length }} {{ _('เครื่อง เข้าบริษัทที่เลือก?') }}">
         <i class="bi bi-box-arrow-in-down"></i> {{ _('นำเข้า') }} {{ preview.ready|length }} {{ _('เครื่อง') }}</button>
       {% endif %}
     </div>
