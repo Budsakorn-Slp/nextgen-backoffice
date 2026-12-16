@@ -367,6 +367,9 @@ def copy_prices(from_customer_id: int, to_customer_id: int, actor_id: int | None
 
     with transaction():
         rows = list(db.session.execute(select(ModelFaultPrice).where(ModelFaultPrice.customer_id == src.id)).scalars())
+        if not rows:  # คัดลอกจากใบราคาว่าง = ลบใบราคาปลายทางทิ้งทั้งหมด → ไม่ยอม
+            raise ValidationError(f"{src.full_name} ยังไม่มีราคาในใบราคา — เลือกบริษัทต้นทางที่มีราคา",
+                                  field="from_customer_id")
         removed = db.session.execute(delete(ModelFaultPrice).where(ModelFaultPrice.customer_id == dst.id)).rowcount
         db.session.flush()
         for p in rows:

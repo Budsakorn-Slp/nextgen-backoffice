@@ -149,6 +149,23 @@ def staff(make_user):
     return make_user("staff1", "STAFF")
 
 
+@pytest.fixture
+def pricer(app, make_user):
+    """ผู้ดูแลใบราคา (บทบาทที่ผู้ดูแลระบบให้สิทธิ์ใบราคา + ดูราคา) — STAFF ไม่เห็นราคาแล้ว"""
+    from app.modules.rbac.models import Permission, Role, RolePermission
+
+    with app.app_context():
+        role = Role(code="PRICER", name="ผู้ดูแลใบราคา")
+        for module, action in (("price_list", "view"), ("price_list", "create"), ("price_list", "edit"),
+                               ("repairs", "view"), ("repairs", "view_price"), ("master_data", "view")):
+            p = db.session.execute(select(Permission).where(Permission.module == module,
+                                                            Permission.action == action)).scalar_one()
+            role.role_permissions.append(RolePermission(permission_id=p.id))
+        db.session.add(role)
+        db.session.commit()
+    return make_user("pricer1", "PRICER", full_name="Pricer1")
+
+
 def media_file(name: str = "photo.png"):
     """รูป PNG เล็ก ๆ สำหรับแนบในฟอร์ม (หน้ารับเครื่อง / ปิดงานต้องมีไฟล์อย่างน้อย 1 ไฟล์)"""
     import io as _io

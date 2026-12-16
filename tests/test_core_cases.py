@@ -94,8 +94,9 @@ def test_auth_11_staff_forbidden_pages(client, staff, world):
     login(client, "staff1")
     assert client.get("/master-data").status_code == 200  # QC ดู/แก้ข้อมูลรุ่นเครื่องได้ (บันทึกผู้แก้ล่าสุด)
     assert post(client, f"/repairs/{world['repair']}/price", {"version": "1", "actual_price": "1"}).status_code == 403
-    # สิทธิ์ที่ QC มี
-    assert client.get("/master-data/price-list").status_code == 200
+    # QC ไม่เห็นราคาเลย (ใบราคา / ราคาตามรุ่น) — มีหน้าที่รับงานและติ๊กอาการ
+    assert client.get("/master-data/price-list").status_code == 403
+    assert client.get("/master-data/prices").status_code == 403
     assert client.get("/repairs/new").status_code == 200
 
 
@@ -563,8 +564,8 @@ def test_pr_02_load_price_list_errors(ctx, super_admin):
     assert ms.parse_price(None) is None and ms.price_map(None, None) == {}
 
 
-def test_pr_03_price_list_add_item(app, client, staff):
-    login(client, "staff1")
+def test_pr_03_price_list_add_item(app, client, pricer):
+    login(client, "pricer1")
     r = post(client, "/master-data/price-list/items", {"name": "เปลี่ยนเสาสัญญาณ", "code": ""})
     assert r.status_code == 302 and "/master-data/price-list/" in r.headers["Location"]
     r = post(client, "/master-data/price-list/items", {"name": "เปลี่ยนมอเตอร์สั่น", "code": "VIB-01"})
@@ -578,8 +579,8 @@ def test_pr_03_price_list_add_item(app, client, staff):
     assert client.get("/master-data/price-list").status_code == 200
 
 
-def test_pr_04_price_item_edit(app, client, staff):
-    login(client, "staff1")
+def test_pr_04_price_item_edit(app, client, pricer):
+    login(client, "pricer1")
     with app.app_context():
         co = _price_company()
         fid = _fault().id
@@ -599,7 +600,7 @@ def test_pr_04_price_item_edit(app, client, staff):
         assert ms.prices_for_fault(fid, co) == {m15: Decimal("2600.00")}
 
 
-def test_pr_05_price_delete_history(app, client, staff, make_user):
+def test_pr_05_price_delete_history(app, client, pricer, make_user):
     with app.app_context():
         fid = _fault().id
         models = db.session.execute(select(DeviceModel).where(DeviceModel.name.in_(["iPhone 15", "iPhone 15 Plus"]))
@@ -607,7 +608,7 @@ def test_pr_05_price_delete_history(app, client, staff, make_user):
         ids = [m.id for m in models]
         co = _price_company()
         ms.save_prices(fid, {i: "1500" for i in ids}, None, co)
-    login(client, "staff1")
+    login(client, "pricer1")
     path = f"/master-data/price-list/{fid}/delete"
     assert post(client, path, {"customer_id": co, "model_id": ids[0]}).status_code == 302
     post(client, path, {"customer_id": co, "model_id": ids[0]})  # ไม่มีราคาให้ลบแล้ว
@@ -623,7 +624,7 @@ def test_pr_05_price_delete_history(app, client, staff, make_user):
             ms.save_prices(999999, {}, None, co)
         with pytest.raises(NotFound, match="บริษัท"):
             ms.save_prices(fid, {}, None, 999999)
-    assert "Staff1" in client.get(f"/master-data/price-list/{fid}").get_data(as_text=True)
+    assert "Pricer1" in client.get(f"/master-data/price-list/{fid}").get_data(as_text=True)
 
 
 def test_pr_07_master_data_routes(app, client, super_admin):

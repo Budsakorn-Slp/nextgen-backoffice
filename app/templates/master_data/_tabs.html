@@ -1,4 +1,4 @@
-{% set tabs = [('master_data.index', _('ยี่ห้อและรุ่น'), {}), ('master_data.price_list', _('ใบราคาซ่อม'), {}),
+{% set tabs = [('master_data.index', _('ยี่ห้อและรุ่น'), {})] + ([('master_data.price_list', _('ใบราคาซ่อม'), {})] if can('price_list', 'view') else []) + [
                ('master_data.named_index', _('รายการซ่อม (เปิด/ปิด)'), {'kind': 'fault'}),
                ('master_data.statuses', _('สถานะงานซ่อม'), {}),
                ('master_data.named_index', _('ร้านซ่อม'), {'kind': 'shop'}),

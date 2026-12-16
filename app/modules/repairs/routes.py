@@ -10,6 +10,7 @@ from flask_login import current_user
 from flask_wtf import FlaskForm
 
 from app.core.exceptions import DuplicateError, NotFound, ServiceError
+from app.core.i18n import translate
 from app.core.forms import apply_service_error
 from app.core.pagination import paginate
 from app.core.rbac import can, require_permission
@@ -150,7 +151,17 @@ def _merged_items(repair=None) -> list[ItemData]:
                                   price="" if old.price is None else str(old.price)))
         elif fid in fresh:
             items.append(fresh[fid])
-    return items + [i for i in _items() if i.fault_type_id not in ticked]
+    extra = [i for i in _items() if i.fault_type_id not in ticked]
+    if not _sees_price():
+        # คนไม่มีสิทธิ์ดูราคา: ราคาที่ส่งมาไม่นับ — รายการเดิม (ชื่อเดียวกัน) คงราคาเดิม รายการใหม่ไม่มีราคา
+        old_prices: dict[tuple, list] = {}
+        for i in (repair.items if repair else []):
+            old_prices.setdefault((i.fault_type_id, (i.description or "").strip()), []).append(i.price)
+        for i in extra:
+            saved = old_prices.get((i.fault_type_id, (i.description or "").strip()))
+            price = saved.pop(0) if saved else None
+            i.price = "" if price is None else str(price)
+    return items + extra
 
 
 def _sees_price() -> bool:
@@ -755,17 +766,17 @@ def import_file():
     """ไฟล์ตาราง (CSV / Excel) ที่เลือกในหน้านำเข้า → ข้อความตาราง (JSON) ไปใส่ในช่องข้อมูล
     ไฟล์ PDF ไม่ใช่ตาราง → ตอบ kind=pdf ให้หน้าเว็บส่งไปอ่านแบบฟอร์มส่งมอบแทน"""
     if not FlaskForm().validate_on_submit():
-        return jsonify(error="แบบฟอร์มหมดอายุ กรุณารีเฟรชหน้าแล้วลองใหม่"), 400
+        return jsonify(error=translate("แบบฟอร์มหมดอายุ กรุณารีเฟรชหน้าแล้วลองใหม่")), 400
     f = request.files.get("import_file")
     try:
         if f is None or not f.filename:
             raise ServiceError("กรุณาเลือกไฟล์")
         data = f.read(import_files.MAX_BYTES + 1)
         if import_files.kind(f.filename, data[:8]) == "pdf":
-            return jsonify(kind="pdf", error="ไฟล์ PDF ใช้อ่านแบบฟอร์มส่งมอบ"), 400
+            return jsonify(kind="pdf", error=translate("ไฟล์ PDF ใช้อ่านแบบฟอร์มส่งมอบ")), 400
         return jsonify(kind="table", text=import_files.table_text(f.filename, data), name=f.filename[:255])
     except ServiceError as e:
-        return jsonify(error=e.message), 400
+        return jsonify(error=translate(e.message)), 400
 
 
 @bp.get("/repairs/intake-history")

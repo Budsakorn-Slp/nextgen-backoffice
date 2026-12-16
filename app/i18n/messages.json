@@ -159,6 +159,10 @@
   "en": "{label} is longer than {limit} characters",
   "zh": "{label}超过 {limit} 个字符"
  },
+ "{name} ยังไม่มีราคาในใบราคา — เลือกบริษัทต้นทางที่มีราคา": {
+  "en": "{name} has no prices in its price list yet — choose a source company that has prices",
+  "zh": "{name} 的价目表中还没有价格 — 请选择有价格的来源公司"
+ },
  "{n} งาน": {
   "en": "{n} jobs",
   "zh": "{n} 个工单"
@@ -355,6 +359,10 @@
   "en": "Please choose an active customer",
   "zh": "请选择启用中的客户"
  },
+ "กรุณาเลือกไฟล์": {
+  "en": "Please choose a file",
+  "zh": "请选择文件"
+ },
  "กรุณาแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์": {
   "en": "Please attach at least 1 photo or video",
   "zh": "请至少附上 1 个照片或视频"
@@ -538,6 +546,10 @@
  "ข้อมูลเครื่อง": {
   "en": "Device details",
   "zh": "设备信息"
+ },
+ "ข้อมูลเครื่องครบแล้ว — กดแต่ละเครื่องเพื่อติ๊กอาการ และแนบรูป / วิดีโอได้ทันที": {
+  "en": "Device data is complete — open each device to tick symptoms and attach photos / videos",
+  "zh": "设备资料已完整 — 点击每台设备勾选故障并附加照片/视频"
  },
  "ข้อมูลเครื่องครบแล้ว — กดแต่ละเครื่องเพื่อติ๊กอาการ ใส่ราคา และแนบรูป / วิดีโอได้ทันที": {
   "en": "Device details are complete — open each device to tick faults, set the price and attach photos / videos right away",
@@ -3507,6 +3519,10 @@
   "en": "File read back does not match what was written",
   "zh": "读回的文件与写入内容不一致"
  },
+ "อ่านไฟล์ไม่ได้ — บันทึกไฟล์เป็น CSV UTF-8 แล้วลองใหม่": {
+  "en": "Cannot read the file — save it as CSV UTF-8 and try again",
+  "zh": "无法读取文件 — 请另存为 CSV UTF-8 后重试"
+ },
  "เกิดข้อผิดพลาด": {
   "en": "An error occurred",
   "zh": "发生错误"
@@ -3838,6 +3854,14 @@
  "เปิดไฟล์ CSV": {
   "en": "Open CSV file",
   "zh": "打开 CSV 文件"
+ },
+ "เปิดไฟล์ Excel (.xls) ไม่ได้ — ลอง Save As เป็น .xlsx หรือ CSV": {
+  "en": "Cannot open the Excel (.xls) file — try Save As .xlsx or CSV",
+  "zh": "无法打开 Excel (.xls) 文件 — 请另存为 .xlsx 或 CSV"
+ },
+ "เปิดไฟล์ Excel ไม่ได้ (ไฟล์เสียหรือมีรหัสผ่าน) — ลอง Save As เป็น .xlsx หรือ CSV": {
+  "en": "Cannot open the Excel file (damaged or password-protected) — try Save As .xlsx or CSV",
+  "zh": "无法打开 Excel 文件（文件损坏或有密码）— 请另存为 .xlsx 或 CSV"
  },
  "เปิดไฟล์ {name} แล้ว — กด “ตรวจสอบข้อมูล”": {
   "en": "Opened {name} — press “Check data”",
@@ -4351,6 +4375,10 @@
   "en": "Device handover form",
   "zh": "设备交接单"
  },
+ "แบบฟอร์มหมดอายุ กรุณารีเฟรชหน้าแล้วลองใหม่": {
+  "en": "The form has expired — please refresh the page and try again",
+  "zh": "表单已过期 — 请刷新页面后重试"
+ },
  "แบบฟอร์มหมดอายุ กรุณาลองใหม่": {
   "en": "The form expired, please try again",
   "zh": "表单已过期，请重试"
@@ -4499,13 +4527,25 @@
   "en": "For Excel files, copy and paste the table, or save as CSV first",
   "zh": "Excel 文件请复制表格粘贴，或先另存为 CSV"
  },
+ "ไฟล์ Excel ไม่ถูกต้อง — ลอง Save As เป็น .xlsx หรือ CSV": {
+  "en": "Invalid Excel file — try Save As .xlsx or CSV",
+  "zh": "Excel 文件无效 — 请另存为 .xlsx 或 CSV"
+ },
  "ไฟล์ PDF": {
   "en": "PDF file",
   "zh": "PDF 文件"
  },
+ "ไฟล์ PDF ใช้อ่านแบบฟอร์มส่งมอบ": {
+  "en": "PDF files are read as handover forms",
+  "zh": "PDF 文件按交接单读取"
+ },
  "ไฟล์ {v1} ใหญ่เกิน {v2} MB": {
   "en": "File {v1} is larger than {v2} MB",
   "zh": "文件 {v1} 超过 {v2} MB"
+ },
+ "ไฟล์ตารางใหญ่เกิน 5 MB": {
+  "en": "The table file is larger than 5 MB",
+  "zh": "表格文件超过 5 MB"
  },
  "ไฟล์มีขนาดใหญ่เกินกำหนด": {
   "en": "File is too large",
@@ -4526,6 +4566,10 @@
  "ไฟล์ใหญ่เกินกำหนด": {
   "en": "File is too large",
   "zh": "文件过大"
+ },
+ "ไฟล์ไม่มีข้อมูล": {
+  "en": "The file has no data",
+  "zh": "文件中没有数据"
  },
  "ไฟล์ไม่ใช่รูปภาพ": {
   "en": "The file is not an image",

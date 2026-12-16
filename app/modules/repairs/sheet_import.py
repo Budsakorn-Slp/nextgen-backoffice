@@ -188,9 +188,11 @@ def _format_notices(table: list[list[str]], start: int | None, cols: list[str | 
                                                  "ถ้าเป็นวันรับเครื่อง ให้เลือกในช่อง \"วันที่รับ (ถ้าในชีตว่าง)\" ด้านบน"))
                     break
     header, body = table[start], table[start + 1:]
-    for i, name in enumerate(header):
+    width = max([len(header), *(len(r) for r in body)])  # ข้อมูลอาจยาวเลยหัวตาราง — ต้องเตือนด้วย ไม่ใช่ทิ้งเงียบ ๆ
+    for i in range(width):
+        name = header[i] if i < len(header) else ""
         has_data = any(i < len(r) and r[i] for r in body)
-        if cols[i] or not has_data:
+        if (i < len(cols) and cols[i]) or not has_data:
             continue
         if not name:
             sample = next(r[i] for r in body if i < len(r) and r[i])
@@ -237,6 +239,7 @@ def parse_date(text: str) -> date | None:
     text = (text or "").strip()
     if not text:
         return None
+    text = re.sub(r"[ T]\d{1,2}:\d{2}(?::\d{2})?$", "", text)  # เวลาต่อท้าย (จาก Excel) ไม่ใช้
     m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", text)
     if m:
         y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))

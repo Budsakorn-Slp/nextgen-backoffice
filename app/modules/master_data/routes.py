@@ -115,7 +115,7 @@ def condition_fault(item_id: int):
 
 # ---------------------------------------------------------------- ราคาตามรุ่น × อาการ
 @bp.route("/prices", methods=["GET", "POST"])
-@require_permission("master_data", "view")
+@require_permission("price_list", "view")  # หน้าราคา = ใบราคา (คนที่ไม่มีสิทธิ์ดูราคาต้องไม่เห็น)
 def prices():
     faults = services.named_list("fault")
     brands = services.brands()
@@ -125,7 +125,7 @@ def prices():
     customer_id = company.id if company else None
     form = FlaskForm()
     if request.method == "POST":
-        if not can("master_data", "edit"):
+        if not can("price_list", "edit"):
             abort(403)
         if not customer_id:
             flash("ยังไม่มีบริษัท — เพิ่มบริษัท (ลูกค้านิติบุคคล) ก่อนใส่ราคา", "warning")

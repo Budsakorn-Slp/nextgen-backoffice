@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass
 
 from sqlalchemy import func, select
 
+from app.core.db import atomic
 from app.core.exceptions import ValidationError
 from app.core.normalize import normalize_imei, normalize_ref, normalize_serial
 from app.core.warnings import Warn, require_ack
@@ -109,14 +110,16 @@ def run(customer_id: int | None, device_id: int | None, device_data: DeviceData,
     require_ack(warnings, acked)
 
     new_device = device is None
-    if device is None:
-        device = device_services.create_device(customer.id, device_data, actor_id, acked)
-    else:
-        if device.customer_id != customer.id:
-            device = device_services.transfer(device.id, customer.id, actor_id)
-        if _device_changed(device, device_data):
-            device = device_services.update_device(device.id, device_data, actor_id, acked)
-    repair = services.create_repair(customer.id, device.id, repair_data, actor_id, acked, external_ref)
+    # เครื่อง + งาน บันทึกพร้อมกัน: ถ้าสร้างงานไม่ได้ (เช่น เอกสารเดียวกันถูกรับไปแล้ว) เครื่องที่เพิ่งสร้าง/แก้ต้องไม่ค้าง
+    with atomic():
+        if device is None:
+            device = device_services.create_device(customer.id, device_data, actor_id, acked)
+        else:
+            if device.customer_id != customer.id:
+                device = device_services.transfer(device.id, customer.id, actor_id)
+            if _device_changed(device, device_data):
+                device = device_services.update_device(device.id, device_data, actor_id, acked)
+        repair = services.create_repair(customer.id, device.id, repair_data, actor_id, acked, external_ref)
     return IntakeResult(repair, device, new_device)
 
 

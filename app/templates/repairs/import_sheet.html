@@ -22,7 +22,7 @@
   </div>
   {% endif %}
   {% if done.jobs %}
-  <div class="form-hint mb-2">{{ _('ข้อมูลเครื่องครบแล้ว — กดแต่ละเครื่องเพื่อติ๊กอาการ ใส่ราคา และแนบรูป / วิดีโอได้ทันที') }}</div>
+  <div class="form-hint mb-2">{{ _('ข้อมูลเครื่องครบแล้ว — กดแต่ละเครื่องเพื่อติ๊กอาการ ใส่ราคา และแนบรูป / วิดีโอได้ทันที') if can('repairs', 'view_price') else _('ข้อมูลเครื่องครบแล้ว — กดแต่ละเครื่องเพื่อติ๊กอาการ และแนบรูป / วิดีโอได้ทันที') }}</div>
   <div class="table-responsive"><table class="table table-sm align-middle mb-0">
     <thead><tr><th>{{ _('เลขที่งาน') }}</th><th>{{ _('เครื่อง') }}</th><th>{{ _('อาการ') }}</th><th>{{ _('รูป / วิดีโอ') }}</th><th></th></tr></thead>
     <tbody>{% for j in done.jobs %}{% set r = j.repair %}

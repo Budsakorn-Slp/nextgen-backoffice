@@ -206,8 +206,11 @@ def test_condition_price_link_page(app, client, base):
     assert client.get("/repairs/import").status_code == 200
 
 
-def test_price_list_staff_adds_item_with_code_and_prices(app, client, base, staff):
-    login(client, "staff1")
+def test_price_list_pricer_adds_item_with_code_and_prices(app, client, base, staff, pricer):
+    other = app.test_client()  # QC ไม่เห็นเมนูใบราคา (คนละ client — logout เป็น POST)
+    login(other, "staff1")
+    assert 'href="/master-data/price-list"' not in other.get("/").get_data(as_text=True)
+    login(client, "pricer1")
     nav = client.get("/").get_data(as_text=True)
     assert 'href="/master-data/price-list"' in nav
     page = client.get("/master-data/price-list").get_data(as_text=True)
@@ -250,7 +253,7 @@ def test_price_list_staff_adds_item_with_code_and_prices(app, client, base, staf
         assert base["screen"] in ms.price_map(base["m15"], base["incover"])
     assert client.get("/master-data/price-list/999999").status_code == 404
     # รายการใหม่ขึ้นในหน้ารับเครื่อง ให้ติ๊กได้
-    assert f'name="fault_ids" value="{new_id}"' in client.get("/repairs/new").get_data(as_text=True)
+    assert f'name="fault_ids" value="{new_id}"' in other.get("/repairs/new").get_data(as_text=True)  # QC ติ๊กได้
 
 
 def test_photo_search_finds_repair_from_sticker(app, client, base, staff, monkeypatch):

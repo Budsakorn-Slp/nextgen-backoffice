@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import date, datetime, time
+from datetime import date, datetime
 
 from app.core.exceptions import ValidationError
 
@@ -39,8 +39,8 @@ def _cell(value) -> str:
         return "TRUE" if value else "FALSE"
     if isinstance(value, float):
         return str(int(value)) if value.is_integer() else repr(value)
-    if isinstance(value, datetime):
-        return value.strftime("%d/%m/%Y") if value.time() == time(0) else value.strftime("%d/%m/%Y %H:%M")
+    if isinstance(value, datetime):  # เซลล์วันที่ (มีเวลาด้วยหรือไม่ก็ตาม) → วันที่ — ระบบใช้แค่วันรับ
+        return value.strftime("%d/%m/%Y")
     if isinstance(value, date):
         return value.strftime("%d/%m/%Y")
     return " ".join(str(value).replace("\t", " ").split())

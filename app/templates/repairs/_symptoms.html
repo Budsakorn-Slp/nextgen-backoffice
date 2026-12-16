@@ -26,7 +26,7 @@
       <input type="hidden" name="item_fault" value="">
       <div class="col-12 {{ 'col-md-8' if sees_price else 'col-9 col-md-11' }}"><input class="form-control form-control-sm" name="item_desc" maxlength="255" placeholder="{{ _('รายละเอียด') }}" aria-label="{{ _('รายละเอียด') }}" data-item-desc></div>
       {% if sees_price %}<div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" placeholder="{{ _('ราคา') }}" aria-label="{{ _('ราคา') }}" data-item-price></div>
-      {% else %}<input type="hidden" name="item_price" value="">{% endif %}
+      {% endif %}
       <div class="col-3 col-md-1 d-grid"><button class="btn btn-sm btn-outline-secondary" type="button" data-item-remove aria-label="{{ _('ลบแถว') }}"><i class="bi bi-x-lg"></i></button></div>
     </div>
   </template>
@@ -36,7 +36,7 @@
       <input type="hidden" name="item_fault" value="{{ it.fault_type_id or '' }}">
       <div class="col-12 {{ 'col-md-8' if sees_price else 'col-9 col-md-11' }}"><input class="form-control form-control-sm" name="item_desc" maxlength="255" value="{{ it.description }}" placeholder="{{ _('รายละเอียด') }}" aria-label="{{ _('รายละเอียด') }}" data-item-desc></div>
       {% if sees_price %}<div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" value="{{ it.price }}" placeholder="{{ _('ราคา') }}" aria-label="{{ _('ราคา') }}" data-item-price></div>
-      {% else %}<input type="hidden" name="item_price" value="{{ it.price }}">{% endif %}
+      {% endif %}
       <div class="col-3 col-md-1 d-grid"><button class="btn btn-sm btn-outline-secondary" type="button" data-item-remove aria-label="{{ _('ลบแถว') }}"><i class="bi bi-x-lg"></i></button></div>
     </div>
     {% endfor %}

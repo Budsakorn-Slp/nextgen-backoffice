@@ -52,15 +52,14 @@ DEFAULT_ROLES: dict[str, dict] = {
     },
     STAFF: {
         "name": "คนรับงาน/QC",
-        "description": "รับเครื่อง ตรวจสภาพ (QC) บันทึกงานซ่อม และออกใบเสนอราคา",
+        "description": "รับเครื่อง ตรวจสภาพ (QC) ติ๊กอาการ และบันทึกงานซ่อม (ไม่เห็นราคา)",
         # ไม่มี dashboard.view → หน้าภาพรวมเป็นตารางสถานะเครื่องแทนแดชบอร์ด
         "permissions": [
             ("customers", "view"), ("customers", "create"), ("customers", "edit"),
             ("devices", "view"), ("devices", "create"), ("devices", "edit"),
             ("repairs", "view"), ("repairs", "create"), ("repairs", "edit"),
             ("ocr", "view"), ("ocr", "create"),
-            ("price_list", "view"), ("price_list", "create"), ("price_list", "edit"),
-            ("quotations", "view"), ("quotations", "create"),
+            # ไม่มี price_list / quotations / repairs.view_price → ไม่เห็นราคาเลย (รับงาน + ติ๊กอาการเท่านั้น)
             ("master_data", "view"), ("master_data", "create"), ("master_data", "edit"),  # ข้อมูลรุ่นเครื่อง (บันทึกผู้แก้ล่าสุด)
         ],
     },
