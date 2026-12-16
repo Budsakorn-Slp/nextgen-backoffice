@@ -172,6 +172,23 @@
   $(document).on("submit", "form[data-confirm]", function (e) {
     if (!window.confirm($(this).data("confirm"))) { e.preventDefault(); }
   });
+  // รายการงานซ่อม: ติ๊กหลายงาน / ทั้งหน้า / ทุกงานตามตัวกรอง → ปิดงานพร้อมกัน
+  function bulkRefresh() {
+    var $form = $("[data-bulk]");
+    if (!$form.length) { return; }
+    var all = $form.find("[data-bulk-all]").prop("checked");
+    var n = $(".bulk-check:checked").length;
+    $(".bulk-check, [data-bulk-page]").prop("disabled", all);
+    $form.find("[data-bulk-count]").text(all ? $form.find("[data-bulk-all]").data("total") : n);
+    $form.find("[data-bulk-submit]").prop("disabled", !all && !n);
+  }
+  $(document).on("change", "[data-bulk-page]", function () {
+    $(".bulk-check").prop("checked", this.checked);
+    bulkRefresh();
+  });
+  $(document).on("change", ".bulk-check, [data-bulk-all]", bulkRefresh);
+  $(bulkRefresh);
+
   $(document).on("click", "[data-confirm-submit]", function (e) {
     if (!window.confirm($(this).data("confirm-submit"))) { e.preventDefault(); }
   });

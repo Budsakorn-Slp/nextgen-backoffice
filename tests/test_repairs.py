@@ -58,8 +58,8 @@ def _png(size=(40, 30), color=(200, 30, 30)):
 # ---------------------------------------------------------------- create
 def test_create_repair_code_status_history_and_snapshot(ctx, setup):
     fault = _fault()
-    ms.save_prices(fault.id, {setup["model"]: "3,500"}, setup["user"])
-    assert ms.price_map(setup["model"]) == {fault.id: "3500.00"}
+    ms.save_prices(fault.id, {setup["model"]: "3,500"}, setup["user"], setup["customer"])
+    assert ms.price_map(setup["model"], setup["customer"]) == {fault.id: "3500.00"}
     r = _create(setup, items=[ItemData(description="", fault_type_id=fault.id, price="3500"),
                               ItemData(description="", price="")])
     assert re.fullmatch(r"R\d{4}-0001", r.repair_code)
@@ -68,7 +68,7 @@ def test_create_repair_code_status_history_and_snapshot(ctx, setup):
     hist = rs.status_history(r.id)
     assert len(hist) == 1 and hist[0].from_status_id is None
     # เปลี่ยนราคา master ภายหลัง ไม่กระทบงานเดิม
-    ms.save_prices(fault.id, {setup["model"]: "4000"}, setup["user"])
+    ms.save_prices(fault.id, {setup["model"]: "4000"}, setup["user"], setup["customer"])
     db.session.expire_all()
     assert db.session.get(Repair, r.id).items[0].price == Decimal("3500.00")
     assert _create(setup, acked={f"open:{r.id}"}).repair_code.endswith("-0002")
@@ -332,11 +332,15 @@ def test_load_yb_price_list(ctx, super_admin):
     from pathlib import Path
     path = Path(__file__).resolve().parent.parent / "data" / "price_lists" / "yb_2569.csv"
     rows = list(csv.reader(path.open(encoding="utf-8-sig")))
-    result = ms.load_price_list(rows, super_admin)
+    with pytest.raises(ValidationError, match="ยังไม่มีบริษัท"):
+        ms.load_price_list(rows, super_admin)
+    co = cs.create_customer(CustomerData(full_name="YB Partner", customer_type="CORPORATE", phone="021111111"),
+                            super_admin)
+    result = ms.load_price_list(rows, super_admin)  # ไม่ระบุบริษัท → ทุกบริษัท
     assert result["prices_changed"] == 14 * 24
     model = db.session.execute(select(DeviceModel).where(DeviceModel.name == "iPhone 15 Plus")).scalar_one()
     screen = _fault("เปลี่ยนหน้าจอ")
-    assert ms.price_map(model.id)[screen.id] == "2600.00"
+    assert ms.price_map(model.id, co.id)[screen.id] == "2600.00"
     assert ms.load_price_list(rows, super_admin)["prices_changed"] == 0  # โหลดซ้ำไม่เปลี่ยน
     bad = [rows[0], ["เปลี่ยนหน้าจอ", "abc"]]
     with pytest.raises(ValidationError):
@@ -352,9 +356,11 @@ def test_edit_tick_faults_for_imported_job(app, client, setup):
         screen, battery = _fault().id, _fault("เปลี่ยนแบตเตอรี่").id
         for fid, price in ((screen, "4500"), (battery, "1800")):
             row = db.session.execute(select(ModelFaultPrice).where(
+                ModelFaultPrice.customer_id == setup["customer"],
                 ModelFaultPrice.model_id == setup["model"], ModelFaultPrice.fault_type_id == fid)).scalar_one_or_none()
             if row is None:
-                db.session.add(ModelFaultPrice(model_id=setup["model"], fault_type_id=fid, price=Decimal(price)))
+                db.session.add(ModelFaultPrice(customer_id=setup["customer"], model_id=setup["model"],
+                                               fault_type_id=fid, price=Decimal(price)))
             else:
                 row.price = Decimal(price)
         db.session.commit()

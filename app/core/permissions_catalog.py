@@ -14,6 +14,7 @@ ACTION_LABELS: dict[str, str] = {
     "import": "นำเข้า",
     "export": "ส่งออก",
     "approve": "อนุมัติ",
+    "view_price": "ดูราคา",
 }
 
 ACTION_ORDER = list(ACTION_LABELS)
@@ -23,7 +24,8 @@ MODULES: dict[str, tuple[str, list[str]]] = {
     "dashboard": ("แดชบอร์ด", ["view"]),
     "customers": ("ลูกค้า", ["view", "create", "edit", "delete", "export"]),
     "devices": ("อุปกรณ์", ["view", "create", "edit", "delete", "export"]),
-    "repairs": ("งานซ่อม", ["view", "create", "edit", "delete", "export", "approve"]),
+    # view_price = เห็นราคาตอนติ๊กอาการ / ราคาประเมิน (ไม่มี = ติ๊กอาการได้อย่างเดียว ระบบคิดราคาตามใบราคาให้)
+    "repairs": ("งานซ่อม", ["view", "create", "edit", "delete", "export", "approve", "view_price"]),
     "imports": ("นำเข้า Google Sheets", ["view", "import"]),
     "ocr": ("OCR", ["view", "create"]),
     "quotations": ("ใบเสนอราคา", ["view", "create", "edit", "delete", "export", "approve"]),

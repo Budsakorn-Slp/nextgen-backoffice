@@ -69,9 +69,9 @@ def match_device(data: DeviceData) -> Device | None:
     return next(iter(found.values())) if len(found) == 1 else None
 
 
-def build_items(model_id: int | None, fault_ids: list[int]) -> list[ItemData]:
-    """รายการซ่อมจากอาการที่ติ๊ก ราคาตามใบราคา ณ วันนี้ (เก็บเป็น snapshot ในงาน)"""
-    prices = master.price_map(model_id)
+def build_items(model_id: int | None, fault_ids: list[int], customer_id: int | None) -> list[ItemData]:
+    """รายการซ่อมจากอาการที่ติ๊ก ราคาตามใบราคาของบริษัท ณ วันนี้ (เก็บเป็น snapshot ในงาน)"""
+    prices = master.price_map(model_id, customer_id)
     faults = {f.id: f for f in db.session.execute(select(FaultType).where(FaultType.id.in_(fault_ids or [0]))).scalars()}
     return [ItemData(description=faults[i].name, fault_type_id=i, price=prices.get(i, ""))
             for i in dict.fromkeys(fault_ids) if i in faults]

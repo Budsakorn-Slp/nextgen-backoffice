@@ -62,9 +62,23 @@ class Repair(TimestampMixin, db.Model):
     technician: Mapped[User | None] = relationship(foreign_keys=[technician_id], lazy="joined")
     qc: Mapped[QcPerson | None] = relationship(lazy="joined")
     received_by: Mapped[User] = relationship(foreign_keys=[received_by_id], lazy="select")
+    updated_by: Mapped[User | None] = relationship(foreign_keys=[updated_by_id], lazy="select")
     items: Mapped[list[RepairItem]] = relationship(
         cascade="all, delete-orphan", order_by="RepairItem.sort_order", lazy="selectin"
     )
+
+    @property
+    def doc_date(self) -> str | None:
+        """วันที่ที่อ่านได้จากเอกสาร (PDF: วันที่ส่งมอบ) หรือหัวชีตของล็อตที่นำเข้า — ตามที่เขียนในต้นฉบับ"""
+        if self.source_doc:
+            return (self.source_doc.get("fields") or {}).get("handover_date") or None
+        return None
+
+    @property
+    def intake_channel(self) -> str:
+        if self.source_doc:
+            return "PDF"
+        return "SHEET" if self.import_batch_id else "FORM"
 
     @property
     def is_closed(self) -> bool:

@@ -116,13 +116,35 @@
   <a class="btn btn-sm btn-light" href="{{ url_for('repairs.index', **f.to_args(batch_id=None)) }}" aria-label="{{ _('ยกเลิกกรองล็อต') }}"><i class="bi bi-x-lg"></i> {{ _('ยกเลิกกรองล็อต') }}</a>
 </div></div>
 {% endif %}
+{% set closers = statuses | selectattr('is_closed') | selectattr('is_active') | list %}
+{% set bulk = can('repairs', 'edit') and closers and open_matching %}
+{% if bulk %}
+{# ปิดงานหลายงานพร้อมกัน: ติ๊กแถว (หรือทุกงานที่ยังไม่ปิดตามตัวกรอง) → เลือกผลการปิดงาน → ยืนยัน #}
+<form class="card mb-3 bulk-bar" id="bulk-close" method="post" action="{{ url_for('repairs.bulk_close', **f.to_args()) }}" data-bulk>
+  {{ form.hidden_tag() }}
+  <div class="card-body d-flex flex-wrap align-items-center gap-2 py-2">
+    <span class="fw-semibold me-1"><i class="bi bi-check2-square"></i> {{ _('เลือกแล้ว') }} <span data-bulk-count>0</span> {{ _('งาน') }}</span>
+    <div class="form-check mb-0 me-2">
+      <input class="form-check-input" type="checkbox" id="all_filtered" name="all_filtered" value="1" data-bulk-all data-total="{{ open_matching }}">
+      <label class="form-check-label small" for="all_filtered">{{ _('เลือกทุกงานที่ยังไม่ปิดตามตัวกรองนี้') }} ({{ open_matching }})</label>
+    </div>
+    <select class="form-select form-select-sm w-auto" name="status_id" aria-label="{{ _('ผลการปิดงาน') }}" required>
+      {% for s in closers %}<option value="{{ s.id }}">{{ _(s.name) }}</option>{% endfor %}
+    </select>
+    <input class="form-control form-control-sm bulk-note" name="note" maxlength="500" placeholder="{{ _('หมายเหตุปิดงาน (ถ้ามี)') }}" aria-label="{{ _('หมายเหตุปิดงาน') }}">
+    <button class="btn btn-sm btn-success" type="submit" disabled data-bulk-submit
+            data-confirm-submit="{{ _('ยืนยันปิดงานที่เลือก? แต่ละงานจะถูกบันทึกประวัติการปิดงาน') }}"><i class="bi bi-check2-circle"></i> {{ _('ปิดงานที่เลือก') }}</button>
+  </div>
+</form>
+{% endif %}
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover align-middle repair-table table-stack">
-      <thead><tr><th>{{ _('เลขที่') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ผู้รับผิดชอบ') }}</th><th>{{ _('รุ่น / สี') }}</th><th>SN / IMEI</th><th>{{ _('วันเวลารับเครื่อง') }}</th><th>{{ _('สถานะ') }}</th></tr></thead>
+      <thead><tr>{% if bulk %}<th class="bulk-col"><input class="form-check-input" type="checkbox" data-bulk-page aria-label="{{ _('เลือกทุกงานในหน้านี้') }}"></th>{% endif %}<th>{{ _('เลขที่') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ผู้รับผิดชอบ') }}</th><th>{{ _('รุ่น / สี') }}</th><th>SN / IMEI</th><th>{{ _('วันเวลารับเครื่อง') }}</th><th>{{ _('สถานะ') }}</th></tr></thead>
       <tbody>
       {% for r in pagination.items %}
         <tr class="position-relative">
+          {% if bulk %}<td class="bulk-col">{% if not r.closed_at %}<input class="form-check-input bulk-check" type="checkbox" name="repair_ids" value="{{ r.id }}" form="bulk-close" aria-label="{{ _('เลือก') }} {{ r.repair_code }}">{% endif %}</td>{% endif %}
           <td class="text-nowrap"><div><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a></div></td>
           <td data-label="{{ _('บริษัท') }}"><div>{{ r.customer.full_name }}</div></td>
           <td data-label="{{ _('ผู้รับผิดชอบ') }}"><div>{{ r.qc.name if r.qc else (r.technician.full_name if r.technician else '-') }}</div></td>
@@ -133,7 +155,7 @@
           <td data-label="{{ _('สถานะ') }}" class="text-nowrap"><div>{{ status_pill(r.status) }}<div class="small text-secondary">{{ r.status_changed_at | thai_date }}</div></div></td>
         </tr>
       {% else %}
-        <tr><td colspan="7" class="text-center text-secondary py-4">{{ _('ไม่พบรายการ') }}</td></tr>
+        <tr><td colspan="{{ 8 if bulk else 7 }}" class="text-center text-secondary py-4">{{ _('ไม่พบรายการ') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>

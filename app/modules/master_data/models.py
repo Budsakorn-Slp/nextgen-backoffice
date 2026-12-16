@@ -73,13 +73,14 @@ class ConditionCheck(TimestampMixin, db.Model):
 
 
 class ModelFaultPrice(TimestampMixin, db.Model):
-    """ราคาซ่อมตามรุ่น × อาการ (ราคาอ้างอิง — งานซ่อมเก็บ snapshot แยก)"""
+    """ราคาซ่อมของบริษัท × รุ่น × อาการ (แต่ละบริษัทมีใบราคาของตัวเอง — งานซ่อมเก็บ snapshot แยก)"""
 
     __tablename__ = "model_fault_prices"
-    __table_args__ = (UniqueConstraint("model_id", "fault_type_id"),)
+    __table_args__ = (UniqueConstraint("customer_id", "model_id", "fault_type_id"),)
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    model_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("device_models.id"), nullable=False)
+    customer_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("customers.id"), nullable=False)
+    model_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("device_models.id"), nullable=False, index=True)
     fault_type_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("fault_types.id"), nullable=False, index=True)
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))

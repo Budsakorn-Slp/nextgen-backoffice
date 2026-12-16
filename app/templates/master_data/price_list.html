@@ -2,7 +2,7 @@
 {% from "_macros.html" import page_header %}
 {% block title %}{{ _('ใบราคาซ่อม') }}{% endblock %}
 {% block content %}
-{% call page_header(_('ใบราคาซ่อม'), _('อัตราค่าบริการตามบันทึกข้อตกลง YB · กดที่รายการเพื่อแก้หรือลบราคา')) %}
+{% call page_header(_('ใบราคาซ่อม'), _('แต่ละบริษัทมีใบราคาของตัวเอง · กดที่รายการเพื่อแก้หรือลบราคา')) %}
   {% if can('price_list', 'create') %}
   <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#add-item" aria-expanded="false" aria-controls="add-item">
     <i class="bi bi-plus-lg"></i> {{ _('เพิ่มรายการซ่อม') }}</button>
@@ -14,6 +14,7 @@
 <form class="collapse" id="add-item" method="post" action="{{ url_for('master_data.price_list_add') }}">
   {{ form.hidden_tag() }}
   <input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
+  <input type="hidden" name="customer_id" value="{{ company.id if company else '' }}">
   <div class="card mb-3"><div class="card-body">
     <div class="row g-2 align-items-end">
       <div class="col-sm-8 col-lg-9">
@@ -26,11 +27,29 @@
 </form>
 {% endif %}
 
-{% if brands | length > 1 %}
-<form class="mb-3" method="get">
+{% if not company %}
+<div class="alert alert-warning">{{ _('ยังไม่มีบริษัท — เพิ่มบริษัท (ลูกค้านิติบุคคล) ก่อน แล้วค่อยใส่ใบราคาของบริษัทนั้น') }}</div>
+{% endif %}
+<form class="d-flex flex-wrap gap-2 mb-3" method="get">
+  <select class="form-select w-auto" name="customer_id" aria-label="{{ _('บริษัท') }}" data-autosubmit>
+    {% for c in companies %}<option value="{{ c.id }}" {% if company and c.id == company.id %}selected{% endif %}>{{ _('ใบราคาของ') }} {{ c.full_name }}{% if not c.is_active %} ({{ _('ปิดใช้งาน)') }}{% endif %}</option>{% endfor %}
+  </select>
+  {% if brands | length > 1 %}
   <select class="form-select w-auto" name="brand_id" aria-label="{{ _('ยี่ห้อ') }}" data-autosubmit>
     {% for b in brands %}<option value="{{ b.id }}" {% if b.id == brand_id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
   </select>
+  {% else %}<input type="hidden" name="brand_id" value="{{ brand_id or '' }}">{% endif %}
+</form>
+{% if company and companies | length > 1 and can('price_list', 'edit') %}
+<form class="d-flex flex-wrap align-items-center gap-2 mb-3 small" method="post" action="{{ url_for('master_data.price_copy') }}">
+  {{ form.hidden_tag() }}
+  <input type="hidden" name="customer_id" value="{{ company.id }}"><input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
+  <label class="text-secondary" for="from_customer_id">{{ _('คัดลอกใบราคาทั้งหมดจาก') }}</label>
+  <select class="form-select form-select-sm w-auto" id="from_customer_id" name="from_customer_id">
+    {% for c in companies if c.id != company.id %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-sm btn-outline-secondary" type="submit"
+          data-confirm-submit="{{ _('แทนที่ใบราคาทั้งหมดของ') }} {{ company.full_name }}? {{ _('ราคาเดิมของบริษัทนี้จะถูกแทนที่') }}">{{ _('คัดลอกมาแทน') }}</button>
 </form>
 {% endif %}
 
@@ -45,7 +64,7 @@
       {% for f in faults %}
         <tr>
           <th class="pm-sticky" scope="row">
-            <a class="pm-item" href="{{ url_for('master_data.price_item', fault_id=f.id, brand_id=brand_id) }}">
+            <a class="pm-item" href="{{ url_for('master_data.price_item', fault_id=f.id, brand_id=brand_id, customer_id=company.id if company else None) }}">
               <span class="pm-name">{{ _(f.name) }}</span>
             </a>
           </th>

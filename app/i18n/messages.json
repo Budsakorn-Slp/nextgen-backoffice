@@ -583,6 +583,14 @@
   "en": "Columns shown",
   "zh": "显示的列"
  },
+ "คัดลอกมาแทน": {
+  "en": "Copy and replace",
+  "zh": "复制并替换"
+ },
+ "คัดลอกใบราคาทั้งหมดจาก": {
+  "en": "Copy the whole price list from",
+  "zh": "复制全部价目表自"
+ },
  "คำขอไม่ถูกต้อง": {
   "en": "Bad request",
   "zh": "请求无效"
@@ -678,6 +686,10 @@
  "ค้างโลโก้": {
   "en": "Stuck on logo",
   "zh": "卡在开机画面"
+ },
+ "งาน": {
+  "en": "jobs",
+  "zh": "单"
  },
  "งานของฉัน (รับเครื่อง / ดูแล)": {
   "en": "My jobs (received / assigned)",
@@ -995,6 +1007,10 @@
   "en": "View every device in this lot",
   "zh": "查看此批次所有设备"
  },
+ "ดูราคา": {
+  "en": "View prices",
+  "zh": "查看价格"
+ },
  "ดูรายการ": {
   "en": "Show items",
   "zh": "查看明细"
@@ -1106,6 +1122,10 @@
  "ตามใบราคา YB ของรุ่นที่เลือก": {
   "en": "per the YB price list for the chosen model",
   "zh": "按所选型号的 YB 价目表"
+ },
+ "ตามใบราคาของบริษัทและรุ่นที่เลือก": {
+  "en": "From the selected company's price list for this model",
+  "zh": "按所选公司和型号的价目表"
  },
  "ตาราง": {
   "en": "Table",
@@ -1315,6 +1335,10 @@
   "en": "Import from Google Sheet",
   "zh": "从 Google 表格导入"
  },
+ "นำเข้าจากชีต": {
+  "en": "Imported from sheet",
+  "zh": "从表格导入"
+ },
  "นำเข้าซ้ำได้ถ้าเป็นการส่งกลับมาซ่อมรอบใหม่ — ตรวจก่อนว่าไม่ได้กดนำเข้าซ้ำ": {
   "en": "You can import it again if the devices came back for another repair — check that this is not an accidental duplicate",
   "zh": "如果是设备再次送修，可以再次导入 — 请先确认不是重复导入"
@@ -1479,6 +1503,10 @@
   "en": "Status saved",
   "zh": "状态已保存"
  },
+ "บันทึกอาการ": {
+  "en": "Save symptoms",
+  "zh": "保存故障"
+ },
  "บันทึกอาการและราคา": {
   "en": "Save faults and price",
   "zh": "保存故障和价格"
@@ -1486,6 +1514,10 @@
  "บันทึกอาการและราคาแล้ว": {
   "en": "Faults and price saved",
   "zh": "故障和价格已保存"
+ },
+ "บันทึกเข้าระบบ": {
+  "en": "Recorded",
+  "zh": "录入系统"
  },
  "บันทึกเมื่อ": {
   "en": "Created",
@@ -1643,6 +1675,10 @@
   "en": "Closing a job needs at least 1 photo or video (use the file field in the \"Close job\" card)",
   "zh": "结案需至少附上 1 个照片或视频（请使用“结案”卡片中的附件栏）"
  },
+ "ปิดงานที่เลือก": {
+  "en": "Close selected",
+  "zh": "关闭所选"
+ },
  "ปิดงานเป็น": {
   "en": "Close job as",
   "zh": "结单为"
@@ -1690,6 +1726,10 @@
  "ผลการตรวจสอบอาการจริง": {
   "en": "Actual fault check",
   "zh": "实际故障检测"
+ },
+ "ผลการปิดงาน": {
+  "en": "Closing result",
+  "zh": "结单结果"
  },
  "ผลตรวจ": {
   "en": "Check",
@@ -1975,6 +2015,10 @@
   "en": "No companies yet",
   "zh": "暂无公司"
  },
+ "ยังไม่มีบริษัท — เพิ่มบริษัท (ลูกค้านิติบุคคล) ก่อน แล้วค่อยใส่ใบราคาของบริษัทนั้น": {
+  "en": "No company yet — add a company (corporate customer) first, then enter its price list",
+  "zh": "尚无公司 — 请先添加公司（企业客户），再录入其价目表"
+ },
  "ยังไม่มีประวัติ": {
   "en": "No history yet",
   "zh": "暂无记录"
@@ -2054,6 +2098,10 @@
  "ยืนยันปิดงาน": {
   "en": "Confirm close",
   "zh": "确认结案"
+ },
+ "ยืนยันปิดงานที่เลือก? แต่ละงานจะถูกบันทึกประวัติการปิดงาน": {
+  "en": "Close the selected jobs? Each job gets its own closing history",
+  "zh": "确认关闭所选工单？每个工单都会记录结单历史"
  },
  "ยืนยันย้ายเจ้าของเครื่อง?": {
   "en": "Confirm transferring the owner?",
@@ -2263,6 +2311,10 @@
   "en": "Received from this company today:",
   "zh": "今日从该公司收机"
  },
+ "รับทีละเครื่อง": {
+  "en": "Received one by one",
+  "zh": "逐台接收"
+ },
  "รับล่าสุดก่อน": {
   "en": "Newest first",
   "zh": "最新收机优先"
@@ -2394,6 +2446,10 @@
  "ราคาอ้างอิงที่ระบบแนะนำตอนรับเครื่อง — งานซ่อมเก็บราคา ณ วันที่บันทึกแยกไว้ แก้ที่นี่ไม่กระทบงานเก่า": {
   "en": "Reference prices suggested at intake — each job keeps its own price, so edits here don't affect old jobs",
   "zh": "收机时建议的参考价格 — 工单单独保存当时价格，此处修改不影响旧工单"
+ },
+ "ราคาเดิมของบริษัทนี้จะถูกแทนที่": {
+  "en": "This company's current prices will be replaced",
+  "zh": "该公司的现有价格将被替换"
  },
  "ราคาเป็นบาท · – = ไม่มีราคาสำหรับรุ่นนั้น · ราคาที่แก้มีผลกับงานที่รับใหม่เท่านั้น": {
   "en": "Prices in THB · – = no price for that model · changes apply to new jobs only",
@@ -2827,6 +2883,10 @@
   "en": "Coverage start",
   "zh": "保障开始日期"
  },
+ "วันที่ในเอกสาร PDF": {
+  "en": "Date in PDF",
+  "zh": "PDF 中的日期"
+ },
  "วันนี้": {
   "en": "Today",
   "zh": "今天"
@@ -3131,6 +3191,10 @@
   "en": "Closing note",
   "zh": "结案备注"
  },
+ "หมายเหตุปิดงาน (ถ้ามี)": {
+  "en": "Closing note (optional)",
+  "zh": "结单备注（可选）"
+ },
  "หมายเหตุภายใน": {
   "en": "Internal notes",
   "zh": "内部备注"
@@ -3178,6 +3242,10 @@
  "หัวชีต": {
   "en": "Sheet title",
   "zh": "表格标题"
+ },
+ "หัวชีตของล็อต": {
+  "en": "Lot sheet title",
+  "zh": "批次表头"
  },
  "หากใส่รหัสผ่านผิดติดกันหลายครั้ง บัญชีจะถูกล็อกชั่วคราว": {
   "en": "Too many wrong passwords will temporarily lock the account",
@@ -3943,6 +4011,10 @@
   "en": "Job reference (searchable later)",
   "zh": "工单参考号（可追溯搜索）"
  },
+ "เลือก": {
+  "en": "Select",
+  "zh": "选择"
+ },
  "เลือก QC —": {
   "en": "Choose QC —",
   "zh": "选择 QC —"
@@ -3958,6 +4030,14 @@
  "เลือกทั้งหมด": {
   "en": "Select all",
   "zh": "全选"
+ },
+ "เลือกทุกงานที่ยังไม่ปิดตามตัวกรองนี้": {
+  "en": "Select every open job matching this filter",
+  "zh": "选择符合此筛选的所有未结单"
+ },
+ "เลือกทุกงานในหน้านี้": {
+  "en": "Select all jobs on this page",
+  "zh": "选择本页所有工单"
  },
  "เลือกบริษัท —": {
   "en": "Choose company —",
@@ -4002,6 +4082,10 @@
  "เลือกเงื่อนไขแล้วดูตัวอย่าง A4 — ตัวอย่างคือหน้าที่พิมพ์ออกมาจริง": {
   "en": "Choose conditions and preview the A4 page — the preview is exactly what prints",
   "zh": "选择条件后预览 A4 — 预览即实际打印页面"
+ },
+ "เลือกแล้ว": {
+  "en": "Selected",
+  "zh": "已选"
  },
  "เลือกไฟล์": {
   "en": "Choose file",
@@ -4163,6 +4247,10 @@
   "en": "Dashboard",
   "zh": "仪表板"
  },
+ "แต่ละบริษัทมีใบราคาของตัวเอง · กดที่รายการเพื่อแก้หรือลบราคา": {
+  "en": "Each company has its own price list · click an item to edit or delete prices",
+  "zh": "每家公司都有自己的价目表 · 点击项目可修改或删除价格"
+ },
  "แถว": {
   "en": "row",
   "zh": "行"
@@ -4182,6 +4270,10 @@
  "แทนที่ข้อมูลในช่องด้วยตัวอย่าง?": {
   "en": "Replace the box contents with the sample?",
   "zh": "用示例替换输入框内容？"
+ },
+ "แทนที่ใบราคาทั้งหมดของ": {
+  "en": "Replace the whole price list of",
+  "zh": "替换全部价目表："
  },
  "แนบรูป {len} รูป {repair_code}": {
   "en": "Attached {len} photos {repair_code}",
@@ -4278,6 +4370,10 @@
  "ในเอกสาร": {
   "en": "In the document",
   "zh": "文件中"
+ },
+ "ใบราคาของ": {
+  "en": "Price list of",
+  "zh": "价目表："
  },
  "ใบราคาซ่อม": {
   "en": "Repair price list",

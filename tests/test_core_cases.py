@@ -278,7 +278,7 @@ def test_in_05_intake_next_and_bad_photo(app, client, world):
     screen = None
     with app.app_context():
         screen = _fault().id
-        ms.save_prices(screen, {world["m15"]: "2600"}, world["user"])
+        ms.save_prices(screen, {world["m15"]: "2600"}, world["user"], world["co2"])
     data = {"customer_id": world["co2"], "qc_id": world["qc"], "model_id": world["m15"],
             "serial_number": "NEXTSN0001", "fault_ids": [str(screen)], "then": "next"}
     # ไฟล์เสีย → ตรวจก่อนสร้างงาน ไม่บันทึกงานที่ไม่มีไฟล์แนบ
@@ -540,7 +540,12 @@ def test_rp_08_notes_attachments_more(app, client, world, monkeypatch):
 
 
 # ================================================================ PRICE / MASTER DATA
+def _price_company(actor=None, name="LOUIN"):
+    return cs.create_customer(CustomerData(full_name=name, customer_type="CORPORATE", phone="021111111"), actor).id
+
+
 def test_pr_02_load_price_list_errors(ctx, super_admin):
+    _price_company(super_admin)
     header = ["รายการ", "iPhone 15", "iPhone 15 Plus"]
     with pytest.raises(ValidationError, match="ว่างเปล่า"):
         ms.load_price_list([header])
@@ -555,7 +560,7 @@ def test_pr_02_load_price_list_errors(ctx, super_admin):
     assert out == {"faults_added": 1, "prices_changed": 1}
     with pytest.raises(ValidationError):
         ms.parse_price("-1")
-    assert ms.parse_price(None) is None and ms.price_map(None) == {}
+    assert ms.parse_price(None) is None and ms.price_map(None, None) == {}
 
 
 def test_pr_03_price_list_add_item(app, client, staff):
@@ -576,6 +581,7 @@ def test_pr_03_price_list_add_item(app, client, staff):
 def test_pr_04_price_item_edit(app, client, staff):
     login(client, "staff1")
     with app.app_context():
+        co = _price_company()
         fid = _fault().id
         m15 = db.session.execute(select(DeviceModel).where(DeviceModel.name == "iPhone 15 Plus")).scalar_one().id
     path = f"/master-data/price-list/{fid}"
@@ -590,7 +596,7 @@ def test_pr_04_price_item_edit(app, client, staff):
     assert post(client, path, {f"price_{m15}": "abc"}).status_code == 200  # flash error ในหน้าเดิม
     assert client.post(path, data={f"price_{m15}": "1"}).status_code == 400  # ไม่มี CSRF
     with app.app_context():
-        assert ms.prices_for_fault(fid) == {m15: Decimal("2600.00")}
+        assert ms.prices_for_fault(fid, co) == {m15: Decimal("2600.00")}
 
 
 def test_pr_05_price_delete_history(app, client, staff, make_user):
@@ -599,21 +605,24 @@ def test_pr_05_price_delete_history(app, client, staff, make_user):
         models = db.session.execute(select(DeviceModel).where(DeviceModel.name.in_(["iPhone 15", "iPhone 15 Plus"]))
                                     ).scalars().all()
         ids = [m.id for m in models]
-        ms.save_prices(fid, {i: "1500" for i in ids}, None)
+        co = _price_company()
+        ms.save_prices(fid, {i: "1500" for i in ids}, None, co)
     login(client, "staff1")
     path = f"/master-data/price-list/{fid}/delete"
-    assert post(client, path, {"model_id": ids[0]}).status_code == 302
-    post(client, path, {"model_id": ids[0]})  # ไม่มีราคาให้ลบแล้ว
-    assert post(client, path, {"all": "1"}).status_code == 302
-    client.post(path, data={"all": "1"})  # CSRF หมดอายุ
+    assert post(client, path, {"customer_id": co, "model_id": ids[0]}).status_code == 302
+    post(client, path, {"customer_id": co, "model_id": ids[0]})  # ไม่มีราคาให้ลบแล้ว
+    assert post(client, path, {"customer_id": co, "all": "1"}).status_code == 302
+    client.post(path, data={"customer_id": co, "all": "1"})  # CSRF หมดอายุ
     with app.app_context():
-        assert ms.prices_for_fault(fid) == {}
+        assert ms.prices_for_fault(fid, co) == {}
         logs = db.session.execute(select(AuditLog).where(AuditLog.entity_type == "model_fault_price", AuditLog.action == "DELETE")).scalars().all()
         assert len(logs) == 2 and all(log.actor_user_id for log in logs)
         with pytest.raises(NotFound):
-            ms.delete_prices(999999, None, None)
+            ms.delete_prices(999999, None, None, co)
         with pytest.raises(NotFound):
-            ms.save_prices(999999, {}, None)
+            ms.save_prices(999999, {}, None, co)
+        with pytest.raises(NotFound, match="บริษัท"):
+            ms.save_prices(fid, {}, None, 999999)
     assert "Staff1" in client.get(f"/master-data/price-list/{fid}").get_data(as_text=True)
 
 
@@ -657,7 +666,11 @@ def test_pr_07_master_data_routes(app, client, super_admin):
     assert client.get(f"/master-data/prices?fault_id={fid}").status_code == 200
     with app.app_context():
         m15 = db.session.execute(select(DeviceModel).where(DeviceModel.name == "iPhone 15 Plus")).scalar_one().id
-    assert post(client, "/master-data/prices", {"fault_id": fid, f"price_{m15}": "999"}).status_code == 302
+    r = post(client, "/master-data/prices", {"fault_id": fid, f"price_{m15}": "999"})
+    assert r.status_code == 200 and "ยังไม่มีบริษัท" in r.get_data(as_text=True)
+    with app.app_context():
+        co = _price_company()
+    assert post(client, "/master-data/prices", {"fault_id": fid, "customer_id": co, f"price_{m15}": "999"}).status_code == 302
     assert post(client, "/master-data/prices", {"fault_id": fid, f"price_{m15}": "bad"}).status_code == 200
     assert client.post("/master-data/prices", data={"fault_id": fid}).status_code == 400
 

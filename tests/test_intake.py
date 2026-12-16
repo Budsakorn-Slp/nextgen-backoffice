@@ -31,12 +31,13 @@ def base(app, super_admin):
         m15 = db.session.execute(select(DeviceModel).where(DeviceModel.name == "iPhone 15 Plus")).scalar_one()
         screen = db.session.execute(select(FaultType).where(FaultType.name == "เปลี่ยนหน้าจอ")).scalar_one()
         battery = db.session.execute(select(FaultType).where(FaultType.name == "เปลี่ยนแบตเตอรี่")).scalar_one()
-        ms.save_prices(screen.id, {m15.id: "2600"}, super_admin)
-        ms.save_prices(battery.id, {m15.id: "1000"}, super_admin)
         louin = cs.create_customer(CustomerData(full_name="LOUIN", customer_type="CORPORATE", phone="021111111",
                                                 tax_id="0105561000011"), super_admin, {"tax:"} )
         incover = cs.create_customer(CustomerData(full_name="Incover", customer_type="CORPORATE", phone="022222222"),
                                      super_admin)
+        for co in (louin.id, incover.id):  # ใบราคาแยกบริษัท — ทั้งสองบริษัทราคาเท่ากันในชุดทดสอบนี้
+            ms.save_prices(screen.id, {m15.id: "2600"}, super_admin, co)
+            ms.save_prices(battery.id, {m15.id: "1000"}, super_admin, co)
         qc = ms.create_named("qc", "พี่โป้ง")
         bat = ms.create_named("condition", "แบตเสื่อม")
         ms.set_condition_fault(bat.id, battery.id)
@@ -226,22 +227,27 @@ def test_price_list_staff_adds_item_with_code_and_prices(app, client, base, staf
         assert not db.session.execute(select(FaultType).where(FaultType.name == "อื่น")).first()
         new_id = new.id
     url = f"/master-data/price-list/{new_id}"
-    assert client.post(url, data={"csrf_token": token, f"price_{base['m15']}": "450"}).status_code == 302
-    bad = client.post(url, data={"csrf_token": token, f"price_{base['m15']}": "abc"})
+    co = base["louin"]
+    assert client.post(url, data={"csrf_token": token, "customer_id": co,
+                                  f"price_{base['m15']}": "450"}).status_code == 302
+    bad = client.post(url, data={"csrf_token": token, "customer_id": co, f"price_{base['m15']}": "abc"})
     assert "ราคาต้องเป็นตัวเลข" in bad.get_data(as_text=True)
     with app.app_context():
-        assert ms.price_map(base["m15"])[new_id] == "450.00"
+        assert ms.price_map(base["m15"], co)[new_id] == "450.00"
+        assert new_id not in ms.price_map(base["m15"], base["incover"])  # ราคาแยกบริษัท
     # ลบราคา → หายจากใบราคา และมีประวัติว่าใครลบ
-    r = client.post(f"{url}/delete", data={"csrf_token": token, "model_id": base["m15"]})
+    r = client.post(f"{url}/delete", data={"csrf_token": token, "customer_id": co, "model_id": base["m15"]})
     assert r.status_code == 302
     with app.app_context():
-        assert new_id not in ms.price_map(base["m15"])
-    html = client.get(url).get_data(as_text=True)
-    assert "ประวัติการแก้ / ลบราคา" in html and "ลบ ·" in html and "450" in html
-    # ลบทุกรุ่นของรายการ
-    client.post(f"/master-data/price-list/{base['screen']}/delete", data={"csrf_token": token, "all": "1"})
+        assert new_id not in ms.price_map(base["m15"], co)
+    html = client.get(f"{url}?customer_id={co}").get_data(as_text=True)
+    assert "ประวัติการแก้ / ลบราคา" in html and "ลบ ·" in html and "450" in html and "LOUIN" in html
+    # ลบทุกรุ่นของรายการ (เฉพาะบริษัทนี้)
+    client.post(f"/master-data/price-list/{base['screen']}/delete",
+                data={"csrf_token": token, "customer_id": co, "all": "1"})
     with app.app_context():
-        assert base["screen"] not in ms.price_map(base["m15"])
+        assert base["screen"] not in ms.price_map(base["m15"], co)
+        assert base["screen"] in ms.price_map(base["m15"], base["incover"])
     assert client.get("/master-data/price-list/999999").status_code == 404
     # รายการใหม่ขึ้นในหน้ารับเครื่อง ให้ติ๊กได้
     assert f'name="fault_ids" value="{new_id}"' in client.get("/repairs/new").get_data(as_text=True)

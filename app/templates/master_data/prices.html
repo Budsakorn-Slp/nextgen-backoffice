@@ -11,11 +11,16 @@
     </select>
   </div>
   <div class="col-sm-4">
+    <select class="form-select" name="customer_id" aria-label="{{ _('บริษัท') }}" data-autosubmit>
+      {% for c in companies %}<option value="{{ c.id }}" {% if company and c.id == company.id %}selected{% endif %}>{{ c.full_name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-3">
     <select class="form-select" name="brand_id" aria-label="{{ _('ยี่ห้อ') }}" data-autosubmit>
       {% for b in brands %}<option value="{{ b.id }}" {% if b.id == brand_id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
     </select>
   </div>
-  <div class="col-sm-3 d-grid"><button class="btn btn-outline-primary" type="submit">{{ _('แสดง') }}</button></div>
+  <div class="col-sm-12 col-lg-2 d-grid"><button class="btn btn-outline-primary" type="submit">{{ _('แสดง') }}</button></div>
 </form>
 {% from "master_data/_macros.html" import edited %}
 {% set log = last_edits('model_fault_price', [fault_id] if fault_id else []).get(fault_id) %}
@@ -24,6 +29,7 @@
   {% if log %}<div class="mb-2">{{ edited(log) }}</div>{% endif %}
   <input type="hidden" name="fault_id" value="{{ fault_id or '' }}">
   <input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
+  <input type="hidden" name="customer_id" value="{{ company.id if company else '' }}">
   <div class="card">
     <div class="table-responsive">
       <table class="table">

@@ -1,30 +1,32 @@
 {# ติ๊กอาการ (ราคาตามใบราคา) + รายการเพิ่มเติม — ใช้ทั้งหน้าแก้ไขและหน้ารายละเอียดงาน
    ต้องมี: faults, tick_prices, ticked_faults, items, device · JS: repair_form.js (รวมราคาลงช่อง [data-estimate]) #}
 {% from "repairs/_status.html" import money %}
+{% set sees_price = can('repairs', 'view_price') %}
 <div data-items>
   <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2" id="symptoms">
     <label class="form-label mb-0 fw-semibold">{{ _('ติ๊กอาการที่พบ') }}</label>
-    <span class="text-secondary small">{{ _('ราคาตามใบราคาของรุ่นนี้') }}{% if device and device.model %} ({{ device.model.name }}){% endif %}</span>
+    {% if sees_price %}<span class="text-secondary small">{{ _('ราคาตามใบราคาของรุ่นนี้') }}{% if device and device.model %} ({{ device.model.name }}){% endif %}</span>{% endif %}
   </div>
   {% if faults %}
   <div class="check-grid mb-3">
     {% for f in faults %}{% set p = tick_prices.get(f.id) %}
     <label class="check-tile" for="fault-{{ f.id }}">
       <input class="form-check-input" type="checkbox" name="fault_ids" value="{{ f.id }}" id="fault-{{ f.id }}"
-             data-fault-tick data-price="{{ p or '' }}" {{ 'checked' if f.id in ticked_faults }}>
+             data-fault-tick data-price="{{ p or '' if sees_price else '' }}" {{ 'checked' if f.id in ticked_faults }}>
       <span class="tile-body"><span class="tile-name">{{ _(f.name) }}</span></span>
-      <span class="tile-price">{{ money(p | float) if p else '–' }}</span>
+      {% if sees_price %}<span class="tile-price">{{ money(p | float) if p else '–' }}</span>{% endif %}
     </label>
     {% endfor %}
   </div>
-  {% if not tick_prices %}<div class="form-hint mb-3">{{ _('รุ่นนี้ไม่อยู่ในใบราคา — ใส่ราคาประเมินเองที่แถบด้านล่าง') }}</div>{% endif %}
+  {% if sees_price and not tick_prices %}<div class="form-hint mb-3">{{ _('รุ่นนี้ไม่อยู่ในใบราคา — ใส่ราคาประเมินเองที่แถบด้านล่าง') }}</div>{% endif %}
   {% endif %}
-  <label class="form-label">{{ _('รายการเพิ่มเติม') }} <span class="text-secondary small">({{ _('นอกใบราคา ไม่บังคับ') }})</span></label>
+  <label class="form-label">{{ _('รายการเพิ่มเติม') }} <span class="text-secondary small">({{ _('นอกใบราคา ไม่บังคับ') if sees_price else _('ไม่บังคับ') }})</span></label>
   <template data-item-template>
     <div class="row g-2 mb-2 align-items-center" data-item-row>
       <input type="hidden" name="item_fault" value="">
-      <div class="col-12 col-md-8"><input class="form-control form-control-sm" name="item_desc" maxlength="255" placeholder="{{ _('รายละเอียด') }}" aria-label="{{ _('รายละเอียด') }}" data-item-desc></div>
-      <div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" placeholder="{{ _('ราคา') }}" aria-label="{{ _('ราคา') }}" data-item-price></div>
+      <div class="col-12 {{ 'col-md-8' if sees_price else 'col-9 col-md-11' }}"><input class="form-control form-control-sm" name="item_desc" maxlength="255" placeholder="{{ _('รายละเอียด') }}" aria-label="{{ _('รายละเอียด') }}" data-item-desc></div>
+      {% if sees_price %}<div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" placeholder="{{ _('ราคา') }}" aria-label="{{ _('ราคา') }}" data-item-price></div>
+      {% else %}<input type="hidden" name="item_price" value="">{% endif %}
       <div class="col-3 col-md-1 d-grid"><button class="btn btn-sm btn-outline-secondary" type="button" data-item-remove aria-label="{{ _('ลบแถว') }}"><i class="bi bi-x-lg"></i></button></div>
     </div>
   </template>
@@ -32,8 +34,9 @@
     {% for it in items %}
     <div class="row g-2 mb-2 align-items-center" data-item-row>
       <input type="hidden" name="item_fault" value="{{ it.fault_type_id or '' }}">
-      <div class="col-12 col-md-8"><input class="form-control form-control-sm" name="item_desc" maxlength="255" value="{{ it.description }}" placeholder="{{ _('รายละเอียด') }}" aria-label="{{ _('รายละเอียด') }}" data-item-desc></div>
-      <div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" value="{{ it.price }}" placeholder="{{ _('ราคา') }}" aria-label="{{ _('ราคา') }}" data-item-price></div>
+      <div class="col-12 {{ 'col-md-8' if sees_price else 'col-9 col-md-11' }}"><input class="form-control form-control-sm" name="item_desc" maxlength="255" value="{{ it.description }}" placeholder="{{ _('รายละเอียด') }}" aria-label="{{ _('รายละเอียด') }}" data-item-desc></div>
+      {% if sees_price %}<div class="col-9 col-md-3"><input class="form-control form-control-sm text-end" name="item_price" inputmode="decimal" value="{{ it.price }}" placeholder="{{ _('ราคา') }}" aria-label="{{ _('ราคา') }}" data-item-price></div>
+      {% else %}<input type="hidden" name="item_price" value="{{ it.price }}">{% endif %}
       <div class="col-3 col-md-1 d-grid"><button class="btn btn-sm btn-outline-secondary" type="button" data-item-remove aria-label="{{ _('ลบแถว') }}"><i class="bi bi-x-lg"></i></button></div>
     </div>
     {% endfor %}

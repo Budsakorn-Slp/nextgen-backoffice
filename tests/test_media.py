@@ -52,7 +52,7 @@ def test_video_saved_with_stage_and_duration(ctx, setup):
     assert len(rs.attachments(r.id)) == 2  # ไฟล์ผิด → ไม่บันทึกเลย
 
 
-def test_video_only_intake_and_close_needs_media(app, client, setup):
+def test_video_only_intake_and_close_with_media(app, client, setup):
     login(client, "root")
     with app.app_context():
         closed = db.session.execute(select(RepairStatus).where(RepairStatus.code == "CLOSED_PASS")).scalar_one().id
@@ -69,10 +69,7 @@ def test_video_only_intake_and_close_needs_media(app, client, setup):
     video = client.get(f"/repairs/{rid}/attachments/{att.id}")
     assert video.status_code == 200 and video.mimetype == "video/mp4" and video.accept_ranges == "bytes"
 
-    # ปิดงานไม่แนบไฟล์ → ไม่ผ่าน · แนบวิดีโอ → ปิดได้
-    post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": 1}, token_page=f"/repairs/{rid}")
-    with app.app_context():
-        assert not db.session.get(Repair, rid).is_closed
+    # ปิดงานพร้อมแนบวิดีโอ (ไฟล์ตอนปิดงานไม่บังคับ แต่ถ้าแนบต้องเก็บเป็น CLOSE)
     r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": 1,
                                                  "close_files": (io.BytesIO(mp4_bytes(8)), "done.mp4")},
              token_page=f"/repairs/{rid}")

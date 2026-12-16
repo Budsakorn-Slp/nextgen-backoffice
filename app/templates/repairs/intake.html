@@ -135,7 +135,7 @@
   {# ---------------- ผลการตรวจสอบอาการจริง (แสดงเมื่อกรอกข้อมูลเครื่องครบ) ---------------- #}
   <section class="card mb-3"><div class="card-body">
     <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
-      <h2 class="step-title mb-0">{{ _('ผลการตรวจสอบอาการจริง') }} <span class="form-hint fw-normal">{{ _('ติ๊กอาการที่พบ ราคาขึ้นตามรุ่นที่เลือก') }}</span></h2>
+      <h2 class="step-title mb-0">{{ _('ผลการตรวจสอบอาการจริง') }} <span class="form-hint fw-normal">{{ _('ติ๊กอาการที่พบ ราคาขึ้นตามรุ่นที่เลือก') if can('repairs', 'view_price') else _('ติ๊กอาการที่พบ') }}</span></h2>
     </div>
     <div class="alert alert-light border mb-0" id="fault-locked">
       <i class="bi bi-lock"></i> {{ _('กรอกข้อมูลเครื่องให้ครบก่อน:') }} <b>{{ _('รุ่น') }}</b> {{ _('และ') }} <b>SN {{ _('หรือ IMEI') }}</b> {{ _('แล้วช่องติ๊กอาการจะแสดง') }}
@@ -148,11 +148,11 @@
             <input class="form-check-input" type="checkbox" name="fault_ids" value="{{ f.id }}" id="fault-{{ f.id }}"
                    data-fault="{{ f.id }}" data-fault-name="{{ _(f.name) }}" {{ 'checked' if f.id in v.fault_ids }}>
             <span class="tile-body"><span class="tile-name">{{ _(f.name) }}</span></span>
-            <span class="tile-price" data-fault="{{ f.id }}"></span>
+            {% if can('repairs', 'view_price') %}<span class="tile-price" data-fault="{{ f.id }}"></span>{% endif %}
           </label>
         {% endfor %}
       </div>
-      <div class="form-hint mb-3" id="price-hint"></div>
+      {% if can('repairs', 'view_price') %}<div class="form-hint mb-3" id="price-hint"></div>{% endif %}
       <div>
         <label class="form-label" for="problem_description">{{ _('อาการ / รายละเอียดที่บริษัทส่งมา') }}</label>
           <textarea class="form-control" id="problem_description" name="problem_description" rows="3"
@@ -161,9 +161,10 @@
     </div>
   </div></section>
 
-  {# ---------------- สรุปราคา ---------------- #}
+  {# ---------------- สรุปราคา (เฉพาะผู้มีสิทธิ์ดูราคา) ---------------- #}
+  {% if can('repairs', 'view_price') %}
   <section class="card mb-3" id="price-summary-card" hidden><div class="card-body">
-    <h2 class="step-title">{{ _('สรุปราคา') }} <span class="form-hint fw-normal">{{ _('ตามใบราคา YB ของรุ่นที่เลือก') }}</span></h2>
+    <h2 class="step-title">{{ _('สรุปราคา') }} <span class="form-hint fw-normal">{{ _('ตามใบราคาของบริษัทและรุ่นที่เลือก') }}</span></h2>
     <div class="table-responsive">
       <table class="table table-sm align-middle mb-2 price-summary">
         <thead><tr><th>{{ _('อาการที่ติ๊ก') }}</th><th class="text-end">{{ _('ราคา (บาท)') }}</th></tr></thead>
@@ -173,6 +174,7 @@
     </div>
     <div class="form-hint">{{ _('แก้ราคาประเมินได้ที่แถบด้านล่าง') }}</div>
   </div></section>
+  {% endif %}
 
   {# ---------------- หมายเหตุ + รูป / วิดีโอตอนรับเครื่อง (ไม่บังคับ) ---------------- #}
   <section class="card mb-3" id="intake-media"><div class="card-body">
@@ -198,11 +200,13 @@
   {# ---------------- แถบสรุป + บันทึก (ติดล่างจอ) ---------------- #}
   <div class="intake-summary" aria-label="{{ _('สรุปและบันทึก') }}">
     <div class="summary-text d-none d-md-block" id="sum-line">{{ _('ยังไม่ได้เลือกบริษัท') }}</div>
+    {% if can('repairs', 'view_price') %}
     <div class="summary-price">
       <label class="small text-secondary" for="estimated_price">{{ _('ราคาประเมิน (บาท)') }}</label>
       <input class="form-control price-input" name="estimated_price" id="estimated_price" value="{{ v.estimated_price or '' }}"
              inputmode="decimal" placeholder="0">
     </div>
+    {% else %}<input type="hidden" id="estimated_price" value="">{% endif %}
     <div class="summary-actions">
       <a class="btn btn-light d-none d-lg-inline-block" href="{{ url_for('repairs.index') }}"><i class="bi bi-x-circle"></i> {{ _('ยกเลิก') }}</a>
       <button class="btn btn-outline-primary" type="submit" name="then" value="next"><i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline"> {{ _('บันทึก + รับเครื่องต่อ') }}</span><span class="d-sm-none"> {{ _('ต่อ') }}</span></button>

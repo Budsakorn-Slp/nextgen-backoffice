@@ -160,6 +160,20 @@ def _decode(column, value):
     return value
 
 
+def _company_prices(data: dict) -> None:
+    """ไฟล์จากก่อนมีใบราคาแยกบริษัท: ราคาไม่มี customer_id → คัดลอกให้ทุกบริษัท (ลูกค้านิติบุคคล) ในไฟล์"""
+    src = data["tables"].get("model_fault_prices")
+    if not src or "customer_id" in src["columns"]:
+        return
+    cust = data["tables"].get("customers") or {"columns": [], "rows": []}
+    cc = cust["columns"]
+    companies = [r[cc.index("id")] for r in cust["rows"]
+                 if "customer_type" not in cc or r[cc.index("customer_type")] == "CORPORATE"]
+    keep = [i for i, c in enumerate(src["columns"]) if c != "id"]
+    src["rows"] = [[r[i] for i in keep] + [cid] for cid in companies for r in src["rows"]]
+    src["columns"] = [src["columns"][i] for i in keep] + ["customer_id"]
+
+
 def _alembic_version():
     from sqlalchemy import text
 
@@ -239,6 +253,7 @@ def data_restore(path: str, yes: bool, if_empty: bool) -> None:
     missing = [n for n in DATA_TABLES if n not in data["tables"]]
     if missing:
         raise click.ClickException("ไฟล์ไม่มีตาราง: " + ", ".join(missing))
+    _company_prices(data)
     try:
         db.session.execute(text("SET FOREIGN_KEY_CHECKS=0"))
         for name in DATA_TABLES + [n for n in OPTIONAL_TABLES if n in data["tables"]]:

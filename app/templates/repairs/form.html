@@ -54,9 +54,11 @@
       <div class="card"><div class="card-header">{{ _('อาการและรายการซ่อม') }}</div><div class="card-body">
         {{ field(form.problem_description, attrs={'rows': 3}) }}
         {% include "repairs/_symptoms.html" %}
+        {% if can('repairs', 'view_price') %}
         <div class="row mt-3">
           <div class="col-sm-6">{{ field(form.estimated_price, attrs={'inputmode': 'decimal', 'data-estimate': '1'}, help=_('ว่างไว้ได้ — กรอกรายการซ่อมแล้วระบบรวมให้')) }}</div>
         </div>
+        {% endif %}
       </div></div>
 
       <div class="card"><div class="card-header">{{ _('สภาพเครื่องและของที่ให้มา') }}</div><div class="card-body">

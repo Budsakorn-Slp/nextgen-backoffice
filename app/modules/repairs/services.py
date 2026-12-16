@@ -15,13 +15,13 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from flask import current_app
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.core import audit
 from app.core.audit import AuditAction
 from app.core.db import transaction
-from app.core.exceptions import DuplicateError, NotFound, PermissionDenied, ValidationError
+from app.core.exceptions import DuplicateError, NotFound, PermissionDenied, ServiceError, ValidationError
 from app.core.normalize import normalize_phone, normalize_serial
 from app.core.sequences import be_year, next_value
 from app.core.timeutil import to_local, utcnow
@@ -202,6 +202,12 @@ def _locked(repair_id: int, version: int | None) -> Repair:
     if version is not None and repair.version != version:
         raise StaleVersion()
     return repair
+
+
+def _touch(repair_id: int, actor_id: int | None) -> None:
+    """บันทึกเวลา/ผู้แก้ไขล่าสุดของงาน (หมายเหตุ ไฟล์แนบ ฯลฯ) โดยไม่เปลี่ยน version ของฟอร์ม"""
+    db.session.execute(update(Repair).where(Repair.id == repair_id)
+                       .values(updated_at=utcnow(), updated_by_id=actor_id).execution_options(synchronize_session=False))
 
 
 def _bump(repair: Repair, actor_id: int) -> None:
@@ -386,6 +392,39 @@ def change_status(repair_id: int, to_status_id: int, note: str | None, version: 
     return repair
 
 
+BULK_CLOSE_MAX = 500
+
+
+def bulk_close(repair_ids: list[int], to_status_id: int, note: str | None, actor_id: int,
+               can_approve: bool) -> tuple[list[str], list[str]]:
+    """ปิดงานหลายงานพร้อมกัน (จากรายการงานซ่อม) → (เลขงานที่ปิดแล้ว, ข้อความงานที่ปิดไม่ได้)
+
+    แต่ละงานบันทึกแยกกัน (ประวัติสถานะ / audit / ล็อตส่งคืนเหมือนปิดทีละงาน) — งานที่ปิดอยู่แล้วข้าม
+    """
+    target = db.session.get(RepairStatus, to_status_id or 0)
+    if target is None or not target.is_active or not target.is_closed:
+        raise ValidationError("กรุณาเลือกผลการปิดงาน", field="status_id")
+    ids = list(dict.fromkeys(int(i) for i in repair_ids))
+    if not ids:
+        raise ValidationError("ยังไม่ได้เลือกงาน")
+    if len(ids) > BULK_CLOSE_MAX:
+        raise ValidationError(f"ปิดได้ครั้งละไม่เกิน {BULK_CLOSE_MAX} งาน")
+    done, problems = [], []
+    for rid in ids:
+        repair = db.session.get(Repair, rid)
+        if repair is None:
+            continue
+        if repair.is_closed:
+            problems.append(f"{repair.repair_code}: ปิดงานอยู่แล้ว")
+            continue
+        try:
+            change_status(rid, target.id, note, repair.version, actor_id, can_approve)
+            done.append(repair.repair_code)
+        except ServiceError as e:
+            problems.append(f"{repair.repair_code}: {e.message}")
+    return done, problems
+
+
 def set_actual_price(repair_id: int, price: str | None, version: int, actor_id: int, can_approve: bool) -> Repair:
     if not can_approve:
         raise PermissionDenied("แก้ราคาซ่อมจริงได้เฉพาะผู้มีสิทธิ์อนุมัติ")
@@ -405,6 +444,7 @@ def set_actual_price(repair_id: int, price: str | None, version: int, actor_id: 
 def add_note(repair_id: int, body: str, actor_id: int) -> RepairNote:
     text = _text(body, 5000, "หมายเหตุ", "body", True)
     with transaction():
+        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         if db.session.get(Repair, repair_id) is None:
             raise NotFound("ไม่พบงานซ่อม")
         note = RepairNote(repair_id=repair_id, body=text, created_by_id=actor_id)
@@ -430,6 +470,7 @@ def update_note(repair_id: int, note_id: int, body: str, actor_id: int, can_appr
     """แก้หมายเหตุ — ข้อความเดิม/ใหม่บันทึกใน audit (แสดงในประวัติการเปลี่ยนแปลงของงาน)"""
     text = _text(body, 5000, "หมายเหตุ", "body", True)
     with transaction():
+        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         note = _own_note(repair_id, note_id, actor_id, can_approve)
         if note.body == text:
             return note
@@ -443,6 +484,7 @@ def update_note(repair_id: int, note_id: int, body: str, actor_id: int, can_appr
 def delete_note(repair_id: int, note_id: int, actor_id: int, can_approve: bool) -> None:
     """ลบแบบซ่อน — ข้อความที่ลบเก็บใน audit"""
     with transaction():
+        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         note = _own_note(repair_id, note_id, actor_id, can_approve)
         note.deleted_at, note.deleted_by_id = utcnow(), actor_id
         audit.log(AuditAction.DELETE, "repair", repair_id, before={"note": note.body}, only_changes=False,
@@ -513,6 +555,7 @@ def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kin
     saved_keys: list[str] = []
     try:
         with transaction():
+            _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
             repair = _locked(repair_id, None)
             existing = len(attachments(repair.id))
             if existing + len(prepared) > MAX_ATTACHMENTS:
@@ -559,6 +602,7 @@ def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kin
 def attach_document(repair_id: int, storage_key: str, name: str, size: int, actor_id: int) -> RepairAttachment:
     """ผูกไฟล์ PDF ต้นทางที่อัปโหลดไว้แล้วใน storage เข้ากับงาน (เก็บไว้อ้างอิง / ตรวจทานย้อนหลัง)"""
     with transaction():
+        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         repair = _locked(repair_id, None)
         att = RepairAttachment(repair_id=repair.id, kind="DOC", stage="INTAKE", storage_key=storage_key,
                                original_name=(name or "")[:255] or None, content_type="application/pdf",
@@ -583,6 +627,7 @@ def add_attachments(repair_id: int, files: list, actor_id: int, kind: str = "PHO
 def delete_attachment(repair_id: int, attachment_id: int, actor_id: int) -> None:
     """ลบแบบซ่อน (ไฟล์ยังอยู่ใน storage เพื่อตรวจสอบย้อนหลังได้)"""
     with transaction():
+        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         att = db.session.get(RepairAttachment, attachment_id)
         if att is None or att.repair_id != repair_id or att.deleted_at is not None:
             raise NotFound("ไม่พบรูปภาพ")

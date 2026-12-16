@@ -73,7 +73,7 @@ def world(app, super_admin):
                                                   phone="022222222"), super_admin)
         m15 = db.session.execute(select(DeviceModel).where(DeviceModel.name == "iPhone 15 Plus")).scalar_one()
         screen = db.session.execute(select(FaultType).where(FaultType.name == "เปลี่ยนหน้าจอ")).scalar_one()
-        ms.save_prices(screen.id, {m15.id: "2600"}, super_admin)
+        ms.save_prices(screen.id, {m15.id: "2600"}, super_admin, incover.id)
         return {"incover": incover.id, "m15": m15.id, "screen": screen.id}
 
 

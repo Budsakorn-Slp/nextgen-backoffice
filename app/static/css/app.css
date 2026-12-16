@@ -745,3 +745,16 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .thumb-doc i { font-size: 2rem; }
 .thumb-doc span { font-size: .7rem; color: var(--bs-body-color); max-width: 100%; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; padding: 0 .4rem; }
+
+/* ปิดงานหลายงานจากรายการงานซ่อม */
+.bulk-col { width: 2.5rem; }
+.bulk-col .form-check-input { position: relative; z-index: 2; }
+.bulk-bar { position: sticky; top: .5rem; z-index: 5; }
+.bulk-note { max-width: 18rem; }
+@media (max-width: 767.98px) { .table-stack .bulk-col { width: auto; } }
+
+/* วันที่ของงาน (หน้ารายละเอียด) */
+.job-dates { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: .25rem 0 1rem; font-size: .8125rem; }
+.job-dates dt { font-weight: 400; color: var(--bs-secondary-color); display: inline; }
+.job-dates dt::after { content: ":"; margin-right: .25rem; }
+.job-dates dd { display: inline; margin: 0; }

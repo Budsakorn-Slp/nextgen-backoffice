@@ -10,11 +10,15 @@
   var fmt = new Intl.NumberFormat("th-TH");
   var $ = function (id) { return document.getElementById(id); };
 
-  // ---------- รายการซ่อมที่ติ๊ก → ราคาตามรุ่น (ใบราคา YB)
+  // ---------- รายการซ่อมที่ติ๊ก → ราคาตามรุ่น ในใบราคาของบริษัทที่เลือก {บริษัท: {รุ่น: {อาการ: ราคา}}}
   var hint = $("price-hint");
   function picked() { return form.querySelectorAll("input[name=fault_ids]:checked"); }
+  function priceMap() {
+    var company = $("customer_id");
+    return (prices[company ? company.value : ""] || {})[model.value] || {};
+  }
   function refreshPrices() {
-    var map = prices[model.value] || {}, total = 0;
+    var map = priceMap(), total = 0;
     document.querySelectorAll(".tile-price").forEach(function (el) {
       var p = map[el.getAttribute("data-fault")];
       el.textContent = p ? fmt.format(Number(p)) + " ฿" : (model.value ? "–" : "");
@@ -44,7 +48,7 @@
       td.colSpan = 2; empty.append(td); rows.push(empty);
     }
     body.replaceChildren.apply(body, rows);
-    $("price-total").textContent = fmt.format(total);
+    if ($("price-total")) $("price-total").textContent = fmt.format(total);
   }
   // ---------- แสดงช่องติ๊กอาการเมื่อข้อมูลเครื่องครบ (รุ่น + SN หรือ IMEI)
   function val(name) { var el = form.elements[name]; return el ? String(el.value || "").trim() : ""; }
@@ -54,11 +58,12 @@
     if (!val("serial_number") && !val("imei1")) missing.push(t("SN หรือ IMEI"));
     var ready = !missing.length;
     $("fault-area").hidden = !ready;
-    $("price-summary-card").hidden = !ready;
+    if ($("price-summary-card")) $("price-summary-card").hidden = !ready;
     $("fault-locked").hidden = ready;
     $("fault-missing").textContent = ready ? "" : t("ยังขาด:") + " " + missing.join(", ");
   }
   model.addEventListener("change", refreshPrices);
+  if ($("customer_id")) $("customer_id").addEventListener("change", refreshPrices);
   $("condition-grid").addEventListener("change", refreshPrices);
   form.addEventListener("input", function (e) {
     if (["serial_number", "imei1", "model_text"].indexOf(e.target.name) >= 0) gate();

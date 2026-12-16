@@ -285,13 +285,13 @@ def test_pdf_19_saved_document_opens_and_does_not_count_for_closing(app, client,
     assert r.status_code == 200 and r.mimetype == "application/pdf" and r.data.startswith(b"%PDF")
     detail = client.get(f"/repairs/{rid}").get_data(as_text=True)
     assert "thumb-doc" in detail and f"/attachments/{aid}?thumb=1" not in detail  # ไม่แสดงเป็นรูป
-    # ปิดงานโดยไม่แนบรูป/วิดีโอ → ไม่ได้ (เอกสาร PDF ไม่นับ)
-    r = client.post(f"/repairs/{rid}/status", data={"csrf_token": _csrf(detail), "status_id": closed,
-                                                     "version": version}, content_type="multipart/form-data",
-                    follow_redirects=True)
-    assert "ปิดงานต้องแนบรูปหรือวิดีโอ" in r.get_data(as_text=True)
+    # ปิดงานโดยไม่แนบรูป/วิดีโอ → ปิดได้ (ไม่บังคับ) และ PDF ไม่ถูกนับเป็นไฟล์ปิดงาน
+    from app.modules.repairs import services as rs
+    client.post(f"/repairs/{rid}/status", data={"csrf_token": _csrf(detail), "status_id": closed,
+                                                 "version": version}, content_type="multipart/form-data")
     with app.app_context():
-        assert db.session.get(Repair, rid).closed_at is None
+        assert db.session.get(Repair, rid).closed_at is not None
+        assert rs.media_count(rid, "CLOSE") == 0
 
 
 def test_pdf_20_compare_capacity_colour_imei(app, client, world):  # noqa: F811

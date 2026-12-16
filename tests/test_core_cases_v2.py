@@ -316,7 +316,8 @@ def test_mig_01_data_export_restore_roundtrip(app, job, tmp_path):
     runner = app.test_cli_runner()
     path = tmp_path / "seed.json.gz"
     with app.app_context():
-        ms.save_prices(db.session.execute(select(FaultType)).scalars().first().id, {job["m15"]: "1,234.50"}, None)
+        ms.save_prices(db.session.execute(select(FaultType)).scalars().first().id, {job["m15"]: "1,234.50"}, None,
+                       job["co"])
     r = runner.invoke(args=["data", "export", str(path)])
     assert r.exit_code == 0 and "customers 1" in r.output and "users 2" in r.output
     # เครื่องที่มีงานซ่อมแล้ว → ไม่ยอมทับ / ไม่ใส่ --yes → ไม่ทำ
@@ -344,7 +345,8 @@ def test_mig_01_data_export_restore_roundtrip(app, job, tmp_path):
     with app.app_context():
         assert cs.get(job["co"]).full_name == "LOUIN"
         assert ms.named_list("qc")[0].name == "พี่โป้ง"
-        assert str(ms.price_map(job["m15"])[db.session.execute(select(FaultType)).scalars().first().id]) == "1234.50"
+        assert str(ms.price_map(job["m15"], job["co"])[
+            db.session.execute(select(FaultType)).scalars().first().id]) == "1234.50"
     # ไฟล์จากฐานข้อมูลคนละเวอร์ชัน → ปฏิเสธ
     import gzip
     import json

@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.extensions import db
 from app.modules.master_data.models import RepairStatus
-from tests.conftest import login, media_file, post
+from tests.conftest import login, post
 from tests.test_dashboard import jobs  # noqa: F401  (fixture)
 
 
@@ -61,11 +61,9 @@ def test_detail_flow_and_close(client, jobs, super_admin):  # noqa: F811
         closed = _status("CLOSED_PASS").id
         from app.modules.repairs.models import Repair
         version = db.session.get(Repair, rid).version
-    # ปิดงานโดยไม่แนบไฟล์ → ไม่ผ่าน
-    post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": version}, token_page=f"/repairs/{rid}")
-    assert "ปิดงานต้องแนบรูปหรือวิดีโอ" in client.get(f"/repairs/{rid}").get_data(as_text=True)
-    r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": version, "close_files": media_file()},
-             token_page=f"/repairs/{rid}")
+    assert "ไม่บังคับ" in html and "data-require-media" not in html  # รูป/วิดีโอตอนปิดงานไม่บังคับ
+    # ปิดงานโดยไม่แนบไฟล์ → ปิดได้
+    r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": version}, token_page=f"/repairs/{rid}")
     assert r.status_code == 302
     html = client.get(f"/repairs/{rid}").get_data(as_text=True)
     assert "ปิดงานแล้ว" in html and "ใบสรุปงาน PDF" in html

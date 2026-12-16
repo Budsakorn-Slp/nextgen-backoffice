@@ -3,8 +3,8 @@
 {% block title %}{{ fault.name }} · {{ _('ใบราคาซ่อม') }}{% endblock %}
 {% block content %}
 {% set editable = can('price_list', 'edit') %}
-{% call page_header(fault.name, _('ราคาตามรุ่น · แก้หรือลบได้ ระบบบันทึกประวัติทุกครั้ง')) %}
-  <a class="btn btn-outline-secondary" href="{{ url_for('master_data.price_list', brand_id=brand_id) }}"><i class="bi bi-arrow-left"></i> {{ _('ใบราคาทั้งหมด') }}</a>
+{% call page_header(fault.name, (_('ใบราคาของ') ~ ' ' ~ company.full_name ~ ' · ' if company else '') ~ _('ราคาตามรุ่น · แก้หรือลบได้ ระบบบันทึกประวัติทุกครั้ง')) %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('master_data.price_list', brand_id=brand_id, customer_id=company.id if company else None) }}"><i class="bi bi-arrow-left"></i> {{ _('ใบราคาทั้งหมด') }}</a>
 {% endcall %}
 
 <div class="row g-3">
@@ -12,9 +12,13 @@
     <form method="post" id="price-form">
       {{ form.hidden_tag() }}
       <input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
+      <input type="hidden" name="customer_id" value="{{ company.id if company else '' }}">
       <div class="card">
         <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
           <span>{{ _('ราคาตามรุ่น (บาท)') }}</span>
+          <select class="form-select form-select-sm w-auto" name="customer_id" form="brand-form" aria-label="{{ _('บริษัท') }}" data-autosubmit>
+            {% for c in companies %}<option value="{{ c.id }}" {% if company and c.id == company.id %}selected{% endif %}>{{ c.full_name }}</option>{% endfor %}
+          </select>
           {% if brands | length > 1 %}
           <select class="form-select form-select-sm w-auto" name="brand_id" form="brand-form" aria-label="{{ _('ยี่ห้อ') }}" data-autosubmit>
             {% for b in brands %}<option value="{{ b.id }}" {% if b.id == brand_id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
@@ -55,8 +59,9 @@
     </form>
     <form method="post" id="del-form" action="{{ url_for('master_data.price_delete', fault_id=fault.id) }}">
       {{ form.hidden_tag() }}<input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
+      <input type="hidden" name="customer_id" value="{{ company.id if company else '' }}">
     </form>
-    <form method="get" id="brand-form"></form>
+    <form method="get" id="brand-form">{% if brands | length <= 1 %}<input type="hidden" name="brand_id" value="{{ brand_id or '' }}">{% endif %}</form>
   </div>
 
   <div class="col-lg-5">

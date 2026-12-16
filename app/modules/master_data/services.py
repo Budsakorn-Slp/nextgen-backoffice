@@ -272,34 +272,63 @@ def parse_price(value) -> Decimal | None:
     return price
 
 
-def prices_for_fault(fault_type_id: int) -> dict[int, Decimal]:
+# ---------------------------------------------------------------- ใบราคา (แยกตามบริษัท)
+def price_companies() -> list:
+    """บริษัทที่มีใบราคาของตัวเอง (ลูกค้านิติบุคคล)"""
+    from app.modules.customers.models import Customer
+
+    return list(db.session.execute(
+        select(Customer).where(Customer.customer_type == "CORPORATE")
+        .order_by(Customer.is_active.desc(), Customer.full_name)).scalars())
+
+
+def price_company(customer_id: int | None):
+    """บริษัทของใบราคา — ไม่ระบุ / ไม่พบ → บริษัทแรก (None ถ้ายังไม่มีบริษัท)"""
+    rows = price_companies()
+    return next((c for c in rows if c.id == customer_id), rows[0] if rows else None)
+
+
+def _company(customer_id: int):
+    from app.modules.customers.models import Customer
+
+    company = db.session.get(Customer, customer_id or 0)
+    if company is None:
+        raise NotFound("ไม่พบบริษัท")
+    return company
+
+
+def prices_for_fault(fault_type_id: int, customer_id: int | None) -> dict[int, Decimal]:
     rows = db.session.execute(
-        select(ModelFaultPrice.model_id, ModelFaultPrice.price).where(ModelFaultPrice.fault_type_id == fault_type_id)
+        select(ModelFaultPrice.model_id, ModelFaultPrice.price).where(
+            ModelFaultPrice.fault_type_id == fault_type_id, ModelFaultPrice.customer_id == (customer_id or 0))
     )
     return {m: p for m, p in rows}
 
 
-def price_map(model_id: int | None) -> dict[int, str]:
-    """ราคาแนะนำของรุ่นหนึ่ง {fault_type_id: "1500.00"} สำหรับหน้ารับเครื่อง"""
-    if not model_id:
+def price_map(model_id: int | None, customer_id: int | None) -> dict[int, str]:
+    """ราคาของรุ่นหนึ่งในใบราคาของบริษัท {fault_type_id: "1500.00"} สำหรับหน้ารับเครื่อง"""
+    if not model_id or not customer_id:
         return {}
     rows = db.session.execute(
-        select(ModelFaultPrice.fault_type_id, ModelFaultPrice.price).where(ModelFaultPrice.model_id == model_id)
+        select(ModelFaultPrice.fault_type_id, ModelFaultPrice.price).where(
+            ModelFaultPrice.model_id == model_id, ModelFaultPrice.customer_id == customer_id)
     )
     return {f: str(p) for f, p in rows}
 
 
-def save_prices(fault_type_id: int, raw: dict[int, str], actor_id: int | None) -> int:
-    """บันทึกราคาของอาการหนึ่งหลายรุ่นพร้อมกัน ช่องว่าง = ลบราคา คืนจำนวนรุ่นที่เปลี่ยน"""
+def save_prices(fault_type_id: int, raw: dict[int, str], actor_id: int | None, customer_id: int) -> int:
+    """บันทึกราคาของอาการหนึ่งหลายรุ่นพร้อมกัน (ในใบราคาของบริษัท) ช่องว่าง = ลบราคา คืนจำนวนรุ่นที่เปลี่ยน"""
     fault = db.session.get(FaultType, fault_type_id)
     if fault is None:
         raise NotFound("ไม่พบอาการเสีย")
+    company = _company(customer_id)
     wanted = {int(m): parse_price(v) for m, v in raw.items()}
     valid = set(db.session.execute(select(DeviceModel.id).where(DeviceModel.id.in_(wanted))).scalars())
     with transaction():
         current = {
             p.model_id: p for p in db.session.execute(
                 select(ModelFaultPrice).where(ModelFaultPrice.fault_type_id == fault.id,
+                                              ModelFaultPrice.customer_id == company.id,
                                               ModelFaultPrice.model_id.in_(valid)).with_for_update()
             ).scalars()
         }
@@ -315,16 +344,38 @@ def save_prices(fault_type_id: int, raw: dict[int, str], actor_id: int | None) -
             elif row:
                 row.price, row.updated_by_id = new, actor_id
             else:
-                db.session.add(ModelFaultPrice(model_id=model_id, fault_type_id=fault.id, price=new,
-                                               updated_by_id=actor_id))
+                db.session.add(ModelFaultPrice(customer_id=company.id, model_id=model_id, fault_type_id=fault.id,
+                                               price=new, updated_by_id=actor_id))
         if after:
             names = dict(db.session.execute(select(DeviceModel.id, DeviceModel.name)
                                             .where(DeviceModel.id.in_([int(k) for k in after]))).all())
             parts = [f"{names.get(int(k), k)} {_fmt(before[k])}→{_fmt(v)}" for k, v in after.items()]
             text = ", ".join(parts)
-            audit.log(AuditAction.UPDATE, "model_fault_price", fault.id, before=before, after=after,
-                      summary=f"แก้ราคา {fault.name}: {text}"[:255], actor_id=actor_id, only_changes=False)
+            audit.log(AuditAction.UPDATE, "model_fault_price", fault.id, before=before,
+                      after=after | {"customer_id": company.id},
+                      summary=f"[{company.full_name}] แก้ราคา {fault.name}: {text}"[:255], actor_id=actor_id,
+                      only_changes=False)
     return len(after)
+
+
+def copy_prices(from_customer_id: int, to_customer_id: int, actor_id: int | None) -> int:
+    """แทนที่ใบราคาของบริษัทปลายทางด้วยใบราคาของอีกบริษัท → จำนวนราคาที่คัดลอก"""
+    src, dst = _company(from_customer_id), _company(to_customer_id)
+    if src.id == dst.id:
+        raise ValidationError("เลือกบริษัทต้นทางที่ไม่ใช่บริษัทนี้")
+    from sqlalchemy import delete
+
+    with transaction():
+        rows = list(db.session.execute(select(ModelFaultPrice).where(ModelFaultPrice.customer_id == src.id)).scalars())
+        removed = db.session.execute(delete(ModelFaultPrice).where(ModelFaultPrice.customer_id == dst.id)).rowcount
+        db.session.flush()
+        for p in rows:
+            db.session.add(ModelFaultPrice(customer_id=dst.id, model_id=p.model_id, fault_type_id=p.fault_type_id,
+                                           price=p.price, updated_by_id=actor_id))
+        audit.log(AuditAction.UPDATE, "price_list", dst.id, before={"prices": removed},
+                  after={"prices": len(rows), "from_customer_id": src.id}, actor_id=actor_id, only_changes=False,
+                  summary=f"คัดลอกใบราคาจาก {src.full_name} → {dst.full_name} ({len(rows)} ราคา)"[:255])
+    return len(rows)
 
 
 # ---------------------------------------------------------------- สถานะงานซ่อม
@@ -415,8 +466,11 @@ def update_status(status_id: int, name: str, color: str, sort_order, is_active: 
     return status
 
 
-def load_price_list(rows: list[list[str]], actor_id: int | None = None, brand_name: str = "Apple") -> dict:
+def load_price_list(rows: list[list[str]], actor_id: int | None = None, brand_name: str = "Apple",
+                    customer_ids: list[int] | None = None) -> dict:
     """นำเข้าตารางราคา: แถวแรก = หัวคอลัมน์ (รายการ, ชื่อรุ่น...), แถวถัดไป = ชื่ออาการ + ราคาแต่ละรุ่น
+
+    - customer_ids = ใบราคาของบริษัทไหน (ไม่ระบุ = ทุกบริษัท)
 
     - อาการที่ยังไม่มีจะถูกสร้างใหม่, รุ่นต้องมีอยู่แล้ว (ชื่อตรงกัน) ไม่งั้นแจ้ง error ทั้งไฟล์
     - ตรวจทั้งไฟล์ก่อน ถ้ามีค่าผิดจะไม่บันทึกอะไรเลย
@@ -443,23 +497,43 @@ def load_price_list(rows: list[list[str]], actor_id: int | None = None, brand_na
             raise ValidationError(f"{name}: {e.message}") from e
         parsed.append((name, prices))
 
+    targets = customer_ids if customer_ids is not None else [c.id for c in price_companies()]
+    if not targets:
+        raise ValidationError("ยังไม่มีบริษัท — เพิ่มบริษัทก่อนนำเข้าใบราคา")
     result = {"faults_added": 0, "prices_changed": 0}
     for name, prices in parsed:
         fault = db.session.execute(select(FaultType).where(FaultType.name == name)).scalar_one_or_none()
         if fault is None:
             fault = create_fault(name)
             result["faults_added"] += 1
-        result["prices_changed"] += save_prices(
-            fault.id, {m: ("" if p is None else str(p)) for m, p in prices.items()}, actor_id)
+        for customer_id in targets:
+            result["prices_changed"] += save_prices(
+                fault.id, {m: ("" if p is None else str(p)) for m, p in prices.items()}, actor_id, customer_id)
     return result
 
 
-def price_matrix() -> dict[int, dict[int, str]]:
-    """ราคาทุกรุ่น {model_id: {fault_type_id: "1500"}} — หน้ารับเครื่องใช้เปลี่ยนราคาทันทีเมื่อเลือกรุ่น"""
+def _price_text(price: Decimal) -> str:
+    return f"{price:.0f}" if price == price.to_integral() else str(price)
+
+
+def price_matrix(customer_id: int | None) -> dict[int, dict[int, str]]:
+    """ใบราคาของบริษัท {model_id: {fault_type_id: "1500"}}"""
     out: dict[int, dict[int, str]] = {}
     for model_id, fault_id, price in db.session.execute(
-            select(ModelFaultPrice.model_id, ModelFaultPrice.fault_type_id, ModelFaultPrice.price)):
-        out.setdefault(model_id, {})[fault_id] = f"{price:.0f}" if price == price.to_integral() else str(price)
+            select(ModelFaultPrice.model_id, ModelFaultPrice.fault_type_id, ModelFaultPrice.price)
+            .where(ModelFaultPrice.customer_id == (customer_id or 0))):
+        out.setdefault(model_id, {})[fault_id] = _price_text(price)
+    return out
+
+
+def price_matrix_all() -> dict[int, dict[int, dict[int, str]]]:
+    """ใบราคาทุกบริษัท {customer_id: {model_id: {fault_type_id: "1500"}}} — หน้ารับเครื่องเปลี่ยนราคาทันที
+    เมื่อเลือกบริษัท / รุ่น"""
+    out: dict[int, dict[int, dict[int, str]]] = {}
+    for customer_id, model_id, fault_id, price in db.session.execute(
+            select(ModelFaultPrice.customer_id, ModelFaultPrice.model_id, ModelFaultPrice.fault_type_id,
+                   ModelFaultPrice.price)):
+        out.setdefault(customer_id, {}).setdefault(model_id, {})[fault_id] = _price_text(price)
     return out
 
 
@@ -467,14 +541,16 @@ def _fmt(price) -> str:
     return "ว่าง" if price is None else f"{Decimal(price):,.0f}"
 
 
-def delete_prices(fault_type_id: int, model_ids: list[int] | None, actor_id: int | None) -> int:
-    """ลบราคาอ้างอิง (model_ids=None = ทุกรุ่นของรายการนี้) — บันทึก audit ว่าใครลบ ราคาเดิมเท่าไร"""
+def delete_prices(fault_type_id: int, model_ids: list[int] | None, actor_id: int | None, customer_id: int) -> int:
+    """ลบราคาในใบราคาของบริษัท (model_ids=None = ทุกรุ่นของรายการนี้) — บันทึก audit ว่าใครลบ ราคาเดิมเท่าไร"""
     fault = db.session.get(FaultType, fault_type_id)
     if fault is None:
         raise NotFound("ไม่พบรายการซ่อม")
+    company = _company(customer_id)
     with transaction():
         stmt = (select(ModelFaultPrice, DeviceModel.name).join(DeviceModel, DeviceModel.id == ModelFaultPrice.model_id)
-                .where(ModelFaultPrice.fault_type_id == fault.id).with_for_update())
+                .where(ModelFaultPrice.fault_type_id == fault.id, ModelFaultPrice.customer_id == company.id)
+                .with_for_update())
         if model_ids is not None:
             stmt = stmt.where(ModelFaultPrice.model_id.in_(model_ids or [0]))
         rows = db.session.execute(stmt).all()
@@ -484,8 +560,9 @@ def delete_prices(fault_type_id: int, model_ids: list[int] | None, actor_id: int
         text = ", ".join(f"{name} {_fmt(p.price)}" for p, name in rows)
         for p, _ in rows:
             db.session.delete(p)
-        audit.log(AuditAction.DELETE, "model_fault_price", fault.id, before=before, after=None,
-                  summary=f"ลบราคา {fault.name}: {text}"[:255], actor_id=actor_id, only_changes=False)
+        audit.log(AuditAction.DELETE, "model_fault_price", fault.id, before=before | {"customer_id": company.id},
+                  after=None, summary=f"[{company.full_name}] ลบราคา {fault.name}: {text}"[:255], actor_id=actor_id,
+                  only_changes=False)
     return len(rows)
 
 

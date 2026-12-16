@@ -26,6 +26,15 @@
       <div class="job-eyebrow">{% if repair.is_closed %}{{ _('ปิดงานแล้ว') }} · {{ repair.closed_at | thai_datetime }}{% elif status_history %}{{ _('เปลี่ยนสถานะเมื่อ') }} {{ (status_history | first).changed_at | thai_datetime }}{% endif %}</div>
     </div>
   </header>
+  {# วันที่ของงาน: รับเครื่อง (ตามเอกสาร / ล็อต) · ที่อ่านได้จากต้นฉบับ · บันทึกเข้าระบบ · แก้ไขล่าสุด #}
+  <dl class="job-dates">
+    <div><dt>{{ _('วันที่รับเครื่อง') }}</dt><dd>{{ repair.received_at | thai_datetime }}</dd></div>
+    {% if repair.doc_date %}<div><dt>{{ _('วันที่ในเอกสาร PDF') }}</dt><dd>{{ repair.doc_date }}</dd></div>{% endif %}
+    {% if repair.import_batch and repair.import_batch.sheet_title %}<div><dt>{{ _('หัวชีตของล็อต') }}</dt><dd>{{ repair.import_batch.sheet_title }}</dd></div>{% endif %}
+    <div><dt>{{ _('บันทึกเข้าระบบ') }}</dt><dd>{{ repair.created_at | thai_datetime }}
+      · {{ {'PDF': _('เพิ่มด้วย PDF'), 'SHEET': _('นำเข้าจากชีต'), 'FORM': _('รับทีละเครื่อง')}[repair.intake_channel] }}{% if repair.received_by %} · {{ repair.received_by.full_name }}{% endif %}</dd></div>
+    <div><dt>{{ _('แก้ไขล่าสุด') }}</dt><dd>{{ repair.updated_at | thai_datetime }}{% if repair.updated_by %} · {{ repair.updated_by.full_name }}{% endif %}</dd></div>
+  </dl>
 
   {# ── ปุ่มทำงาน ── #}
   <div class="job-actions" id="job-actions">
@@ -68,7 +77,7 @@
   {% if editable and closers %}
   <div class="collapse" id="panel-close">
     <form class="job-panel job-panel-close" method="post" enctype="multipart/form-data" action="{{ url_for('repairs.change_status', repair_id=repair.id) }}"
-          {% if not close_media %}data-require-media="{{ _('ปิดงานต้องแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์') }}"{% endif %}>
+          data-media-form>
       {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}">
       <div class="fw-semibold mb-2">{{ _('ผลการซ่อม') }}</div>
       <div class="d-flex flex-wrap gap-2 mb-3">
@@ -79,14 +88,14 @@
       </div>
       <div class="form-label small fw-semibold mb-1"><i class="bi bi-camera"></i> {{ _('รูป / วิดีโอตอนปิดงาน') }}
         {% if close_media %}<span class="text-success fw-normal">· {{ _('แนบแล้ว') }} {{ close_media }} {{ _('ไฟล์') }}</span>
-        {% else %}<span class="badge text-bg-danger fw-normal">{{ _('ต้องแนบอย่างน้อย 1 ไฟล์') }}</span>{% endif %}</div>
+        {% else %}<span class="badge text-bg-light text-secondary fw-normal">{{ _('ไม่บังคับ') }}</span>{% endif %}</div>
       {{ media_buttons('close_files', 'close-prev') }}
       <div class="form-text">{{ media_hint }}</div>
       <div class="thumbs" id="close-prev"></div>
       <label class="form-label small fw-semibold mt-3" for="close_note">{{ _('หมายเหตุปิดงาน') }}</label>
       <textarea class="form-control" id="close_note" name="note" rows="2" maxlength="500" placeholder="{{ _('เช่น เปลี่ยนจอแล้ว ทดสอบทัชครบทุกจุด') }}"></textarea>
       <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-        <span class="small text-secondary me-auto">{{ _('ราคาที่ใช้สรุป') }} <strong>{{ money(final_price) }}</strong> {{ _('บาท') }}</span>
+        <span class="small text-secondary me-auto">{% if can('repairs', 'view_price') %}{{ _('ราคาที่ใช้สรุป') }} <strong>{{ money(final_price) }}</strong> {{ _('บาท') }}{% endif %}</span>
         <button class="btn btn-success" type="submit"><i class="bi bi-check2-circle"></i> {{ _('ยืนยันปิดงาน') }}</button>
       </div>
     </form>
@@ -136,14 +145,20 @@
     {% if editable %}
       {% include "repairs/_symptoms.html" %}
     {% elif repair.items %}
+      {% set sp = can('repairs', 'view_price') %}
       <div class="table-responsive"><table class="table table-sm mb-0">
-        <thead><tr><th>{{ _('รายการ') }}</th><th class="text-end">{{ _('ราคา') }}</th></tr></thead>
-        <tbody>{% for it in repair.items %}<tr><td>{{ _(it.description) }}</td><td class="text-end">{{ money(it.price) }}</td></tr>{% endfor %}</tbody>
+        <thead><tr><th>{{ _('รายการ') }}</th>{% if sp %}<th class="text-end">{{ _('ราคา') }}</th>{% endif %}</tr></thead>
+        <tbody>{% for it in repair.items %}<tr><td>{{ _(it.description) }}</td>{% if sp %}<td class="text-end">{{ money(it.price) }}</td>{% endif %}</tr>{% endfor %}</tbody>
       </table></div>
     {% else %}<div class="text-secondary small">{{ _('ยังไม่ได้เลือกอาการ') }}</div>{% endif %}
   </section>
 
   <section class="col-12">
+    {% if not can('repairs', 'view_price') %}
+    {% if editable %}<div class="d-grid d-sm-flex justify-content-sm-end">
+      <button class="btn btn-primary px-sm-4" type="submit"><i class="bi bi-save"></i> {{ _('บันทึกอาการ') }}</button>
+    </div>{% endif %}
+    {% else %}
     <div class="job-price">
     <h2 class="job-h">{{ _('ราคาประเมิน') }}</h2>
     <div class="row g-3">
@@ -177,6 +192,7 @@
     </div>
     {% endif %}
     </div>
+    {% endif %}
   </section>
   </div>
   {% if editable %}</form>{% endif %}

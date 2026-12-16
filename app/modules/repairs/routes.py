@@ -37,7 +37,7 @@ from app.modules.repairs.forms import RepairForm
 from app.modules.settings import services as settings_services
 from app.modules.repairs.services import ACCESSORY_CHOICES, ItemData, RepairData
 from app.services.storage import get_storage
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 bp = Blueprint("repairs", __name__, template_folder="templates")
 LOCAL_INPUT_FMT = "%Y-%m-%dT%H:%M"
@@ -105,7 +105,7 @@ def _data(form: RepairForm, repair=None) -> RepairData:
         technician_id=form.technician_id.data if "technician_id" in request.form else (
             repair.technician_id if repair else None),
         qc_id=form.qc_id.data,
-        estimated_price=form.estimated_price.data,
+        estimated_price=form.estimated_price.data if _sees_price() else None,
         items=_merged_items(repair),
         battery_health=form.battery_health.data,
         conditions=request.form.getlist("conditions"),
@@ -113,6 +113,13 @@ def _data(form: RepairForm, repair=None) -> RepairData:
             repair.parts_origin if repair else None),
         due_date=_due_date(repair),
     )
+
+
+def _data_priced(form: RepairForm, repair=None) -> RepairData:
+    data = _data(form, repair)
+    if not _sees_price():
+        data.estimated_price = _auto_estimate(data.items, repair.estimated_price if repair else None)
+    return data
 
 
 def _due_date(repair=None):
@@ -133,7 +140,8 @@ def _merged_items(repair=None) -> list[ItemData]:
     ticked = list(dict.fromkeys(_ids("fault_ids")))
     kept = {i.fault_type_id: i for i in (repair.items if repair else []) if i.fault_type_id}
     fresh = {i.fault_type_id: i for i in intake.build_items(
-        repair.device.model_id if repair and repair.device else None, [f for f in ticked if f not in kept])}
+        repair.device.model_id if repair and repair.device else None, [f for f in ticked if f not in kept],
+        repair.customer_id if repair else None)}
     items = []
     for fid in ticked:
         if fid in kept:
@@ -145,9 +153,28 @@ def _merged_items(repair=None) -> list[ItemData]:
     return items + [i for i in _items() if i.fault_type_id not in ticked]
 
 
+def _sees_price() -> bool:
+    return can("repairs", "view_price")
+
+
+def _auto_estimate(items: list[ItemData], current) -> str:
+    """ผู้ที่ไม่เห็นราคา: ราคาประเมิน = รวมราคาของรายการ (ถ้าไม่มีราคาเลย คงค่าเดิม)"""
+    priced = [master.parse_price(i.price) for i in items if str(i.price or "").strip()]
+    if priced:
+        return str(sum(p or 0 for p in priced))
+    return "" if current is None else str(current)
+
+
+def _price_customer(repair, device) -> int | None:
+    """ใบราคาของบริษัทไหน: บริษัทของงาน (หรือเจ้าของเครื่อง ถ้ายังไม่มีงาน)"""
+    if repair is not None:
+        return repair.customer_id
+    return device.customer_id if device is not None else None
+
+
 def _symptom_state(repair, device, faults) -> dict:
     """ช่องติ๊กอาการ: อาการที่ติ๊ก, ราคาที่แสดงบนแต่ละช่อง, แถวรายการเพิ่มเติม"""
-    prices = master.price_map(device.model_id if device else None)
+    prices = master.price_map(device.model_id if device else None, _price_customer(repair, device))
     active = {f.id for f in faults}
     existing = [i for i in (repair.items if repair else [])]
     for i in existing:
@@ -180,7 +207,7 @@ def _form_context(device, repair=None) -> dict:
     picked = request.form.getlist("conditions") if request.method == "POST" else (repair.conditions or [] if repair else [])
     return {"shops": shops, "techs": techs, "faults": faults, "accessory_choices": ACCESSORY_CHOICES,
             "qcs": qcs, "condition_names": conditions, "picked_conditions": picked,
-            "price_map": master.price_map(device.model_id if device else None)}
+            "price_map": master.price_map(device.model_id if device else None, _price_customer(repair, device))}
 
 
 def _detail_symptoms(repair) -> dict:
@@ -223,12 +250,46 @@ def index():
     brands = master.brands()
     counts, open_total = services.status_counts()
     batch = import_lots.get(f.batch_id)
+    open_matching = db.session.execute(select(func.count()).select_from(
+        f.apply(base_stmt(), current_user.id, stale_days).where(Repair.closed_at.is_(None))
+        .with_only_columns(Repair.id).distinct().subquery())).scalar() if can("repairs", "edit") else 0
     return render_template("repairs/index.html", pagination=pagination, f=f, statuses=master.statuses(),
+                           open_matching=open_matching, form=FlaskForm(),
                            lots=import_lots.choices(f.batch_id), batch=batch,
                            lot_progress=import_lots.progress(batch.id) if batch else None,
                            shops=master.named_list("shop"), techs=services.technicians(), brands=brands,
                            models=master.models(), stale_days=stale_days, sorts=SORT_LABELS,
                            qcs=master.named_list("qc"), status_counts=counts, open_total=open_total)
+
+
+@bp.post("/repairs/bulk-close")
+@require_permission("repairs", "edit")
+def bulk_close():
+    """ปิดงานที่ติ๊กในรายการ (หรือทุกงานที่ยังไม่ปิดตามตัวกรองปัจจุบัน) — กลับไปหน้ารายการเดิม"""
+    back = url_for("repairs.index", **request.args.to_dict(flat=True))
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+        return redirect(back)
+    if request.form.get("all_filtered") == "1":
+        f = RepairFilter.from_args(request.args)
+        stmt = (f.apply(base_stmt(), current_user.id, settings_services.get("repair.stale_days"))
+                .where(Repair.closed_at.is_(None)).with_only_columns(Repair.id).distinct()
+                .limit(services.BULK_CLOSE_MAX + 1))
+        ids = list(db.session.execute(stmt).scalars())
+    else:
+        ids = [int(i) for i in request.form.getlist("repair_ids") if i.isdigit()]
+    try:
+        done, problems = services.bulk_close(ids, request.form.get("status_id", 0, type=int),
+                                             request.form.get("note"), current_user.id, can("repairs", "approve"))
+    except ServiceError as e:
+        flash(e.message, "danger")
+        return redirect(back)
+    if done:
+        flash(f"ปิดงานแล้ว {len(done)} งาน", "success")
+    if problems:
+        more = f" และอีก {len(problems) - 5} งาน" if len(problems) > 5 else ""
+        flash(f"ปิดไม่ได้ {len(problems)} งาน: " + " · ".join(problems[:5]) + more, "warning")
+    return redirect(back)
 
 
 # ---------------------------------------------------------------- export CSV / PDF
@@ -421,11 +482,12 @@ def _intake_data(v: dict, shops) -> tuple[DeviceData, RepairData]:
     brand_id = model.brand_id if model else (int(v["brand_id"]) if str(v.get("brand_id", "")).isdigit() else 0)
     device = DeviceData(brand_id=brand_id, model_id=model_id,
                         **{k: v.get(k) for k in DEVICE_FIELDS if k != "model_id"})
-    items = intake.build_items(model_id, v["fault_ids"])
+    customer_id = int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None
+    items = intake.build_items(model_id, v["fault_ids"], customer_id)
     problem = (v.get("problem_description") or "").strip()
     if not problem:  # ไม่ได้พิมพ์อาการ → ใช้รายการที่ติ๊ก
         problem = ", ".join(i.description for i in items)
-    estimated = (v.get("estimated_price") or "").strip()
+    estimated = (v.get("estimated_price") or "").strip() if _sees_price() else ""
     if not estimated and items:
         estimated = str(sum(master.parse_price(i.price) or 0 for i in items))
     shop_id = int(v["repair_shop_id"]) if str(v.get("repair_shop_id", "")).isdigit() else None
@@ -525,7 +587,7 @@ def _intake_page(v: dict, shops, device=None, warning=None, error=None, status=2
         companies=intake.companies(customer_id), qcs=master.named_list("qc", active_only=True), shops=shops,
         models=master.models(active_only=True), brands=master.brands(), capacities=CAPACITIES,
         faults=master.named_list("fault", active_only=True), conditions=master.named_list("condition", active_only=True),
-        prices=master.price_matrix(), accessory_choices=ACCESSORY_CHOICES, colors=ocr.COLORS,
+        prices=master.price_matrix_all() if _sees_price() else {}, accessory_choices=ACCESSORY_CHOICES, colors=ocr.COLORS,
         today_jobs=intake.recent_for(customer_id) if customer_id else [], **extra,
     ), status
 
@@ -820,7 +882,7 @@ def edit(repair_id: int):
     if request.method == "POST":
         if form.validate_on_submit():
             try:
-                services.update_repair(repair.id, _data(form, repair), _version(), current_user.id, can("repairs", "approve"))
+                services.update_repair(repair.id, _data_priced(form, repair), _version(), current_user.id, can("repairs", "approve"))
                 flash("บันทึกงานซ่อมแล้ว", "success")
                 return redirect(url_for("repairs.detail", repair_id=repair.id))
             except ServiceError as e:
@@ -863,10 +925,7 @@ def change_status(repair_id: int):
         repair = _get_or_404(repair_id)
         target = db.session.get(RepairStatus, status_id)
         closing = target is not None and target.is_closed and not repair.is_closed
-        files = _uploads("close_files")
-        if closing and not files and not services.media_count(repair_id, "CLOSE"):
-            raise ServiceError("ปิดงานต้องแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์ (ใช้ช่องแนบไฟล์ในการ์ด \"ปิดงาน\")",
-                               field="close_files")
+        files = _uploads("close_files")  # รูป/วิดีโอตอนปิดงาน: ไม่บังคับ
         if repair.version != version:
             raise services.StaleVersion()
         if files:
@@ -885,7 +944,9 @@ def save_items(repair_id: int):
         repair = _get_or_404(repair_id)
         data = services.data_from(repair)
         data.items = _merged_items(repair)
-        if "estimated_price" in request.form:
+        if not _sees_price():
+            data.estimated_price = _auto_estimate(data.items, repair.estimated_price)
+        elif "estimated_price" in request.form:
             data.estimated_price = request.form.get("estimated_price", "")
         return services.update_repair(repair_id, data, _version(), current_user.id, can("repairs", "approve"))
     return _action(repair_id, run, "บันทึกอาการและราคาแล้ว")
