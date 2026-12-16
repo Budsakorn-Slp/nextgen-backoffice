@@ -98,20 +98,21 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover align-middle repair-table table-stack">
-      <thead><tr><th>{{ _('เลขที่') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ผู้รับผิดชอบ') }}</th><th>{{ _('รุ่น / สี') }}</th><th>SN / IMEI</th><th>{{ _('สถานะ') }}</th></tr></thead>
+      <thead><tr><th>{{ _('เลขที่') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ผู้รับผิดชอบ') }}</th><th>{{ _('รุ่น / สี') }}</th><th>SN / IMEI</th><th>{{ _('วันเวลารับเครื่อง') }}</th><th>{{ _('สถานะ') }}</th></tr></thead>
       <tbody>
       {% for r in pagination.items %}
         <tr class="position-relative">
-          <td class="text-nowrap"><div><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
-            <div class="small text-secondary">{{ r.received_at | thai_date }}</div></div></td>
+          <td class="text-nowrap"><div><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a></div></td>
           <td data-label="{{ _('บริษัท') }}"><div>{{ r.customer.full_name }}</div></td>
           <td data-label="{{ _('ผู้รับผิดชอบ') }}"><div>{{ r.qc.name if r.qc else (r.technician.full_name if r.technician else '-') }}</div></td>
           <td data-label="{{ _('รุ่น / สี') }}"><div>{{ r.device.model_name }}<div class="small text-secondary">{{ [r.device.capacity, r.device.color] | select | join(' · ') or '-' }}</div></div></td>
           <td data-label="SN / IMEI" class="font-monospace small"><div>{{ r.device.serial_number or '-' }}<div class="text-secondary">{{ r.device.imei1 or '' }}</div></div></td>
+          {% set rdt = (r.received_at | thai_datetime).split(' ') %}
+          <td data-label="{{ _('วันเวลารับเครื่อง') }}" class="text-nowrap"><div>{{ rdt[0] }}<div class="small text-secondary"><i class="bi bi-clock"></i> {{ rdt[-1] }}</div></div></td>
           <td data-label="{{ _('สถานะ') }}" class="text-nowrap"><div>{{ status_pill(r.status) }}<div class="small text-secondary">{{ r.status_changed_at | thai_date }}</div></div></td>
         </tr>
       {% else %}
-        <tr><td colspan="6" class="text-center text-secondary py-4">{{ _('ไม่พบรายการ') }}</td></tr>
+        <tr><td colspan="7" class="text-center text-secondary py-4">{{ _('ไม่พบรายการ') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>

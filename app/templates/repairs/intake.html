@@ -9,11 +9,14 @@
 {%- endmacro %}
 {% block content %}
 {% call page_header(_('รับเครื่องงานซ่อม')) %}
+  <a class="btn btn-outline-secondary btn-history" href="{{ url_for('repairs.intake_history') }}" title="{{ _('ประวัติการรับเครื่อง') }}"
+     aria-label="{{ _('ประวัติการรับเครื่อง') }}" data-bs-toggle="tooltip"><i class="bi bi-clock-history"></i></a>
   <a class="btn btn-outline-secondary" href="{{ url_for('repairs.index') }}"><i class="bi bi-list-ul"></i> {{ _('รายการซ่อม') }}</a>
 {% endcall %}
 {% include "repairs/_intake_tabs.html" %}
 
-<form method="post" enctype="multipart/form-data" id="intake-form" class="intake" novalidate data-media-form>
+<form method="post" enctype="multipart/form-data" id="intake-form" class="intake" novalidate data-media-form
+      {% if error and error.field %}data-error-field="{{ error.field }}" data-error-message="{{ _(error.message) }}"{% endif %}>
   <input type="hidden" name="csrf_token" value="{{ form.csrf_token.current_token }}">
   <input type="hidden" name="device_id" id="device_id" value="{{ v.device_id or '' }}">
   {% if error %}<div class="alert alert-danger" role="alert"><i class="bi bi-x-circle"></i> {{ _(error.message) }}</div>{% endif %}

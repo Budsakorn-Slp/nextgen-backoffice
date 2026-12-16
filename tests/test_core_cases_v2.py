@@ -377,3 +377,35 @@ def test_mig_01_data_export_restore_roundtrip(app, job, tmp_path):
     with gzip.open(bad, "wt", encoding="utf-8") as f:
         json.dump(data, f)
     assert "no_such_col" in runner.invoke(args=["data", "restore", str(bad), "--yes"]).output
+
+
+# ================================================================ IH — ประวัติการรับเครื่อง + วันเวลารับในรายการซ่อม
+def test_ih_01_intake_history_and_received_time(app, client, job):
+    code = job_code(app, job)
+    with app.app_context():
+        res = si.run(_sheet(["1", "15 Plus", "", "", "SNHIST0001", "", "จอ", "", "", "", "", ""],
+                            ["2", "", "", "", "SNHIST0002", "", "จอ", "", "", "", "", ""]), job["co"], None, None, job["root"],
+                     source="GSHEET")
+        batch_repair = db.session.get(Repair, res.created[0][0])
+        batch_code, batch_repair_code = res.batch_code, batch_repair.repair_code
+        received = to_local(db.session.get(Repair, job["repair"]).received_at)
+    login(client, "staff1")
+    intake_page = client.get("/repairs/new").get_data(as_text=True)
+    assert 'href="/repairs/intake-history"' in intake_page and "bi-clock-history" in intake_page
+    for path in ("/repairs/import", "/repairs/import-pdf"):
+        assert "bi-clock-history" in client.get(path).get_data(as_text=True)
+
+    page = client.get("/repairs/intake-history").get_data(as_text=True)
+    assert code in page and "ทีละเครื่อง" in page  # รับทีละเครื่อง → 1 แถวต่องาน
+    assert batch_code in page and batch_repair_code in page and "Google Sheet" in page  # นำเข้าชีต → 1 แถวต่อครั้ง
+    assert "สร้างงาน 1 / 2" in page and "ไม่ผ่าน 1" in page and "แถว 2:" in page
+    assert "รวม <b class=\"text-body\">2</b>" in page
+    # วันอื่น / วันที่ผิดรูปแบบ / วันอนาคต
+    old = client.get(f"/repairs/intake-history?date={(local_today() - timedelta(days=3)).isoformat()}")
+    assert code not in old.get_data(as_text=True) and "ยังไม่มีการรับเครื่องในวันนี้" in old.get_data(as_text=True)
+    for bad in ("x", (local_today() + timedelta(days=9)).isoformat()):
+        assert code in client.get(f"/repairs/intake-history?date={bad}").get_data(as_text=True)
+
+    # รายการซ่อม: มีคอลัมน์วันเวลารับเครื่อง (วันที่ + เวลา)
+    listing = client.get("/repairs").get_data(as_text=True)
+    assert "วันเวลารับเครื่อง" in listing and received.strftime("%H:%M") in listing

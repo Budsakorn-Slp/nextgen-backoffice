@@ -360,6 +360,8 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .intake-tab.active { font-weight: 600; border-bottom-color: var(--app-primary); }
 @media (max-width: 575.98px) { .intake-tabs .nav-underline { --bs-nav-underline-gap: 1.1rem; } .intake-tab { font-size: .9rem; } .intake-tab i { display: none; } }
 
+.btn-history { width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; }
+
 /* OCR */
 .ocr-status:empty { display: none; }
 .ocr-filled { background-color: #eef6ff !important; border-color: var(--tone-blue) !important; }

@@ -655,6 +655,21 @@ def import_sheet():
     ), status
 
 
+@bp.get("/repairs/intake-history")
+@require_permission("repairs", "view")
+def intake_history():
+    """ประวัติการรับเครื่องเข้าระบบรายวัน (ทีละเครื่อง / หลายเครื่อง / PDF)"""
+    today = local_today()
+    try:
+        day = datetime.strptime(request.args.get("date", ""), "%Y-%m-%d").date()
+    except ValueError:
+        day = today
+    day = min(day, today)
+    data = intake.history(day)
+    return render_template("repairs/intake_history.html", day=day, today=today, prev_day=day - timedelta(days=1),
+                           next_day=day + timedelta(days=1) if day < today else None, **data)
+
+
 @bp.get("/repairs/import/template.csv")
 @require_permission("repairs", "create")
 def import_template():

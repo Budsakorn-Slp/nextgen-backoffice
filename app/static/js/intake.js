@@ -273,5 +273,58 @@
       runOcr(file);
     });
   });
+  // ---------- ตรวจช่องที่ต้องกรอกก่อนส่ง: ขาด → เลื่อนไปช่องนั้น ไม่ส่งฟอร์ม (รูป / ข้อมูลที่อ่านไว้จึงไม่หาย)
+  function markInvalid(el, message) {
+    el.classList.add("is-invalid");
+    var box = el.closest("[class*='col-']") || el.parentNode, fb = box.querySelector(".invalid-feedback[data-js]");
+    if (!fb) {
+      fb = text("div", "invalid-feedback d-block", "");
+      fb.setAttribute("data-js", "");
+      el.insertAdjacentElement("afterend", fb);
+    }
+    fb.textContent = message;
+  }
+  function clearInvalid(el) {
+    el.classList.remove("is-invalid");
+    var box = el.closest("[class*='col-']") || el.parentNode, fb = box.querySelector(".invalid-feedback[data-js]");
+    if (fb) fb.remove();
+  }
+  function problems() {
+    var out = [], soh = val("battery_health").replace(/%/g, "").trim(), imei = val("imei1"), digits = imei.replace(/\D/g, "");
+    if (!val("customer_id")) out.push([form.elements.customer_id, t("กรุณาเลือกบริษัทที่ส่งมาซ่อม")]);
+    if (!model.value && !val("model_text")) out.push([model, t("กรุณาเลือกรุ่น หรือพิมพ์ชื่อรุ่น")]);
+    if (soh && !(/^\d+$/.test(soh) && Number(soh) <= 100)) {
+      out.push([form.elements.battery_health, t("SOH ต้องเป็นตัวเลข 0–100")]);
+    }
+    if (imei && (!digits || digits.length > 20)) out.push([form.elements.imei1, t("IMEI ต้องเป็นตัวเลข")]);
+    return out;
+  }
+  var WATCH = ["customer_id", "model_id", "model_text", "battery_health", "imei1"];
+  function recheck() {  // แก้ช่องแล้ว → เอากรอบแดงออกทันที
+    var bad = problems().map(function (p) { return p[0]; });
+    WATCH.forEach(function (name) {
+      var el = form.elements[name];
+      if (el && el.classList.contains("is-invalid") && bad.indexOf(el) < 0) clearInvalid(el);
+    });
+  }
+  form.addEventListener("input", recheck);
+  form.addEventListener("change", recheck);
+  form.addEventListener("submit", function (e) {
+    var list = problems();
+    form.querySelectorAll(".is-invalid").forEach(clearInvalid);
+    if (!list.length) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    list.forEach(function (p) { markInvalid(p[0], p[1]); });
+    var first = list[0][0];
+    first.scrollIntoView({ behavior: "smooth", block: "center" });
+    first.focus({ preventScroll: true });
+  });
+  // ข้อผิดพลาดจากเซิร์ฟเวอร์ที่ระบุช่อง → ทำเครื่องหมายและเลื่อนไปช่องนั้น
+  var errField = form.getAttribute("data-error-field"), errEl = errField && form.elements[errField];
+  if (errEl && errEl.classList && errEl.type !== "hidden") {
+    markInvalid(errEl, form.getAttribute("data-error-message") || "");
+    errEl.scrollIntoView({ block: "center" });
+  }
   refreshPrices();
 })();

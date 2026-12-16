@@ -339,6 +339,10 @@
   "en": "Back to home",
   "zh": "返回首页"
  },
+ "กลับไปรับเครื่อง": {
+  "en": "Back to intake",
+  "zh": "返回收机"
+ },
  "กล่อง": {
   "en": "Box",
   "zh": "包装盒"
@@ -863,6 +867,10 @@
   "en": "Received period",
   "zh": "收机日期范围"
  },
+ "ช่องทาง": {
+  "en": "Channel",
+  "zh": "渠道"
+ },
  "ช่างซ่อม": {
   "en": "Repair shop",
   "zh": "维修方"
@@ -938,6 +946,10 @@
  "ดู": {
   "en": "View",
   "zh": "查看"
+ },
+ "ดูรายการ": {
+  "en": "Show items",
+  "zh": "查看明细"
  },
  "ดูรายละเอียด": {
   "en": "View details",
@@ -1146,6 +1158,10 @@
  "ทั้งหมด": {
   "en": "All",
   "zh": "全部"
+ },
+ "ทีละเครื่อง": {
+  "en": "One by one",
+  "zh": "逐台"
  },
  "ที่": {
   "en": "No.",
@@ -1419,6 +1435,10 @@
   "en": "Individual",
   "zh": "个人"
  },
+ "ประวัติการรับเครื่อง": {
+  "en": "Intake history",
+  "zh": "收机记录"
+ },
  "ประวัติการเข้าระบบ": {
   "en": "Sign-in history",
   "zh": "登录记录"
@@ -1622,6 +1642,10 @@
  "ผู้ตรวจสอบ": {
   "en": "Checked by",
   "zh": "审核人"
+ },
+ "ผู้บันทึก": {
+  "en": "Recorded by",
+  "zh": "录入人"
  },
  "ผู้รับงาน": {
   "en": "Intake staff",
@@ -1842,6 +1866,10 @@
  "ยังไม่ปิดงาน": {
   "en": "Open",
   "zh": "未结单"
+ },
+ "ยังไม่มีการรับเครื่องในวันนี้": {
+  "en": "No devices received on this day",
+  "zh": "当天没有收机记录"
  },
  "ยังไม่มีข้อมูล": {
   "en": "No data yet",
@@ -2635,6 +2663,14 @@
   "en": "days",
   "zh": "天"
  },
+ "วันก่อนหน้า": {
+  "en": "Previous day",
+  "zh": "前一天"
+ },
+ "วันถัดไป": {
+  "en": "Next day",
+  "zh": "后一天"
+ },
  "วันที่": {
   "en": "Date",
   "zh": "日期"
@@ -2683,6 +2719,10 @@
   "en": "Coverage start",
   "zh": "保障开始日期"
  },
+ "วันนี้": {
+  "en": "Today",
+  "zh": "今天"
+ },
  "วันรับเครื่องต้องไม่เป็นวันในอนาคต": {
   "en": "Received date cannot be in the future",
   "zh": "收机日期不能是未来日期"
@@ -2690,6 +2730,10 @@
  "วันเวลารับเครื่อง": {
   "en": "Received at",
   "zh": "收机时间"
+ },
+ "วางข้อมูล": {
+  "en": "Pasted data",
+  "zh": "粘贴数据"
  },
  "วางข้อมูลจาก Google Sheet / Excel": {
   "en": "Paste from Google Sheet / Excel",
@@ -2851,6 +2895,10 @@
   "en": "Create",
   "zh": "创建"
  },
+ "สร้างงาน": {
+  "en": "Jobs created",
+  "zh": "已建工单"
+ },
  "สร้างบทบาท {code}": {
   "en": "Created role {code}",
   "zh": "创建角色 {code}"
@@ -3006,6 +3054,10 @@
  "หลัง": {
   "en": "After",
   "zh": "之后"
+ },
+ "หลายเครื่อง": {
+  "en": "Bulk",
+  "zh": "批量"
  },
  "หัวชาร์จ": {
   "en": "Charger",
@@ -3286,6 +3338,10 @@
  "เครื่องค้างบ่อย": {
   "en": "Freezes often",
   "zh": "经常死机"
+ },
+ "เครื่องที่บันทึกเข้าระบบในแต่ละวัน ทั้งทีละเครื่อง หลายเครื่อง และ PDF": {
+  "en": "Devices entered each day — one by one, in bulk and by PDF",
+  "zh": "每天录入系统的设备（逐台、批量及 PDF）"
  },
  "เครื่องที่รับซ่อม": {
   "en": "Device",
@@ -4143,6 +4199,10 @@
   "en": "file(s)",
   "zh": "个文件"
  },
+ "ไฟล์ CSV": {
+  "en": "CSV file",
+  "zh": "CSV 文件"
+ },
  "ไฟล์ Excel ให้คัดลอกตารางมาวาง หรือบันทึกเป็น CSV ก่อน": {
   "en": "For Excel files, copy and paste the table, or save as CSV first",
   "zh": "Excel 文件请复制表格粘贴，或先另存为 CSV"
@@ -4198,6 +4258,10 @@
  "ไม่บังคับ)": {
   "en": "optional)",
   "zh": "选填）"
+ },
+ "ไม่ผ่าน": {
+  "en": "Failed",
+  "zh": "未通过"
  },
  "ไม่พบ{label}": {
   "en": "{label} not found",

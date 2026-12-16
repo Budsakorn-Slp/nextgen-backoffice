@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% block title %}{{ _('ประวัติการรับเครื่อง') }}{% endblock %}
+{% macro time_of(value) %}{{ (value | thai_datetime).split(' ')[-1] }}{% endmacro %}
+{% block content %}
+{% call page_header(_('ประวัติการรับเครื่อง'), _('เครื่องที่บันทึกเข้าระบบในแต่ละวัน ทั้งทีละเครื่อง หลายเครื่อง และ PDF')) %}
+  {% if can('repairs', 'create') %}<a class="btn btn-outline-secondary" href="{{ url_for('repairs.create') }}"><i class="bi bi-arrow-left"></i> {{ _('กลับไปรับเครื่อง') }}</a>{% endif %}
+{% endcall %}
+
+<form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get">
+  <a class="btn btn-light" href="{{ url_for('repairs.intake_history', date=prev_day.isoformat()) }}" aria-label="{{ _('วันก่อนหน้า') }}"><i class="bi bi-chevron-left"></i></a>
+  <input class="form-control w-auto" type="date" name="date" value="{{ day.isoformat() }}" max="{{ today.isoformat() }}"
+         aria-label="{{ _('วันที่') }}">
+  <button class="btn btn-light" type="submit"><i class="bi bi-search"></i> {{ _('ดู') }}</button>
+  {% if next_day %}<a class="btn btn-light" href="{{ url_for('repairs.intake_history', date=next_day.isoformat()) }}" aria-label="{{ _('วันถัดไป') }}"><i class="bi bi-chevron-right"></i></a>
+  {% else %}<span class="btn btn-light disabled" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>{% endif %}
+  {% if day != today %}<a class="btn btn-link" href="{{ url_for('repairs.intake_history') }}">{{ _('วันนี้') }}</a>{% endif %}
+  <div class="ms-auto small text-secondary">
+    {{ _('รวม') }} <b class="text-body">{{ counts.total }}</b> {{ _('เครื่อง') }}
+    · {{ _('ทีละเครื่อง') }} {{ counts.single }} · {{ _('หลายเครื่อง') }} {{ counts.batch }} · PDF {{ counts.pdf }}
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 intake-history">
+      <thead><tr><th>{{ _('เวลา') }}</th><th>{{ _('ช่องทาง') }}</th><th>{{ _('รายการ') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ผู้บันทึก') }}</th></tr></thead>
+      <tbody>
+      {% for e in entries %}
+        {% if e.kind == 'batch' %}
+          {% set b = e.batch %}
+          <tr>
+            <td class="text-nowrap">{{ time_of(e.at) }}</td>
+            <td class="text-nowrap"><span class="badge text-bg-light border"><i class="bi bi-table"></i> {{ _('หลายเครื่อง') }}</span>
+              <div class="small text-secondary">{{ _(e.source) }}</div></td>
+            <td>
+              <div class="fw-semibold">{{ b.batch_code or '-' }}</div>
+              <div class="small">{{ _('สร้างงาน') }} {{ b.created_count }} / {{ b.total_rows }} {{ _('แถว') }}
+                {% if b.failed_count %}· <span class="text-danger">{{ _('ไม่ผ่าน') }} {{ b.failed_count }}</span>{% endif %}</div>
+              {% if e.repairs or b.failed_rows %}
+              <details class="small mt-1"><summary>{{ _('ดูรายการ') }}</summary>
+                <ul class="list-unstyled mb-0 mt-1">
+                  {% for r in e.repairs %}<li><a href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
+                    · {{ r.device.model_name }} <span class="font-monospace text-secondary">{{ r.device.serial_number or r.device.imei1 or '' }}</span></li>{% endfor %}
+                  {% for line, msg in (b.failed_rows or []) %}<li class="text-danger">{{ _('แถว') }} {{ line }}: {{ _(msg) }}</li>{% endfor %}
+                </ul></details>
+              {% endif %}
+            </td>
+            <td>{{ e.companies | join(', ') or '-' }}</td>
+            <td>{{ e.by }}</td>
+          </tr>
+        {% else %}
+          {% set r = e.repair %}
+          <tr>
+            <td class="text-nowrap">{{ time_of(e.at) }}</td>
+            <td class="text-nowrap">{% if e.kind == 'pdf' %}<span class="badge text-bg-light border"><i class="bi bi-file-earmark-pdf"></i> PDF</span>
+              {% else %}<span class="badge text-bg-light border"><i class="bi bi-phone"></i> {{ _('ทีละเครื่อง') }}</span>{% endif %}</td>
+            <td><a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
+              <div class="small">{{ r.device.model_name }} <span class="font-monospace text-secondary">{{ r.device.serial_number or r.device.imei1 or '' }}</span></div></td>
+            <td>{{ r.customer.full_name }}</td>
+            <td>{{ e.by }}</td>
+          </tr>
+        {% endif %}
+      {% else %}
+        <tr><td colspan="5" class="text-center text-secondary py-4">{{ _('ยังไม่มีการรับเครื่องในวันนี้') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

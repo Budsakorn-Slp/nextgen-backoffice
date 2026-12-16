@@ -13,7 +13,7 @@
           <td class="text-nowrap"><a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a></td>
           <td>{{ r.device.title if show_device else r.customer.full_name }}<div class="small text-secondary">{{ r.problem_description | truncate(60) }}</div></td>
           <td>{{ status_pill(r.status) }}</td>
-          <td class="d-none d-md-table-cell small text-nowrap">{{ r.received_at | thai_date }}</td>
+          <td class="d-none d-md-table-cell small text-nowrap">{{ r.received_at | thai_datetime }}</td>
         </tr>
       {% else %}
         <tr><td colspan="4" class="text-center text-secondary py-4">{{ _('ยังไม่มีงานซ่อม') }}</td></tr>

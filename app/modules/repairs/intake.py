@@ -136,3 +136,53 @@ def count_today(customer_id: int) -> int:
     lo, hi = utc_bounds(local_today(), local_today())
     return db.session.execute(select(func.count(Repair.id)).where(
         Repair.customer_id == customer_id, Repair.received_at >= lo, Repair.received_at < hi)).scalar_one()
+
+
+# ---------------------------------------------------------------- ประวัติการรับเครื่อง (ไอคอนนาฬิกาในหน้ารับเครื่อง)
+BATCH_SOURCES = {"PASTE": "วางข้อมูล", "CSV": "ไฟล์ CSV", "GSHEET": "Google Sheet"}
+
+
+def history(day) -> dict:
+    """การรับเครื่องเข้าระบบในวันนั้น (ตามเวลาที่บันทึกจริง) เรียงล่าสุดก่อน
+
+    - นำเข้าหลายเครื่อง (ชีต / CSV / วาง) → 1 แถวต่อครั้งนำเข้า พร้อมรายการเครื่องที่สร้าง + แถวที่ไม่ผ่าน
+    - ทีละเครื่อง / PDF → 1 แถวต่องาน
+    """
+    from app.modules.repairs.filters import utc_bounds
+    from app.modules.repairs.models import ImportBatch
+    from app.modules.users.models import User
+
+    lo, hi = utc_bounds(day, day)
+    repairs = list(db.session.execute(
+        select(Repair).where(Repair.created_at >= lo, Repair.created_at < hi)
+        .order_by(Repair.created_at.desc(), Repair.id.desc())).unique().scalars())
+    batch_ids = {r.import_batch_id for r in repairs if r.import_batch_id}
+    batches = {b.id: b for b in db.session.execute(
+        select(ImportBatch).where((ImportBatch.created_at >= lo) & (ImportBatch.created_at < hi)
+                                  | ImportBatch.id.in_(batch_ids or {0}))).scalars()}
+    user_ids = {r.received_by_id for r in repairs} | {b.created_by_id for b in batches.values()}
+    users = {u.id: u.full_name for u in db.session.execute(
+        select(User).where(User.id.in_(user_ids or {0}))).scalars()}
+    customer_ids = {b.customer_id for b in batches.values() if b.customer_id}
+    customers = {c.id: c.full_name for c in db.session.execute(
+        select(Customer).where(Customer.id.in_(customer_ids or {0}))).scalars()}
+
+    entries, by_batch = [], {}
+    for r in repairs:
+        if r.import_batch_id:
+            by_batch.setdefault(r.import_batch_id, []).append(r)
+            continue
+        entries.append({"kind": "pdf" if r.source_doc else "single", "at": r.created_at, "repair": r,
+                        "by": users.get(r.received_by_id, "-")})
+    for b in batches.values():
+        rows = sorted(by_batch.get(b.id, []), key=lambda r: r.id)
+        companies_ = sorted({r.customer.full_name for r in rows}) or (
+            [customers[b.customer_id]] if b.customer_id in customers else [])
+        entries.append({"kind": "batch", "at": b.created_at, "batch": b, "repairs": rows,
+                        "source": BATCH_SOURCES.get(b.source, b.source), "companies": companies_,
+                        "by": users.get(b.created_by_id, "-")})
+    entries.sort(key=lambda e: e["at"], reverse=True)
+    counts = {"single": sum(e["kind"] == "single" for e in entries), "pdf": sum(e["kind"] == "pdf" for e in entries),
+              "batch": sum(len(e["repairs"]) for e in entries if e["kind"] == "batch")}
+    counts["total"] = counts["single"] + counts["pdf"] + counts["batch"]
+    return {"entries": entries, "counts": counts}

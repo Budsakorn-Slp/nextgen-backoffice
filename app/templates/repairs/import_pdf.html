@@ -3,6 +3,8 @@
 {% block title %}{{ _('รับเครื่องด้วย PDF') }}{% endblock %}
 {% block content %}
 {% call page_header(_('รับเครื่องงานซ่อม')) %}
+  <a class="btn btn-outline-secondary btn-history" href="{{ url_for('repairs.intake_history') }}" title="{{ _('ประวัติการรับเครื่อง') }}"
+     aria-label="{{ _('ประวัติการรับเครื่อง') }}" data-bs-toggle="tooltip"><i class="bi bi-clock-history"></i></a>
   <a class="btn btn-outline-secondary" href="{{ url_for('repairs.index') }}"><i class="bi bi-list-ul"></i> {{ _('รายการซ่อม') }}</a>
 {% endcall %}
 {% include "repairs/_intake_tabs.html" %}
