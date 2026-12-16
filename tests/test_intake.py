@@ -270,3 +270,17 @@ def test_photo_search_finds_repair_from_sticker(app, client, base, staff, monkey
     missing = search("SN: ZZZZ12345678")
     assert not missing["found"] and missing["read"] == ["ZZZZ12345678"] and "q=ZZZZ12345678" in missing["url"]
     assert search("hello")["read"] == []
+
+
+def test_intake_without_photos_or_videos(app, client, base):
+    """รูป / วิดีโอตอนรับเครื่องไม่บังคับ — ไม่แนบเลย หรือแนบแค่รูปก็บันทึกได้"""
+    login(client, "root")
+    page = client.get("/repairs/new").get_data(as_text=True)
+    assert "data-require-media" not in page.split('id="intake-form"')[1].split(">")[0]
+    payload = {"csrf_token": _token(client), "customer_id": base["louin"], "model_id": base["m15"],
+               "serial_number": "NOMEDIA0001", "fault_ids": [str(base["screen"])], "then": "view"}
+    r = client.post("/repairs/new", data=payload, content_type="multipart/form-data")
+    assert r.status_code == 302, r.get_data(as_text=True)[:800]
+    with app.app_context():
+        rep = db.session.execute(select(Repair)).unique().scalar_one()
+        assert not db.session.execute(select(RepairAttachment).where(RepairAttachment.repair_id == rep.id)).first()

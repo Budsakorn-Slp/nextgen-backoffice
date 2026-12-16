@@ -157,7 +157,10 @@
     }).finally(function () { mediaPending--; });
   }, true);
 
-  // ฟอร์มที่ต้องมีไฟล์แนบอย่างน้อย 1 ไฟล์
+  // ฟอร์มที่มีไฟล์แนบ: รอไฟล์เตรียมเสร็จก่อนส่ง · data-require-media = ต้องมีอย่างน้อย 1 ไฟล์
+  $(document).on("submit", "form[data-media-form]", function (e) {
+    if (mediaPending > 0) { e.preventDefault(); window.alert(t("กำลังเตรียมไฟล์ รอสักครู่แล้วกดอีกครั้ง")); }
+  });
   $(document).on("submit", "form[data-require-media]", function (e) {
     if (mediaPending > 0) { e.preventDefault(); window.alert(t("กำลังเตรียมไฟล์ รอสักครู่แล้วกดอีกครั้ง")); return; }
     var n = 0;

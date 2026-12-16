@@ -244,8 +244,6 @@ def test_intake_flow_via_routes(app, client, setup):
     r = post(client, "/repairs/new", {**data, "photos": media_file()}, token_page="/repairs")
     assert r.status_code == 400  # วันที่ผิดรูปแบบ
     data["received_at"] = ""
-    r = post(client, "/repairs/new", data, token_page="/repairs")
-    assert r.status_code == 400 and "แนบรูปหรือวิดีโอ" in r.get_data(as_text=True)  # ไม่มีไฟล์แนบ
     r = post(client, "/repairs/new", {**data, "photos": media_file()}, token_page="/repairs")
     assert r.status_code == 302, r.get_data(as_text=True)[:500]
     detail_url = r.headers["Location"]

@@ -287,8 +287,6 @@ def test_in_05_intake_next_and_bad_photo(app, client, world):
     assert r.status_code == 400 and "fake.jpg" in r.get_data(as_text=True)
     with app.app_context():
         assert db.session.execute(select(func.count(Repair.id)).where(Repair.customer_id == world["co2"])).scalar() == 0
-    r = _intake(client, data, {"sticker_photos": (io.BytesIO(_png()), "s.png")})
-    assert r.status_code == 400  # สติ๊กเกอร์อย่างเดียวไม่พอ ต้องมีรูป/วิดีโอตอนรับเครื่อง
     r = _intake(client, data, {"sticker_photos": (io.BytesIO(_png()), "s.png"), "photos": media_file()})
     assert r.status_code == 302
     loc = r.headers["Location"]

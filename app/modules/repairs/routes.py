@@ -23,7 +23,7 @@ from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
 from app.modules.repairs import services
 from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, local_today
-from app.modules.repairs import export, gsheet, intake, sheet_import
+from app.modules.repairs import export, gsheet, handover_pdf, intake, pdf_import, sheet_import
 from app.modules.repairs import summary as repair_summary
 from app.modules.repairs.models import Repair
 from app.extensions import limiter
@@ -451,40 +451,55 @@ def create():
     warning, error, status = None, None, 200
 
     if request.method == "POST":
-        if not FlaskForm().validate_on_submit():
-            error, status = ServiceError("แบบฟอร์มหมดอายุ กรุณาลองใหม่"), 400
-        else:
-            try:
-                # ไฟล์แนบตอนรับเครื่อง: ต้องมีรูปหรือวิดีโออย่างน้อย 1 ไฟล์ และตรวจทั้งหมดก่อนสร้างงาน
-                groups = [(kind, _uploads(name)) for name, kind in INTAKE_MEDIA]
-                if not any(files for kind, files in groups if kind != "STICKER"):  # สติ๊กเกอร์ไว้อ่านข้อมูลเท่านั้น
-                    raise ServiceError("กรุณาแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์", field="media")
-                prepared = [(kind, services.prepare_media(files)) for kind, files in groups if files]
-                device_data, repair_data = _intake_data(v, shops)
-                device_id = int(v["device_id"]) if str(v.get("device_id", "")).isdigit() else None
-                result = intake.run(int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None,
-                                    device_id, device_data, repair_data, current_user.id,
-                                    parse_ack(request.form.getlist("ack")))
-            except NeedsConfirmation as e:
-                warning, status = e, 409
-            except ServiceError as e:
-                error, status = e, 400
-            else:
-                repair = result.repair
-                photo_errors = []
-                for kind, items in prepared:
-                    try:
-                        services.save_media(repair.id, items, current_user.id, kind, "INTAKE")
-                    except ServiceError as e:
-                        photo_errors.append(e.message)
-                flash(f"รับเครื่องแล้ว เลขที่งาน {repair.repair_code}", "success")
-                for msg in photo_errors:
-                    flash(f"บันทึกงานแล้ว แต่รูปยังไม่ได้แนบ: {msg} — อัปโหลดใหม่ได้ที่หน้างาน", "warning")
-                if request.form.get("then") == "next":
-                    return redirect(url_for("repairs.create", customer_id=repair.customer_id,
-                                            qc_id=repair.qc_id or None))
-                return redirect(url_for("repairs.detail", repair_id=repair.id))
+        repair, warning, error, status = _save_intake(v, shops)
+        if repair is not None:
+            if request.form.get("then") == "next":
+                return redirect(url_for("repairs.create", customer_id=repair.customer_id, qc_id=repair.qc_id or None))
+            return redirect(url_for("repairs.detail", repair_id=repair.id))
+    return _intake_page(v, shops, device, warning, error, status)
 
+
+def _save_intake(v: dict, shops, extra: tuple = (), doc: dict | None = None):
+    """บันทึกฟอร์มรับเครื่อง → (งาน | None, คำเตือน, ข้อผิดพลาด, status)
+
+    extra = [(kind, [(ชื่อ, bytes)])] รูปเพิ่มจากเอกสาร · doc = เอกสารต้นทาง (PDF) ที่จะผูกกับงาน
+    """
+    if not FlaskForm().validate_on_submit():
+        return None, None, ServiceError("แบบฟอร์มหมดอายุ กรุณาลองใหม่"), 400
+    try:
+        # ไฟล์แนบตอนรับเครื่อง: ไม่บังคับ (มีรูป / วิดีโอ / อย่างใดอย่างหนึ่ง / ไม่มีเลยก็ได้) — ตรวจทั้งหมดก่อนสร้างงาน
+        groups = [(kind, _uploads(name)) for name, kind in INTAKE_MEDIA] + list(extra)
+        prepared = [(kind, services.prepare_media(files)) for kind, files in groups if files]
+        if doc and doc.get("ref"):
+            pdf_import.ensure_new(doc["ref"])
+        device_data, repair_data = _intake_data(v, shops)
+        device_id = int(v["device_id"]) if str(v.get("device_id", "")).isdigit() else None
+        result = intake.run(int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None,
+                            device_id, device_data, repair_data, current_user.id,
+                            parse_ack(request.form.getlist("ack")))
+    except NeedsConfirmation as e:
+        return None, e, None, 409
+    except ServiceError as e:
+        return None, None, e, 400
+    repair = result.repair
+    problems = []
+    if doc:
+        try:
+            pdf_import.link(repair.id, doc, current_user.id)
+        except ServiceError as e:
+            problems.append(f"บันทึกงานแล้ว แต่ยังไม่ได้ผูกเอกสาร PDF: {e.message}")
+    for kind, items in prepared:
+        try:
+            services.save_media(repair.id, items, current_user.id, kind, "INTAKE")
+        except ServiceError as e:
+            problems.append(f"บันทึกงานแล้ว แต่รูปยังไม่ได้แนบ: {e.message} — อัปโหลดใหม่ได้ที่หน้างาน")
+    flash(f"รับเครื่องแล้ว เลขที่งาน {repair.repair_code}", "success")
+    for msg in problems:
+        flash(msg, "warning")
+    return repair, None, None, 302
+
+
+def _intake_page(v: dict, shops, device=None, warning=None, error=None, status=200, **extra):
     customer_id = int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None
     found = device or (device_services.get(int(v["device_id"])) if str(v.get("device_id", "")).isdigit() else None)
     return render_template(
@@ -493,8 +508,80 @@ def create():
         models=master.models(active_only=True), brands=master.brands(), capacities=CAPACITIES,
         faults=master.named_list("fault", active_only=True), conditions=master.named_list("condition", active_only=True),
         prices=master.price_matrix(), accessory_choices=ACCESSORY_CHOICES, colors=ocr.COLORS,
-        today_jobs=intake.recent_for(customer_id) if customer_id else [],
+        today_jobs=intake.recent_for(customer_id) if customer_id else [], **extra,
     ), status
+
+
+@bp.route("/repairs/import-pdf", methods=["GET", "POST"])
+@require_permission("repairs", "create")
+def import_pdf():
+    """แท็บ 3: เพิ่มด้วย PDF (แบบฟอร์มส่งมอบอุปกรณ์) — อัปโหลด → ตรวจทาน / ติ๊กอาการ / แนบไฟล์ → บันทึก
+
+    ไฟล์ PDF เก็บใน storage ตั้งแต่ตอนอ่าน (แบบฟอร์มส่งแค่ token ที่ลงลายเซ็น) แล้วผูกกับงานเป็นไฟล์แนบตอนบันทึก
+    """
+    shops = master.named_list("shop", active_only=True)
+    if request.method == "GET":
+        return render_template("repairs/import_pdf.html", form=FlaskForm(), error=None,
+                               customer_id=request.args.get("customer_id", type=int),
+                               qc_id=request.args.get("qc_id", type=int))
+    if request.form.get("action") == "read":
+        if not FlaskForm().validate_on_submit():
+            error = ServiceError("แบบฟอร์มหมดอายุ กรุณาลองใหม่")
+        else:
+            try:
+                doc = pdf_import.upload(request.files.get("pdf"))
+            except ServiceError as e:
+                error = e
+            else:
+                v = pdf_import.form_values(doc, shops, request.form.get("customer_id"), request.form.get("qc_id"))
+                return _intake_page(v, shops, doc=doc)
+        return render_template("repairs/import_pdf.html", form=FlaskForm(), error=error,
+                               customer_id=request.form.get("customer_id", type=int),
+                               qc_id=request.form.get("qc_id", type=int)), 400
+    # บันทึก: อ่าน PDF จาก storage อีกครั้ง (ไม่เชื่อข้อมูลเอกสารจากฟอร์ม)
+    try:
+        doc = pdf_import.load(request.form.get("doc_token", ""))
+    except ServiceError as e:
+        flash(e.message, "danger")
+        return redirect(url_for("repairs.import_pdf"))
+    v = _intake_values(None)
+    extra = [("PHOTO", doc["photos"])] if request.form.get("doc_photos") and doc["photos"] else []
+    repair, warning, error, status = _save_intake(v, shops, extra=tuple(extra), doc=doc)
+    if repair is not None:
+        if request.form.get("then") == "next":
+            return redirect(url_for("repairs.import_pdf", customer_id=repair.customer_id, qc_id=repair.qc_id or None))
+        return redirect(url_for("repairs.detail", repair_id=repair.id))
+    return _intake_page(v, shops, None, warning, error, status, doc=doc)
+
+
+@bp.get("/repairs/import-pdf/file")
+@require_permission("repairs", "create")
+def import_pdf_file():
+    """ไฟล์ PDF ที่อ่านไว้ (ยังไม่บันทึก) สำหรับแสดงตัวอย่างในหน้า"""
+    try:
+        doc = pdf_import.load(request.args.get("t", ""), with_photos=False)
+    except ServiceError:
+        abort(404)
+    resp = current_app.response_class(doc["raw"], mimetype="application/pdf")
+    resp.headers["Content-Disposition"] = "inline"
+    resp.headers["Cache-Control"] = "private, no-store"
+    resp.headers["Content-Security-Policy"] = "frame-ancestors 'self'; default-src 'none'"
+    resp.headers["X-Frame-Options"] = "SAMEORIGIN"
+    return resp
+
+
+@bp.get("/repairs/import-pdf/photo/<int:n>")
+@require_permission("repairs", "create")
+def import_pdf_photo(n: int):
+    """รูปประกอบในเอกสารที่อ่านไว้ (ยังไม่บันทึก)"""
+    try:
+        doc = pdf_import.load(request.args.get("t", ""))
+        name, data = doc["photos"][n]
+    except (ServiceError, IndexError):
+        abort(404)
+    resp = current_app.response_class(data, mimetype="image/jpeg")
+    resp.headers["Cache-Control"] = "private, max-age=300"
+    return resp
 
 
 def _import_options() -> dict:
@@ -655,6 +742,7 @@ def detail(repair_id: int):
     return render_template(
         "repairs/detail.html", repair=repair, history=audit_rows, status_history=services.status_history(repair.id),
         notes=services.notes(repair.id), attachments=services.attachments(repair.id), statuses=statuses,
+        doc_compare=pdf_import.compare(repair) if repair.source_doc else [], doc_labels=handover_pdf.LABELS,
         items_total=services.total_items(repair.items), final_price=export.final_price(repair), form=FlaskForm(),
         can_approve=can("repairs", "approve"), max_mb=current_app.config["UPLOAD_MAX_BYTES"] // (1024 * 1024),
         due=services.due_date(repair, settings_services.get("repair.stale_days")), today=local_today(),

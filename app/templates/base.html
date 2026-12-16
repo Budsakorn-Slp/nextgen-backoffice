@@ -158,6 +158,7 @@
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 <script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+<script src="{{ url_for('static', filename='js/webcam.js') }}"></script>
 {% if current_user.is_authenticated and can('repairs', 'view') %}
 <div class="photo-search-status" id="photo-search-status" role="status" aria-live="polite" hidden></div>
 <script src="{{ url_for('static', filename='js/photo_search.js') }}"></script>

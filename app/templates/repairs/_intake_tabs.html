@@ -5,4 +5,7 @@
   <a class="intake-tab {{ 'active' if request.endpoint == 'repairs.import_sheet' }}" href="{{ url_for('repairs.import_sheet') }}"
      {% if request.endpoint == 'repairs.import_sheet' %}aria-current="page"{% endif %}>
     <i class="bi bi-table"></i><span><b>{{ _('เพิ่มหลายเครื่อง') }}</b><small>{{ _('นำเข้าจาก Google Sheet') }}</small></span></a>
+  {% set pdf_tab = request.endpoint == 'repairs.import_pdf' %}
+  <a class="intake-tab {{ 'active' if pdf_tab }}" href="{{ url_for('repairs.import_pdf') }}" {% if pdf_tab %}aria-current="page"{% endif %}>
+    <i class="bi bi-file-earmark-pdf"></i><span><b>{{ _('เพิ่มด้วย PDF') }}</b><small>{{ _('อ่านแบบฟอร์มส่งมอบอุปกรณ์') }}</small></span></a>
 </nav>

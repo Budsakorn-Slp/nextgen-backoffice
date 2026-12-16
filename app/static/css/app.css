@@ -715,3 +715,19 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
   display: grid; place-items: center; padding: .35rem; background: #f6f7fb; }
 .company-logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .company-logo-input { max-width: 260px; }
+
+/* กล้องบนคอมพิวเตอร์ (webcam.js) */
+.webcam-select { max-width: 360px; }
+.webcam-stage { background: #0f1220; border-radius: .5rem; overflow: hidden; aspect-ratio: 16 / 9;
+  display: grid; place-items: center; }
+.webcam-video { width: 100%; height: 100%; object-fit: contain; }
+
+/* รับเครื่องด้วย PDF */
+.pdf-input { max-width: 420px; }
+.pdf-frame { width: 100%; height: 560px; border: 1px solid var(--bs-border-color); border-radius: .5rem; background: #fff; }
+.doc-fields th { width: 42%; font-weight: 500; color: var(--bs-secondary-color); }
+.thumb-doc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem;
+  text-decoration: none; background: var(--bs-tertiary-bg); color: var(--bs-danger); }
+.thumb-doc i { font-size: 2rem; }
+.thumb-doc span { font-size: .7rem; color: var(--bs-body-color); max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; padding: 0 .4rem; }

@@ -99,13 +99,16 @@ def test_detail_page_saves_ticked_faults_and_estimate(app, client, setup):
         assert job.accessories == "สายชาร์จ" and job.problem_description == "จอแตก" and job.version == 2
 
 
-def test_sticker_photo_alone_is_not_enough(app, client, setup):
-    """รูปสติ๊กเกอร์ใช้อ่านข้อมูลเครื่องเท่านั้น ไม่นับเป็นรูปตอนรับเครื่อง"""
+def test_sticker_photo_alone_is_accepted(app, client, setup):
+    """รูป / วิดีโอตอนรับเครื่องไม่บังคับ — แนบแค่รูปสติ๊กเกอร์ก็บันทึกได้ (เก็บเป็น STICKER อย่างเดียว)"""
     login(client, "root")
     data = {"customer_id": setup["customer"], "device_id": setup["device"], "model_id": setup["model"],
             "problem_description": "จอแตก", "then": "view"}
     r = post(client, "/repairs/new", {**data, "sticker_photos": media_file("sticker.png")}, token_page="/repairs")
-    assert r.status_code == 400 and "แนบรูปหรือวิดีโอ" in r.get_data(as_text=True)
+    assert r.status_code == 302, r.get_data(as_text=True)[:500]
+    with app.app_context():
+        kinds = [a.kind for a in db.session.execute(select(RepairAttachment)).scalars()]
+        assert kinds == ["STICKER"]
     page = client.get("/repairs/new").get_data(as_text=True)
     assert page.index('id="sticker-box"') < page.index('id="condition-grid"') < page.index('id="intake-media"')
 

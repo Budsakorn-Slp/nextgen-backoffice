@@ -185,6 +185,39 @@
   </form>
   {% endif %}
 
+  {# ── เอกสารต้นทาง (PDF): เทียบข้อมูลเครื่องในงานกับเอกสาร ── #}
+  {% if repair.source_doc %}
+  {% set sd = repair.source_doc.get('fields', {}) %}
+  {% set doc_att = attachments | selectattr('is_doc') | list %}
+  <div class="row g-4 job-section">
+  <section class="col-12">
+    <h2 class="job-h"><i class="bi bi-file-earmark-pdf"></i> {{ _('เอกสารต้นทาง') }}
+      {% if repair.external_ref %}<span class="badge text-bg-light border fw-normal">{{ repair.external_ref }}</span>{% endif %}
+      {% if doc_att %}<a class="small fw-normal ms-2" href="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=doc_att[0].id) }}" target="_blank" rel="noopener">{{ _('เปิดเอกสาร') }}</a>{% endif %}</h2>
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <table class="table table-sm doc-fields mb-0">
+          <thead><tr><th scope="col">{{ _('รายการ') }}</th><th scope="col">{{ _('ในเอกสาร') }}</th><th scope="col">{{ _('ในงานนี้') }}</th><th scope="col"><span class="visually-hidden">{{ _('ตรงกัน') }}</span></th></tr></thead>
+          <tbody>
+          {% for c in doc_compare %}
+            <tr><th scope="row">{{ _(c.label) }}</th><td>{{ c.doc }}</td><td>{{ c.job or '—' }}</td>
+              <td>{% if c.ok %}<i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i><span class="visually-hidden">{{ _('ตรงกัน') }}</span>{% else %}<i class="bi bi-exclamation-triangle-fill text-warning" aria-hidden="true"></i><span class="small text-warning-emphasis"> {{ _('ไม่ตรง') }}</span>{% endif %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="col-lg-6">
+        <table class="table table-sm doc-fields mb-0"><tbody>
+          {% for key in ['service_number', 'claim_no', 'service_request_no', 'hire_purchase_no', 'handover_date', 'partner_company', 'partner_shop', 'customer_name', 'contact_number', 'device_category', 'issue'] if sd.get(key) %}
+            <tr><th scope="row">{{ _(doc_labels[key]) }}</th><td>{{ sd[key] }}</td></tr>
+          {% endfor %}
+        </tbody></table>
+      </div>
+    </div>
+  </section>
+  </div>
+  {% endif %}
+
   {# ── รูปภาพและวิดีโอ ── #}
   <div class="row g-4 job-section">
   <section class="col-12">
@@ -203,7 +236,12 @@
     <div class="row g-2">
       {% for a in attachments %}
         <div class="col-6 col-sm-4 col-md-3 col-xl-2">
-          {% if a.is_video %}
+          {% if a.is_doc %}
+          <a class="thumb thumb-doc" href="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id) }}" target="_blank" rel="noopener"
+             title="{{ a.original_name or '' }}">
+            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span>{{ a.original_name or 'PDF' }}</span>
+          </a>
+          {% elif a.is_video %}
           <video class="thumb thumb-video" controls preload="metadata" playsinline
                  src="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id) }}"
                  aria-label="{{ _('วิดีโองานซ่อม') }} {{ loop.index }}"></video>
@@ -213,7 +251,7 @@
           </a>
           {% endif %}
           <div class="small text-secondary">{{ {'INTAKE': _('รับเครื่อง'), 'WORK': _('ระหว่างงาน'), 'CLOSE': _('ปิดงาน')}.get(a.stage, '') }}
-            · {{ _('วิดีโอ') ~ ' ' ~ ((a.duration_ms or 0) // 1000) ~ ' ' ~ _('วิ') if a.is_video else {'STICKER': _('สติ๊กเกอร์'), 'PHOTO': _('สภาพเครื่อง'), 'REF': _('ภาพอ้างอิง')}.get(a.kind, '') }}</div>
+            · {{ _('วิดีโอ') ~ ' ' ~ ((a.duration_ms or 0) // 1000) ~ ' ' ~ _('วิ') if a.is_video else {'STICKER': _('สติ๊กเกอร์'), 'PHOTO': _('สภาพเครื่อง'), 'REF': _('ภาพอ้างอิง'), 'DOC': _('เอกสารต้นทาง')}.get(a.kind, '') }}</div>
           {% if can('repairs', 'delete') %}
           <form method="post" action="{{ url_for('repairs.delete_attachment', repair_id=repair.id, attachment_id=a.id) }}" data-confirm="{{ _('ลบไฟล์นี้?') }}">
             {{ form.hidden_tag() }}<button class="btn btn-link btn-sm text-danger p-0" type="submit">{{ _('ลบ') }}</button>

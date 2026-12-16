@@ -538,6 +538,21 @@ def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kin
     return len(prepared)
 
 
+def attach_document(repair_id: int, storage_key: str, name: str, size: int, actor_id: int) -> RepairAttachment:
+    """ผูกไฟล์ PDF ต้นทางที่อัปโหลดไว้แล้วใน storage เข้ากับงาน (เก็บไว้อ้างอิง / ตรวจทานย้อนหลัง)"""
+    with transaction():
+        repair = _locked(repair_id, None)
+        att = RepairAttachment(repair_id=repair.id, kind="DOC", stage="INTAKE", storage_key=storage_key,
+                               original_name=(name or "")[:255] or None, content_type="application/pdf",
+                               size_bytes=size, uploaded_by_id=actor_id)
+        db.session.add(att)
+        db.session.flush()
+        audit.log(AuditAction.CREATE, "repair_attachment", repair.id, actor_id=actor_id, only_changes=False,
+                  after={"kind": "DOC", "original_name": att.original_name},
+                  summary=f"แนบเอกสารต้นทาง (PDF) {repair.repair_code}")
+    return att
+
+
 def add_attachments(repair_id: int, files: list, actor_id: int, kind: str = "PHOTO", stage: str = "WORK") -> int:
     """files = [(ชื่อไฟล์เดิม, เนื้อไฟล์)] หรือ FileStorage — ตรวจทั้งหมดก่อน ถ้ามีไฟล์ใดผิด จะไม่บันทึกเลย"""
     if not files:

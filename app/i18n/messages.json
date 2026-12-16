@@ -79,6 +79,10 @@
   "en": "Can't read ORI/NON \"{v1}\" (use ORI or NON) — left blank",
   "zh": "无法识别 ORI/NON“{v1}”（请用 ORI 或 NON）— 将留空"
  },
+ "PDF ไม่เกิน 15 MB · เอกสารเดียวกัน (เลขที่สัญญาบริการซ้ำ) รับเข้าได้ครั้งเดียว": {
+  "en": "PDF up to 15 MB · the same document (same Service Number) can be received only once",
+  "zh": "PDF 不超过 15 MB · 同一文件（服务合同号相同）只能接收一次"
+ },
  "PNG / JPG / WebP ไม่เกิน 5 MB · แนะนำพื้นหลังโปร่งใสหรือพื้นเข้ม รูปเก็บใน Cloudflare R2": {
   "en": "PNG / JPG / WebP up to 5 MB · a transparent or dark background works best · stored in Cloudflare R2",
   "zh": "PNG / JPG / WebP，不超过 5 MB · 建议透明或深色背景 · 存储于 Cloudflare R2"
@@ -339,6 +343,18 @@
   "en": "Box",
   "zh": "包装盒"
  },
+ "กล้อง": {
+  "en": "Camera",
+  "zh": "摄像头"
+ },
+ "กล้องของเครื่องนี้": {
+  "en": "This computer's camera",
+  "zh": "本机摄像头"
+ },
+ "กล้องถูกโปรแกรมอื่นใช้อยู่ (เช่น Zoom / Line / Teams) — ปิดโปรแกรมนั้นแล้วลองใหม่": {
+  "en": "The camera is in use by another program (e.g. Zoom / Line / Teams) — close it and try again",
+  "zh": "摄像头正被其他程序使用（如 Zoom / Line / Teams）— 关闭后重试"
+ },
  "กล้องไม่โฟกัส": {
   "en": "Camera won't focus",
   "zh": "相机无法对焦"
@@ -386,6 +402,10 @@
  "กำลังเตรียมไฟล์ รอสักครู่แล้วกดอีกครั้ง": {
   "en": "Preparing files — wait a moment and try again",
   "zh": "正在准备文件，请稍候再试"
+ },
+ "กำลังเปิดกล้อง…": {
+  "en": "Opening camera…",
+  "zh": "正在打开摄像头…"
  },
  "กำหนดว่าแต่ละบทบาททำอะไรได้บ้างในแต่ละโมดูล": {
   "en": "Define what each role can do in each module",
@@ -823,6 +843,10 @@
   "en": "Shop / company name",
   "zh": "店铺 / 公司名称"
  },
+ "ชื่อลูกค้า": {
+  "en": "Customer name",
+  "zh": "客户姓名"
+ },
  "ชื่อสถานะ": {
   "en": "Status name",
   "zh": "状态名称"
@@ -927,6 +951,10 @@
   "en": "Water damage",
   "zh": "进水"
  },
+ "ตรงกัน": {
+  "en": "Match",
+  "zh": "一致"
+ },
  "ตรวจทาน / แก้ไขได้": {
   "en": "Review / editable",
   "zh": "可核对 / 修改"
@@ -958,6 +986,10 @@
  "ตัวอย่างก่อนนำเข้า": {
   "en": "Preview before import",
   "zh": "导入前预览"
+ },
+ "ตัวอย่างเอกสาร PDF": {
+  "en": "PDF document preview",
+  "zh": "PDF 文件预览"
  },
  "ตัวอย่างใบสรุปรายการซ่อม": {
   "en": "Repair summary preview",
@@ -1078,6 +1110,10 @@
  "ถ่ายรูป": {
   "en": "Take photo",
   "zh": "拍照"
+ },
+ "ถ่ายรูปจากกล้องของเครื่องนี้": {
+  "en": "Take a photo with this computer's camera",
+  "zh": "用本机摄像头拍照"
  },
  "ถ่ายรูปสติ๊กเกอร์หลังเครื่องเพื่อค้นหา": {
   "en": "Photograph the back sticker to search",
@@ -1226,6 +1262,10 @@
  "บริษัท": {
   "en": "Company",
   "zh": "公司"
+ },
+ "บริษัท Partner": {
+  "en": "Partner company",
+  "zh": "合作公司"
  },
  "บริษัทที่ส่งซ่อม": {
   "en": "Client companies",
@@ -1423,6 +1463,14 @@
   "en": "Invalid customer type",
   "zh": "客户类型无效"
  },
+ "ประเภทอุปกรณ์": {
+  "en": "Device type",
+  "zh": "设备类型"
+ },
+ "ประเภทเครื่อง": {
+  "en": "Device category",
+  "zh": "机器类别"
+ },
  "ปลดล็อก": {
   "en": "Unlock",
   "zh": "解锁"
@@ -1587,6 +1635,10 @@
   "en": "Owners / QC",
   "zh": "负责人 / QC"
  },
+ "ผู้รับมอบ": {
+  "en": "Received by",
+  "zh": "接收人"
+ },
  "ผู้รับรอง (ลูกค้า)": {
   "en": "Approved by (customer)",
   "zh": "确认人（客户）"
@@ -1594,6 +1646,10 @@
  "ผู้รับเครื่อง": {
   "en": "Received by",
   "zh": "收机人"
+ },
+ "ผู้ส่งมอบ": {
+  "en": "Delivered by",
+  "zh": "交付人"
  },
  "ผู้ใช้ {pending} คนยังไม่ได้ตั้งรหัสผ่านใหม่": {
   "en": "{pending} users have not set a new password yet",
@@ -2055,6 +2111,10 @@
   "en": "System",
   "zh": "系统"
  },
+ "ระบบกรอกข้อมูลจากเอกสารให้แล้ว ตรวจทานกับไฟล์ด้านซ้ายก่อนบันทึก — ไฟล์ PDF จะแนบกับงานไว้อ้างอิง": {
+  "en": "The form was filled from the document — check it against the file on the left before saving. The PDF is attached to the job for reference.",
+  "zh": "已根据文件填写表单 — 保存前请与左侧文件核对。PDF 将附加到工单以供参考。"
+ },
  "ระบบงานซ่อม": {
   "en": "Repair System",
   "zh": "维修系统"
@@ -2070,6 +2130,10 @@
  "ระบบลบข้อมูลตำแหน่ง (GPS) ในรูปให้อัตโนมัติ": {
   "en": "Location (GPS) data is removed from photos automatically",
   "zh": "系统会自动删除照片中的位置（GPS）信息"
+ },
+ "ระบบอ่านข้อมูลลูกค้า เลขที่สัญญา รุ่น สี ความจุ SN IMEI อาการ และรูปประกอบจากเอกสาร แล้วกรอกฟอร์มให้ — ตรวจทาน ติ๊กอาการ (รวมราคาให้) ก่อนบันทึก": {
+  "en": "The system reads the customer, contract numbers, model, colour, capacity, SN, IMEI, issue and photos from the document and fills the form — review and tick faults (prices are totalled) before saving.",
+  "zh": "系统从文件读取客户、合同号、型号、颜色、容量、SN、IMEI、故障和照片并填写表单 — 保存前请核对并勾选故障（自动合计价格）。"
  },
  "ระหว่างงาน": {
   "en": "During work",
@@ -2110,6 +2174,10 @@
  "รับเครื่องงานซ่อม": {
   "en": "Repair intake",
   "zh": "维修收机"
+ },
+ "รับเครื่องด้วย PDF": {
+  "en": "Receive by PDF",
+  "zh": "通过 PDF 接收"
  },
  "รับเครื่องตั้งแต่": {
   "en": "Received from",
@@ -2335,6 +2403,10 @@
   "en": "Model does not match the chosen brand",
   "zh": "型号与所选品牌不符"
  },
+ "รูป": {
+  "en": "photos",
+  "zh": "张照片"
+ },
  "รูป / วิดีโอ": {
   "en": "Photos / videos",
   "zh": "照片 / 视频"
@@ -2350,6 +2422,10 @@
  "รูปงานซ่อม": {
   "en": "Repair photos",
   "zh": "维修照片"
+ },
+ "รูปประกอบ": {
+  "en": "Photo",
+  "zh": "照片"
  },
  "รูปภาพ (": {
   "en": "Photos (",
@@ -2398,6 +2474,10 @@
  "ร้าน": {
   "en": "Shop",
   "zh": "维修店"
+ },
+ "ร้านค้า Partner": {
+  "en": "Partner shop",
+  "zh": "合作门店"
  },
  "ร้านซ่อม": {
   "en": "Repair shop",
@@ -2575,6 +2655,10 @@
   "en": "Received date (if blank in sheet)",
   "zh": "收机日期（表格为空时）"
  },
+ "วันที่รับ = วันที่ส่งมอบในเอกสาร": {
+  "en": "Received date = handover date in the document",
+  "zh": "接收日期 = 文件中的交接日期"
+ },
  "วันที่รับเก่ากว่า 1 ปี": {
   "en": "Received date is over 1 year ago",
   "zh": "收机日期早于 1 年前"
@@ -2587,9 +2671,17 @@
   "en": "Received date is in the future",
   "zh": "收机日期为未来日期"
  },
+ "วันที่ส่งมอบ": {
+  "en": "Handover date",
+  "zh": "交接日期"
+ },
  "วันที่ออก": {
   "en": "Issue date",
   "zh": "开具日期"
+ },
+ "วันที่เริ่มการคุ้มครอง": {
+  "en": "Coverage start",
+  "zh": "保障开始日期"
  },
  "วันรับเครื่องต้องไม่เป็นวันในอนาคต": {
   "en": "Received date cannot be in the future",
@@ -2718,6 +2810,10 @@
  "สภาพที่ตรวจพบ": {
   "en": "Conditions found",
   "zh": "检测到的状况"
+ },
+ "สภาพอุปกรณ์ก่อนส่งมอบ": {
+  "en": "Condition before handover",
+  "zh": "交接前状况"
  },
  "สภาพเครื่อง": {
   "en": "Device condition",
@@ -2887,6 +2983,10 @@
   "en": "Note on document",
   "zh": "单据备注"
  },
+ "หยุดอัด": {
+  "en": "Stop recording",
+  "zh": "停止录像"
+ },
  "หรือ IMEI": {
   "en": "or IMEI",
   "zh": "或 IMEI"
@@ -2931,6 +3031,14 @@
   "en": "Signed out",
   "zh": "已退出登录"
  },
+ "อัดวิดีโอจากกล้องของเครื่องนี้": {
+  "en": "Record video with this computer's camera",
+  "zh": "用本机摄像头录像"
+ },
+ "อัดได้ไม่เกิน 1 นาที 30 วินาที (ไม่มีเสียง)": {
+  "en": "Up to 1 min 30 s (no sound)",
+  "zh": "最长 1 分 30 秒（无声音）"
+ },
  "อัตราค่าบริการตามบันทึกข้อตกลง YB · กดที่รายการเพื่อแก้หรือลบราคา": {
   "en": "Service rates per the YB agreement · click an item to edit or delete prices",
   "zh": "按 YB 协议的服务费率 · 点击项目修改或删除价格"
@@ -2950,6 +3058,10 @@
  "อัปโหลดรูปแล้ว": {
   "en": "Photos uploaded",
   "zh": "照片已上传"
+ },
+ "อัปโหลดแบบฟอร์มส่งมอบอุปกรณ์ (PDF)": {
+  "en": "Upload the device handover form (PDF)",
+  "zh": "上传设备交接单 (PDF)"
  },
  "อัปโหลดโลโก้": {
   "en": "Upload logo",
@@ -3102,6 +3214,14 @@
  "อ่านอัตโนมัติ": {
   "en": "Auto-read",
   "zh": "自动识别"
+ },
+ "อ่านเอกสาร": {
+  "en": "Read document",
+  "zh": "读取文件"
+ },
+ "อ่านแบบฟอร์มส่งมอบอุปกรณ์": {
+  "en": "Read a device handover form",
+  "zh": "读取设备交接单"
  },
  "อ่านได้ {ids}": {
   "en": "Read {ids}",
@@ -3267,6 +3387,14 @@
   "en": "Grey",
   "zh": "灰色"
  },
+ "เบราว์เซอร์นี้อัดวิดีโอ MP4 ไม่ได้ — ใช้ Chrome / Edge รุ่นล่าสุด หรือกด “เลือกไฟล์แทน”": {
+  "en": "This browser cannot record MP4 — use the latest Chrome / Edge, or click \"Choose a file instead\"",
+  "zh": "此浏览器无法录制 MP4 — 请使用最新版 Chrome / Edge，或点击“改为选择文件”"
+ },
+ "เบราว์เซอร์ไม่อนุญาตให้ใช้กล้อง — กดไอคอนกล้องที่แถบที่อยู่ (URL) เลือก “อนุญาต” แล้วลองใหม่": {
+  "en": "The browser blocked the camera — click the camera icon in the address bar, choose \"Allow\" and try again",
+  "zh": "浏览器未允许使用摄像头 — 点击地址栏的摄像头图标，选择“允许”后重试"
+ },
  "เบอร์สำรอง": {
   "en": "Alternate phone",
   "zh": "备用电话"
@@ -3363,6 +3491,10 @@
   "en": "Replace battery",
   "zh": "更换电池"
  },
+ "เปิดกล้องไม่ได้ — กด “เลือกไฟล์แทน” เพื่อแนบรูปจากเครื่อง": {
+  "en": "Could not open the camera — click \"Choose a file instead\" to attach a file",
+  "zh": "无法打开摄像头 — 点击“改为选择文件”以附加文件"
+ },
  "เปิดกล้องไม่ได้ — ใช้เครื่องสแกนหรือพิมพ์แทน": {
   "en": "Can't open the camera — use a scanner or type instead",
   "zh": "无法打开相机 — 请改用扫码枪或手动输入"
@@ -3403,6 +3535,14 @@
   "en": "Open",
   "zh": "查看"
  },
+ "เปิดเอกสาร": {
+  "en": "Open document",
+  "zh": "打开文件"
+ },
+ "เปิดเอกสารในแท็บใหม่": {
+  "en": "Open the document in a new tab",
+  "zh": "在新标签页打开文件"
+ },
  "เปิดใช้งาน": {
   "en": "Active",
   "zh": "启用"
@@ -3426,6 +3566,10 @@
  "เพิ่ม{label} {name}": {
   "en": "Added {label} {name}",
   "zh": "添加{label} {name}"
+ },
+ "เพิ่มด้วย PDF": {
+  "en": "Add by PDF",
+  "zh": "通过 PDF 添加"
  },
  "เพิ่มทีละเครื่อง": {
   "en": "One device",
@@ -3543,6 +3687,10 @@
   "en": "Initial",
   "zh": "初始"
  },
+ "เริ่มอัดวิดีโอ": {
+  "en": "Start recording",
+  "zh": "开始录像"
+ },
  "เรียงตาม": {
   "en": "Sort by",
   "zh": "排序"
@@ -3566,6 +3714,14 @@
  "เลขที่งาน / รุ่น / SN / IMEI": {
   "en": "Job no. / model / SN / IMEI",
   "zh": "工单号 / 型号 / SN / IMEI"
+ },
+ "เลขที่สัญญาบริการ (Service Number)": {
+  "en": "Service Number",
+  "zh": "服务合同号 (Service Number)"
+ },
+ "เลขที่สัญญาเช่าซื้อ": {
+  "en": "Hire purchase agreement no.",
+  "zh": "分期合同号"
  },
  "เลขที่เอกสาร": {
   "en": "Document no.",
@@ -3598,6 +3754,10 @@
  "เลขสติกเกอร์ / โน้ตสำหรับสแกน": {
   "en": "Sticker no. / scan note",
   "zh": "标签编号 / 扫描备注"
+ },
+ "เลขอ้างอิงของงาน (ค้นหาย้อนหลังได้)": {
+  "en": "Job reference (searchable later)",
+  "zh": "工单参考号（可追溯搜索）"
  },
  "เลือก QC —": {
   "en": "Choose QC —",
@@ -3659,6 +3819,10 @@
   "en": "Choose file",
   "zh": "选择文件"
  },
+ "เลือกไฟล์แทน": {
+  "en": "Choose a file instead",
+  "zh": "改为选择文件"
+ },
  "เวลา": {
   "en": "Time",
   "zh": "时间"
@@ -3686,6 +3850,10 @@
  "เหลือง": {
   "en": "Yellow",
   "zh": "黄色"
+ },
+ "เอกสารต้นทาง": {
+  "en": "Source document",
+  "zh": "源文件"
  },
  "แก้": {
   "en": "Edit",
@@ -3827,6 +3995,14 @@
   "en": "Attached {len} photos {repair_code}",
   "zh": "附加 {len} 张照片 {repair_code}"
  },
+ "แนบรูปประกอบจากเอกสาร": {
+  "en": "Attach the photos from the document",
+  "zh": "附加文件中的照片"
+ },
+ "แนบรูปหรือวิดีโอ อย่างใดอย่างหนึ่ง ทั้งสองอย่าง หรือไม่แนบก็ได้": {
+  "en": "Attach photos, videos, both, or nothing",
+  "zh": "可附照片、视频、两者，或不附"
+ },
  "แนบรูปได้ไม่เกิน {MAX_ATTACHMENTS} รูปต่องาน (มีแล้ว {existing})": {
   "en": "At most {MAX_ATTACHMENTS} photos per job ({existing} already)",
   "zh": "每个工单最多 {MAX_ATTACHMENTS} 张照片（已有 {existing} 张）"
@@ -3895,9 +4071,17 @@
   "en": "Active",
   "zh": "启用中"
  },
+ "ในงานนี้": {
+  "en": "In this job",
+  "zh": "本工单"
+ },
  "ในชีตกด แชร์ → ทุกคนที่มีลิงก์ (ผู้มีสิทธิ์อ่าน) แล้วคัดลอกลิงก์มาวาง · ระบบอ่านแท็บที่เปิดอยู่ในลิงก์": {
   "en": "In the sheet click Share → Anyone with the link (Viewer), then paste the link · the tab open in the link is read",
   "zh": "在表格中点击 共享 → 知道链接的任何人（查看者），然后粘贴链接 · 系统读取链接中打开的工作表"
+ },
+ "ในเอกสาร": {
+  "en": "In the document",
+  "zh": "文件中"
  },
  "ใบราคาซ่อม": {
   "en": "Repair price list",
@@ -3963,6 +4147,10 @@
   "en": "For Excel files, copy and paste the table, or save as CSV first",
   "zh": "Excel 文件请复制表格粘贴，或先另存为 CSV"
  },
+ "ไฟล์ PDF": {
+  "en": "PDF file",
+  "zh": "PDF 文件"
+ },
  "ไฟล์ {v1} ใหญ่เกิน {v2} MB": {
   "en": "File {v1} is larger than {v2} MB",
   "zh": "文件 {v1} 超过 {v2} MB"
@@ -3999,6 +4187,10 @@
   "en": "No VAT",
   "zh": "不计增值税"
  },
+ "ไม่ตรง": {
+  "en": "Mismatch",
+  "zh": "不一致"
+ },
  "ไม่บังคับ": {
   "en": "Optional",
   "zh": "可选"
@@ -4010,6 +4202,10 @@
  "ไม่พบ{label}": {
   "en": "{label} not found",
   "zh": "未找到{label}"
+ },
+ "ไม่พบกล้องที่เครื่องนี้ — ตรวจว่าต่อกล้อง / เปิดกล้องและติดตั้งไดรเวอร์แล้ว หรือกด “เลือกไฟล์แทน”": {
+  "en": "No camera found on this computer — check it is connected, switched on and its driver is installed, or click \"Choose a file instead\"",
+  "zh": "未找到摄像头 — 请确认已连接、已开启并安装驱动，或点击“改为选择文件”"
  },
  "ไม่พบข้อมูล": {
   "en": "No data found",

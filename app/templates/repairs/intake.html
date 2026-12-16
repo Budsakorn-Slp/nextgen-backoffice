@@ -13,11 +13,12 @@
 {% endcall %}
 {% include "repairs/_intake_tabs.html" %}
 
-<form method="post" enctype="multipart/form-data" id="intake-form" class="intake" novalidate data-require-media="{{ _('กรุณาแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์') }}">
+<form method="post" enctype="multipart/form-data" id="intake-form" class="intake" novalidate data-media-form>
   <input type="hidden" name="csrf_token" value="{{ form.csrf_token.current_token }}">
   <input type="hidden" name="device_id" id="device_id" value="{{ v.device_id or '' }}">
   {% if error %}<div class="alert alert-danger" role="alert"><i class="bi bi-x-circle"></i> {{ _(error.message) }}</div>{% endif %}
   {% include "_confirm.html" %}
+  {% if doc %}{% include "repairs/_pdf_doc.html" %}{% endif %}
   {% if warning or error %}<div class="alert alert-info small py-2"><i class="bi bi-images"></i> {{ _('ถ้าแนบรูปไว้ กรุณาเลือกรูปอีกครั้งก่อนบันทึก') }}</div>{% endif %}
 
   {# ---------------- 1. บริษัท + QC ---------------- #}
@@ -170,7 +171,7 @@
     <div class="form-hint">{{ _('แก้ราคาประเมินได้ที่แถบด้านล่าง') }}</div>
   </div></section>
 
-  {# ---------------- หมายเหตุ + รูป / วิดีโอตอนรับเครื่อง (บังคับอย่างน้อย 1 ไฟล์) ---------------- #}
+  {# ---------------- หมายเหตุ + รูป / วิดีโอตอนรับเครื่อง (ไม่บังคับ) ---------------- #}
   <section class="card mb-3" id="intake-media"><div class="card-body">
     <div class="row g-4">
       <div class="col-lg-5">
@@ -179,8 +180,8 @@
                   placeholder="{{ _('เช่น จอร้าวมุมขวาบน ขอบมีรอยบุบ ลูกค้าขอให้เก็บข้อมูล') }}">{{ v.condition_note or '' }}</textarea>
       </div>
       <div class="col-lg-7">
-        <h2 class="step-title">{{ _('รูป / วิดีโอตอนรับเครื่อง') }} <span class="badge text-bg-danger fw-normal">{{ _('ต้องแนบอย่างน้อย 1 ไฟล์') }}</span></h2>
-        <div class="form-hint mb-2">{{ _('สภาพเครื่อง หน้า / หลัง / ขอบ / จุดเสียหาย, ใบส่งซ่อมของบริษัท, หน้าจอแจ้ง error') }} · {{ _('รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที 30 วินาที ไม่เกิน 200 MB') }}</div>
+        <h2 class="step-title">{{ _('รูป / วิดีโอตอนรับเครื่อง') }} <span class="badge text-bg-light border fw-normal">{{ _('ไม่บังคับ') }}</span></h2>
+        <div class="form-hint mb-2">{{ _('แนบรูปหรือวิดีโอ อย่างใดอย่างหนึ่ง ทั้งสองอย่าง หรือไม่แนบก็ได้') }} · {{ _('สภาพเครื่อง หน้า / หลัง / ขอบ / จุดเสียหาย, ใบส่งซ่อมของบริษัท, หน้าจอแจ้ง error') }} · {{ _('รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที 30 วินาที ไม่เกิน 200 MB') }}</div>
         <div class="photo-box photo-box-alt">
           {{ photo_input('photos', 'bi-camera-fill', _('ถ่ายรูป'), 'photo-prev', capture=true) }}
           {{ photo_input('videos', 'bi-camera-video-fill', _('ถ่ายวิดีโอ'), 'photo-prev', capture=true, accept='video/*') }}

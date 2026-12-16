@@ -47,6 +47,7 @@ class Repair(TimestampMixin, db.Model):
     estimated_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     actual_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     external_ref: Mapped[str | None] = mapped_column(String(100), unique=True)  # External ID จาก Google Sheets
+    source_doc: Mapped[dict | None] = mapped_column(JSON)  # ข้อมูลที่อ่านจากเอกสารต้นทาง (แบบฟอร์มส่งมอบ PDF)
     # นำเข้ามาในชุดไหน (รับหลายเครื่องจาก Sheet / CSV) — ว่าง = รับทีละเครื่อง
     import_batch_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("import_batches.id"), index=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
@@ -149,7 +150,7 @@ class RepairAttachment(db.Model):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id"), nullable=False, index=True)
-    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="PHOTO", server_default="PHOTO")  # STICKER / PHOTO / REF / VIDEO
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="PHOTO", server_default="PHOTO")  # STICKER / PHOTO / REF / VIDEO / DOC
     stage: Mapped[str] = mapped_column(String(10), nullable=False, default="WORK", server_default="INTAKE")  # INTAKE / WORK / CLOSE
     duration_ms: Mapped[int | None] = mapped_column(Integer)  # วิดีโอเท่านั้น
     storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -167,5 +168,9 @@ class RepairAttachment(db.Model):
     @property
     def is_video(self) -> bool:
         return self.kind == "VIDEO"
+
+    @property
+    def is_doc(self) -> bool:
+        return self.kind == "DOC"
 
     uploaded_by: Mapped[User | None] = relationship(foreign_keys=[uploaded_by_id], lazy="joined")

@@ -36,6 +36,7 @@ pluggy==1.7.0
 pycparser==3.12
 Pygments==2.21.0
 PyMySQL==1.2.4
+pypdf==7.4.0
 pytest-cov==7.1.0
 pytest==9.2.0
 python-dateutil==2.9.0.post0

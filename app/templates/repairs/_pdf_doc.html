@@ -1,0 +1,34 @@
+{# เอกสารต้นทาง (PDF) ที่อ่านได้ — แสดงคู่กับฟอร์ม ให้ตรวจทานว่าตรงกันก่อนบันทึก #}
+<input type="hidden" name="doc_token" value="{{ doc.token }}">
+{% if v.received_at %}<input type="hidden" name="received_at" value="{{ v.received_at }}">{% endif %}
+<section class="card mb-3 pdf-doc"><div class="card-body">
+  <h2 class="step-title"><i class="bi bi-file-earmark-pdf"></i> {{ _('เอกสารต้นทาง') }}
+    <span class="badge text-bg-light border fw-normal">{{ doc.name }}</span></h2>
+  <div class="form-hint mb-3">{{ _('ระบบกรอกข้อมูลจากเอกสารให้แล้ว ตรวจทานกับไฟล์ด้านซ้ายก่อนบันทึก — ไฟล์ PDF จะแนบกับงานไว้อ้างอิง') }}</div>
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <iframe class="pdf-frame" title="{{ _('ตัวอย่างเอกสาร PDF') }}" src="{{ url_for('repairs.import_pdf_file', t=doc.token) }}"></iframe>
+      <a class="small" href="{{ url_for('repairs.import_pdf_file', t=doc.token) }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> {{ _('เปิดเอกสารในแท็บใหม่') }}</a>
+    </div>
+    <div class="col-lg-6">
+      <table class="table table-sm doc-fields mb-3">
+        <tbody>
+        {% for key, value in doc.fields.items() %}
+          <tr{% if key == 'service_number' %} class="table-primary"{% endif %}><th scope="row">{{ _(doc.labels[key]) }}</th><td>{{ value }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if doc.ref %}<div class="small mb-2"><i class="bi bi-link-45deg"></i> {{ _('เลขอ้างอิงของงาน (ค้นหาย้อนหลังได้)') }}: <b>{{ doc.ref }}</b></div>{% endif %}
+      {% if v.received_at %}<div class="small mb-2"><i class="bi bi-calendar-event"></i> {{ _('วันที่รับ = วันที่ส่งมอบในเอกสาร') }}: <b>{{ doc.day.strftime('%d/%m/%Y') }}</b></div>{% endif %}
+      {% if doc.photos %}
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="doc_photos" id="doc_photos" value="1" checked>
+          <label class="form-check-label" for="doc_photos">{{ _('แนบรูปประกอบจากเอกสาร') }} ({{ doc.photos | length }} {{ _('รูป') }})</label>
+        </div>
+        <div class="thumbs">
+          {% for p in doc.photos %}<img class="thumb" alt="{{ _('รูปประกอบ') }} {{ loop.index }}" src="{{ url_for('repairs.import_pdf_photo', n=loop.index0, t=doc.token) }}">{% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div></section>
