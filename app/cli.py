@@ -22,6 +22,7 @@ users_cli = AppGroup("users", help="จัดการผู้ใช้")
 storage_cli = AppGroup("storage", help="ตรวจสอบ storage")
 master_cli = AppGroup("master-data", help="ข้อมูลหลัก")
 data_cli = AppGroup("data", help="ย้ายข้อมูลตั้งต้นระหว่างเครื่อง")
+lots_cli = AppGroup("lots", help="ล็อตรับเข้า / ส่งคืน (หลังบ้าน)")
 
 
 @rbac_cli.command("sync")
@@ -263,8 +264,45 @@ def data_restore(path: str, yes: bool, if_empty: bool) -> None:
     click.echo(", ".join(f"{n} {len(t['rows'])}" for n, t in data["tables"].items()))
 
 
+@lots_cli.command("close")
+@click.option("--today", is_flag=True, help="ตัดล็อตของวันนี้ด้วย (ปกติตัดเฉพาะล็อตที่พ้นวันแล้ว)")
+def lots_close(today: bool) -> None:
+    """ตัดล็อตที่ยังเปิดอยู่ → ออกรหัสล็อต / รหัสเคส"""
+    from app.core.db import transaction
+    from app.modules.repairs import lots
+
+    with transaction():
+        n = lots.close_due(include_today=today)
+    click.echo(f"ตัดล็อต {n} ล็อต")
+
+
+@lots_cli.command("trace")
+@click.argument("code")
+def lots_trace(code: str) -> None:
+    """รหัสล็อต / รหัสเคส / เลขงาน (R...) / เลขเอกสาร → งานและประวัติล็อต"""
+    from sqlalchemy import or_, select
+
+    from app.extensions import db
+    from app.modules.repairs import lots
+    from app.modules.repairs.models import Repair
+
+    ids = set(db.session.execute(lots.repair_ids_for(code)).scalars())
+    ids |= set(db.session.execute(select(Repair.id).where(
+        or_(Repair.repair_code == code.upper(), Repair.external_ref == code))).scalars())
+    if not ids:
+        click.echo("ไม่พบ")
+        return
+    for rid in sorted(ids):
+        r = db.session.get(Repair, rid)
+        click.echo(f"{r.repair_code}  ref={r.external_ref or '-'}  {r.customer.full_name}  {r.device.model_name}")
+        for t in lots.trace(rid):
+            click.echo(f"   {t['direction']:3} {t['lot_date']} {t['status']:6} lot={t['lot_code'] or '-'} "
+                       f"case={t['case_code'] or '-'} ext={t['external_key'] or '-'}")
+
+
 def register_cli(app: Flask) -> None:
     app.cli.add_command(data_cli)
+    app.cli.add_command(lots_cli)
     app.cli.add_command(master_cli)
     app.cli.add_command(rbac_cli)
     app.cli.add_command(users_cli)

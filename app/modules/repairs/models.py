@@ -174,3 +174,46 @@ class RepairAttachment(db.Model):
         return self.kind == "DOC"
 
     uploaded_by: Mapped[User | None] = relationship(foreign_keys=[uploaded_by_id], lazy="joined")
+
+
+class Lot(db.Model):
+    """ล็อตรับเข้า (IN) / ส่งคืน (OUT) — เก็บหลังบ้านไว้สืบย้อน ไม่แสดงบนหน้าจอ
+
+    1 บริษัท × 1 วัน × 1 ทิศทาง = 1 ล็อต · ตัดล็อต (cut off) เมื่อพ้นวัน → ล็อกจำนวน แล้วออกรหัส
+    lot_code = {YYYYMMDD}-{จำนวน}-{ลำดับล็อตของวัน 3 หลัก} เช่น 20261215-37-001
+    """
+
+    __tablename__ = "lots"
+    __table_args__ = (Index("uq_lots_day_seq", "lot_date", "seq", unique=True),
+                      Index("ix_lots_open", "direction", "customer_id", "lot_date", "status"))
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    direction: Mapped[str] = mapped_column(String(3), nullable=False)  # IN = รับเข้า / OUT = ส่งคืน
+    customer_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("customers.id"), nullable=False)
+    lot_date: Mapped[date] = mapped_column(Date, nullable=False)
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)  # ลำดับล็อตของวัน (ทุกบริษัท ทุกทิศทาง)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="OPEN")  # OPEN / CLOSED
+    qty: Mapped[int | None] = mapped_column(Integer)
+    lot_code: Mapped[str | None] = mapped_column(String(40), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+    closed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class LotItem(db.Model):
+    """เคสในล็อต — case_code = {lot_code}-{ลำดับเคส} (ความยาวตามจำนวนในล็อต อย่างน้อย 2 หลัก)
+
+    external_key = รหัสเคสภายนอก-วันที่ (เช่น SR-2026-000158-20261214) ใช้จับคู่กับข้อมูลของพาร์ทเนอร์
+    """
+
+    __tablename__ = "lot_items"
+    __table_args__ = (Index("uq_lot_items_lot_repair", "lot_id", "repair_id", unique=True),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    lot_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("lots.id"), nullable=False)
+    repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id"), nullable=False, index=True)
+    case_no: Mapped[int | None] = mapped_column(Integer)
+    case_code: Mapped[str | None] = mapped_column(String(50), unique=True)
+    external_key: Mapped[str | None] = mapped_column(String(120), index=True)
+    added_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+
+    lot: Mapped[Lot] = relationship(lazy="joined")

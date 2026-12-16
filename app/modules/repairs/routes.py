@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -23,7 +24,7 @@ from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
 from app.modules.repairs import services
 from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, local_today
-from app.modules.repairs import export, gsheet, handover_pdf, intake, pdf_import, sheet_import
+from app.modules.repairs import export, gsheet, handover_pdf, intake, lots, pdf_import, sheet_import
 from app.modules.repairs import summary as repair_summary
 from app.modules.repairs.models import Repair
 from app.extensions import limiter
@@ -214,6 +215,9 @@ def _selected_accessories(repair) -> tuple[list[str], str]:
 @require_permission("repairs", "view")
 def index():
     f = RepairFilter.from_args(request.args)
+    if f.q and re.fullmatch(r"\d{8}-\d+-\d{3}(-\d+)?", f.q.strip()):
+        with transaction():  # ค้นด้วยรหัสล็อต/เคส → ตัดล็อตที่พ้นวันแล้วก่อน (ล็อตที่ยังไม่ตัดยังไม่มีรหัส)
+            lots.close_due()
     stale_days = settings_services.get("repair.stale_days")
     pagination = paginate(f.order(f.apply(base_stmt(), current_user.id, stale_days)))
     brands = master.brands()

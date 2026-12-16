@@ -177,6 +177,10 @@ class RepairFilter:
                 select(Device.id).outerjoin(DeviceModel, DeviceModel.id == Device.model_id)
                 .where(or_(*(c.contains(q, autoescape=True) for c in text_cols)))))
             conds.append(Repair.qc_id.in_(select(QcPerson.id).where(QcPerson.name.contains(q, autoescape=True))))
+            if "-" in q:  # รหัสล็อต / รหัสเคส / เลขเคสภายนอก-วันที่ (เก็บหลังบ้าน ค้นหาได้แต่ไม่แสดง)
+                from app.modules.repairs import lots
+
+                conds.append(Repair.id.in_(lots.repair_ids_for(q)))
             ident = normalize_serial(q)
             if ident and len(ident) >= 4:
                 conds.append(Repair.device_id.in_(

@@ -30,7 +30,7 @@ from app.modules.customers.models import Customer
 from app.modules.devices.models import Device, DeviceIdentifier
 from app.modules.master_data import services as master
 from app.modules.master_data.models import FaultType, QcPerson, RepairShop, RepairStatus
-from app.modules.repairs import images, media
+from app.modules.repairs import images, lots, media
 from app.modules.repairs.models import Repair, RepairAttachment, RepairItem, RepairNote, RepairStatusHistory
 from app.modules.users.models import User
 from app.services.storage import get_storage, new_key
@@ -305,6 +305,7 @@ def create_repair(customer_id: int, device_id: int, data: RepairData, actor_id: 
         db.session.flush()
         db.session.add(RepairStatusHistory(repair_id=repair.id, from_status_id=None, to_status_id=status.id,
                                            changed_by_id=actor_id, changed_at=now, note="รับเครื่อง"))
+        lots.add(repair, lots.IN)  # ล็อตรับเข้า (หลังบ้าน)
         after = audit.snapshot(repair, AUDIT_FIELDS) | {"repair_code": repair.repair_code, "customer_id": customer.id,
                                                         "device_id": device.id, "items": _items_snapshot(items)}
         audit.log(AuditAction.CREATE, "repair", repair.id, after=after, only_changes=False, actor_id=actor_id,
@@ -358,6 +359,10 @@ def change_status(repair_id: int, to_status_id: int, note: str | None, version: 
         repair.status = target
         repair.status_changed_at = now
         repair.closed_at = now if target.is_closed else None
+        if target.is_closed and not current.is_closed:
+            lots.add(repair, lots.OUT)  # ล็อตส่งคืน (หลังบ้าน)
+        elif reopening:
+            lots.withdraw(repair, lots.OUT)
         _bump(repair, actor_id)
         db.session.add(RepairStatusHistory(repair_id=repair.id, from_status_id=current.id, to_status_id=target.id,
                                            changed_by_id=actor_id, changed_at=now, note=note))
