@@ -758,3 +758,10 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .job-dates dt { font-weight: 400; color: var(--bs-secondary-color); display: inline; }
 .job-dates dt::after { content: ":"; margin-right: .25rem; }
 .job-dates dd { display: inline; margin: 0; }
+
+/* หน้านำเข้า: ปุ่มเปิดไฟล์เดียว (CSV / Excel / PDF) + คำอธิบายประเภทไฟล์ */
+.import-open { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem; border: 1px dashed var(--bs-border-color); border-radius: .5rem; }
+.import-open-btn { width: 3rem; height: 3rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.35rem; }
+.import-types { flex: 1 1 18rem; font-size: .8125rem; display: grid; gap: .15rem; }
+#sheet-file-status { flex-basis: 100%; }
+#sheet-file-status:empty { display: none; }

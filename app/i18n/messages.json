@@ -47,6 +47,10 @@
   "en": "Face ID / Touch ID not working",
   "zh": "Face ID / Touch ID 失灵"
  },
+ "Google Sheet · Excel · CSV · PDF แบบฟอร์มส่งมอบ": {
+  "en": "Google Sheet · Excel · CSV · PDF handover form",
+  "zh": "Google 表格 · Excel · CSV · PDF 交接单"
+ },
  "Google Sheet: ไฟล์ CSV จะถูกดาวน์โหลดและเปิดชีตใหม่ให้ — เลือก ไฟล์ › นำเข้า › อัปโหลด": {
   "en": "Google Sheet: the CSV downloads and a new sheet opens — choose File › Import › Upload",
   "zh": "Google Sheet：将下载 CSV 并打开新表格 — 选择 文件 › 导入 › 上传"
@@ -423,6 +427,10 @@
   "en": "Reading the sticker and searching…",
   "zh": "正在识别标签并查找设备…"
  },
+ "กำลังอ่านแบบฟอร์มส่งมอบ…": {
+  "en": "Reading the handover form…",
+  "zh": "正在读取交接单…"
+ },
  "กำลังเตรียมไฟล์ รอสักครู่แล้วกดอีกครั้ง": {
   "en": "Preparing files — wait a moment and try again",
   "zh": "正在准备文件，请稍候再试"
@@ -430,6 +438,10 @@
  "กำลังเปิดกล้อง…": {
   "en": "Opening camera…",
   "zh": "正在打开摄像头…"
+ },
+ "กำลังเปิดไฟล์ Excel…": {
+  "en": "Opening the Excel file…",
+  "zh": "正在打开 Excel 文件…"
  },
  "กำหนดว่าแต่ละบทบาททำอะไรได้บ้างในแต่ละโมดูล": {
   "en": "Define what each role can do in each module",
@@ -518,6 +530,10 @@
  "ข้อมูลเกิน {MAX_EXPORT_ROWS} งาน กรุณากรองให้แคบลงก่อน Export": {
   "en": "More than {MAX_EXPORT_ROWS} jobs — narrow the filter before exporting",
   "zh": "超过 {MAX_EXPORT_ROWS} 个工单，请先缩小筛选范围再导出"
+ },
+ "ข้อมูลเข้าช่องด้านล่าง ตรวจสอบแล้วนำเข้าทีเดียว": {
+  "en": "fills the box below; check, then import all at once",
+  "zh": "填入下方输入框，检查后一次导入"
  },
  "ข้อมูลเครื่อง": {
   "en": "Device details",
@@ -1139,6 +1155,10 @@
   "en": "PDF table (A4 landscape)",
   "zh": "PDF 表格（A4 横向）"
  },
+ "ตารางหลายเครื่อง": {
+  "en": "Table of devices",
+  "zh": "多台设备表格"
+ },
  "ตำบล / แขวง": {
   "en": "Subdistrict",
   "zh": "分区"
@@ -1247,6 +1267,10 @@
   "en": "One by one",
   "zh": "逐台"
  },
+ "ทีละเครื่อง ระบบอ่านแล้วเปิดหน้าตรวจทาน ติ๊กอาการ ก่อนบันทึก": {
+  "en": "one device each; opens a review page to tick faults before saving",
+  "zh": "逐台处理；读取后打开核对页面，勾选故障后保存"
+ },
  "ที่": {
   "en": "No.",
   "zh": "序号"
@@ -1338,6 +1362,10 @@
  "นำเข้าจากชีต": {
   "en": "Imported from sheet",
   "zh": "从表格导入"
+ },
+ "นำเข้าจากไฟล์ / Google Sheet": {
+  "en": "Import from a file / Google Sheet",
+  "zh": "从文件 / Google 表格导入"
  },
  "นำเข้าซ้ำได้ถ้าเป็นการส่งกลับมาซ่อมรอบใหม่ — ตรวจก่อนว่าไม่ได้กดนำเข้าซ้ำ": {
   "en": "You can import it again if the devices came back for another repair — check that this is not an accidental duplicate",
@@ -2254,6 +2282,10 @@
  "รองรับเฉพาะวิดีโอ MP4 / MOV (วิดีโอจากกล้องมือถือ)": {
   "en": "Only MP4 / MOV videos are supported (phone camera videos)",
   "zh": "仅支持 MP4 / MOV 视频（手机拍摄）"
+ },
+ "รองรับไฟล์ CSV, Excel (.xlsx / .xls) และ PDF เท่านั้น": {
+  "en": "Only CSV, Excel (.xlsx / .xls) and PDF files are supported",
+  "zh": "仅支持 CSV、Excel（.xlsx / .xls）和 PDF 文件"
  },
  "รอดำเนินการ": {
   "en": "Pending",
@@ -3799,9 +3831,21 @@
   "en": "Active",
   "zh": "启用"
  },
+ "เปิดไฟล์ (CSV, Excel, PDF)": {
+  "en": "Open file (CSV, Excel, PDF)",
+  "zh": "打开文件（CSV、Excel、PDF）"
+ },
  "เปิดไฟล์ CSV": {
   "en": "Open CSV file",
   "zh": "打开 CSV 文件"
+ },
+ "เปิดไฟล์ {name} แล้ว — กด “ตรวจสอบข้อมูล”": {
+  "en": "Opened {name} — press “Check data”",
+  "zh": "已打开 {name} — 请点击“检查数据”"
+ },
+ "เปิดไฟล์ไม่ได้": {
+  "en": "Could not open the file",
+  "zh": "无法打开文件"
  },
  "เป็นสถานะปิดงาน": {
   "en": "Closes the job",
@@ -3902,6 +3946,10 @@
  "เพิ่มหลายเครื่อง": {
   "en": "Add many devices",
   "zh": "批量添加"
+ },
+ "เพิ่มหลายเครื่อง / ไฟล์": {
+  "en": "Several devices / file",
+  "zh": "多台 / 文件"
  },
  "เพิ่มอุปกรณ์": {
   "en": "Add device",
@@ -4298,6 +4346,10 @@
  "แนบไฟล์": {
   "en": "Attach files",
   "zh": "附加文件"
+ },
+ "แบบฟอร์มส่งมอบอุปกรณ์": {
+  "en": "Device handover form",
+  "zh": "设备交接单"
  },
  "แบบฟอร์มหมดอายุ กรุณาลองใหม่": {
   "en": "The form expired, please try again",

@@ -12,6 +12,7 @@ cryptography==51.0.1
 Deprecated==3.0.1
 dnspython==2.9.2
 email-validator==2.4.0
+et-xmlfile==2.0.0
 Flask-Limiter==4.1.1
 Flask-Login==0.6.3
 Flask-Migrate==4.1.0
@@ -29,6 +30,7 @@ jmespath==1.1.0
 limits==5.8.0
 Mako==1.4.3
 MarkupSafe==3.0.4
+openpyxl==3.1.5
 ordered-set==4.1.0
 packaging==26.4
 pillow==13.0.0
@@ -51,3 +53,4 @@ urllib3==2.8.0
 Werkzeug==3.1.9
 wrapt==2.5.2
 WTForms==3.3.2
+xlrd==2.0.2

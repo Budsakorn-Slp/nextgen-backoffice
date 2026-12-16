@@ -1,12 +1,12 @@
+{# 2 วิธี: ทีละเครื่อง · นำเข้าจากไฟล์ (Google Sheet / Excel / CSV = หลายเครื่อง, PDF แบบฟอร์มส่งมอบ = ทีละใบ) #}
 {% set intake_modes = [
-  ('repairs.create', 'bi-phone', _('เพิ่มทีละเครื่อง'), _('ถ่ายรูปให้ระบบอ่าน หรือกรอกเอง')),
-  ('repairs.import_sheet', 'bi-table', _('เพิ่มหลายเครื่อง'), _('นำเข้าจาก Google Sheet')),
-  ('repairs.import_pdf', 'bi-file-earmark-pdf', _('เพิ่มด้วย PDF'), _('อ่านแบบฟอร์มส่งมอบอุปกรณ์')),
+  ('repairs.create', 'bi-phone', _('เพิ่มทีละเครื่อง'), _('ถ่ายรูปให้ระบบอ่าน หรือกรอกเอง'), []),
+  ('repairs.import_sheet', 'bi-table', _('เพิ่มหลายเครื่อง / ไฟล์'), _('Google Sheet · Excel · CSV · PDF แบบฟอร์มส่งมอบ'), ['repairs.import_pdf']),
 ] %}
 <nav class="intake-tabs mb-3" aria-label="{{ _('วิธีรับเครื่อง') }}">
   <ul class="nav nav-underline flex-nowrap">
-    {% for endpoint, icon, label, hint in intake_modes %}
-    {% set is_active = request.endpoint == endpoint %}
+    {% for endpoint, icon, label, hint, also in intake_modes %}
+    {% set is_active = request.endpoint == endpoint or request.endpoint in also %}
     <li class="nav-item">
       <a class="nav-link intake-tab {{ 'active' if is_active }}" href="{{ url_for(endpoint) }}" title="{{ hint }}"
          {% if is_active %}aria-current="page"{% endif %}>

@@ -1,4 +1,4 @@
-/* แท็บเพิ่มหลายเครื่อง: ใส่ตัวอย่าง, เปิดไฟล์ CSV (อ่านในเครื่อง ไม่อัปโหลด), นับแถว, เลื่อนไปผลตรวจ */
+/* หน้านำเข้า: ใส่ตัวอย่าง, เปิดไฟล์ (CSV อ่านในเครื่อง · Excel แปลงที่เซิร์ฟเวอร์ · PDF ไปหน้าตรวจทาน), นับแถว */
 (function () {
   "use strict";
   var text = document.getElementById("sheet_text");
@@ -26,23 +26,57 @@
   }
 
   var file = document.getElementById("sheet-file");
+  var status = document.getElementById("sheet-file-status");
+  function say(msg, bad) {
+    if (!status) return;
+    status.textContent = msg || "";
+    status.className = "small " + (bad ? "text-danger" : "text-secondary");
+  }
+  function loaded(name, value) {
+    text.value = String(value).replace(/^\uFEFF/, "");
+    var src = document.getElementById("source_file");
+    if (src) src.value = name;  // บันทึกว่านำเข้าจากไฟล์ไหน (ประวัติชุดการนำเข้า)
+    update(); file.value = "";
+    say(t("เปิดไฟล์ {name} แล้ว — กด “ตรวจสอบข้อมูล”", { name: name }));
+    text.scrollIntoView({ block: "center" });
+  }
+  function openPdf() {
+    var pdfForm = document.getElementById("pdf-open-form");
+    pdfForm.querySelectorAll("[data-copy]").forEach(function (el) {  // บริษัท / QC ที่เลือกไว้ในหน้านี้
+      var from = document.getElementById(el.getAttribute("data-copy"));
+      if (from) el.value = from.value;
+    });
+    say(t("กำลังอ่านแบบฟอร์มส่งมอบ…"));
+    pdfForm.submit();
+  }
   if (file) {
     file.addEventListener("change", function () {
       var f = file.files && file.files[0];
       if (!f) return;
-      if (/\.xlsx?$/i.test(f.name)) {
-        window.alert(t("ไฟล์ Excel ให้คัดลอกตารางมาวาง หรือบันทึกเป็น CSV ก่อน"));
+      if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") return openPdf();
+      if (/\.(csv|tsv|txt)$/i.test(f.name)) {
+        var reader = new FileReader();
+        reader.onload = function () { loaded(f.name, reader.result); };
+        reader.readAsText(f, "utf-8");
+        return;
+      }
+      if (!/\.xlsx?$/i.test(f.name)) {
+        say(t("รองรับไฟล์ CSV, Excel (.xlsx / .xls) และ PDF เท่านั้น"), true);
         file.value = "";
         return;
       }
-      var reader = new FileReader();
-      reader.onload = function () {
-        text.value = String(reader.result).replace(/^\uFEFF/, "");
-        var src = document.getElementById("source_file");
-        if (src) src.value = f.name;  // บันทึกว่านำเข้าจากไฟล์ไหน (ประวัติชุดการนำเข้า)
-        update(); file.value = "";
-      };
-      reader.readAsText(f, "utf-8");
+      var body = new FormData();
+      body.append("csrf_token", document.querySelector("#import-form [name=csrf_token]").value);
+      body.append("import_file", f);
+      say(t("กำลังเปิดไฟล์ Excel…"));
+      fetch(file.getAttribute("data-upload-url"), { method: "POST", body: body, credentials: "same-origin" })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (res.j.kind === "pdf") return openPdf();
+          if (!res.ok) { say(res.j.error || t("เปิดไฟล์ไม่ได้"), true); file.value = ""; return; }
+          loaded(f.name, res.j.text);
+        })
+        .catch(function () { say(t("เปิดไฟล์ไม่ได้"), true); file.value = ""; });
     });
   }
 

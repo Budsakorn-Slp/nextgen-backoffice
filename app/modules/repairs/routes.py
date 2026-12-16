@@ -4,8 +4,8 @@ import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from flask import (Blueprint, Response, abort, current_app, flash, redirect, render_template, request, send_file,
-                   session, url_for)
+from flask import (Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template, request,
+                   send_file, session, url_for)
 from flask_login import current_user
 from flask_wtf import FlaskForm
 
@@ -24,7 +24,7 @@ from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
 from app.modules.repairs import services
 from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, local_today
-from app.modules.repairs import export, gsheet, handover_pdf, import_lots, intake, lots, pdf_import, sheet_import
+from app.modules.repairs import export, gsheet, handover_pdf, import_files, import_lots, intake, lots, pdf_import, sheet_import
 from app.modules.repairs import summary as repair_summary
 from app.modules.repairs.models import ImportBatch, Repair
 from app.extensions import limiter
@@ -600,10 +600,9 @@ def import_pdf():
     ไฟล์ PDF เก็บใน storage ตั้งแต่ตอนอ่าน (แบบฟอร์มส่งแค่ token ที่ลงลายเซ็น) แล้วผูกกับงานเป็นไฟล์แนบตอนบันทึก
     """
     shops = master.named_list("shop", active_only=True)
-    if request.method == "GET":
-        return render_template("repairs/import_pdf.html", form=FlaskForm(), error=None,
-                               customer_id=request.args.get("customer_id", type=int),
-                               qc_id=request.args.get("qc_id", type=int))
+    if request.method == "GET":  # อัปโหลด PDF อยู่ในหน้านำเข้ารวม (ปุ่มเปิดไฟล์เดียวกับ CSV / Excel)
+        return _import_page({"customer_id": request.args.get("customer_id", type=int),
+                             "qc_id": request.args.get("qc_id", type=int), "default_date": None})
     if request.form.get("action") == "read":
         if not FlaskForm().validate_on_submit():
             error = ServiceError("แบบฟอร์มหมดอายุ กรุณาลองใหม่")
@@ -615,9 +614,8 @@ def import_pdf():
             else:
                 v = pdf_import.form_values(doc, shops, request.form.get("customer_id"), request.form.get("qc_id"))
                 return _intake_page(v, shops, doc=doc)
-        return render_template("repairs/import_pdf.html", form=FlaskForm(), error=error,
-                               customer_id=request.form.get("customer_id", type=int),
-                               qc_id=request.form.get("qc_id", type=int)), 400
+        return _import_page({"customer_id": request.form.get("customer_id", type=int),
+                             "qc_id": request.form.get("qc_id", type=int), "default_date": None}, error=error, status=400)
     # บันทึก: อ่าน PDF จาก storage อีกครั้ง (ไม่เชื่อข้อมูลเอกสารจากฟอร์ม)
     try:
         doc = pdf_import.load(request.form.get("doc_token", ""))
@@ -734,13 +732,40 @@ def import_sheet():
             select(Repair).where(Repair.id.in_([rid for rid, _ in done["created"]]))).unique().scalars()}
         done = {**done, "jobs": [{"repair": jobs[rid], "media": services.media_count(rid)}
                                  for rid, _ in done["created"] if rid in jobs]}
+    return _import_page(opts, text=text, preview=preview, error=error, status=status, done=done,
+                        sheet_url=sheet_url, lot=lot)
+
+
+def _import_page(opts: dict, *, text: str = "", preview=None, error=None, status: int = 200, done=None,
+                 sheet_url: str = "", lot: dict | None = None):
+    """หน้านำเข้ารวม: ตารางหลายเครื่อง (Google Sheet / วาง / CSV / Excel) + แบบฟอร์มส่งมอบ PDF ทีละเครื่อง"""
     return render_template(
         "repairs/import_sheet.html", form=FlaskForm(), text=text, opts=opts, preview=preview, error=error,
         done=done, companies=intake.companies(opts["customer_id"]), qcs=master.named_list("qc", active_only=True),
-        sheet_url=sheet_url, columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS, lot=lot,
-        template_rows=sheet_import.template_rows(),
+        sheet_url=sheet_url, columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
+        lot=lot or {"title": "", "ref": "", "date": None, "previous": []},
+        template_rows=sheet_import.template_rows(), accept=import_files.ACCEPT,
         sample=sheet_import.template_csv().decode("utf-8").lstrip("\ufeff").replace(",", "\t"),
     ), status
+
+
+@bp.post("/repairs/import/file")
+@require_permission("repairs", "create")
+def import_file():
+    """ไฟล์ตาราง (CSV / Excel) ที่เลือกในหน้านำเข้า → ข้อความตาราง (JSON) ไปใส่ในช่องข้อมูล
+    ไฟล์ PDF ไม่ใช่ตาราง → ตอบ kind=pdf ให้หน้าเว็บส่งไปอ่านแบบฟอร์มส่งมอบแทน"""
+    if not FlaskForm().validate_on_submit():
+        return jsonify(error="แบบฟอร์มหมดอายุ กรุณารีเฟรชหน้าแล้วลองใหม่"), 400
+    f = request.files.get("import_file")
+    try:
+        if f is None or not f.filename:
+            raise ServiceError("กรุณาเลือกไฟล์")
+        data = f.read(import_files.MAX_BYTES + 1)
+        if import_files.kind(f.filename, data[:8]) == "pdf":
+            return jsonify(kind="pdf", error="ไฟล์ PDF ใช้อ่านแบบฟอร์มส่งมอบ"), 400
+        return jsonify(kind="table", text=import_files.table_text(f.filename, data), name=f.filename[:255])
+    except ServiceError as e:
+        return jsonify(error=e.message), 400
 
 
 @bp.get("/repairs/intake-history")

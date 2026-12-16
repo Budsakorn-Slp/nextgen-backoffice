@@ -109,7 +109,7 @@ def test_read_pdf_and_reject_other_files():
 def test_upload_review_save_and_compare(app, client, world):
     login(client, "root")
     page = client.get("/repairs/import-pdf").get_data(as_text=True)
-    assert "เพิ่มด้วย PDF" in page and 'name="pdf"' in page
+    assert "แบบฟอร์มส่งมอบอุปกรณ์" in page and 'name="pdf"' in page and 'form="pdf-open-form"' in page
 
     r = _read(client, handover_bytes())
     page = r.get_data(as_text=True)
