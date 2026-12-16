@@ -89,7 +89,7 @@ def _device_changed(device: Device, data: DeviceData) -> bool:
 
 
 def run(customer_id: int | None, device_id: int | None, device_data: DeviceData, repair_data: RepairData,
-        actor_id: int, acked: set[str]) -> IntakeResult:
+        actor_id: int, acked: set[str], external_ref: str | None = None) -> IntakeResult:
     customer = db.session.get(Customer, customer_id or 0)
     if customer is None or not customer.is_active:
         raise ValidationError("กรุณาเลือกบริษัทที่ส่งมาซ่อม", field="customer_id")
@@ -116,7 +116,7 @@ def run(customer_id: int | None, device_id: int | None, device_data: DeviceData,
             device = device_services.transfer(device.id, customer.id, actor_id)
         if _device_changed(device, device_data):
             device = device_services.update_device(device.id, device_data, actor_id, acked)
-    repair = services.create_repair(customer.id, device.id, repair_data, actor_id, acked)
+    repair = services.create_repair(customer.id, device.id, repair_data, actor_id, acked, external_ref)
     return IntakeResult(repair, device, new_device)
 
 

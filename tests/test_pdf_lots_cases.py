@@ -386,8 +386,6 @@ def test_lot_03_seq_shared_by_companies_and_directions(app, world, day, super_ad
         assert _lot_items(b1.id) == [("IN", "20261215-1-002-01")]
 
 
-@pytest.mark.xfail(strict=True, reason="พบปัญหา: ล็อตตัดเมื่อมีงานเข้า/ค้นหาเท่านั้น — เปิดงานซ้ำวันถัดไปก่อนมีงานเข้า "
-                   "ระบบถอนงานออกจากล็อตส่งคืนของเมื่อวาน (lots.withdraw ไม่เรียก close_due ก่อน)")
 def test_lot_04_reopen_after_cut_off_keeps_history(app, world, day, super_admin):  # noqa: F811
     from app.modules.repairs import services as rs
     from tests.test_lots import _receive
@@ -489,8 +487,6 @@ def test_lot_10_data_restore_still_refuses_machine_with_jobs(app, client, world,
     assert out.exit_code != 0 and "มีข้อมูลแล้ว" in out.output
 
 
-@pytest.mark.xfail(strict=True, reason="พบปัญหา: ถ้ากดบันทึกพร้อมกันจริง ๆ คนที่สองได้หน้า error 500 และงานถูกสร้างโดยไม่ผูกเอกสาร "
-                   "(pdf_import.link ชนเลข external_ref ที่ไม่ซ้ำ แต่จับเฉพาะ ServiceError)")
 def test_pdf_23_same_document_saved_at_the_same_moment(app, client, world, monkeypatch):  # noqa: F811
     """จำลองสองคนกดบันทึกเอกสารเดียวกันพร้อมกัน (ทั้งคู่ผ่านการตรวจเลขซ้ำก่อนอีกฝั่งบันทึก)"""
     login(client, "root")

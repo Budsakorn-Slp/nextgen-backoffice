@@ -53,7 +53,11 @@ def add(repair: Repair, direction: str) -> None:
 
 
 def withdraw(repair: Repair, direction: str) -> None:
-    """ถอนงานออกจากล็อตที่ยังไม่ตัด (เช่น เปิดงานที่ปิดแล้วอีกครั้งในวันเดียวกัน)"""
+    """ถอนงานออกจากล็อตที่ยังไม่ตัด (เช่น เปิดงานที่ปิดแล้วอีกครั้งในวันเดียวกัน)
+
+    ตัดล็อตที่พ้นวันก่อน — ล็อตของเมื่อวานเป็นประวัติแล้ว ห้ามถอน
+    """
+    close_due()
     open_ids = select(Lot.id).where(Lot.direction == direction, Lot.status == "OPEN")
     db.session.execute(delete(LotItem).where(LotItem.repair_id == repair.id, LotItem.lot_id.in_(open_ids)))
 

@@ -9,7 +9,7 @@ from flask import (Blueprint, Response, abort, current_app, flash, redirect, ren
 from flask_login import current_user
 from flask_wtf import FlaskForm
 
-from app.core.exceptions import NotFound, ServiceError
+from app.core.exceptions import DuplicateError, NotFound, ServiceError
 from app.core.forms import apply_service_error
 from app.core.pagination import paginate
 from app.core.rbac import can, require_permission
@@ -480,9 +480,16 @@ def _save_intake(v: dict, shops, extra: tuple = (), doc: dict | None = None):
         device_id = int(v["device_id"]) if str(v.get("device_id", "")).isdigit() else None
         result = intake.run(int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None,
                             device_id, device_data, repair_data, current_user.id,
-                            parse_ack(request.form.getlist("ack")))
+                            parse_ack(request.form.getlist("ack")), external_ref=(doc or {}).get("ref"))
     except NeedsConfirmation as e:
         return None, e, None, 409
+    except DuplicateError as e:
+        if doc and doc.get("ref"):  # อีกคนบันทึกเอกสารเดียวกันไปก่อนหน้าเสี้ยววินาที → บอกเลขงานของเขา
+            try:
+                pdf_import.ensure_new(doc["ref"])
+            except ServiceError as dup:
+                e = dup
+        return None, None, e, 400
     except ServiceError as e:
         return None, None, e, 400
     repair = result.repair

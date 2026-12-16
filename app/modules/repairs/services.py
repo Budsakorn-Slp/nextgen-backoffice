@@ -16,11 +16,12 @@ from decimal import Decimal
 
 from flask import current_app
 from sqlalchemy import Select, func, or_, select
+from sqlalchemy.exc import IntegrityError
 
 from app.core import audit
 from app.core.audit import AuditAction
 from app.core.db import transaction
-from app.core.exceptions import NotFound, PermissionDenied, ValidationError
+from app.core.exceptions import DuplicateError, NotFound, PermissionDenied, ValidationError
 from app.core.normalize import normalize_phone, normalize_serial
 from app.core.sequences import be_year, next_value
 from app.core.timeutil import to_local, utcnow
@@ -277,8 +278,19 @@ def technicians() -> list[User]:
 
 # ---------------------------------------------------------------- commands
 def create_repair(customer_id: int, device_id: int, data: RepairData, actor_id: int,
-                  acked: set[str] | None = None) -> Repair:
+                  acked: set[str] | None = None, external_ref: str | None = None) -> Repair:
+    """external_ref = เลขอ้างอิงภายนอก (เช่น Service Number ในเอกสาร PDF) — ใส่ในคำสั่งเดียวกับการสร้างงาน
+    เพื่อให้ unique constraint กันการรับเอกสารเดียวกันซ้ำ แม้สองคนกดบันทึกพร้อมกัน"""
     values, items = _clean(data)
+    try:
+        return _create_repair(customer_id, device_id, values, items, actor_id, acked, external_ref)
+    except IntegrityError as e:
+        if external_ref and "external_ref" in str(e.orig):
+            raise DuplicateError(f"เอกสาร {external_ref} รับเข้าระบบแล้ว") from e
+        raise
+
+
+def _create_repair(customer_id, device_id, values, items, actor_id, acked, external_ref) -> Repair:
     with transaction():
         customer = db.session.get(Customer, customer_id)
         device = db.session.get(Device, device_id)
@@ -299,7 +311,8 @@ def create_repair(customer_id: int, device_id: int, data: RepairData, actor_id: 
         now = utcnow()
         repair = Repair(repair_code=next_repair_code(), customer_id=customer.id, device_id=device.id,
                         received_by_id=actor_id, status_id=status.id, status_changed_at=now,
-                        created_by_id=actor_id, updated_by_id=actor_id, version=1, **values)
+                        created_by_id=actor_id, updated_by_id=actor_id, version=1,
+                        external_ref=(external_ref or None) and external_ref[:100], **values)
         repair.items = [RepairItem(**i) for i in items]
         db.session.add(repair)
         db.session.flush()
