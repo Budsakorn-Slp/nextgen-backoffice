@@ -444,9 +444,9 @@ def set_actual_price(repair_id: int, price: str | None, version: int, actor_id: 
 def add_note(repair_id: int, body: str, actor_id: int) -> RepairNote:
     text = _text(body, 5000, "หมายเหตุ", "body", True)
     with transaction():
-        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         if db.session.get(Repair, repair_id) is None:
             raise NotFound("ไม่พบงานซ่อม")
+        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         note = RepairNote(repair_id=repair_id, body=text, created_by_id=actor_id)
         db.session.add(note)
     return note
@@ -470,10 +470,10 @@ def update_note(repair_id: int, note_id: int, body: str, actor_id: int, can_appr
     """แก้หมายเหตุ — ข้อความเดิม/ใหม่บันทึกใน audit (แสดงในประวัติการเปลี่ยนแปลงของงาน)"""
     text = _text(body, 5000, "หมายเหตุ", "body", True)
     with transaction():
-        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         note = _own_note(repair_id, note_id, actor_id, can_approve)
         if note.body == text:
             return note
+        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         before = note.body
         note.body, note.updated_at, note.updated_by_id = text, utcnow(), actor_id
         audit.log(AuditAction.UPDATE, "repair", repair_id, before={"note": before}, after={"note": text},
@@ -484,9 +484,9 @@ def update_note(repair_id: int, note_id: int, body: str, actor_id: int, can_appr
 def delete_note(repair_id: int, note_id: int, actor_id: int, can_approve: bool) -> None:
     """ลบแบบซ่อน — ข้อความที่ลบเก็บใน audit"""
     with transaction():
-        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         note = _own_note(repair_id, note_id, actor_id, can_approve)
         note.deleted_at, note.deleted_by_id = utcnow(), actor_id
+        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         audit.log(AuditAction.DELETE, "repair", repair_id, before={"note": note.body}, only_changes=False,
                   actor_id=actor_id, summary=f"ลบหมายเหตุ: {_short(note.body)}")
 
@@ -555,11 +555,11 @@ def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kin
     saved_keys: list[str] = []
     try:
         with transaction():
-            _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
             repair = _locked(repair_id, None)
             existing = len(attachments(repair.id))
             if existing + len(prepared) > MAX_ATTACHMENTS:
                 raise ValidationError(f"แนบไฟล์ได้ไม่เกิน {MAX_ATTACHMENTS} ไฟล์ต่องาน (มีแล้ว {existing})")
+            _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
             for p in prepared:
                 if p.video:
                     v = p.video
@@ -602,8 +602,8 @@ def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kin
 def attach_document(repair_id: int, storage_key: str, name: str, size: int, actor_id: int) -> RepairAttachment:
     """ผูกไฟล์ PDF ต้นทางที่อัปโหลดไว้แล้วใน storage เข้ากับงาน (เก็บไว้อ้างอิง / ตรวจทานย้อนหลัง)"""
     with transaction():
-        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         repair = _locked(repair_id, None)
+        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         att = RepairAttachment(repair_id=repair.id, kind="DOC", stage="INTAKE", storage_key=storage_key,
                                original_name=(name or "")[:255] or None, content_type="application/pdf",
                                size_bytes=size, uploaded_by_id=actor_id)
@@ -627,11 +627,11 @@ def add_attachments(repair_id: int, files: list, actor_id: int, kind: str = "PHO
 def delete_attachment(repair_id: int, attachment_id: int, actor_id: int) -> None:
     """ลบแบบซ่อน (ไฟล์ยังอยู่ใน storage เพื่อตรวจสอบย้อนหลังได้)"""
     with transaction():
-        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         att = db.session.get(RepairAttachment, attachment_id)
         if att is None or att.repair_id != repair_id or att.deleted_at is not None:
             raise NotFound("ไม่พบรูปภาพ")
         att.deleted_at = utcnow()
+        _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         att.deleted_by_id = actor_id
         audit.log(AuditAction.DELETE, "repair_attachment", att.id, before={"repair_id": repair_id,
                   "original_name": att.original_name}, actor_id=actor_id, only_changes=False,
