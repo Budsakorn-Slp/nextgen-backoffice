@@ -350,15 +350,15 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 @media (min-width: 992px) { .intake-summary { left: var(--sb-w); padding-left: 1.5rem; padding-right: 1.5rem; } }
 
 /* แท็บวิธีรับเครื่อง */
-.intake-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-.intake-tab { display: flex; align-items: center; gap: .75rem; padding: .8rem 1rem; border-radius: 1rem; background: #fff;
-  border: 2px solid transparent; color: var(--bs-body-color); text-decoration: none; box-shadow: 0 6px 24px rgba(40, 40, 90, .05); }
-.intake-tab i { font-size: 1.4rem; color: var(--app-muted); }
-.intake-tab span { display: flex; flex-direction: column; line-height: 1.3; }
-.intake-tab small { color: var(--app-muted); }
-.intake-tab:hover { border-color: #d9dcef; }
-.intake-tab.active { border-color: var(--tone-blue); }
-.intake-tab.active i { color: var(--tone-blue); }
+.intake-tabs { border-bottom: 1px solid #e3e5f0; overflow-x: auto; scrollbar-width: none; }
+.intake-tabs::-webkit-scrollbar { display: none; }
+.intake-tabs .nav-underline { --bs-nav-underline-gap: 1.5rem; --bs-nav-underline-border-width: 3px;
+  --bs-nav-link-color: var(--app-muted); --bs-nav-link-hover-color: var(--bs-body-color);
+  --bs-nav-underline-link-active-color: var(--app-primary); margin-bottom: -1px; }
+.intake-tab { display: flex; align-items: center; gap: .45rem; white-space: nowrap; padding: .6rem .1rem; font-weight: 500; }
+.intake-tab i { font-size: 1.1rem; }
+.intake-tab.active { font-weight: 600; border-bottom-color: var(--app-primary); }
+@media (max-width: 575.98px) { .intake-tabs .nav-underline { --bs-nav-underline-gap: 1.1rem; } .intake-tab { font-size: .9rem; } .intake-tab i { display: none; } }
 
 /* OCR */
 .ocr-status:empty { display: none; }

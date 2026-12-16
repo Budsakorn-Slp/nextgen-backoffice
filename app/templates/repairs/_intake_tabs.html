@@ -1,11 +1,17 @@
+{% set intake_modes = [
+  ('repairs.create', 'bi-phone', _('เพิ่มทีละเครื่อง'), _('ถ่ายรูปให้ระบบอ่าน หรือกรอกเอง')),
+  ('repairs.import_sheet', 'bi-table', _('เพิ่มหลายเครื่อง'), _('นำเข้าจาก Google Sheet')),
+  ('repairs.import_pdf', 'bi-file-earmark-pdf', _('เพิ่มด้วย PDF'), _('อ่านแบบฟอร์มส่งมอบอุปกรณ์')),
+] %}
 <nav class="intake-tabs mb-3" aria-label="{{ _('วิธีรับเครื่อง') }}">
-  <a class="intake-tab {{ 'active' if request.endpoint == 'repairs.create' }}" href="{{ url_for('repairs.create') }}"
-     {% if request.endpoint == 'repairs.create' %}aria-current="page"{% endif %}>
-    <i class="bi bi-phone"></i><span><b>{{ _('เพิ่มทีละเครื่อง') }}</b><small>{{ _('ถ่ายรูปให้ระบบอ่าน หรือกรอกเอง') }}</small></span></a>
-  <a class="intake-tab {{ 'active' if request.endpoint == 'repairs.import_sheet' }}" href="{{ url_for('repairs.import_sheet') }}"
-     {% if request.endpoint == 'repairs.import_sheet' %}aria-current="page"{% endif %}>
-    <i class="bi bi-table"></i><span><b>{{ _('เพิ่มหลายเครื่อง') }}</b><small>{{ _('นำเข้าจาก Google Sheet') }}</small></span></a>
-  {% set pdf_tab = request.endpoint == 'repairs.import_pdf' %}
-  <a class="intake-tab {{ 'active' if pdf_tab }}" href="{{ url_for('repairs.import_pdf') }}" {% if pdf_tab %}aria-current="page"{% endif %}>
-    <i class="bi bi-file-earmark-pdf"></i><span><b>{{ _('เพิ่มด้วย PDF') }}</b><small>{{ _('อ่านแบบฟอร์มส่งมอบอุปกรณ์') }}</small></span></a>
+  <ul class="nav nav-underline flex-nowrap">
+    {% for endpoint, icon, label, hint in intake_modes %}
+    {% set is_active = request.endpoint == endpoint %}
+    <li class="nav-item">
+      <a class="nav-link intake-tab {{ 'active' if is_active }}" href="{{ url_for(endpoint) }}" title="{{ hint }}"
+         {% if is_active %}aria-current="page"{% endif %}>
+        <i class="bi {{ icon }}"></i><span>{{ label }}</span></a>
+    </li>
+    {% endfor %}
+  </ul>
 </nav>
