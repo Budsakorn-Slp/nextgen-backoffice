@@ -651,6 +651,7 @@ def import_sheet():
         "repairs/import_sheet.html", form=FlaskForm(), text=text, opts=opts, preview=preview, error=error,
         done=done, companies=intake.companies(opts["customer_id"]), qcs=master.named_list("qc", active_only=True),
         sheet_url=sheet_url, columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
+        template_rows=sheet_import.template_rows(),
         sample=sheet_import.template_csv().decode("utf-8").lstrip("\ufeff").replace(",", "\t"),
     ), status
 

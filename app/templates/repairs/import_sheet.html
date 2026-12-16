@@ -132,6 +132,41 @@
         {% if preview.failed %}<span class="ov-chip import-chip-red">{{ _('ข้าม') }} {{ preview.failed }}</span>{% endif %}
       </div>
     </div>
+    {% if preview.notices %}
+    <div class="import-notices mb-3" role="status">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        {% if preview.format_problem %}
+        <button class="btn btn-template-hint" type="button" data-bs-toggle="collapse" data-bs-target="#template-hint"
+                aria-expanded="false" aria-controls="template-hint" title="{{ _('ดูตัวอย่างเทมเพลตที่ถูกต้อง') }}"
+                aria-label="{{ _('ดูตัวอย่างเทมเพลตที่ถูกต้อง') }}"><i class="bi bi-exclamation-triangle-fill"></i></button>
+        <span class="fw-semibold">{{ _('รูปแบบชีตไม่ตรงกับเทมเพลต') }}</span>
+        <span class="small text-secondary">· {{ _('กดไอคอนเพื่อดูตัวอย่างเทมเพลต') }}</span>
+        {% else %}<span class="fw-semibold"><i class="bi bi-info-circle"></i> {{ _('หมายเหตุการอ่านชีต') }}</span>{% endif %}
+      </div>
+      <ul class="mb-0 small">
+        {% for n in preview.notices %}
+        <li class="import-notice-{{ n.level }}"><i class="bi {{ {'danger': 'bi-x-circle-fill', 'warning': 'bi-exclamation-triangle-fill'}.get(n.level, 'bi-info-circle') }}"></i> {{ _(n.message) }}</li>
+        {% endfor %}
+      </ul>
+      {% if preview.format_problem %}
+      <div class="collapse mt-3" id="template-hint">
+        <div class="small fw-semibold mb-1">{{ _('ตัวอย่างเทมเพลตที่ถูกต้อง — หัวตารางอยู่บรรทัดแรก ชื่อคอลัมน์ตามนี้ (ลำดับสลับได้)') }}</div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered small mb-2 import-cols bg-white">
+            <thead><tr>{% for col in columns %}<th>{{ _(col[1]) }}</th>{% endfor %}</tr></thead>
+            <tbody>{% for row in template_rows %}<tr>{% for v in row %}<td>{{ v or '' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+          </table>
+        </div>
+        <ul class="small text-secondary mb-2">
+          <li>{{ _('ไม่ต้องมีชื่อล็อต / ชื่อเอกสารเหนือหัวตาราง และไม่ต้องมีแถวรวมท้ายตาราง') }}</li>
+          <li>{{ _('ตั้งคอลัมน์ SN และ IMEI เป็น "ข้อความ" ก่อนวางเลข เพื่อไม่ให้ Excel ปัดเลข') }}</li>
+          <li>{{ _('นำเข้า 1 ครั้ง = 1 บริษัท (เลือกที่ด้านบน) ถ้ามีหลายบริษัทให้แยกชีต') }}</li>
+        </ul>
+        <a class="btn btn-sm btn-light" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
     {% if preview.too_many %}<div class="alert alert-warning small">{{ _('ข้อมูลเกิน') }} {{ max_rows }} {{ _('แถว — แสดงและนำเข้าเฉพาะ') }} {{ max_rows }} {{ _('แถวแรก') }}</div>{% endif %}
     {% if not preview.rows %}
       <div class="text-secondary text-center py-4">{{ _('ไม่พบข้อมูล — วางข้อมูลจากชีตในช่องด้านบนก่อน') }}</div>

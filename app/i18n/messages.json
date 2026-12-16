@@ -51,6 +51,10 @@
   "en": "IMEI 1 and IMEI 2 must differ",
   "zh": "IMEI 1 和 IMEI 2 不能相同"
  },
+ "IMEI {n} เครื่องลงท้ายด้วย 000000 — คอลัมน์ IMEI ในชีตถูกตั้งเป็นตัวเลข Excel จึงปัดเลขท้ายทิ้ง ให้ตั้งคอลัมน์เป็น \"ข้อความ\" แล้วใส่เลขใหม่": {
+  "en": "{n} IMEI(s) end in 000000 — the IMEI column is formatted as a number so Excel rounded off the last digits; format it as \"Text\" and re-enter",
+  "zh": "{n} 个 IMEI 以 000000 结尾 — IMEI 列被设为数字，Excel 截掉了末位；请设为\"文本\"后重新输入"
+ },
  "IMEI ต้องมี 15 หลัก (กรอกมา {len} หลัก)": {
   "en": "IMEI must have 15 digits ({len} entered)",
   "zh": "IMEI 必须为 15 位（已输入 {len} 位）"
@@ -59,9 +63,17 @@
   "en": "IMEI must be numeric",
   "zh": "IMEI 必须为数字"
  },
+ "IMEI ถูกแปลงเป็นเลขยกกำลัง (เช่น 3.5E+14) — ตั้งคอลัมน์ IMEI ในชีตเป็น \"ข้อความ\" แล้วใส่เลขใหม่": {
+  "en": "IMEI was turned into scientific notation (e.g. 3.5E+14) — format the IMEI column as \"Text\" and re-enter",
+  "zh": "IMEI 被转成科学计数法（如 3.5E+14）— 请把 IMEI 列设为\"文本\"后重新输入"
+ },
  "IMEI ที่อ่านได้ไม่ผ่านการตรวจเลขท้าย อาจมีตัวเลขอ่านผิด 1 ตัว — เทียบกับสติ๊กเกอร์แล้วแก้ก่อนบันทึก": {
   "en": "The IMEI read failed its check digit — one digit may be misread. Compare with the sticker and fix it before saving",
   "zh": "读取的 IMEI 未通过校验位，可能有 1 位数字读错 — 请对照贴纸修正后再保存"
+ },
+ "IMEI ลงท้ายด้วย 000000 — เลขท้ายน่าจะหายเพราะ Excel ปัดเลข": {
+  "en": "IMEI ends in 000000 — last digits were likely rounded off by Excel",
+  "zh": "IMEI 以 000000 结尾 — 末位可能被 Excel 截掉"
  },
  "IMEI ไม่ผ่านการตรวจเลขท้าย (checksum) อาจพิมพ์ผิด": {
   "en": "IMEI failed the checksum — possibly mistyped",
@@ -186,6 +198,10 @@
  "กดที่แถวเพื่อดูรายละเอียด": {
   "en": "Click a row for details",
   "zh": "点击行查看详情"
+ },
+ "กดไอคอนเพื่อดูตัวอย่างเทมเพลต": {
+  "en": "Click the icon to see the template example",
+  "zh": "点击图标查看模板示例"
  },
  "กรอก SN หรือ IMEI เพื่อค้นหา": {
   "en": "Enter SN or IMEI to search",
@@ -515,6 +531,10 @@
   "en": "Skipped",
   "zh": "跳过"
  },
+ "ข้าม {n} แถวที่ไม่ใช่ข้อมูลเครื่อง (ไม่มีรุ่น อาการ SN และ IMEI) เช่น {sample}": {
+  "en": "Skipped {n} row(s) that are not devices (no model, symptom, SN or IMEI), e.g. {sample}",
+  "zh": "跳过 {n} 行非设备数据（无型号、故障、SN、IMEI），如 {sample}"
+ },
  "คนรับงาน / QC": {
   "en": "Intake staff / QC",
   "zh": "收机员 / QC"
@@ -538,6 +558,18 @@
  "ความจุ / สี": {
   "en": "Capacity / colour",
   "zh": "容量 / 颜色"
+ },
+ "คอลัมน์ \"{name}\" ไม่ใช่คอลัมน์ของเทมเพลต — ไม่ได้นำเข้า": {
+  "en": "Column \"{name}\" is not a template column — not imported",
+  "zh": "\"{name}\"不是模板列 — 未导入"
+ },
+ "คอลัมน์ \"{name}\" ไม่ได้ใช้ — ทุกเครื่องในชุดนี้เข้าบริษัทที่เลือกด้านบน ถ้ามีหลายบริษัทให้แยกนำเข้าทีละบริษัท": {
+  "en": "Column \"{name}\" is not used — every device in this batch goes to the company selected above; import each company separately",
+  "zh": "\"{name}\"列不使用 — 本批所有设备归入上方所选公司；多个公司请分开导入"
+ },
+ "คอลัมน์ที่ {n} ไม่มีหัวตาราง แต่มีข้อมูล (เช่น \"{v}\") — ไม่ได้นำเข้า": {
+  "en": "Column {n} has no header but contains data (e.g. \"{v}\") — not imported",
+  "zh": "第 {n} 列没有表头但有数据（如\"{v}\"）— 未导入"
  },
  "คอลัมน์ที่ระบบอ่าน (เรียงตามนี้ หรือมีหัวตารางชื่อเดียวกันก็ได้)": {
   "en": "Columns read (in this order, or with the same header names)",
@@ -947,6 +979,10 @@
   "en": "View",
   "zh": "查看"
  },
+ "ดูตัวอย่างเทมเพลตที่ถูกต้อง": {
+  "en": "Show the correct template example",
+  "zh": "查看正确模板示例"
+ },
  "ดูรายการ": {
   "en": "Show items",
   "zh": "查看明细"
@@ -999,6 +1035,10 @@
   "en": "Preview before import",
   "zh": "导入前预览"
  },
+ "ตัวอย่างเทมเพลตที่ถูกต้อง — หัวตารางอยู่บรรทัดแรก ชื่อคอลัมน์ตามนี้ (ลำดับสลับได้)": {
+  "en": "Correct template example — header on the first line with these column names (any order)",
+  "zh": "正确模板示例 — 表头在第一行，列名如下（顺序可调）"
+ },
  "ตัวอย่างเอกสาร PDF": {
   "en": "PDF document preview",
   "zh": "PDF 文件预览"
@@ -1014,6 +1054,10 @@
  "ตัวเลข 15 หลัก สแกนบาร์โค้ดใส่ได้": {
   "en": "15 digits — barcode scanning works",
   "zh": "15 位数字，可扫码输入"
+ },
+ "ตั้งคอลัมน์ SN และ IMEI เป็น \"ข้อความ\" ก่อนวางเลข เพื่อไม่ให้ Excel ปัดเลข": {
+  "en": "Format the SN and IMEI columns as \"Text\" before entering numbers so Excel does not round them",
+  "zh": "输入前把 SN 和 IMEI 列设为\"文本\"，避免 Excel 截断数字"
  },
  "ตั้งค่าระบบ": {
   "en": "System settings",
@@ -1235,6 +1279,10 @@
   "en": "Import",
   "zh": "导入"
  },
+ "นำเข้า 1 ครั้ง = 1 บริษัท (เลือกที่ด้านบน) ถ้ามีหลายบริษัทให้แยกชีต": {
+  "en": "One import = one company (chosen above); split the sheet if there are several companies",
+  "zh": "一次导入 = 一家公司（上方选择）；多家公司请拆分表格"
+ },
  "นำเข้า Google Sheets": {
   "en": "Google Sheets import",
   "zh": "Google 表格导入"
@@ -1274,6 +1322,14 @@
  "บทบาทและสิทธิ์": {
   "en": "Roles & permissions",
   "zh": "角色与权限"
+ },
+ "บรรทัดบนสุดมีวันที่ {d} แต่ชีตไม่มีคอลัมน์ \"วันที่\" — ถ้าเป็นวันรับเครื่อง ให้เลือกในช่อง \"วันที่รับ (ถ้าในชีตว่าง)\" ด้านบน": {
+  "en": "The top line has the date {d} but the sheet has no \"Date\" column — if it is the received date, set it in \"Received date (if blank in sheet)\" above",
+  "zh": "顶部有日期 {d}，但表格没有\"日期\"列 — 如是收机日期，请在上方\"收机日期（表格为空时）\"中选择"
+ },
+ "บรรทัดแรกของชีตไม่ใช่หัวตาราง (\"{title}\") — ระบบข้าม {n} บรรทัดบนให้แล้ว ครั้งต่อไปให้หัวตารางอยู่บรรทัดแรก": {
+  "en": "The first line is not the header (\"{title}\") — skipped {n} line(s) above it; next time put the header on the first line",
+  "zh": "第一行不是表头（\"{title}\"）— 已跳过上方 {n} 行；下次请把表头放在第一行"
  },
  "บริษัท": {
   "en": "Company",
@@ -2471,6 +2527,10 @@
   "en": "Image resolution is too high",
   "zh": "图片分辨率过高"
  },
+ "รูปแบบชีตไม่ตรงกับเทมเพลต": {
+  "en": "Sheet layout doesn't match the template",
+  "zh": "表格格式与模板不符"
+ },
  "รูปแบบวันที่ไม่ถูกต้อง (วว/ดด/ปปปป)": {
   "en": "Invalid date format (dd/mm/yyyy)",
   "zh": "日期格式不正确（日/月/年）"
@@ -3014,6 +3074,10 @@
  "หมายเหตุ (ถ้ามี)": {
   "en": "Note (optional)",
   "zh": "备注（选填）"
+ },
+ "หมายเหตุการอ่านชีต": {
+  "en": "Notes on reading the sheet",
+  "zh": "读取表格说明"
  },
  "หมายเหตุปิดงาน": {
   "en": "Closing note",
@@ -4251,6 +4315,10 @@
   "en": "Mismatch",
   "zh": "不一致"
  },
+ "ไม่ต้องมีชื่อล็อต / ชื่อเอกสารเหนือหัวตาราง และไม่ต้องมีแถวรวมท้ายตาราง": {
+  "en": "No lot or document title above the header, and no total row at the end",
+  "zh": "表头上方不要放批次/文件标题，末尾不要放合计行"
+ },
  "ไม่บังคับ": {
   "en": "Optional",
   "zh": "可选"
@@ -4359,6 +4427,10 @@
   "en": "Note not found",
   "zh": "未找到备注"
  },
+ "ไม่พบหัวตาราง — ระบบอ่านตามลำดับคอลัมน์ของเทมเพลต ถ้าคอลัมน์ในชีตเรียงไม่ตรงตัวอย่าง ข้อมูลจะเข้าผิดช่อง ให้ใส่หัวตารางตามเทมเพลตไว้บรรทัดแรก": {
+  "en": "No header row found — columns are read in template order; if the sheet's columns differ, data lands in the wrong fields. Put the template header on the first line",
+  "zh": "未找到表头 — 系统按模板列顺序读取；若表格列顺序不同，数据会错位。请把模板表头放在第一行"
+ },
  "ไม่พบอาการ": {
   "en": "Condition not found",
   "zh": "未找到状况"
@@ -4386,6 +4458,18 @@
  "ไม่มีการเปลี่ยนแปลง": {
   "en": "No changes",
   "zh": "无变更"
+ },
+ "ไม่มีคอลัมน์ \"{name}\" ซึ่งต้องมี — เพิ่มคอลัมน์ตามเทมเพลต": {
+  "en": "Required column \"{name}\" is missing — add it as in the template",
+  "zh": "缺少必需的\"{name}\"列 — 请按模板添加"
+ },
+ "ไม่มีคอลัมน์ \"ร้านซ่อม\" — ถ้าในระบบมีร้านเดียว จะใช้ร้านนั้นให้": {
+  "en": "No \"Repair shop\" column — if there is only one shop, it is used",
+  "zh": "没有\"维修店\"列 — 若系统只有一家店则自动使用"
+ },
+ "ไม่มีคอลัมน์ SN และ IMEI — ระบบหาเครื่องเดิมไม่ได้": {
+  "en": "No SN or IMEI column — existing devices can't be matched",
+  "zh": "没有 SN 和 IMEI 列 — 无法匹配已有设备"
  },
  "ไม่มีงานซ่อม": {
   "en": "No repair jobs",

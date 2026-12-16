@@ -57,6 +57,12 @@ _HEADERS = {
     "วันที่": "date", "วันที่รับ": "date", "date": "date",
     "หมายเหตุ": "note", "note": "note",
 }
+# หัวคอลัมน์ที่พบบ่อยแต่ระบบไม่ได้ใช้ → แจ้งเหตุผลให้ผู้นำเข้า
+_COMPANY_HEADERS = {"บริษัท", "ลูกค้า", "company", "customer", "ชื่อบริษัท", "ชื่อลูกค้า"}
+HEADER_SCAN = 5  # หาหัวตารางใน 5 บรรทัดแรก (ชีตมักมีชื่อล็อต / ชื่อเอกสารอยู่บนสุด)
+_REQUIRED = (("model", "รุ่น"), ("symptom", "อาการ"))
+_ZEROED_IMEI = re.compile(r"\d{9}0{6}")  # Excel ปัดเลข 15 หลักเป็น ...000000
+_SCI = re.compile(r"\d[.,]?\d*E\+?\d+", re.I)  # 3.54564E+14
 
 
 @dataclass
@@ -86,10 +92,22 @@ class Row:
 
 
 @dataclass
+class Notice:
+    level: str     # danger = อ่านผิดช่อง / ขาดคอลัมน์จำเป็น · warning = ข้อมูลอาจผิด · info = ระบบจัดการให้แล้ว
+    message: str
+
+
+@dataclass
 class Preview:
     rows: list[Row]
     header: bool
     too_many: bool = False
+    notices: list[Notice] = field(default_factory=list)
+
+    @property
+    def format_problem(self) -> bool:
+        """รูปแบบชีตไม่ตรงเทมเพลต → แสดงตัวอย่างเทมเพลตที่ถูกต้อง"""
+        return any(n.level in ("danger", "warning") for n in self.notices)
 
     @property
     def ready(self) -> list[Row]:
@@ -140,6 +158,56 @@ def _columns(first: list[str]) -> tuple[list[str | None], bool]:
     if sum(1 for m in mapped if m) >= 2:
         return mapped, True
     return [c for c, _, _ in COLUMNS], False
+
+
+def _find_header(table: list[list[str]]) -> int | None:
+    """บรรทัดที่เป็นหัวตาราง (ใน HEADER_SCAN บรรทัดแรก) หรือ None ถ้าไม่มีหัวตาราง"""
+    for i, row in enumerate(table[:HEADER_SCAN]):
+        if _columns(row)[1]:
+            return i
+    return None
+
+
+def _format_notices(table: list[list[str]], start: int | None, cols: list[str | None],
+                    default_date: date | None) -> list[Notice]:
+    """ตรวจรูปแบบชีตเทียบกับเทมเพลต → ข้อความบอกว่าไม่ตรงตรงไหน ต้องแก้อย่างไร"""
+    out: list[Notice] = []
+    if start is None:
+        out.append(Notice("warning", "ไม่พบหัวตาราง — ระบบอ่านตามลำดับคอลัมน์ของเทมเพลต "
+                                     "ถ้าคอลัมน์ในชีตเรียงไม่ตรงตัวอย่าง ข้อมูลจะเข้าผิดช่อง ให้ใส่หัวตารางตามเทมเพลตไว้บรรทัดแรก"))
+        return out
+    if start:
+        title = " ".join(c for c in table[0] if c)[:80]
+        out.append(Notice("warning", f"บรรทัดแรกของชีตไม่ใช่หัวตาราง (\"{title}\") — ระบบข้าม {start} บรรทัดบนให้แล้ว "
+                                     "ครั้งต่อไปให้หัวตารางอยู่บรรทัดแรก"))
+        if "date" not in cols and default_date is None:
+            for row in table[:start]:
+                m = re.search(r"\d{1,2}/\d{1,2}/\d{2,4}", " ".join(row))
+                if m:
+                    out.append(Notice("warning", f"บรรทัดบนสุดมีวันที่ {m.group(0)} แต่ชีตไม่มีคอลัมน์ \"วันที่\" — "
+                                                 "ถ้าเป็นวันรับเครื่อง ให้เลือกในช่อง \"วันที่รับ (ถ้าในชีตว่าง)\" ด้านบน"))
+                    break
+    header, body = table[start], table[start + 1:]
+    for i, name in enumerate(header):
+        has_data = any(i < len(r) and r[i] for r in body)
+        if cols[i] or not has_data:
+            continue
+        if not name:
+            sample = next(r[i] for r in body if i < len(r) and r[i])
+            out.append(Notice("warning", f"คอลัมน์ที่ {i + 1} ไม่มีหัวตาราง แต่มีข้อมูล (เช่น \"{sample[:40]}\") — ไม่ได้นำเข้า"))
+        elif _key(name) in _COMPANY_HEADERS:
+            out.append(Notice("warning", f"คอลัมน์ \"{name}\" ไม่ได้ใช้ — ทุกเครื่องในชุดนี้เข้าบริษัทที่เลือกด้านบน "
+                                         "ถ้ามีหลายบริษัทให้แยกนำเข้าทีละบริษัท"))
+        else:
+            out.append(Notice("warning", f"คอลัมน์ \"{name}\" ไม่ใช่คอลัมน์ของเทมเพลต — ไม่ได้นำเข้า"))
+    for key, label in _REQUIRED:
+        if key not in cols:
+            out.append(Notice("danger", f"ไม่มีคอลัมน์ \"{label}\" ซึ่งต้องมี — เพิ่มคอลัมน์ตามเทมเพลต"))
+    if "sn" not in cols and "imei" not in cols:
+        out.append(Notice("warning", "ไม่มีคอลัมน์ SN และ IMEI — ระบบหาเครื่องเดิมไม่ได้"))
+    if "shop" not in cols:
+        out.append(Notice("info", "ไม่มีคอลัมน์ \"ร้านซ่อม\" — ถ้าในระบบมีร้านเดียว จะใช้ร้านนั้นให้"))
+    return out
 
 
 # ---------------------------------------------------------------- จับคู่ค่า
@@ -197,8 +265,10 @@ def parse(text: str, default_date: date | None = None) -> Preview:
     table = _cells(text)
     if not table:
         return Preview([], False)
-    cols, header = _columns(table[0])
-    body = table[1:] if header else table
+    start = _find_header(table)
+    cols, header = _columns(table[start if start is not None else 0])
+    notices = _format_notices(table, start, cols, default_date)
+    body = table[start + 1:] if start is not None else table
     too_many = len(body) > MAX_ROWS
     body = body[:MAX_ROWS]
 
@@ -210,12 +280,17 @@ def parse(text: str, default_date: date | None = None) -> Preview:
 
     rows: list[Row] = []
     seen: dict[str, int] = {}
+    skipped: list[str] = []
+    zeroed = 0
     for i, cells in enumerate(body, start=1):
         raw: dict[str, str] = {}
         for col, value in zip(cols, cells):
             if col and value and not raw.get(col):
                 raw[col] = value
         if not any(v for k, v in raw.items() if k != "no"):
+            continue
+        if not any(raw.get(k) for k in ("model", "symptom", "sn", "imei", "imei2")):
+            skipped.append(next(v for v in raw.values() if v))  # แถวสรุป เช่น "รวมราคา"
             continue
         r = Row(line=int(raw["no"]) if raw.get("no", "").isdigit() else i, raw=raw)
         rows.append(r)
@@ -238,6 +313,8 @@ def parse(text: str, default_date: date | None = None) -> Preview:
 
         # SN / IMEI (ช่อง IMEI ใส่ 2 เลขคั่นด้วย / , หรือเว้นวรรคได้)
         r.sn = re.sub(r"\s", "", raw.get("sn", "")).upper()
+        if _SCI.search(raw.get("imei", "")) or _SCI.search(raw.get("imei2", "")):
+            r.errors.append("IMEI ถูกแปลงเป็นเลขยกกำลัง (เช่น 3.5E+14) — ตั้งคอลัมน์ IMEI ในชีตเป็น \"ข้อความ\" แล้วใส่เลขใหม่")
         imeis = [normalize_imei(x) for x in re.split(r"[/,;\s]+", raw.get("imei", "")) if x.strip()]
         if raw.get("imei2"):
             imeis.append(normalize_imei(raw["imei2"]))
@@ -246,8 +323,11 @@ def parse(text: str, default_date: date | None = None) -> Preview:
         imeis = [x for x in imeis if x]
         r.imei1 = imeis[0] if imeis else ""
         r.imei2 = imeis[1] if len(imeis) > 1 else ""
+        if any(_ZEROED_IMEI.fullmatch(x) for x in imeis):
+            zeroed += 1
+            r.warnings.append("IMEI ลงท้ายด้วย 000000 — เลขท้ายน่าจะหายเพราะ Excel ปัดเลข")
         for x in imeis:
-            problem = imei_problem(x)
+            problem = None if _ZEROED_IMEI.fullmatch(x) else imei_problem(x)
             if problem:
                 r.warnings.append(problem)
         if not r.sn and not r.imei1:
@@ -296,7 +376,14 @@ def parse(text: str, default_date: date | None = None) -> Preview:
                     r.errors.append(f"เครื่องนี้มีงานค้างอยู่แล้ว {open_jobs[0].repair_code} (อาจนำเข้าซ้ำ)")
                 else:
                     r.warnings.append(f"มีเครื่องนี้ในระบบแล้ว ({device.customer.full_name}) — จะเปิดงานใหม่ให้เครื่องเดิม")
-    return Preview(rows, header, too_many)
+    if skipped:
+        sample = ", ".join(f"\"{v[:30]}\"" for v in skipped[:3])
+        notices.append(Notice("info", f"ข้าม {len(skipped)} แถวที่ไม่ใช่ข้อมูลเครื่อง (ไม่มีรุ่น อาการ SN และ IMEI) เช่น {sample}"))
+    if zeroed:
+        notices.append(Notice("warning", f"IMEI {zeroed} เครื่องลงท้ายด้วย 000000 — คอลัมน์ IMEI ในชีตถูกตั้งเป็นตัวเลข "
+                                         "Excel จึงปัดเลขท้ายทิ้ง ให้ตั้งคอลัมน์เป็น \"ข้อความ\" แล้วใส่เลขใหม่"))
+    notices.sort(key=lambda n: ("danger", "warning", "info").index(n.level))
+    return Preview(rows, header, too_many, notices)
 
 
 def _device_data(r: Row) -> DeviceData:
@@ -358,10 +445,15 @@ def run(text: str, customer_id: int | None, qc_id: int | None, default_date: dat
     return result
 
 
+def template_rows() -> list[list[str]]:
+    """แถวตัวอย่างของเทมเพลต (ไม่รวมหัวตาราง)"""
+    return [[ex for _, _, ex in COLUMNS],
+            ["2", "15 Pro Max", "512GB", "Natural Titanium", "", "", "ค้างโลโก้", "ORI", "ส่งไป YB", "14/11/69"]]
+
+
 def template_csv() -> bytes:
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow([label for _, label, _ in COLUMNS])
-    w.writerow([ex for _, _, ex in COLUMNS])
-    w.writerow(["2", "15 Pro Max", "512GB", "Natural Titanium", "", "", "ค้างโลโก้", "ORI", "ส่งไป YB", "14/11/69"])
+    w.writerows(template_rows())
     return ("﻿" + out.getvalue()).encode("utf-8")

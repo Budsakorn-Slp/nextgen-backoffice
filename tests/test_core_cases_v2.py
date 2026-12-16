@@ -409,3 +409,42 @@ def test_ih_01_intake_history_and_received_time(app, client, job):
     # รายการซ่อม: มีคอลัมน์วันเวลารับเครื่อง (วันที่ + เวลา)
     listing = client.get("/repairs").get_data(as_text=True)
     assert "วันเวลารับเครื่อง" in listing and received.strftime("%H:%M") in listing
+
+
+def test_im_04_sheet_layout_notices_and_template_hint(app, client, job):
+    """ชีตที่มีชื่อล็อตเหนือหัวตาราง / คอลัมน์เกิน / แถวรวม / IMEI ถูก Excel ปัด → แจ้งว่าไม่ตรงตรงไหน + ตัวอย่างเทมเพลต"""
+    text = "\n".join([
+        "ส่งซ่อมYB ล็อต 70 26/11/69,,,,,,,,,",
+        "ลำดับ,รุ่น,ความจุ,สี,SN,IMEI,อาการ,ORI/NON,สถานะ,",
+        "1,15 Plus,128 GB,Pink,SNLAY00001,354564000000000,จอเสีย,NON,รอส่งYB,luoin",
+        "2,15 Plus,128 GB,Black,SNLAY00002,3.54564E+14,จอเสีย,NON,รอส่งYB,mint",
+        ",,,,,,,รวมราคา,,",
+    ])
+    with app.app_context():
+        p = si.parse(text)
+        msgs = [n.message for n in p.notices]
+        assert p.header and len(p.rows) == 2 and p.format_problem
+        assert any("ส่งซ่อมYB ล็อต 70 26/11/69" in m and "ข้าม 1 บรรทัด" in m for m in msgs)
+        assert any("วันที่ 26/11/69" in m for m in msgs)  # วันที่อยู่ในหัวชีต แต่ไม่มีคอลัมน์วันที่
+        assert any('คอลัมน์ "สถานะ"' in m for m in msgs)
+        assert any("คอลัมน์ที่ 10" in m and "luoin" in m for m in msgs)
+        assert any("รวมราคา" in m for m in msgs) and any("IMEI 1 เครื่องลงท้ายด้วย 000000" in m for m in msgs)
+        assert p.rows[0].ok and any("000000" in w for w in p.rows[0].warnings)
+        assert not any("checksum" in w for w in p.rows[0].warnings)
+        assert not p.rows[1].ok and "เลขยกกำลัง" in p.rows[1].errors[0]
+        assert p.notices[0].level == "warning" and p.notices[-1].level == "info"  # เรียงจากเรื่องสำคัญก่อน
+        # เทมเพลตถูกต้อง → ไม่มีคำเตือนรูปแบบ
+        ok = si.parse(si.template_csv().decode("utf-8"))
+        assert not ok.format_problem and all(r.ok for r in ok.rows)
+        # ขาดคอลัมน์จำเป็น / ไม่มีหัวตาราง / คอลัมน์บริษัท
+        p = si.parse("ลำดับ,SN,IMEI,บริษัท\n1,SNX,,LOUIN")
+        assert p.notices[0].level == "danger" and 'ไม่มีคอลัมน์ "รุ่น"' in p.notices[0].message
+        assert any('คอลัมน์ "บริษัท" ไม่ได้ใช้' in n.message for n in p.notices)
+        assert "ไม่พบหัวตาราง" in si.parse("1,15 Plus,,,SNY,,จอ").notices[0].message
+
+    login(client, "staff1")
+    token = csrf_token(client, "/repairs/import")
+    page = client.post("/repairs/import", data={"csrf_token": token, "sheet_text": text, "action": "preview",
+                                                "customer_id": job["co"]}).get_data(as_text=True)
+    assert "รูปแบบชีตไม่ตรงกับเทมเพลต" in page and "ตัวอย่างเทมเพลตที่ถูกต้อง" in page
+    assert "16 Pro Max" in page  # แถวตัวอย่างของเทมเพลต
