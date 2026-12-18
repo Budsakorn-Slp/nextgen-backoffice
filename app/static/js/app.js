@@ -179,7 +179,7 @@
     var all = $form.find("[data-bulk-all]").prop("checked");
     var n = $(".bulk-check:checked").length;
     $(".bulk-check, [data-bulk-page]").prop("disabled", all);
-    $form.find("[data-bulk-count]").text(all ? $form.find("[data-bulk-all]").data("total") : n);
+    $("[data-bulk-count]").text(all ? $form.find("[data-bulk-all]").data("total") : n);  // แถบเลือก + modal ลบ
     $form.find("[data-bulk-submit]").prop("disabled", !all && !n);
   }
   $(document).on("change", "[data-bulk-page]", function () {

@@ -58,6 +58,7 @@ DEFAULT_ROLES: dict[str, dict] = {
             ("customers", "view"), ("customers", "create"), ("customers", "edit"),
             ("devices", "view"), ("devices", "create"), ("devices", "edit"),
             ("repairs", "view"), ("repairs", "create"), ("repairs", "edit"),
+            ("repairs", "delete"),  # ลบงาน = ซ่อนจากรายการ (ข้อมูลยังเก็บไว้ ค้นหาเจอ)
             ("ocr", "view"), ("ocr", "create"),
             # ไม่มี price_list / quotations / repairs.view_price → ไม่เห็นราคาเลย (รับงาน + ติ๊กอาการเท่านั้น)
             ("master_data", "view"), ("master_data", "create"), ("master_data", "edit"),  # ข้อมูลรุ่นเครื่อง (บันทึกผู้แก้ล่าสุด)

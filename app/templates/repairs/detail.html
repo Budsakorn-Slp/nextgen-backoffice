@@ -63,6 +63,12 @@
     {% if can('repairs', 'export') %}
     <a class="btn btn-outline-secondary" href="{{ url_for('repairs.export_job', repair_id=repair.id) }}"><i class="bi bi-filetype-pdf"></i> {{ _('ใบสรุปงาน PDF') }}</a>
     {% endif %}
+    {% if can_del %}
+    <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#delete-modal"
+            data-delete-url="{{ url_for('repairs.delete', repair_id=repair.id) }}" data-delete-code="{{ repair.repair_code }}"
+            data-delete-device="{{ repair.device.model_name }}{% if repair.device.serial_number %} · {{ repair.device.serial_number }}{% endif %}"
+            title="{{ _('ลบงานนี้') }}" aria-label="{{ _('ลบงานนี้') }}"><i class="bi bi-trash3"></i></button>
+    {% endif %}
   </div>
 
   {# แผงเปลี่ยนสถานะ (ไม่รวมสถานะปิดงาน) #}
@@ -355,5 +361,6 @@
   </div>
   <div class="col-lg-6">{% include "_history.html" %}</div>
 </div>
+{% if can_del %}{% include "repairs/_delete_modal.html" %}{% endif %}
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/repair_form.js') }}"></script>{% endblock %}

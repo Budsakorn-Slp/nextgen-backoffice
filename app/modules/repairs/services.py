@@ -239,6 +239,25 @@ def delete_repair(repair_id: int, actor_id: int) -> Repair:
     return repair
 
 
+def bulk_delete(repair_ids: list[int], actor_id: int) -> tuple[list[str], list[str]]:
+    """ลบ (ซ่อน) หลายงานพร้อมกันจากรายการ → (เลขงานที่ลบแล้ว, ข้อความงานที่ลบไม่ได้) — บันทึก audit แยกทีละงาน"""
+    ids = list(dict.fromkeys(int(i) for i in repair_ids))
+    if not ids:
+        raise ValidationError("ยังไม่ได้เลือกงาน")
+    if len(ids) > BULK_CLOSE_MAX:
+        raise ValidationError(f"ลบได้ครั้งละไม่เกิน {BULK_CLOSE_MAX} งาน")
+    done, problems = [], []
+    for rid in ids:
+        try:
+            done.append(delete_repair(rid, actor_id).repair_code)
+        except NotFound:
+            continue
+        except ServiceError as e:
+            code = db.session.execute(select(Repair.repair_code).where(Repair.id == rid)).scalar()
+            problems.append(f"{code}: {e.message}")
+    return done, problems
+
+
 def _touch(repair_id: int, actor_id: int | None) -> None:
     """บันทึกเวลา/ผู้แก้ไขล่าสุดของงาน (หมายเหตุ ไฟล์แนบ ฯลฯ) โดยไม่เปลี่ยน version ของฟอร์ม"""
     db.session.execute(update(Repair).where(Repair.id == repair_id)

@@ -279,7 +279,7 @@ def test_intake_flow_via_routes(app, client, setup):
     assert client.get(f"/repairs/{rid}/edit").status_code == 200
 
 
-def test_staff_cannot_set_price_or_delete_images(app, client, staff, setup):
+def test_staff_cannot_set_price_but_can_delete_images(app, client, staff, setup):
     with app.app_context():
         r = _create(setup)
         rs.add_attachments(r.id, [("a.png", _png())], setup["user"])
@@ -288,7 +288,8 @@ def test_staff_cannot_set_price_or_delete_images(app, client, staff, setup):
     login(client, "staff1")
     assert client.get(f"/repairs/{rid}").status_code == 200
     assert post(client, f"/repairs/{rid}/price", {"actual_price": "1", "version": 1}, token_page="/repairs").status_code == 403
-    assert post(client, f"/repairs/{rid}/attachments/{att_id}/delete", {}, token_page="/repairs").status_code == 403
+    # คนรับงาน/QC ลบงานและรูป/วิดีโอได้ (สิทธิ์ลบงานซ่อม — ผู้ใช้ตัดสินใจ 18/12/2569) ลบแบบซ่อน ไฟล์ยังเก็บไว้
+    assert post(client, f"/repairs/{rid}/attachments/{att_id}/delete", {}, token_page="/repairs").status_code == 302
     # STAFF ดูข้อมูลหลัก (รุ่นเครื่อง) ได้ แต่แก้ไม่ได้
     assert client.get("/master-data").status_code == 200
     # QC แก้ข้อมูลรุ่นเครื่องได้ และหน้าแสดงว่าใครแก้ล่าสุด

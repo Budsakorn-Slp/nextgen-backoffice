@@ -31,12 +31,69 @@ def test_list_has_action_column_with_edit_and_trash(client, two):  # noqa: F811
     assert "ยืนยันว่าจะลบงานนี้ ใช่ไหม?" in page
 
 
-def test_staff_sees_pencil_but_no_trash(client, two):  # noqa: F811
-    login(client, "staff1")  # STAFF ไม่มีสิทธิ์ลบงานซ่อม (ค่าเริ่มต้น)
+def test_staff_can_delete_by_default(app, client, two):  # noqa: F811
+    login(client, "staff1")  # คนรับงาน/QC ลบงานได้ (ค่าเริ่มต้น)
     page = client.get("/repairs").get_data(as_text=True)
-    assert "bi-pencil" in page and "data-delete-url" not in page and 'id="delete-modal"' not in page
+    assert "bi-pencil" in page and "data-delete-url" in page and 'id="delete-modal"' in page
+    r = post(client, f"/repairs/{two['jobs'][0]}/delete", {"next": "/repairs"}, token_page="/repairs")
+    assert r.status_code == 302
+    with app.app_context():
+        assert db.session.get(Repair, two["jobs"][0]).deleted_at is not None
+
+
+def test_no_trash_without_delete_permission(app, client, make_user, two):  # noqa: F811
+    from tests.test_core_cases import _role
+    with app.app_context():
+        _role("EDITOR_ONLY", ("repairs", "view"), ("repairs", "edit"))
+    make_user("editor1", "EDITOR_ONLY")
+    login(client, "editor1")
+    page = client.get("/repairs").get_data(as_text=True)
+    assert "bi-pencil" in page and "data-delete-url" not in page and "bulk-delete" not in page
+    detail = client.get(f"/repairs/{two['jobs'][0]}").get_data(as_text=True)
+    assert "data-delete-url" not in detail
     r = post(client, f"/repairs/{two['jobs'][0]}/delete", {"next": "/repairs"}, token_page="/repairs")
     assert r.status_code == 403
+    r = post(client, "/repairs/bulk-delete", {"repair_ids": str(two["jobs"][0])}, token_page="/repairs")
+    assert r.status_code == 403
+
+
+def test_trash_button_on_job_page(app, client, two):  # noqa: F811
+    login(client, "root")
+    jid = two["jobs"][0]
+    page = client.get(f"/repairs/{jid}").get_data(as_text=True)
+    assert f'data-delete-url="/repairs/{jid}/delete"' in page and 'id="delete-modal"' in page
+    r = post(client, f"/repairs/{jid}/delete", {"next": f"/repairs/{jid}?"}, token_page=f"/repairs/{jid}")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/repairs")  # ลบจากหน้างาน → กลับรายการ
+
+
+def test_bulk_delete_selected_jobs(app, client, two):  # noqa: F811
+    login(client, "root")
+    page = client.get("/repairs").get_data(as_text=True)
+    assert 'id="bulk-delete-modal"' in page and 'formaction="/repairs/bulk-delete' in page
+    a1, a2, b1 = two["jobs"]
+    with app.app_context():
+        rs.change_status(b1, _closed_status().id, None, db.session.get(Repair, b1).version, two["user"], True)
+    assert f'value="{b1}" form="bulk-close"' in client.get("/repairs?state=all").get_data(as_text=True)  # งานปิดแล้วก็ลบได้
+    r = client.post("/repairs/bulk-delete?state=all", data={
+        "csrf_token": __import__("tests.conftest", fromlist=["csrf_token"]).csrf_token(client, "/repairs"),
+        "repair_ids": [str(a1), str(b1)]})
+    assert r.status_code == 302 and "state=all" in r.headers["Location"]
+    with app.app_context():
+        assert db.session.get(Repair, a1).deleted_at and db.session.get(Repair, b1).deleted_at
+        assert db.session.get(Repair, a2).deleted_at is None
+        done, problems = rs.bulk_delete([a1], two["user"])
+        assert done == [] and "ถูกลบไปแล้ว" in problems[0]
+
+
+def test_bulk_delete_everything_matching_filter(app, client, two):  # noqa: F811
+    login(client, "root")
+    from tests.conftest import csrf_token
+    r = client.post("/repairs/bulk-delete?q=Alpha+Co", data={
+        "csrf_token": csrf_token(client, "/repairs"), "all_filtered": "1"})
+    assert r.status_code == 302
+    with app.app_context():
+        gone = {rid for rid in two["jobs"] if db.session.get(Repair, rid).deleted_at}
+    assert gone == set(two["jobs"][:2])  # เฉพาะงานของบริษัท A ตามตัวกรอง
 
 
 def test_delete_hides_from_list_but_search_finds_it(app, client, two):  # noqa: F811

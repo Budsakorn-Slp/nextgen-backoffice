@@ -263,7 +263,8 @@ def index():
     batch = import_lots.get(f.batch_id)
     open_matching = db.session.execute(select(func.count()).select_from(
         f.apply(base_stmt(), current_user.id, stale_days).where(Repair.closed_at.is_(None), Repair.deleted_at.is_(None))
-        .with_only_columns(Repair.id).distinct().subquery())).scalar() if can("repairs", "edit") else 0
+        .with_only_columns(Repair.id).distinct().subquery())).scalar() \
+        if can("repairs", "edit") or can("repairs", "delete") else 0
     return render_template("repairs/index.html", pagination=pagination, f=f, statuses=master.statuses(),
                            open_matching=open_matching, form=FlaskForm(),
                            lots=import_lots.choices(f.batch_id), batch=batch,
@@ -303,6 +304,35 @@ def bulk_close():
     return redirect(back)
 
 
+@bp.post("/repairs/bulk-delete")
+@require_permission("repairs", "delete")
+def bulk_delete():
+    """ลบ (ซ่อน) งานที่ติ๊กในรายการ หรือทุกงานที่ยังไม่ปิดตามตัวกรองปัจจุบัน — กลับไปหน้ารายการเดิม"""
+    back = url_for("repairs.index", **request.args.to_dict(flat=True))
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+        return redirect(back)
+    if request.form.get("all_filtered") == "1":
+        f = RepairFilter.from_args(request.args)
+        stmt = (f.apply(base_stmt(), current_user.id, settings_services.get("repair.stale_days"))
+                .where(Repair.closed_at.is_(None), Repair.deleted_at.is_(None)).with_only_columns(Repair.id).distinct()
+                .limit(services.BULK_CLOSE_MAX + 1))
+        ids = list(db.session.execute(stmt).scalars())
+    else:
+        ids = [int(i) for i in request.form.getlist("repair_ids") if i.isdigit()]
+    try:
+        done, problems = services.bulk_delete(ids, current_user.id)
+    except ServiceError as e:
+        flash(e.message, "danger")
+        return redirect(back)
+    if done:
+        flash(f"ลบงานแล้ว {len(done)} งาน (ยังค้นหาเจอ แต่กู้คืนไม่ได้)", "success")
+    if problems:
+        more = f" และอีก {len(problems) - 5} งาน" if len(problems) > 5 else ""
+        flash(f"ลบไม่ได้ {len(problems)} งาน: " + " · ".join(problems[:5]) + more, "warning")
+    return redirect(back)
+
+
 @bp.post("/repairs/<int:repair_id>/delete")
 @require_permission("repairs", "delete")
 def delete(repair_id: int):
@@ -319,7 +349,7 @@ def delete(repair_id: int):
         flash(e.message, "danger")
         return redirect(back)
     flash(f"ลบงาน {repair.repair_code} แล้ว (ยังค้นหาเจอ แต่กู้คืนไม่ได้)", "success")
-    if back.rstrip("/").endswith(f"/repairs/{repair_id}"):
+    if back.split("?")[0].rstrip("/") == f"/repairs/{repair_id}":  # ลบจากหน้างาน → กลับไปรายการ
         back = url_for("repairs.index")
     return redirect(back)
 

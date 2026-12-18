@@ -1,0 +1,27 @@
+{# ยืนยันลบงานซ่อม (ทีละงาน): ปุ่มที่มี data-bs-target="#delete-modal" data-delete-url / data-delete-code / data-delete-device
+   ไม่ลบข้อมูลจริง — ซ่อนจากรายการ ค้นหาเจอ กู้คืนไม่ได้ #}
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-labelledby="delete-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="" data-delete-form>
+      {{ form.hidden_tag() }}
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="delete-modal-title"><i class="bi bi-trash3 text-danger"></i> {{ _('ยืนยันลบงานซ่อม') }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('ปิด') }}"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2">{{ _('ยืนยันว่าจะลบงานนี้ ใช่ไหม?') }}</p>
+        <div class="fw-semibold" data-delete-code></div>
+        <div class="small text-secondary mb-3" data-delete-device></div>
+        <ul class="small text-secondary mb-0">
+          <li>{{ _('งานจะหายจากรายการ แต่ยังค้นหาเจอ (ดูย้อนหลังได้)') }}</li>
+          <li>{{ _('กู้คืนไม่ได้ — ถ้าจะรับเครื่องนี้อีก ให้เปิดเป็นงานใหม่ (ไม่นับว่ารับเครื่องซ้ำ)') }}</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ยกเลิก') }}</button>
+        <button type="submit" class="btn btn-danger"><i class="bi bi-trash3"></i> {{ _('ลบ') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
