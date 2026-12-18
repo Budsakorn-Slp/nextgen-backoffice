@@ -186,7 +186,8 @@
           </table>
         </div>
         <ul class="small text-secondary mb-2">
-          <li>{{ _('ไม่ต้องมีชื่อล็อต / ชื่อเอกสารเหนือหัวตาราง และไม่ต้องมีแถวรวมท้ายตาราง') }}</li>
+          <li>{{ _('แถวบนสุดใส่ Lot และวันที่รับของทั้งล็อตได้ (Lot | 6 | วันที่ | 07-12-69) — ระบบเติมชื่อล็อตและวันที่รับให้') }}</li>
+          <li>{{ _('คอลัมน์หมายเหตุอยู่ท้ายสุด ไม่บังคับ — บันทึกเป็นหมายเหตุของงาน · ไม่ต้องมีแถวรวมท้ายตาราง') }}</li>
           <li>{{ _('ตั้งคอลัมน์ SN และ IMEI เป็น "ข้อความ" ก่อนวางเลข เพื่อไม่ให้ Excel ปัดเลข') }}</li>
           <li>{{ _('นำเข้า 1 ครั้ง = 1 บริษัท (เลือกที่ด้านบน) ถ้ามีหลายบริษัทให้แยกชีต') }}</li>
         </ul>
@@ -229,7 +230,8 @@
             <td data-label="{{ _('รุ่น') }}"><div class="import-model">{% if r.model_id %}{{ r.model_name }}{% else %}<span class="text-danger">{{ r.raw.model or '-' }}</span>{% endif %}</div></td>
             <td data-label="{{ _('ความจุ / สี') }}"><div class="text-nowrap">{{ r.capacity or '-' }}<div class="ov-sub">{{ r.color }}</div></div></td>
             <td data-label="SN / IMEI"><div class="font-monospace small text-nowrap">{{ r.sn or '-' }}<div class="ov-sub">{{ r.imei1 or '-' }}{% if r.imei2 %}<br>{{ r.imei2 }}{% endif %}</div></div></td>
-            <td data-label="{{ _('อาการ') }}"><div class="import-symptom">{{ r.symptom or '-' }}</div></td>
+            <td data-label="{{ _('อาการ') }}"><div class="import-symptom">{{ r.symptom or '-' }}
+              {% if r.note %}<div class="ov-sub"><i class="bi bi-chat-left-text"></i> {{ _('หมายเหตุ') }}: {{ r.note }}</div>{% endif %}</div></td>
             <td data-label="ORI/NON"><div>{{ r.grade or '-' }}</div></td>
             <td data-label="{{ _('ร้าน') }}"><div>{{ r.shop_name or '-' }}</div></td>
             <td data-label="{{ _('วันที่รับ') }}"><div class="text-nowrap">{{ r.received | thai_date if r.received else _('ตอนนำเข้า') }}</div></td>

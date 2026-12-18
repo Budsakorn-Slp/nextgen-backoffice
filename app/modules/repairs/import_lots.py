@@ -36,9 +36,31 @@ def sheet_title(text: str) -> str:
     return " / ".join(ln for ln in lines if ln)[:255]
 
 
+
+def _number(text: str) -> str:
+    """6.00 → 6 (Excel แปลงเลขล็อตเป็นทศนิยม)"""
+    return text[: text.index(".")] if re.fullmatch(r"\d+\.0+", text) else text
+
+
+def lot_fields(text: str) -> tuple[str, str]:
+    """แถวเหนือหัวตารางแบบ "ชื่อ | ค่า" เช่น Lot | 6.00 | วันที่ | 07-12-69 → ("Lot 6", "07-12-69")"""
+    table = sheet_import._cells(text)
+    start = sheet_import._find_header(table)
+    ref, day = "", ""
+    for row in table[: start or 0]:
+        cells = [c for c in row if c]
+        for key, value in zip(cells, cells[1:]):
+            k = sheet_import.lot_key(key)
+            if k in sheet_import.LOT_KEYS and not ref:
+                ref = f"{key.strip().rstrip(':')} {_number(value)}"
+            elif k in sheet_import.LOT_DATE_KEYS and not day:
+                day = value
+    return clean_ref(ref), day
+
+
 def title_date(title: str, today: date) -> date | None:
-    """วันที่แรกในหัวชีต (14/11/69, 14/11/2569 ...) — ข้ามถ้าอ่านไม่ได้หรือเป็นวันในอนาคต"""
-    for m in re.finditer(r"\d{1,2}/\d{1,2}/(?:\d{4}|\d{2})(?!\d)", title or ""):
+    """วันที่แรกในหัวชีต (14/11/69, 07-12-69, 14/11/2569 ...) — ข้ามถ้าอ่านไม่ได้หรือเป็นวันในอนาคต"""
+    for m in re.finditer(r"(?<!\d)\d{1,2}[/.\-]\d{1,2}[/.\-](?:\d{4}|\d{2})(?!\d)", title or ""):
         try:
             day = sheet_import.parse_date(m.group(0))
         except ValueError:

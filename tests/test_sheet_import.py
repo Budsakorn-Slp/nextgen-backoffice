@@ -64,7 +64,7 @@ def test_preview_then_import(app, client, company, staff):
     page = client.get("/repairs/import").get_data(as_text=True)
     assert "ดาวน์โหลดเทมเพลต" in page and 'style="' not in page and "<script>" not in page
     tpl = client.get("/repairs/import/template.csv")
-    assert tpl.status_code == 200 and "รุ่น" in tpl.data.decode("utf-8-sig").splitlines()[0]
+    assert tpl.status_code == 200 and "รุ่น" in tpl.data.decode("utf-8-sig").splitlines()[1]
 
     r = _post(client, {"sheet_text": SHEET, "customer_id": company, "action": "preview"})
     html = r.get_data(as_text=True)
@@ -151,3 +151,69 @@ def test_sheet_id_keeps_only_the_id():
     from app.modules.repairs.sheet_import import sheet_id
     assert sheet_id("https://docs.google.com/spreadsheets/d/1AbCdEfGhIjK_lm-n/edit#gid=0") == "1AbCdEfGhIjK_lm-n"
     assert sheet_id("https://example.com/x") is None
+
+
+def test_note_column_is_last_and_saved_as_job_note(app, client, company, super_admin):
+    """คอลัมน์สุดท้าย "หมายเหตุ" (ไม่บังคับ) → แสดงในตัวอย่าง และบันทึกเป็นหมายเหตุของงาน"""
+    from app.modules.repairs.models import RepairNote
+
+    assert si.COLUMNS[-1][:2] == ("note", "หมายเหตุ")
+    assert si.template_csv().decode("utf-8-sig").splitlines()[1].endswith(",หมายเหตุ")
+    with app.app_context():
+        no_header = si.parse("1\t16 Pro Max\t256GB\tBlack\tSNNOTE0001\t\tจอแตก\tNON\tส่งไป YB\tฝาหลังมีรอย")
+        assert no_header.rows[0].note == "ฝาหลังมีรอย"  # ไม่มีหัวตาราง → ใช้ลำดับเทมเพลต (หมายเหตุอยู่ท้าย)
+        remark = si.parse("รุ่น\tอาการ\tRemarks\n16 Pro Max\tจอแตก\t  ลูกค้า  ขอเร่ง ")
+        assert remark.rows[0].note == "ลูกค้า ขอเร่ง"
+    login(client, "root")
+    sheet = "\n".join([HEADER + "\tหมายเหตุ",
+                       "1\t16 Pro Max\t256GB\tBlack\tSNNOTE0002\t\tจอแตก\tNON\tส่งไป YB\t14/11/69\tเครื่องมีเคสติดมา",
+                       "2\t16 Pro Max\t256GB\tBlack\tSNNOTE0003\t\tค้างโลโก้\tNON\tส่งไป YB\t14/11/69\t"])
+    html = _post(client, {"sheet_text": sheet, "customer_id": company, "action": "preview"}).get_data(as_text=True)
+    assert "เครื่องมีเคสติดมา" in html
+    r = _post(client, {"sheet_text": sheet, "customer_id": company, "action": "import"})
+    assert r.status_code == 302
+    with app.app_context():
+        reps = list(db.session.execute(select(Repair).order_by(Repair.id)).unique().scalars())
+        notes = {n.repair_id: n.body for n in db.session.execute(select(RepairNote)).scalars()}
+        assert notes == {reps[0].id: "เครื่องมีเคสติดมา"}  # แถวที่ไม่มีหมายเหตุไม่สร้างหมายเหตุว่าง
+        rid = reps[0].id
+    assert "เครื่องมีเคสติดมา" in client.get(f"/repairs/{rid}").get_data(as_text=True)
+
+
+# รูปแบบที่ลูกค้าส่งมา (ปรับจากเทมเพลต): แถวบนสุด Lot / วันที่ · ไม่มีคอลัมน์วันที่ · หมายเหตุท้ายสุด
+CLAIM_CSV = "\n".join([
+    "Lot,6.00,วันที่,07-12-69,,,,,,",
+    "ลำดับ,รุ่น,ความจุ,สี,SN,IMEI,อาการ,ORI/NON,ร้านซ่อม,หมายเหตุ",
+    '1,16 Pro Max,256GB,Black Titanium,ABCD1234EFGH,="356789012345672",จอเป็นเส้น,NON,ส่งไป YB,มีเคสติดมา',
+    "2,15 Pro Max,512GB,Natural Titanium,,,ค้างโลโก้,ORI,ส่งไป YB,",
+])
+
+
+def test_claim_layout_with_lot_row_on_top(app, client, company, super_admin):
+    from app.modules.repairs import import_lots
+    from app.modules.repairs.models import ImportBatch
+
+    with app.app_context():
+        p = si.parse(CLAIM_CSV)
+        assert p.header and [r.line for r in p.rows] == [1, 2] and len(p.ready) == 2
+        r1 = p.rows[0]
+        assert (r1.model_name, r1.imei1, r1.note, r1.received) == ("iPhone 16 Pro Max", "356789012345672", "มีเคสติดมา", None)
+        assert import_lots.lot_fields(CLAIM_CSV) == ("Lot 6", "07-12-69")
+        assert import_lots.title_date("07-12-69", date(2026, 12, 18)) == date(2026, 12, 7)
+        assert import_lots.lot_fields("รุ่น,อาการ\n16 Pro Max,จอแตก") == ("", "")
+    # เทมเพลตที่ดาวน์โหลด = รูปแบบเดียวกัน (อ่านกลับได้)
+    tpl = si.template_csv().decode("utf-8-sig")
+    assert tpl.splitlines()[0].startswith("Lot,1,วันที่,") and "วันที่" not in tpl.splitlines()[1]
+    with app.app_context():
+        assert len(si.parse(tpl).ready) == 2
+
+    login(client, "root")
+    html = _post(client, {"sheet_text": CLAIM_CSV, "customer_id": company, "action": "preview"}).get_data(as_text=True)
+    assert 'value="Lot 6"' in html and 'value="2026-12-07"' in html  # เติมชื่อล็อต + วันที่รับจากแถวบนสุด
+    r = _post(client, {"sheet_text": CLAIM_CSV, "customer_id": company, "action": "import", "lot_ref": "Lot 6",
+                       "lot_title_seen": "Lot 6.00 วันที่ 07-12-69", "default_date": "2026-12-07"})
+    assert r.status_code == 302
+    with app.app_context():
+        reps = list(db.session.execute(select(Repair).order_by(Repair.id)).unique().scalars())
+        assert len(reps) == 2 and all(x.received_at.date() == date(2026, 12, 7) for x in reps)
+        assert db.session.execute(select(ImportBatch.lot_ref)).scalar_one() == "Lot 6"

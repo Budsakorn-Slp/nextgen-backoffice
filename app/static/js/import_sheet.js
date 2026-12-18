@@ -7,7 +7,9 @@
 
   function rows() {
     var lines = text.value.split(/\r?\n/).filter(function (l) { return l.trim(); });
-    if (lines.length && /รุ่น|model|imei/i.test(lines[0])) lines.shift();  // หัวตาราง
+    // ข้ามแถวเหนือหัวตาราง (Lot / วันที่) และหัวตาราง
+    var head = lines.slice(0, 5).findIndex(function (l) { return /รุ่น|model|imei/i.test(l); });
+    if (head >= 0) lines = lines.slice(head + 1);
     return lines.length;
   }
   function update() { var n = rows(); count.textContent = n ? t("พบข้อมูล {n} แถว", { n: n }) : ""; }

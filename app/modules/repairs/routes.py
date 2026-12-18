@@ -740,8 +740,9 @@ def _import_lot(text: str, opts: dict) -> dict:
     title = import_lots.sheet_title(text)
     lot = {"title": title, "ref": import_lots.clean_ref(request.form.get("lot_ref")), "date": None, "previous": []}
     if title != request.form.get("lot_title_seen", ""):
-        lot["ref"] = import_lots.clean_ref(title)
-        day = import_lots.title_date(title, local_today())
+        ref, day_text = import_lots.lot_fields(text)  # แถว Lot | 6 | วันที่ | 07-12-69 (เทมเพลต)
+        lot["ref"] = ref or import_lots.clean_ref(title)
+        day = import_lots.title_date(day_text, local_today()) or import_lots.title_date(title, local_today())
         if day and opts["default_date"] is None:
             opts["default_date"] = lot["date"] = day
     return lot

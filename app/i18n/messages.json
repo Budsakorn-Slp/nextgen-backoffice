@@ -619,6 +619,10 @@
   "en": "Columns shown",
   "zh": "显示的列"
  },
+ "คอลัมน์หมายเหตุอยู่ท้ายสุด ไม่บังคับ — บันทึกเป็นหมายเหตุของงาน · ไม่ต้องมีแถวรวมท้ายตาราง": {
+  "en": "The note column is last and optional — saved as a job note · no total row at the bottom",
+  "zh": "备注列在最后，可选 — 保存为工单备注 · 表格末尾无需合计行"
+ },
  "คัดลอกมาแทน": {
   "en": "Copy and replace",
   "zh": "复制并替换"
@@ -3555,6 +3559,10 @@
   "en": "Auto-read",
   "zh": "自动识别"
  },
+ "อ่านเลขล็อตและวันที่รับจากแถวบนสุดแล้ว (ตรวจได้ที่ช่องชื่อล็อตและวันที่รับ)": {
+  "en": "Lot number and receive date were read from the top row (check the lot name and receive date fields)",
+  "zh": "已从首行读取批次号和接收日期（可在批次名称和接收日期栏核对）"
+ },
  "อ่านเอกสาร": {
   "en": "Read document",
   "zh": "读取文件"
@@ -4394,6 +4402,10 @@
  "แถวที่มี": {
   "en": "Rows marked",
   "zh": "标有"
+ },
+ "แถวบนสุดใส่ Lot และวันที่รับของทั้งล็อตได้ (Lot | 6 | วันที่ | 07-12-69) — ระบบเติมชื่อล็อตและวันที่รับให้": {
+  "en": "The top row can hold the lot and its receive date (Lot | 6 | วันที่ | 07-12-69) — the lot name and receive date are filled in for you",
+  "zh": "首行可填写批次和整批接收日期（Lot | 6 | วันที่ | 07-12-69）— 系统会自动填入批次名称和接收日期"
  },
  "แถวแรก": {
   "en": "rows",

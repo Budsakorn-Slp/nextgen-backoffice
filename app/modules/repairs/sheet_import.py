@@ -25,7 +25,7 @@ from app.modules.devices.services import DeviceData
 from app.modules.master_data import services as master
 from app.modules.repairs import intake, services
 from app.modules.repairs.filters import local_today
-from app.modules.repairs.models import ImportBatch, Repair
+from app.modules.repairs.models import ImportBatch, Repair, RepairNote
 from app.modules.repairs.services import RepairData, parts_origin
 from app.services.ocr import COLORS
 
@@ -42,20 +42,35 @@ COLUMNS = [
     ("symptom", "อาการ", "จอเป็นเส้น"),
     ("grade", "ORI/NON", "NON"),
     ("shop", "ร้านซ่อม", "ส่งไป YB"),
-    ("date", "วันที่", "14/11/69"),
+    ("note", "หมายเหตุ", "ฝาหลังมีรอย"),  # คอลัมน์สุดท้าย (ไม่บังคับ) → หมายเหตุของงาน
 ]
+# วันที่รับของทั้งล็อตอยู่แถวบนสุดของเทมเพลต (Lot | 6 | วันที่ | 07-12-69) — คอลัมน์ "วันที่" รายเครื่องยังใช้ได้ถ้ามีหัวตาราง
+TEMPLATE_LOT = ["Lot", "1", "วันที่", "14-11-69"]
+LOT_KEYS = {"lot", "lotno", "lot.", "lotno.", "ล็อต", "ล็อตที่", "เลขล็อต", "ล๊อต", "ล๊อตที่"}
+LOT_DATE_KEYS = {"วันที่", "date", "วันที่ส่ง", "วันที่รับ", "วันที่ส่งซ่อม", "วันที่รับเครื่อง"}
+
+
+def lot_key(cell: str) -> str:
+    return re.sub(r"[\s:]", "", (cell or "").lower())
+
+
+def _is_lot_row(row: list[str]) -> bool:
+    """แถวเหนือหัวตารางแบบ "Lot | 6 | วันที่ | 07-12-69" (ชื่อ | ค่า)"""
+    cells = [c for c in row if c]
+    return bool(cells) and any(lot_key(c) in LOT_KEYS | LOT_DATE_KEYS for c in cells[::2])
 _HEADERS = {
-    "ลำดับ": "no", "no": "no", "#": "no", "ที่": "no",
-    "รุ่น": "model", "model": "model", "รุ่นเครื่อง": "model",
+    "ลำดับ": "no", "no": "no", "#": "no", "ที่": "no", "no.": "no", "ลำดับที่": "no",
+    "รุ่น": "model", "model": "model", "รุ่นเครื่อง": "model", "ชื่อรุ่น": "model",
     "ความจุ": "capacity", "capacity": "capacity", "storage": "capacity",
     "สี": "color", "color": "color", "colour": "color",
     "sn": "sn", "s/n": "sn", "serial": "sn", "serialnumber": "sn",
-    "imei": "imei", "imei1": "imei", "imei2": "imei2",
-    "อาการ": "symptom", "อาการเสีย": "symptom", "symptom": "symptom",
+    "imei": "imei", "imei1": "imei", "imei2": "imei2", "imei/meid": "imei",
+    "อาการ": "symptom", "อาการเสีย": "symptom", "symptom": "symptom", "อาการที่แจ้ง": "symptom", "problem": "symptom",
     "ori/non": "grade", "orinon": "grade", "ori": "grade",
-    "ร้านซ่อม": "shop", "ร้าน": "shop", "shop": "shop",
-    "วันที่": "date", "วันที่รับ": "date", "date": "date",
-    "หมายเหตุ": "note", "note": "note",
+    "ร้านซ่อม": "shop", "ร้าน": "shop", "shop": "shop", "ส่งซ่อม": "shop",
+    "วันที่": "date", "วันที่รับ": "date", "date": "date", "วันที่รับเครื่อง": "date",
+    "หมายเหตุ": "note", "note": "note", "notes": "note", "remark": "note", "remarks": "note",
+    "comment": "note", "comments": "note", "หมายเหตุเพิ่มเติม": "note", "รายละเอียดเพิ่มเติม": "note",
 }
 # หัวคอลัมน์ที่พบบ่อยแต่ระบบไม่ได้ใช้ → แจ้งเหตุผลให้ผู้นำเข้า
 _COMPANY_HEADERS = {"บริษัท", "ลูกค้า", "company", "customer", "ชื่อบริษัท", "ชื่อลูกค้า"}
@@ -150,7 +165,14 @@ def _cells(text: str) -> list[list[str]]:
     if not lines:
         return []
     delimiter = "\t" if any("\t" in ln for ln in lines) else ","
-    return [[c.strip() for c in row] for row in csv.reader(io.StringIO("\n".join(lines)), delimiter=delimiter)]
+    return [[_unwrap(c) for c in row] for row in csv.reader(io.StringIO("\n".join(lines)), delimiter=delimiter)]
+
+
+def _unwrap(cell: str) -> str:
+    """="356789012345672" (วิธีบังคับให้ Excel เก็บเลขเป็นข้อความ) → 356789012345672"""
+    cell = cell.strip()
+    m = re.fullmatch(r'="(.*)"', cell)
+    return m.group(1).strip() if m else cell
 
 
 def _columns(first: list[str]) -> tuple[list[str | None], bool]:
@@ -176,7 +198,9 @@ def _format_notices(table: list[list[str]], start: int | None, cols: list[str | 
         out.append(Notice("warning", "ไม่พบหัวตาราง — ระบบอ่านตามลำดับคอลัมน์ของเทมเพลต "
                                      "ถ้าคอลัมน์ในชีตเรียงไม่ตรงตัวอย่าง ข้อมูลจะเข้าผิดช่อง ให้ใส่หัวตารางตามเทมเพลตไว้บรรทัดแรก"))
         return out
-    if start:
+    if start and all(_is_lot_row(r) for r in table[:start] if any(r)):  # แถว Lot / วันที่ ตามเทมเพลต
+        out.append(Notice("info", "อ่านเลขล็อตและวันที่รับจากแถวบนสุดแล้ว (ตรวจได้ที่ช่องชื่อล็อตและวันที่รับ)"))
+    elif start:
         title = " ".join(c for c in table[0] if c)[:80]
         out.append(Notice("warning", f"บรรทัดแรกของชีตไม่ใช่หัวตาราง (\"{title}\") — ระบบข้าม {start} บรรทัดบนให้แล้ว "
                                      "ครั้งต่อไปให้หัวตารางอยู่บรรทัดแรก"))
@@ -312,7 +336,7 @@ def parse(text: str, default_date: date | None = None) -> Preview:
             r.grade = parts_origin(raw.get("grade", "")) or ""
         except ValueError:
             r.warnings.append(f"ORI/NON อ่านไม่ออก \"{raw['grade']}\" (ใช้ ORI หรือ NON) — จะเว้นว่างไว้")
-        r.note = raw.get("note", "")
+        r.note = " ".join(raw.get("note", "").split())[:1000]
 
         # SN / IMEI (ช่อง IMEI ใส่ 2 เลขคั่นด้วย / , หรือเว้นวรรคได้)
         r.sn = re.sub(r"\s", "", raw.get("sn", "")).upper()
@@ -429,7 +453,7 @@ def run(text: str, customer_id: int | None, qc_id: int | None, default_date: dat
     skipped = [(r.line, "; ".join(r.errors)) for r in preview.rows if not r.ok]
     for r in preview.ready:
         repair_data = RepairData(problem_description=r.symptom, received_at=_received_at(r.received),
-                                 condition_note=r.note or None, parts_origin=r.grade or None,
+                                 parts_origin=r.grade or None,
                                  repair_shop_id=r.shop_id, qc_id=qc_id)
         try:
             out = intake.run(customer_id, None, _device_data(r), repair_data, actor_id, _AckAll())
@@ -438,6 +462,8 @@ def run(text: str, customer_id: int | None, qc_id: int | None, default_date: dat
         else:
             result.created.append((out.repair.id, out.repair.repair_code))
             db.session.execute(update(Repair).where(Repair.id == out.repair.id).values(import_batch_id=batch.id))
+            if r.note:  # คอลัมน์หมายเหตุ → หมายเหตุของงาน (แสดงในส่วนหมายเหตุของหน้างาน)
+                db.session.add(RepairNote(repair_id=out.repair.id, body=r.note, created_by_id=actor_id))
             db.session.commit()
     batch = db.session.get(ImportBatch, batch.id)
     batch.created_count = len(result.created)
@@ -451,12 +477,13 @@ def run(text: str, customer_id: int | None, qc_id: int | None, default_date: dat
 def template_rows() -> list[list[str]]:
     """แถวตัวอย่างของเทมเพลต (ไม่รวมหัวตาราง)"""
     return [[ex for _, _, ex in COLUMNS],
-            ["2", "15 Pro Max", "512GB", "Natural Titanium", "", "", "ค้างโลโก้", "ORI", "ส่งไป YB", "14/11/69"]]
+            ["2", "15 Pro Max", "512GB", "Natural Titanium", "", "", "ค้างโลโก้", "ORI", "ส่งไป YB", ""]]
 
 
 def template_csv() -> bytes:
     out = io.StringIO()
     w = csv.writer(out)
+    w.writerow(TEMPLATE_LOT + [""] * (len(COLUMNS) - len(TEMPLATE_LOT)))  # แถวบนสุด: เลขล็อต + วันที่รับของทั้งล็อต
     w.writerow([label for _, label, _ in COLUMNS])
     w.writerows(template_rows())
     return ("﻿" + out.getvalue()).encode("utf-8")
