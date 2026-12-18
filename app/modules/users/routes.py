@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.core.exceptions import ServiceError
 from app.core.forms import apply_service_error
 from app.core.pagination import paginate
-from app.core.rbac import require_permission
+from app.core.rbac import is_super_admin, require_permission
 from app.extensions import db
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import LoginLog
@@ -81,7 +81,8 @@ def detail(user_id: int):
         .order_by(AuditLog.id.desc()).limit(20)
     ).scalars().all()
     return render_template("users/detail.html", user=user, logins=logins, history=history,
-                           reset_form=ResetPasswordForm(), confirm_form=ConfirmForm())
+                           reset_form=ResetPasswordForm(), confirm_form=ConfirmForm(),
+                           can_delete=is_super_admin() and user.id != current_user.id and user.deleted_at is None)
 
 
 @bp.route("/<int:user_id>/edit", methods=["GET", "POST"])
@@ -156,3 +157,23 @@ def unlock(user_id: int):
     except ServiceError as e:
         flash(e.message, "danger")
     return redirect(url_for("users.detail", user_id=user_id))
+
+
+@bp.post("/<int:user_id>/delete")
+@require_permission("users", "edit")
+def delete(user_id: int):
+    """ลบบัญชีผู้ใช้ — เฉพาะ SUPER_ADMIN (ตรวจฝั่ง server ไม่ใช่แค่ซ่อนปุ่ม)"""
+    if not is_super_admin():
+        abort(403)
+    _get_or_404(user_id)
+    form = ConfirmForm()
+    if not form.validate_on_submit():
+        abort(400)
+    try:
+        username, hard = services.delete_user(user_id, _actor())
+    except ServiceError as e:
+        flash(e.message, "danger")
+        return redirect(url_for("users.detail", user_id=user_id))
+    flash(f"ลบผู้ใช้ {username} แล้ว" + ("" if hard else " (เก็บประวัติเดิมไว้)")
+          + f" — สร้างผู้ใช้ชื่อ {username} ใหม่ได้", "success")
+    return redirect(url_for("users.index"))

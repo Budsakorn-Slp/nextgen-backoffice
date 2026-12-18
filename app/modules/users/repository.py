@@ -35,6 +35,9 @@ def search_stmt(q: str | None = None, role_id: int | None = None, status: str | 
         )
     if role_id:
         stmt = stmt.where(User.role_id == role_id)
+    if status == "deleted":  # บัญชีที่ถูกลบ (เก็บไว้เพราะมีประวัติอ้างอิง) แสดงเฉพาะเมื่อเลือกตัวกรองนี้
+        return stmt.where(User.deleted_at.is_not(None)).order_by(User.username)
+    stmt = stmt.where(User.deleted_at.is_(None))
     if status == "active":
         stmt = stmt.where(User.is_active.is_(True))
     elif status == "inactive":

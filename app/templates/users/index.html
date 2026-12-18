@@ -23,6 +23,7 @@
       <option value="">{{ _('ทุกสถานะ') }}</option>
       <option value="active" {% if filters.status == 'active' %}selected{% endif %}>{{ _('ใช้งาน') }}</option>
       <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>{{ _('ปิดใช้งาน') }}</option>
+      <option value="deleted" {% if filters.status == 'deleted' %}selected{% endif %}>{{ _('ลบแล้ว') }}</option>
     </select>
   </div>
   <div class="col-12 col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> {{ _('ค้นหา') }}</button></div>

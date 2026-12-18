@@ -4,7 +4,7 @@
 {% block content %}
 {% call page_header(user.full_name, user.username) %}
   <a class="btn btn-outline-secondary" href="{{ url_for('users.index') }}"><i class="bi bi-arrow-left"></i> {{ _('รายการ') }}</a>
-  {% if can('users', 'edit') %}
+  {% if can('users', 'edit') and not user.deleted_at %}
     <a class="btn btn-primary" href="{{ url_for('users.edit', user_id=user.id) }}"><i class="bi bi-pencil"></i> {{ _('แก้ไข') }}</a>
   {% endif %}
 {% endcall %}
@@ -17,7 +17,8 @@
       <dl class="row card-body mb-0">
         <dt class="col-5">{{ _('สถานะ') }}</dt><dd class="col-7">{{ status_badge(user.is_active) }}
           {% if is_locked %}<span class="badge text-bg-warning">{{ _('ล็อกถึง') }} {{ user.locked_until | thai_datetime }}</span>{% endif %}
-          {% if user.must_change_password %}<span class="badge text-bg-info">{{ _('รอเปลี่ยนรหัส') }}</span>{% endif %}</dd>
+          {% if user.must_change_password %}<span class="badge text-bg-info">{{ _('รอเปลี่ยนรหัส') }}</span>{% endif %}
+          {% if user.deleted_at %}<span class="badge text-bg-dark">{{ _('ลบแล้ว') }} {{ user.deleted_at | thai_datetime }}</span>{% endif %}</dd>
         <dt class="col-5">{{ _('บทบาท') }}</dt><dd class="col-7">{{ user.role.name }}</dd>
         <dt class="col-5">{{ _('อีเมล') }}</dt><dd class="col-7">{{ user.email or '-' }}</dd>
         <dt class="col-5">{{ _('เบอร์โทร') }}</dt><dd class="col-7">{{ user.phone or '-' }}</dd>
@@ -33,7 +34,7 @@
       <a class="btn btn-outline-primary text-nowrap" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key"></i> {{ _('เปลี่ยนรหัสผ่าน') }}</a>
     </div></div>
     {% endif %}
-    {% if can('users', 'edit') and user.id != current_user.id %}
+    {% if can('users', 'edit') and user.id != current_user.id and not user.deleted_at %}
     <div class="card mt-3">
       <div class="card-header">{{ _('จัดการบัญชี') }}</div>
       <div class="card-body d-flex flex-wrap gap-2">
@@ -51,6 +52,15 @@
         </form>
         {% endif %}
       </div>
+      {% if can_delete %}
+      <div class="card-body border-top">
+        <form method="post" action="{{ url_for('users.delete', user_id=user.id) }}"
+              data-confirm="{{ _('ลบผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบทันที ประวัติเดิมยังเก็บไว้ และชื่อผู้ใช้นี้จะนำไปสร้างใหม่ได้') }}">
+          {{ confirm_form.hidden_tag() }}
+          <button class="btn btn-danger" type="submit"><i class="bi bi-trash"></i> {{ _('ลบผู้ใช้') }}</button>
+        </form>
+      </div>
+      {% endif %}
       <div class="card-body border-top" id="password">
         <h3 class="h6">{{ _('ตั้งรหัสผ่านใหม่') }}</h3>
         <form method="post" action="{{ url_for('users.reset_password', user_id=user.id) }}" novalidate

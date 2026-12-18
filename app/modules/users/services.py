@@ -14,6 +14,7 @@ from app.core.exceptions import DuplicateError, NotFound, PermissionDenied, Vali
 from app.core.passwords import hash_password, validate_password_policy
 from app.core.permissions_catalog import SUPER_ADMIN
 from app.core.rbac import is_super_admin
+from app.core.timeutil import utcnow
 from app.extensions import db
 from app.modules.rbac.models import Role
 from app.modules.users import repository as repo
@@ -85,10 +86,12 @@ def _check_duplicates(username: str | None, email: str | None, exclude_id: int |
             raise DuplicateError("อีเมลนี้ถูกใช้แล้ว", field="email")
 
 
-def _get_locked(user_id: int) -> User:
+def _get_locked(user_id: int, *, allow_deleted: bool = False) -> User:
     user = repo.get_for_update(user_id)
     if user is None:
         raise NotFound("ไม่พบผู้ใช้")
+    if user.deleted_at is not None and not allow_deleted:
+        raise ValidationError("บัญชีนี้ถูกลบแล้ว แก้ไขไม่ได้")
     return user
 
 
@@ -206,6 +209,81 @@ def unlock(user_id: int, actor: User) -> User:
         audit.log(AuditAction.UNLOCK, "user", user.id, before=before,
                   after={"locked_until": None, "failed_login_count": 0}, summary=f"ปลดล็อก {user.username}")
     return user
+
+
+DELETED_MARK = "__deleted_"
+
+
+def _reference_count(user_id: int) -> int:
+    """นับแถวในทุกตารางที่มี FK ชี้มาที่ users.id (ไม่นับแถวของผู้ใช้คนนี้เอง)"""
+    users_id = User.__table__.c.id
+    total = 0
+    for table in db.metadata.sorted_tables:
+        for fk in table.foreign_keys:
+            if fk.column is not users_id:
+                continue
+            stmt = select(func.count()).select_from(table).where(fk.parent == user_id)
+            if table is User.__table__:
+                stmt = stmt.where(users_id != user_id)
+            total += db.session.execute(stmt).scalar_one()
+    return total
+
+
+def _released_username(username: str, user_id: int) -> str:
+    """ชื่อใหม่ที่ไม่ชนใคร เช่น adminkaew__deleted_12 (ยาวไม่เกิน 50 ตัว)"""
+    n = 0
+    while True:
+        suffix = f"{DELETED_MARK}{user_id}" + (f"_{n}" if n else "")
+        candidate = username[: 50 - len(suffix)] + suffix
+        found = repo.get_by_username(candidate)
+        if found is None or found.id == user_id:
+            return candidate
+        n += 1
+
+
+def delete_user(user_id: int, actor: User) -> tuple[str, bool]:
+    """ลบบัญชีผู้ใช้ (เฉพาะ SUPER_ADMIN) — คืน (ชื่อผู้ใช้เดิม, ลบแถวจริงหรือไม่)
+
+    - ไม่มีข้อมูลใดอ้างอิง → ลบแถวจริง
+    - มีประวัติอ้างอิง (audit / หมายเหตุ / งานซ่อม ฯลฯ ซึ่งแก้/ลบไม่ได้) → เก็บแถวไว้ แต่ปิดใช้งาน
+      ปลดชื่อผู้ใช้และอีเมล ตัด session และซ่อนจากรายการ — ประวัติเดิมยังชี้ id เดิม และชื่อเดิมสร้างใหม่ได้
+    """
+    if not is_super_admin(actor):
+        raise PermissionDenied("เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่ลบผู้ใช้ได้")
+    with transaction():
+        user = _get_locked(user_id, allow_deleted=True)
+        if user.deleted_at is not None:
+            raise ValidationError("บัญชีนี้ถูกลบไปแล้ว")
+        if user.id == actor.id:
+            raise PermissionDenied("ไม่สามารถลบบัญชีของตัวเองได้")
+        if user.role.code == SUPER_ADMIN and user.is_active and _lock_super_admin_count(user.id) == 0:
+            raise ValidationError("ต้องมีผู้ดูแลระบบสูงสุดที่ใช้งานอยู่อย่างน้อย 1 คน")
+
+        original = user.username
+        before = audit.snapshot(user, AUDIT_FIELDS)
+        hard = False
+        if _reference_count(user.id) == 0:
+            try:
+                with db.session.begin_nested():
+                    db.session.delete(user)
+                    db.session.flush()
+                hard = True
+            except IntegrityError:  # FK จากตารางที่ไม่อยู่ใน metadata — ถอยไปปลดชื่อแทน
+                user = _get_locked(user_id, allow_deleted=True)
+        if not hard:
+            user.username = _released_username(original, user.id)
+            user.email = None
+            user.is_active = False
+            user.deleted_at = utcnow()
+            user.session_version += 1  # ตัด session ที่ค้างอยู่
+            user.updated_by_id = actor.id
+            db.session.flush()
+        audit.log(AuditAction.DELETE, "user", user_id, before=before,
+                  after={"deleted": True, "mode": "hard" if hard else "released",
+                         "username": None if hard else user.username},
+                  summary=f"ลบผู้ใช้ {original}" + ("" if hard else " (เก็บประวัติไว้ ปลดชื่อผู้ใช้ให้สร้างใหม่ได้)"),
+                  only_changes=False)
+    return original, hard
 
 
 def assignable_roles(actor: User) -> list[Role]:

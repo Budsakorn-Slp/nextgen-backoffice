@@ -30,6 +30,8 @@ class User(UserMixin, TimestampMixin, db.Model):
     last_login_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     # เพิ่มค่าเมื่อเปลี่ยนรหัส / role / ปิดบัญชี → session เดิมทั้งหมดหลุดทันที
     session_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # ลบโดย SUPER_ADMIN แต่ยังมีประวัติอ้างอิง → เก็บแถวไว้ ปลดชื่อผู้ใช้/อีเมล และซ่อนจากรายการ
+    deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime, index=True)
     created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
 

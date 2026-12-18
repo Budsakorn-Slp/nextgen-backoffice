@@ -2751,6 +2751,14 @@
   "en": "Delete",
   "zh": "删除"
  },
+ "ลบผู้ใช้": {
+  "en": "Delete user",
+  "zh": "删除用户"
+ },
+ "ลบผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบทันที ประวัติเดิมยังเก็บไว้ และชื่อผู้ใช้นี้จะนำไปสร้างใหม่ได้": {
+  "en": "Delete this user? They will be signed out immediately. Their history is kept and the username can be reused for a new account.",
+  "zh": "删除此用户？该用户将立即退出登录，历史记录仍会保留，此用户名可用于创建新账户。"
+ },
  "ลบราคา": {
   "en": "Delete price",
   "zh": "删除价格"
