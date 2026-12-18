@@ -179,3 +179,20 @@ def test_delete_rejects_external_next_url(client, two):  # noqa: F811
     login(client, "root")
     r = post(client, f"/repairs/{two['jobs'][0]}/delete", {"next": "https://evil.example/x"}, token_page="/repairs")
     assert r.status_code == 302 and r.headers["Location"].endswith("/repairs")
+
+
+def test_staff_overview_shows_no_price(app, client, two):  # noqa: F811
+    """คนรับงาน/QC ไม่เห็นราคาเลย — หน้าภาพรวม (ตารางสถานะ) ไม่มีคอลัมน์ค่าซ่อม และประวัติไม่แสดงการแก้ราคา"""
+    jid = two["jobs"][0]
+    with app.app_context():
+        rep = db.session.get(Repair, jid)
+        rs.set_actual_price(jid, "2100", rep.version, two["user"], True)
+    login(client, "staff1")
+    page = client.get("/").get_data(as_text=True)
+    assert "ค่าซ่อม" not in page and "฿2,100" not in page and "2,100" not in page
+    detail = client.get(f"/repairs/{jid}").get_data(as_text=True)
+    assert "แก้ราคาซ่อมจริง" not in detail and "2100" not in detail and "2,100" not in detail
+    admin = app.test_client()
+    login(admin, "root")
+    assert "฿2,100" in admin.get("/").get_data(as_text=True)
+    assert "แก้ราคาซ่อมจริง" in admin.get(f"/repairs/{jid}").get_data(as_text=True)

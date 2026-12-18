@@ -939,6 +939,8 @@ def detail(repair_id: int):
             AuditLog.entity_id == str(repair.id),
         ).order_by(AuditLog.id.desc()).limit(30)
     ).scalars().all()
+    if not _sees_price():  # ประวัติที่มีราคา (แก้ราคาซ่อมจริง) ไม่แสดงให้คนที่ไม่มีสิทธิ์ดูราคา
+        audit_rows = [a for a in audit_rows if not (a.summary or "").startswith("แก้ราคาซ่อมจริง")]
     statuses = [s for s in master.statuses(active_only=True) if s.id != repair.status_id]
     return render_template(
         "repairs/detail.html", repair=repair, history=audit_rows, status_history=services.status_history(repair.id),

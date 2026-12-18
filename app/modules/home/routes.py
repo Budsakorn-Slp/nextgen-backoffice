@@ -51,9 +51,10 @@ def _overview():
 
     stmt = apply_tab(scoped, tab, stale_days)
     pagination = paginate(f.order(stmt))
-    rows = [(r, export.final_price(r)) for r in pagination.items]
+    sees_price = can("repairs", "view_price")  # คนรับงาน/QC ไม่เห็นราคาเลย
+    rows = [(r, export.final_price(r) if sees_price else None) for r in pagination.items]
     return render_template(
-        "home/overview.html", f=f, tab=tab, counts=counts, rows=rows, pagination=pagination)
+        "home/overview.html", f=f, tab=tab, counts=counts, rows=rows, pagination=pagination, sees_price=sees_price)
 
 
 @bp.get("/search")

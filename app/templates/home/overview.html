@@ -85,7 +85,7 @@
         <th>QC</th>
         <th>{{ _('สถานะ') }}</th>
         <th class="d-none d-lg-table-cell">{{ _('วันที่รับ') }}</th>
-        <th class="d-none d-lg-table-cell text-end">{{ _('ค่าซ่อม') }}</th>
+        {% if sees_price %}<th class="d-none d-lg-table-cell text-end">{{ _('ค่าซ่อม') }}</th>{% endif %}
       </tr></thead>
       <tbody>
       {% for r, price in rows %}
@@ -97,10 +97,10 @@
           <td class="ov-qc">{{ owner or '-' }}</td>
           <td>{{ status_pill(r.status) }}</td>
           <td class="d-none d-lg-table-cell text-nowrap">{{ r.received_at | thai_short }}</td>
-          <td class="d-none d-lg-table-cell text-end text-nowrap fw-semibold">{{ _('฿{:,.0f}').format(price) if price is not none else '-' }}</td>
+          {% if sees_price %}<td class="d-none d-lg-table-cell text-end text-nowrap fw-semibold">{{ _('฿{:,.0f}').format(price) if price is not none else '-' }}</td>{% endif %}
         </tr>
       {% else %}
-        <tr><td colspan="6" class="text-center text-secondary py-5">{{ _('ไม่มีงานซ่อม') }}{% if f.q %}{{ _('ที่ตรงกับ') }} "{{ f.q }}"{% endif %}</td></tr>
+        <tr><td colspan="{{ 6 if sees_price else 5 }}" class="text-center text-secondary py-5">{{ _('ไม่มีงานซ่อม') }}{% if f.q %}{{ _('ที่ตรงกับ') }} "{{ f.q }}"{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>
