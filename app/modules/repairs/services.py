@@ -199,8 +199,43 @@ def _locked(repair_id: int, version: int | None) -> Repair:
     ).unique().scalar_one_or_none()
     if repair is None:
         raise NotFound("ไม่พบงานซ่อม")
+    _not_deleted(repair)
     if version is not None and repair.version != version:
         raise StaleVersion()
+    return repair
+
+
+DELETED_MESSAGE = "งานนี้ถูกลบแล้ว แก้ไขไม่ได้ — ถ้าจะรับเครื่องนี้อีก ให้เปิดเป็นงานใหม่"
+
+
+def _not_deleted(repair: Repair | None) -> Repair:
+    if repair is None:
+        raise NotFound("ไม่พบงานซ่อม")
+    if repair.deleted_at is not None:
+        raise ValidationError(DELETED_MESSAGE)
+    return repair
+
+
+def delete_repair(repair_id: int, actor_id: int) -> Repair:
+    """ลบงาน (ซ่อน): ข้อมูลยังอยู่ ค้นหาเจอ แต่ไม่แสดงในรายการ ไม่นับเป็นงานเปิด และกู้คืนไม่ได้
+
+    เลขอ้างอิงภายนอก (เลขที่สัญญาในเอกสาร PDF) ย้ายไป deleted_ref → เอกสาร / เครื่องเดิมรับเข้าใหม่ได้โดยไม่ถือว่าซ้ำ
+    """
+    with transaction():
+        repair = db.session.execute(
+            select(Repair).where(Repair.id == repair_id).with_for_update()).unique().scalar_one_or_none()
+        if repair is None:
+            raise NotFound("ไม่พบงานซ่อม")
+        if repair.deleted_at is not None:
+            raise ValidationError("งานนี้ถูกลบไปแล้ว")
+        repair.deleted_at = utcnow()
+        repair.deleted_by_id = actor_id
+        if repair.external_ref:
+            repair.deleted_ref, repair.external_ref = repair.external_ref, None
+        _bump(repair, actor_id)
+        audit.log(AuditAction.DELETE, "repair", repair.id, before={"status": repair.status.code},
+                  after={"deleted_ref": repair.deleted_ref}, actor_id=actor_id,
+                  summary=f"ลบงานซ่อม {repair.repair_code} (ซ่อนจากรายการ ข้อมูลยังเก็บไว้)")
     return repair
 
 
@@ -221,7 +256,8 @@ def get(repair_id: int) -> Repair | None:
 
 
 def open_repairs_for_device(device_id: int, exclude_id: int | None = None) -> list[Repair]:
-    stmt = (select(Repair).join(Repair.status).where(Repair.device_id == device_id, RepairStatus.is_closed.is_(False))
+    stmt = (select(Repair).join(Repair.status).where(Repair.device_id == device_id, RepairStatus.is_closed.is_(False),
+                                                     Repair.deleted_at.is_(None))  # งานที่ลบแล้วไม่นับว่าซ้ำ
             .order_by(Repair.id.desc()))
     if exclude_id:
         stmt = stmt.where(Repair.id != exclude_id)
@@ -414,6 +450,9 @@ def bulk_close(repair_ids: list[int], to_status_id: int, note: str | None, actor
         repair = db.session.get(Repair, rid)
         if repair is None:
             continue
+        if repair.deleted_at is not None:
+            problems.append(f"{repair.repair_code}: งานถูกลบแล้ว")
+            continue
         if repair.is_closed:
             problems.append(f"{repair.repair_code}: ปิดงานอยู่แล้ว")
             continue
@@ -444,8 +483,7 @@ def set_actual_price(repair_id: int, price: str | None, version: int, actor_id: 
 def add_note(repair_id: int, body: str, actor_id: int) -> RepairNote:
     text = _text(body, 5000, "หมายเหตุ", "body", True)
     with transaction():
-        if db.session.get(Repair, repair_id) is None:
-            raise NotFound("ไม่พบงานซ่อม")
+        _not_deleted(db.session.get(Repair, repair_id))
         _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         note = RepairNote(repair_id=repair_id, body=text, created_by_id=actor_id)
         db.session.add(note)
@@ -456,6 +494,7 @@ def _own_note(repair_id: int, note_id: int, actor_id: int, can_approve: bool) ->
     note = db.session.get(RepairNote, note_id)
     if note is None or note.repair_id != repair_id or note.deleted_at is not None:
         raise NotFound("ไม่พบหมายเหตุ")
+    _not_deleted(db.session.get(Repair, repair_id))
     if note.created_by_id != actor_id and not can_approve:
         raise PermissionDenied("แก้/ลบได้เฉพาะหมายเหตุของตัวเอง")
     return note
@@ -630,6 +669,7 @@ def delete_attachment(repair_id: int, attachment_id: int, actor_id: int) -> None
         att = db.session.get(RepairAttachment, attachment_id)
         if att is None or att.repair_id != repair_id or att.deleted_at is not None:
             raise NotFound("ไม่พบรูปภาพ")
+        _not_deleted(db.session.get(Repair, repair_id))
         att.deleted_at = utcnow()
         _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         att.deleted_by_id = actor_id
@@ -655,13 +695,15 @@ def open_count_by_customer(customer_ids: list[int]) -> dict[int, int]:
         return {}
     rows = db.session.execute(
         select(Repair.customer_id, func.count(Repair.id)).join(Repair.status)
-        .where(Repair.customer_id.in_(customer_ids), RepairStatus.is_closed.is_(False)).group_by(Repair.customer_id))
+        .where(Repair.customer_id.in_(customer_ids), RepairStatus.is_closed.is_(False), Repair.deleted_at.is_(None))
+        .group_by(Repair.customer_id))
     return {c: n for c, n in rows}
 
 
 def status_counts() -> tuple[list[tuple[RepairStatus, int]], int]:
     """[(สถานะ, จำนวนงาน)] เรียงตามลำดับสถานะ + จำนวนงานที่ยังไม่ปิด (ใช้ทำแท็บสถานะ)"""
-    counts = dict(db.session.execute(select(Repair.status_id, func.count(Repair.id)).group_by(Repair.status_id)).all())
+    counts = dict(db.session.execute(select(Repair.status_id, func.count(Repair.id)).where(Repair.deleted_at.is_(None))
+                                     .group_by(Repair.status_id)).all())
     statuses = db.session.execute(select(RepairStatus).order_by(RepairStatus.sort_order, RepairStatus.id)).scalars()
     rows = [(st, counts.get(st.id, 0)) for st in statuses if st.is_active or counts.get(st.id)]
     return rows, sum(n for st, n in rows if not st.is_closed)

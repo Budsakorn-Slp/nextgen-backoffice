@@ -168,6 +168,7 @@ class RepairFilter:
         if self.q:
             q = self.q
             conds = [Repair.repair_code.startswith(q.upper(), autoescape=True), Repair.external_ref == q,
+                     Repair.deleted_ref == q,
                      Customer.full_name.contains(q, autoescape=True),
                      Customer.customer_code.startswith(q, autoescape=True)]
             if all(ch.isdigit() or ch in " +-()" for ch in q):
@@ -193,6 +194,8 @@ class RepairFilter:
                 conds.append(Repair.device_id.in_(
                     select(DeviceIdentifier.device_id).where(DeviceIdentifier.value_normalized.contains(ident))))
             stmt = stmt.where(or_(*conds))
+        else:  # งานที่ลบแล้วซ่อนจากรายการ — แสดงเฉพาะตอนค้นหา
+            stmt = stmt.where(Repair.deleted_at.is_(None))
         if self.state == "open":
             stmt = stmt.where(RepairStatus.is_closed.is_(False))
         elif self.state == "closed":

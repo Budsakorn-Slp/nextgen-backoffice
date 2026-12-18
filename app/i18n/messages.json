@@ -467,6 +467,10 @@
   "en": "Due date can't be before the received date",
   "zh": "交付期限不能早于收机日期"
  },
+ "กู้คืนไม่ได้ — ถ้าจะรับเครื่องนี้อีก ให้เปิดเป็นงานใหม่ (ไม่นับว่ารับเครื่องซ้ำ)": {
+  "en": "This cannot be undone — to receive this device again, open a new job (not counted as a duplicate)",
+  "zh": "无法恢复 — 如需再次接收此设备，请新建工单（不视为重复接收）"
+ },
  "ก่อน": {
   "en": "Before",
   "zh": "之前"
@@ -538,6 +542,10 @@
  "ข้อมูลเกิน {MAX_EXPORT_ROWS} งาน กรุณากรองให้แคบลงก่อน Export": {
   "en": "More than {MAX_EXPORT_ROWS} jobs — narrow the filter before exporting",
   "zh": "超过 {MAX_EXPORT_ROWS} 个工单，请先缩小筛选范围再导出"
+ },
+ "ข้อมูลเก็บไว้ดูย้อนหลังเท่านั้น กู้คืนไม่ได้ — ถ้าจะรับเครื่องนี้อีกให้เปิดเป็นงานใหม่": {
+  "en": "Kept for reference only and cannot be restored — to receive this device again, open a new job",
+  "zh": "仅保留供查阅，无法恢复 — 如需再次接收此设备，请新建工单"
  },
  "ข้อมูลเข้าช่องด้านล่าง ตรวจสอบแล้วนำเข้าทีเดียว": {
   "en": "fills the box below; check, then import all at once",
@@ -727,6 +735,10 @@
   "en": "Open jobs",
   "zh": "未结工单"
  },
+ "งานจะหายจากรายการ แต่ยังค้นหาเจอ (ดูย้อนหลังได้)": {
+  "en": "The job disappears from the list but can still be found by search",
+  "zh": "工单将从列表中隐藏，但仍可搜索查看"
+ },
  "งานซ่อม": {
   "en": "Repair jobs",
   "zh": "维修工单"
@@ -762,6 +774,18 @@
  "งานที่ยังไม่ปิด": {
   "en": "Open jobs",
   "zh": "未结工单"
+ },
+ "งานนี้ถูกลบแล้ว (ไม่ใช้งาน)": {
+  "en": "This job was deleted (inactive)",
+  "zh": "此工单已删除（停用）"
+ },
+ "งานนี้ถูกลบแล้ว แก้ไขไม่ได้ — ถ้าจะรับเครื่องนี้อีก ให้เปิดเป็นงานใหม่": {
+  "en": "This job was deleted and cannot be edited — to receive this device again, open a new job",
+  "zh": "此工单已删除，无法编辑 — 如需再次接收此设备，请新建工单"
+ },
+ "งานนี้ถูกลบไปแล้ว": {
+  "en": "This job has already been deleted",
+  "zh": "此工单已被删除"
  },
  "งานนี้ถูกแก้ไขโดยผู้ใช้อื่นระหว่างที่คุณเปิดหน้าอยู่ กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง": {
   "en": "Another user changed this job while you had it open — reload and try again",
@@ -2155,6 +2179,14 @@
   "en": "Confirm new password",
   "zh": "确认新密码"
  },
+ "ยืนยันลบงานซ่อม": {
+  "en": "Delete repair job",
+  "zh": "确认删除维修工单"
+ },
+ "ยืนยันว่าจะลบงานนี้ ใช่ไหม?": {
+  "en": "Are you sure you want to delete this job?",
+  "zh": "确定要删除此工单吗？"
+ },
  "ยืนยันแม้มีงานค้าง": {
   "en": "confirmed despite open job",
   "zh": "确认存在未结工单仍继续"
@@ -2767,9 +2799,17 @@
   "en": "Note deleted",
   "zh": "备注已删除"
  },
+ "ลบเมื่อ": {
+  "en": "Deleted on",
+  "zh": "删除于"
+ },
  "ลบแถว": {
   "en": "Remove row",
   "zh": "删除行"
+ },
+ "ลบแล้ว": {
+  "en": "Deleted",
+  "zh": "已删除"
  },
  "ลบโลโก้ (ใช้ตัวอักษร NG แทน)": {
   "en": "Remove logo (use NG lettering)",
@@ -4402,6 +4442,10 @@
  "แสดงรหัสผ่าน": {
   "en": "Show password",
   "zh": "显示密码"
+ },
+ "โดย": {
+  "en": "by",
+  "zh": "由"
  },
  "โทร": {
   "en": "Tel.",

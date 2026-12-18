@@ -154,7 +154,7 @@ def statuses() -> dict[int, RepairStatus]:
 
 
 def build(opts: SummaryOptions, vat_rate: Decimal) -> Summary:
-    stmt = opts.filter().apply(base_stmt(), None, 0)
+    stmt = opts.filter().apply(base_stmt(), None, 0).where(Repair.deleted_at.is_(None))
     if opts.customer_id:
         stmt = stmt.where(Repair.customer_id == opts.customer_id)
     when = Repair.closed_at if opts.date_by == "closed" else Repair.received_at

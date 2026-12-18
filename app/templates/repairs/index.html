@@ -137,15 +137,19 @@
   </div>
 </form>
 {% endif %}
+{% set can_edit = can('repairs', 'edit') %}
+{% set can_del = can('repairs', 'delete') %}
+{% set acts = can_edit or can_del %}
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover align-middle repair-table table-stack">
-      <thead><tr>{% if bulk %}<th class="bulk-col"><input class="form-check-input" type="checkbox" data-bulk-page aria-label="{{ _('เลือกทุกงานในหน้านี้') }}"></th>{% endif %}<th>{{ _('เลขที่') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ผู้รับผิดชอบ') }}</th><th>{{ _('รุ่น / สี') }}</th><th>SN / IMEI</th><th>{{ _('วันเวลารับเครื่อง') }}</th><th>{{ _('สถานะ') }}</th></tr></thead>
+      <thead><tr>{% if bulk %}<th class="bulk-col"><input class="form-check-input" type="checkbox" data-bulk-page aria-label="{{ _('เลือกทุกงานในหน้านี้') }}"></th>{% endif %}<th>{{ _('เลขที่') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ผู้รับผิดชอบ') }}</th><th>{{ _('รุ่น / สี') }}</th><th>SN / IMEI</th><th>{{ _('วันเวลารับเครื่อง') }}</th><th>{{ _('สถานะ') }}</th>{% if acts %}<th class="text-center">Action</th>{% endif %}</tr></thead>
       <tbody>
       {% for r in pagination.items %}
-        <tr class="position-relative">
-          {% if bulk %}<td class="bulk-col">{% if not r.closed_at %}<input class="form-check-input bulk-check" type="checkbox" name="repair_ids" value="{{ r.id }}" form="bulk-close" aria-label="{{ _('เลือก') }} {{ r.repair_code }}">{% endif %}</td>{% endif %}
-          <td class="text-nowrap"><div><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a></div></td>
+        <tr class="position-relative{% if r.is_deleted %} row-deleted{% endif %}">
+          {% if bulk %}<td class="bulk-col">{% if not r.closed_at and not r.is_deleted %}<input class="form-check-input bulk-check" type="checkbox" name="repair_ids" value="{{ r.id }}" form="bulk-close" aria-label="{{ _('เลือก') }} {{ r.repair_code }}">{% endif %}</td>{% endif %}
+          <td class="text-nowrap"><div><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
+            {% if r.is_deleted %}<div><span class="badge text-bg-secondary"><i class="bi bi-trash3"></i> {{ _('ลบแล้ว') }}</span></div>{% endif %}</div></td>
           <td data-label="{{ _('บริษัท') }}"><div>{{ r.customer.full_name }}</div></td>
           <td data-label="{{ _('ผู้รับผิดชอบ') }}"><div>{{ r.qc.name if r.qc else (r.technician.full_name if r.technician else '-') }}</div></td>
           <td data-label="{{ _('รุ่น / สี') }}"><div>{{ r.device.model_name }}<div class="small text-secondary">{{ [r.device.capacity, r.device.color] | select | join(' · ') or '-' }}</div></div></td>
@@ -153,13 +157,57 @@
           {% set rdt = (r.received_at | thai_datetime).split(' ') %}
           <td data-label="{{ _('วันเวลารับเครื่อง') }}" class="text-nowrap"><div>{{ rdt[0] }}<div class="small text-secondary"><i class="bi bi-clock"></i> {{ rdt[-1] }}</div></div></td>
           <td data-label="{{ _('สถานะ') }}" class="text-nowrap"><div>{{ status_pill(r.status) }}<div class="small text-secondary">{{ r.status_changed_at | thai_date }}</div></div></td>
+          {% if acts %}
+          <td data-label="Action" class="text-nowrap text-center row-actions"><div>
+            {% if not r.is_deleted %}
+            {% if can_edit and (not r.is_closed or can('repairs', 'approve')) %}
+            <a class="btn btn-sm btn-light" href="{{ url_for('repairs.edit', repair_id=r.id) }}" title="{{ _('แก้ไข') }}"
+               aria-label="{{ _('แก้ไข') }} {{ r.repair_code }}"><i class="bi bi-pencil"></i></a>
+            {% endif %}
+            {% if can_del %}
+            <button class="btn btn-sm btn-light text-danger" type="button" data-bs-toggle="modal" data-bs-target="#delete-modal"
+                    data-delete-url="{{ url_for('repairs.delete', repair_id=r.id) }}" data-delete-code="{{ r.repair_code }}"
+                    data-delete-device="{{ r.device.model_name }}{% if r.device.serial_number %} · {{ r.device.serial_number }}{% endif %}"
+                    title="{{ _('ลบ') }}" aria-label="{{ _('ลบ') }} {{ r.repair_code }}"><i class="bi bi-trash3"></i></button>
+            {% endif %}
+            {% endif %}
+          </div></td>
+          {% endif %}
         </tr>
       {% else %}
-        <tr><td colspan="{{ 8 if bulk else 7 }}" class="text-center text-secondary py-4">{{ _('ไม่พบรายการ') }}</td></tr>
+        <tr><td colspan="{{ 7 + (1 if bulk else 0) + (1 if acts else 0) }}" class="text-center text-secondary py-4">{{ _('ไม่พบรายการ') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   <div class="card-footer">{{ pager(pagination) }}</div>
 </div>
+{% if can_del %}
+{# ยืนยันลบ: ไม่ลบข้อมูลจริง — ซ่อนจากรายการ ค้นหาเจอ กู้คืนไม่ได้ #}
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-labelledby="delete-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="" data-delete-form>
+      {{ form.hidden_tag() }}
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="delete-modal-title"><i class="bi bi-trash3 text-danger"></i> {{ _('ยืนยันลบงานซ่อม') }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('ปิด') }}"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2">{{ _('ยืนยันว่าจะลบงานนี้ ใช่ไหม?') }}</p>
+        <div class="fw-semibold" data-delete-code></div>
+        <div class="small text-secondary mb-3" data-delete-device></div>
+        <ul class="small text-secondary mb-0">
+          <li>{{ _('งานจะหายจากรายการ แต่ยังค้นหาเจอ (ดูย้อนหลังได้)') }}</li>
+          <li>{{ _('กู้คืนไม่ได้ — ถ้าจะรับเครื่องนี้อีก ให้เปิดเป็นงานใหม่ (ไม่นับว่ารับเครื่องซ้ำ)') }}</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ยกเลิก') }}</button>
+        <button type="submit" class="btn btn-danger"><i class="bi bi-trash3"></i> {{ _('ลบ') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endblock %}

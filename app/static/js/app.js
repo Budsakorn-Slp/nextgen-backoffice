@@ -189,6 +189,18 @@
   $(document).on("change", ".bulk-check, [data-bulk-all]", bulkRefresh);
   $(bulkRefresh);
 
+  // รายการงานซ่อม: ไอคอนถังขยะ → modal ยืนยัน (ตั้งปลายทางและเลขงานของแถวที่กด)
+  var delModal = document.getElementById("delete-modal");
+  if (delModal) {
+    delModal.addEventListener("show.bs.modal", function (e) {
+      var btn = e.relatedTarget;
+      if (!btn) { return; }
+      delModal.querySelector("[data-delete-form]").setAttribute("action", btn.getAttribute("data-delete-url"));
+      delModal.querySelector("[data-delete-code]").textContent = btn.getAttribute("data-delete-code") || "";
+      delModal.querySelector("[data-delete-device]").textContent = btn.getAttribute("data-delete-device") || "";
+    });
+  }
+
   $(document).on("click", "[data-confirm-submit]", function (e) {
     if (!window.confirm($(this).data("confirm-submit"))) { e.preventDefault(); }
   });

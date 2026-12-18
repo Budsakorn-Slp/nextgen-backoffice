@@ -262,7 +262,7 @@ def index():
     counts, open_total = services.status_counts()
     batch = import_lots.get(f.batch_id)
     open_matching = db.session.execute(select(func.count()).select_from(
-        f.apply(base_stmt(), current_user.id, stale_days).where(Repair.closed_at.is_(None))
+        f.apply(base_stmt(), current_user.id, stale_days).where(Repair.closed_at.is_(None), Repair.deleted_at.is_(None))
         .with_only_columns(Repair.id).distinct().subquery())).scalar() if can("repairs", "edit") else 0
     return render_template("repairs/index.html", pagination=pagination, f=f, statuses=master.statuses(),
                            open_matching=open_matching, form=FlaskForm(),
@@ -284,7 +284,7 @@ def bulk_close():
     if request.form.get("all_filtered") == "1":
         f = RepairFilter.from_args(request.args)
         stmt = (f.apply(base_stmt(), current_user.id, settings_services.get("repair.stale_days"))
-                .where(Repair.closed_at.is_(None)).with_only_columns(Repair.id).distinct()
+                .where(Repair.closed_at.is_(None), Repair.deleted_at.is_(None)).with_only_columns(Repair.id).distinct()
                 .limit(services.BULK_CLOSE_MAX + 1))
         ids = list(db.session.execute(stmt).scalars())
     else:
@@ -303,6 +303,27 @@ def bulk_close():
     return redirect(back)
 
 
+@bp.post("/repairs/<int:repair_id>/delete")
+@require_permission("repairs", "delete")
+def delete(repair_id: int):
+    """ลบงาน (ไอคอนถังขยะในรายการ → ยืนยันใน modal) — ซ่อนจากรายการ ข้อมูลยังเก็บไว้ ค้นหาเจอ กู้คืนไม่ได้"""
+    back = request.form.get("next") or ""
+    if not back.startswith("/repairs") or back.startswith("//"):
+        back = url_for("repairs.index")
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+        return redirect(back)
+    try:
+        repair = services.delete_repair(repair_id, current_user.id)
+    except ServiceError as e:
+        flash(e.message, "danger")
+        return redirect(back)
+    flash(f"ลบงาน {repair.repair_code} แล้ว (ยังค้นหาเจอ แต่กู้คืนไม่ได้)", "success")
+    if back.rstrip("/").endswith(f"/repairs/{repair_id}"):
+        back = url_for("repairs.index")
+    return redirect(back)
+
+
 # ---------------------------------------------------------------- export CSV / PDF
 STATE_LABELS = {"open": "งานที่ยังไม่ปิด", "closed": "งานที่ปิดแล้ว", "all": "ทุกงาน"}
 
@@ -310,7 +331,7 @@ STATE_LABELS = {"open": "งานที่ยังไม่ปิด", "closed
 def _export_query():
     f = RepairFilter.from_args(request.args)
     stale_days = settings_services.get("repair.stale_days")
-    stmt = f.apply(base_stmt(), current_user.id, stale_days)
+    stmt = f.apply(base_stmt(), current_user.id, stale_days).where(Repair.deleted_at.is_(None))  # ไม่ส่งออกงานที่ลบ
     tab = request.args.get("tab")
     if tab in TABS:
         stmt = apply_tab(stmt, tab, stale_days)
@@ -905,6 +926,9 @@ def detail(repair_id: int):
 @require_permission("repairs", "edit")
 def edit(repair_id: int):
     repair = _get_or_404(repair_id)
+    if repair.is_deleted:
+        flash(services.DELETED_MESSAGE, "warning")
+        return redirect(url_for("repairs.detail", repair_id=repair.id))
     if repair.is_closed and not can("repairs", "approve"):
         flash("งานที่ปิดแล้ว แก้ไขได้เฉพาะผู้มีสิทธิ์อนุมัติ", "warning")
         return redirect(url_for("repairs.detail", repair_id=repair.id))

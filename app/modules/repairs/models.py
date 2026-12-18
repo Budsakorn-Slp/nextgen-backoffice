@@ -54,6 +54,10 @@ class Repair(TimestampMixin, db.Model):
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    # ลบแบบซ่อน: ไม่แสดงในรายการ (ค้นหาเจอ) กู้คืนไม่ได้ — รับเครื่องเดิมใหม่ = เปิดงานใหม่ ไม่นับว่าซ้ำ
+    deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime, index=True)
+    deleted_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    deleted_ref: Mapped[str | None] = mapped_column(String(100), index=True)  # external_ref เดิมก่อนลบ
 
     customer: Mapped[Customer] = relationship(lazy="joined")
     device: Mapped[Device] = relationship(lazy="joined")
@@ -63,6 +67,7 @@ class Repair(TimestampMixin, db.Model):
     qc: Mapped[QcPerson | None] = relationship(lazy="joined")
     received_by: Mapped[User] = relationship(foreign_keys=[received_by_id], lazy="select")
     updated_by: Mapped[User | None] = relationship(foreign_keys=[updated_by_id], lazy="select")
+    deleted_by: Mapped[User | None] = relationship(foreign_keys=[deleted_by_id], lazy="select")
     items: Mapped[list[RepairItem]] = relationship(
         cascade="all, delete-orphan", order_by="RepairItem.sort_order", lazy="selectin"
     )
@@ -83,6 +88,15 @@ class Repair(TimestampMixin, db.Model):
     @property
     def is_closed(self) -> bool:
         return self.status.is_closed
+
+    @property
+    def is_deleted(self) -> bool:
+        return self.deleted_at is not None
+
+    @property
+    def ref_display(self) -> str | None:
+        """เลขอ้างอิงภายนอก (รวมของงานที่ลบแล้ว)"""
+        return self.external_ref or self.deleted_ref
 
 
 class ImportBatch(db.Model):

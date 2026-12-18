@@ -765,3 +765,8 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .import-types { flex: 1 1 18rem; font-size: .8125rem; display: grid; gap: .15rem; }
 #sheet-file-status { flex-basis: 100%; }
 #sheet-file-status:empty { display: none; }
+
+/* รายการงานซ่อม: ปุ่ม Action อยู่เหนือ stretched-link ของแถว · งานที่ลบแล้ว (เห็นตอนค้นหา) จางลง */
+.repair-table .row-actions { position: relative; z-index: 2; }
+.repair-table .row-actions .btn { padding: .2rem .45rem; }
+.repair-table tr.row-deleted > td { opacity: .6; }

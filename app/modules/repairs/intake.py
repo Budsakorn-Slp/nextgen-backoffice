@@ -129,7 +129,8 @@ def recent_for(customer_id: int, limit: int = 5) -> list[Repair]:
 
     lo, hi = utc_bounds(local_today(), local_today())
     return list(db.session.execute(
-        select(Repair).where(Repair.customer_id == customer_id, Repair.received_at >= lo, Repair.received_at < hi)
+        select(Repair).where(Repair.customer_id == customer_id, Repair.received_at >= lo, Repair.received_at < hi,
+                             Repair.deleted_at.is_(None))
         .order_by(Repair.id.desc()).limit(limit)).unique().scalars())
 
 
@@ -138,7 +139,8 @@ def count_today(customer_id: int) -> int:
 
     lo, hi = utc_bounds(local_today(), local_today())
     return db.session.execute(select(func.count(Repair.id)).where(
-        Repair.customer_id == customer_id, Repair.received_at >= lo, Repair.received_at < hi)).scalar_one()
+        Repair.customer_id == customer_id, Repair.received_at >= lo, Repair.received_at < hi,
+        Repair.deleted_at.is_(None))).scalar_one()
 
 
 # ---------------------------------------------------------------- ประวัติการรับเครื่อง (ไอคอนนาฬิกาในหน้ารับเครื่อง)
