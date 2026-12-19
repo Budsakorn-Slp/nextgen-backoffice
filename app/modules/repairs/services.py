@@ -17,6 +17,7 @@ from decimal import Decimal
 from flask import current_app
 from sqlalchemy import Select, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import lazyload
 
 from app.core import audit
 from app.core.audit import AuditAction
@@ -211,7 +212,7 @@ DELETED_MESSAGE = "งานนี้ถูกลบแล้ว แก้ไข
 def _not_deleted(repair: Repair | None) -> Repair:
     if repair is None:
         raise NotFound("ไม่พบงานซ่อม")
-    if repair.deleted_at is not None:
+    if repair.is_deleted:
         raise ValidationError(DELETED_MESSAGE)
     return repair
 
@@ -226,15 +227,16 @@ def delete_repair(repair_id: int, actor_id: int) -> Repair:
             select(Repair).where(Repair.id == repair_id).with_for_update()).unique().scalar_one_or_none()
         if repair is None:
             raise NotFound("ไม่พบงานซ่อม")
-        if repair.deleted_at is not None:
+        if repair.is_deleted:
             raise ValidationError("งานนี้ถูกลบไปแล้ว")
+        repair.is_active = False
         repair.deleted_at = utcnow()
         repair.deleted_by_id = actor_id
         if repair.external_ref:
             repair.deleted_ref, repair.external_ref = repair.external_ref, None
         _bump(repair, actor_id)
-        audit.log(AuditAction.DELETE, "repair", repair.id, before={"status": repair.status.code},
-                  after={"deleted_ref": repair.deleted_ref}, actor_id=actor_id,
+        audit.log(AuditAction.DELETE, "repair", repair.id, before={"status": repair.status.code, "is_active": True},
+                  after={"is_active": False, "deleted_ref": repair.deleted_ref}, actor_id=actor_id,
                   summary=f"ลบงานซ่อม {repair.repair_code} (ซ่อนจากรายการ ข้อมูลยังเก็บไว้)")
     return repair
 
@@ -276,23 +278,25 @@ def get(repair_id: int) -> Repair | None:
 
 def open_repairs_for_device(device_id: int, exclude_id: int | None = None) -> list[Repair]:
     stmt = (select(Repair).join(Repair.status).where(Repair.device_id == device_id, RepairStatus.is_closed.is_(False),
-                                                     Repair.deleted_at.is_(None))  # งานที่ลบแล้วไม่นับว่าซ้ำ
+                                                     Repair.is_active.is_(True))  # งานที่ลบแล้วไม่นับว่าซ้ำ
             .order_by(Repair.id.desc()))
     if exclude_id:
         stmt = stmt.where(Repair.id != exclude_id)
     return list(db.session.execute(stmt).unique().scalars())
 
 
+def history_stmt(customer_id: int | None = None, device_id: int | None = None) -> Select:
+    """ประวัติงานซ่อมของลูกค้า / เครื่อง (ไม่รวมงานที่ลบแล้ว) — ใช้กับ paginate"""
+    stmt = select(Repair).where(Repair.is_active.is_(True)).options(lazyload(Repair.items))
+    if customer_id is not None:
+        stmt = stmt.where(Repair.customer_id == customer_id)
+    if device_id is not None:
+        stmt = stmt.where(Repair.device_id == device_id)
+    return stmt.order_by(Repair.received_at.desc(), Repair.id.desc())
+
+
 def for_customer(customer_id: int) -> list[Repair]:
-    return list(db.session.execute(
-        select(Repair).where(Repair.customer_id == customer_id).order_by(Repair.received_at.desc())
-    ).unique().scalars())
-
-
-def for_device(device_id: int) -> list[Repair]:
-    return list(db.session.execute(
-        select(Repair).where(Repair.device_id == device_id).order_by(Repair.received_at.desc())
-    ).unique().scalars())
+    return list(db.session.execute(history_stmt(customer_id=customer_id)).unique().scalars())
 
 
 def search_stmt(q: str | None = None, status_id: int | None = None, state: str | None = None,
@@ -409,6 +413,30 @@ def update_repair(repair_id: int, data: RepairData, version: int, actor_id: int,
     return repair
 
 
+def assign_technician(repair_id: int, technician_id: int | None, version: int, actor_id: int,
+                      can_approve: bool) -> Repair:
+    """ระบุช่างที่รับงานต่อ (หน้างาน) — ว่าง = ยังไม่ระบุ · บันทึกประวัติว่าเปลี่ยนจากใครเป็นใคร"""
+    with transaction():
+        repair = _locked(repair_id, version)
+        if repair.is_closed and not can_approve:
+            raise PermissionDenied("งานที่ปิดแล้ว แก้ไขได้เฉพาะผู้มีสิทธิ์อนุมัติ")
+        if (technician_id or None) == repair.technician_id:
+            return repair
+        tech = db.session.get(User, technician_id) if technician_id else None
+        if technician_id and (tech is None or not tech.is_active):
+            raise ValidationError("ไม่พบช่างที่เลือก หรือบัญชีถูกปิดใช้งาน", field="technician_id")
+        old = repair.technician
+        repair.technician = tech
+        _bump(repair, actor_id)
+        db.session.flush()
+        none = "ยังไม่ระบุ"
+        audit.log(AuditAction.UPDATE, "repair", repair.id, before={"technician": old.full_name if old else None},
+                  after={"technician": tech.full_name if tech else None}, actor_id=actor_id,
+                  summary=f"ช่างที่รับงานต่อ {repair.repair_code}: {old.full_name if old else none} → "
+                          f"{tech.full_name if tech else none}")
+    return repair
+
+
 def change_status(repair_id: int, to_status_id: int, note: str | None, version: int, actor_id: int,
                   can_approve: bool) -> Repair:
     note = _text(note, 500, "หมายเหตุ", "note")
@@ -469,7 +497,7 @@ def bulk_close(repair_ids: list[int], to_status_id: int, note: str | None, actor
         repair = db.session.get(Repair, rid)
         if repair is None:
             continue
-        if repair.deleted_at is not None:
+        if repair.is_deleted:
             problems.append(f"{repair.repair_code}: งานถูกลบแล้ว")
             continue
         if repair.is_closed:
@@ -594,6 +622,14 @@ def prepare_media(files: list) -> list[PreparedMedia]:
     return out
 
 
+def media_counts(repair_ids: list[int]) -> dict[int, int]:
+    """จำนวนไฟล์แนบของหลายงานในคำสั่งเดียว"""
+    return {rid: n for rid, n in db.session.execute(
+        select(RepairAttachment.repair_id, func.count(RepairAttachment.id))
+        .where(RepairAttachment.repair_id.in_(repair_ids or [0]), RepairAttachment.deleted_at.is_(None))
+        .group_by(RepairAttachment.repair_id))}
+
+
 def media_count(repair_id: int, stage: str | None = None) -> int:
     stmt = select(func.count(RepairAttachment.id)).where(RepairAttachment.repair_id == repair_id,
                                                            RepairAttachment.deleted_at.is_(None))
@@ -714,14 +750,14 @@ def open_count_by_customer(customer_ids: list[int]) -> dict[int, int]:
         return {}
     rows = db.session.execute(
         select(Repair.customer_id, func.count(Repair.id)).join(Repair.status)
-        .where(Repair.customer_id.in_(customer_ids), RepairStatus.is_closed.is_(False), Repair.deleted_at.is_(None))
+        .where(Repair.customer_id.in_(customer_ids), RepairStatus.is_closed.is_(False), Repair.is_active.is_(True))
         .group_by(Repair.customer_id))
     return {c: n for c, n in rows}
 
 
 def status_counts() -> tuple[list[tuple[RepairStatus, int]], int]:
     """[(สถานะ, จำนวนงาน)] เรียงตามลำดับสถานะ + จำนวนงานที่ยังไม่ปิด (ใช้ทำแท็บสถานะ)"""
-    counts = dict(db.session.execute(select(Repair.status_id, func.count(Repair.id)).where(Repair.deleted_at.is_(None))
+    counts = dict(db.session.execute(select(Repair.status_id, func.count(Repair.id)).where(Repair.is_active.is_(True))
                                      .group_by(Repair.status_id)).all())
     statuses = db.session.execute(select(RepairStatus).order_by(RepairStatus.sort_order, RepairStatus.id)).scalars()
     rows = [(st, counts.get(st.id, 0)) for st in statuses if st.is_active or counts.get(st.id)]

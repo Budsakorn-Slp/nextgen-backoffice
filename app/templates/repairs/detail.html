@@ -138,7 +138,17 @@
       <h2 class="job-h">{{ _('รายละเอียดงาน') }}</h2>
       <dl class="job-dl">
         <dt>{{ _('ผู้รับเครื่อง') }}</dt><dd>{{ repair.received_by.full_name }}</dd>
-        <dt>{{ _('ผู้รับผิดชอบ') }}</dt><dd>{{ repair.technician.full_name if repair.technician else _('ยังไม่ได้มอบหมาย') }}</dd>
+        <dt>{{ _('ช่างที่รับงานต่อ') }}</dt><dd id="technician">
+          {% if can_edit and (not repair.is_closed or can_approve) %}
+          <form class="d-flex gap-2" method="post" action="{{ url_for('repairs.assign_technician', repair_id=repair.id) }}">
+            {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}">
+            <select class="form-select form-select-sm" name="technician_id" aria-label="{{ _('ช่างที่รับงานต่อ') }}">
+              <option value="">— {{ _('ยังไม่ระบุช่าง') }} —</option>
+              {% for u in techs %}<option value="{{ u.id }}" {{ 'selected' if u.id == repair.technician_id }}>{{ u.full_name }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">{{ _('บันทึก') }}</button>
+          </form>
+          {% else %}{{ repair.technician.full_name if repair.technician else _('ยังไม่ระบุช่าง') }}{% endif %}</dd>
         <dt>{{ _('ร้านซ่อม') }}</dt><dd>{{ repair.repair_shop.name if repair.repair_shop else '-' }}</dd>
         <dt>QC</dt><dd>{{ repair.qc.name if repair.qc else '-' }}</dd>
         <dt>{{ _('กำหนดส่ง') }}</dt><dd>

@@ -24,7 +24,7 @@ from app.modules.devices.services import CAPACITIES, DeviceData
 from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
 from app.modules.repairs import services
-from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, local_today
+from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, list_options, local_today
 from app.modules.repairs import export, gsheet, handover_pdf, import_files, import_lots, intake, lots, pdf_import, sheet_import
 from app.modules.repairs import summary as repair_summary
 from app.modules.repairs.models import ImportBatch, Repair
@@ -200,13 +200,19 @@ def _symptom_state(repair, device, faults) -> dict:
     return {"ticked_faults": ticked, "tick_prices": prices, "items": rows}
 
 
+def _techs(repair=None) -> list:
+    """ช่างที่เลือกได้ (ผู้ใช้ที่ใช้งานอยู่) + ช่างเดิมของงาน แม้บัญชีถูกปิดแล้ว"""
+    techs = services.technicians()
+    if repair and repair.technician and repair.technician not in techs:
+        techs.append(repair.technician)
+    return techs
+
+
 def _form_context(device, repair=None) -> dict:
     shops = master.named_list("shop", active_only=True)
     if repair and repair.repair_shop and repair.repair_shop not in shops:
         shops.append(repair.repair_shop)
-    techs = services.technicians()
-    if repair and repair.technician and repair.technician not in techs:
-        techs.append(repair.technician)
+    techs = _techs(repair)
     faults = master.named_list("fault", active_only=True)
     qcs = master.named_list("qc", active_only=True)
     if repair and repair.qc and repair.qc not in qcs:
@@ -257,17 +263,18 @@ def index():
         with transaction():  # ค้นด้วยรหัสล็อต/เคส → ตัดล็อตที่พ้นวันแล้วก่อน (ล็อตที่ยังไม่ตัดยังไม่มีรหัส)
             lots.close_due()
     stale_days = settings_services.get("repair.stale_days")
-    pagination = paginate(f.order(f.apply(base_stmt(), current_user.id, stale_days)))
+    pagination = paginate(f.order(f.apply(base_stmt(), current_user.id, stale_days)).options(*list_options()))
     brands = master.brands()
     counts, open_total = services.status_counts()
     batch = import_lots.get(f.batch_id)
     open_matching = db.session.execute(select(func.count()).select_from(
-        f.apply(base_stmt(), current_user.id, stale_days).where(Repair.closed_at.is_(None), Repair.deleted_at.is_(None))
+        f.apply(base_stmt(), current_user.id, stale_days).where(Repair.closed_at.is_(None), Repair.is_active.is_(True))
         .with_only_columns(Repair.id).distinct().subquery())).scalar() \
         if can("repairs", "edit") or can("repairs", "delete") else 0
     return render_template("repairs/index.html", pagination=pagination, f=f, statuses=master.statuses(),
                            open_matching=open_matching, form=FlaskForm(),
                            lots=import_lots.choices(f.batch_id), batch=batch,
+                           companies=customer_services.companies(f.customer_id),
                            lot_progress=import_lots.progress(batch.id) if batch else None,
                            shops=master.named_list("shop"), techs=services.technicians(), brands=brands,
                            models=master.models(), stale_days=stale_days, sorts=SORT_LABELS,
@@ -285,7 +292,7 @@ def bulk_close():
     if request.form.get("all_filtered") == "1":
         f = RepairFilter.from_args(request.args)
         stmt = (f.apply(base_stmt(), current_user.id, settings_services.get("repair.stale_days"))
-                .where(Repair.closed_at.is_(None), Repair.deleted_at.is_(None)).with_only_columns(Repair.id).distinct()
+                .where(Repair.closed_at.is_(None), Repair.is_active.is_(True)).with_only_columns(Repair.id).distinct()
                 .limit(services.BULK_CLOSE_MAX + 1))
         ids = list(db.session.execute(stmt).scalars())
     else:
@@ -315,7 +322,7 @@ def bulk_delete():
     if request.form.get("all_filtered") == "1":
         f = RepairFilter.from_args(request.args)
         stmt = (f.apply(base_stmt(), current_user.id, settings_services.get("repair.stale_days"))
-                .where(Repair.closed_at.is_(None), Repair.deleted_at.is_(None)).with_only_columns(Repair.id).distinct()
+                .where(Repair.closed_at.is_(None), Repair.is_active.is_(True)).with_only_columns(Repair.id).distinct()
                 .limit(services.BULK_CLOSE_MAX + 1))
         ids = list(db.session.execute(stmt).scalars())
     else:
@@ -361,7 +368,7 @@ STATE_LABELS = {"open": "งานที่ยังไม่ปิด", "closed
 def _export_query():
     f = RepairFilter.from_args(request.args)
     stale_days = settings_services.get("repair.stale_days")
-    stmt = f.apply(base_stmt(), current_user.id, stale_days).where(Repair.deleted_at.is_(None))  # ไม่ส่งออกงานที่ลบ
+    stmt = f.apply(base_stmt(), current_user.id, stale_days).where(Repair.is_active.is_(True))  # ไม่ส่งออกงานที่ลบ
     tab = request.args.get("tab")
     if tab in TABS:
         stmt = apply_tab(stmt, tab, stale_days)
@@ -748,6 +755,19 @@ def _import_lot(text: str, opts: dict) -> dict:
     return lot
 
 
+def _edited_sheet(text: str) -> tuple[str, bool]:
+    """ค่าที่แก้ในตารางตัวอย่าง → (ข้อความชีตใหม่, ต่างจากที่ตรวจไว้ไหม)
+
+    แก้ช่องวางข้อมูลด้านบนหลังตรวจ → ใช้ข้อมูลในช่องนั้น (ตารางเดิมเป็นของข้อมูลชุดเก่า)
+    """
+    if sheet_import.text_sig(text) != request.form.get("checked_text"):
+        return text, True
+    cells = sheet_import.cells_from_form(request.form)
+    if sheet_import.cells_sig(cells) == request.form.get("checked_rows"):
+        return text, False
+    return sheet_import.rebuild(text, cells), True
+
+
 @bp.route("/repairs/import", methods=["GET", "POST"])
 @require_permission("repairs", "create")
 def import_sheet():
@@ -766,8 +786,18 @@ def import_sheet():
                 text = gsheet.fetch(sheet_url)
             except ServiceError as e:
                 error, status = e, 400
+        action = request.form.get("action")
+        if error is None and action in ("recheck", "import") and "checked_rows" in request.form:
+            try:
+                text, changed = _edited_sheet(text)
+            except ServiceError as e:
+                error, status = e, 400
+            else:
+                if action == "import" and changed:  # แก้แล้วยังไม่ได้ตรวจ → ตรวจใหม่ให้เห็นผลก่อน ยังไม่บันทึก
+                    action = "recheck"
+                    flash("มีการแก้ไขข้อมูล ระบบตรวจสอบใหม่ให้แล้ว — ดูผลตรวจด้านล่าง แล้วกดนำเข้าอีกครั้ง", "warning")
         lot = _import_lot(text, opts)
-        if error is None and request.form.get("action") == "import":
+        if error is None and action == "import":
             try:
                 source, source_name = "PASTE", None
                 if sheet_import.sheet_id(sheet_url):
@@ -783,7 +813,7 @@ def import_sheet():
                 session["import_result"] = {"created": result.created, "failed": result.failed,
                                             "batch": result.batch_code, "lot_ref": lot["ref"]}
                 return redirect(url_for("repairs.import_sheet", done=1))
-        if error is None or request.form.get("action") == "import":
+        if error is None or action in ("import", "recheck"):
             preview = sheet_import.parse(text, opts["default_date"])
             lot["previous"] = import_lots.previous(lot["ref"], sheet_import.sheet_id(sheet_url))
     # ผลนำเข้าล่าสุดเก็บไว้ใน session (ไม่ลบ) → กลับมาหน้านี้แล้วเห็นว่าเครื่องไหนยังไม่ติ๊กอาการ / ยังไม่แนบรูป
@@ -791,10 +821,10 @@ def import_sheet():
     if done:
         batch = db.session.execute(select(ImportBatch).where(ImportBatch.batch_code == done.get("batch"))).scalar()
         done = {**done, "batch_id": batch.id if batch else None}
-        jobs = {r.id: r for r in db.session.execute(
-            select(Repair).where(Repair.id.in_([rid for rid, _ in done["created"]]))).unique().scalars()}
-        done = {**done, "jobs": [{"repair": jobs[rid], "media": services.media_count(rid)}
-                                 for rid, _ in done["created"] if rid in jobs]}
+        pages = paginate(select(Repair).where(Repair.id.in_([rid for rid, _ in done["created"]] or [0]),
+                                              Repair.is_active.is_(True)).order_by(Repair.id))
+        media = services.media_counts([r.id for r in pages.items])
+        done = {**done, "pages": pages, "jobs": [{"repair": r, "media": media.get(r.id, 0)} for r in pages.items]}
     return _import_page(opts, text=text, preview=preview, error=error, status=status, done=done,
                         sheet_url=sheet_url, lot=lot)
 
@@ -807,6 +837,9 @@ def _import_page(opts: dict, *, text: str = "", preview=None, error=None, status
         done=done, companies=intake.companies(opts["customer_id"]), qcs=master.named_list("qc", active_only=True),
         sheet_url=sheet_url, columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
         lot=lot or {"title": "", "ref": "", "date": None, "previous": []},
+        edit_cells=sheet_import.edit_cells, text_sig=sheet_import.text_sig(text),
+        model_names=[m.name for m in master.models(active_only=True)] if preview else [],
+        shop_names=[s.name for s in master.named_list("shop", active_only=True)] if preview else [],
         template_rows=sheet_import.template_rows(), accept=import_files.ACCEPT,
         sample=sheet_import.template_csv().decode("utf-8").lstrip("\ufeff").replace(",", "\t"),
     ), status
@@ -841,8 +874,12 @@ def intake_history():
     except ValueError:
         day = today
     day = min(day, today)
-    data = intake.history(day)
-    return render_template("repairs/intake_history.html", day=day, today=today, prev_day=day - timedelta(days=1),
+    kind = request.args.get("kind") if request.args.get("kind") in intake.HISTORY_KINDS else ""
+    customer_id = request.args.get("customer_id", type=int)
+    data = intake.history(day, kind, customer_id)
+    keep = {"kind": kind or None, "customer_id": customer_id}  # ตัวกรองที่คงไว้ตอนเลื่อนวัน
+    return render_template("repairs/intake_history.html", day=day, kind=kind, customer_id=customer_id, keep=keep,
+                           kinds=intake.HISTORY_KINDS, companies=customer_services.companies(customer_id), today=today, prev_day=day - timedelta(days=1),
                            next_day=day + timedelta(days=1) if day < today else None, **data)
 
 
@@ -950,7 +987,7 @@ def detail(repair_id: int):
         items_total=services.total_items(repair.items), final_price=export.final_price(repair), form=FlaskForm(),
         can_approve=can("repairs", "approve"), max_mb=current_app.config["UPLOAD_MAX_BYTES"] // (1024 * 1024),
         due=services.due_date(repair, settings_services.get("repair.stale_days")), today=local_today(),
-        close_media=services.media_count(repair.id, "CLOSE"),
+        close_media=services.media_count(repair.id, "CLOSE"), techs=_techs(repair),
         **_detail_symptoms(repair),
     )
 
@@ -1027,6 +1064,15 @@ def change_status(repair_id: int):
         return services.change_status(repair_id, status_id, request.form.get("note"), version,
                                       current_user.id, can("repairs", "approve"))
     return _action(repair_id, run, "เปลี่ยนสถานะแล้ว")
+
+
+@bp.post("/repairs/<int:repair_id>/technician")
+@require_permission("repairs", "edit")
+def assign_technician(repair_id: int):
+    """เลือกช่างที่รับงานต่อ จากหน้างาน"""
+    return _action(repair_id, lambda: services.assign_technician(
+        repair_id, request.form.get("technician_id", type=int), _version(), current_user.id,
+        can("repairs", "approve")), "บันทึกช่างที่รับงานต่อแล้ว")
 
 
 @bp.post("/repairs/<int:repair_id>/items")

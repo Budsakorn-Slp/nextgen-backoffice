@@ -99,7 +99,7 @@ def detail(device_id: int):
         select(AuditLog).where(AuditLog.entity_type == "device", AuditLog.entity_id == str(device.id))
         .order_by(AuditLog.id.desc()).limit(20)
     ).scalars().all()
-    repairs = repair_services.for_device(device.id) if can("repairs", "view") else []
+    repairs = paginate(repair_services.history_stmt(device_id=device.id)) if can("repairs", "view") else None
     return render_template("devices/detail.html", device=device, history=history, repairs=repairs,
                            confirm_form=FlaskForm())
 

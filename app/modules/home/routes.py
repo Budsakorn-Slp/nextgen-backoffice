@@ -36,7 +36,8 @@ def _overview():
     f.state, f.status_id, f.stale = "all", None, False  # สถานะคุมด้วยแท็บ
     tab = request.args.get("tab") if request.args.get("tab") in TABS else "all"
     stale_days = settings_services.get("repair.stale_days")
-    scoped = f.apply(base_stmt(), current_user.id, stale_days)
+    # หน้าภาพรวมแสดงเฉพาะงานที่ใช้งานอยู่ — งานที่ลบ (is_active=false) ไม่นับและไม่แสดง แม้ตอนค้นหา
+    scoped = f.apply(base_stmt(), current_user.id, stale_days).where(Repair.is_active.is_(True))
 
     # ตัวเลขของการ์ด/แท็บ (ขอบเขตเดียวกับตัวกรอง แต่ไม่แยกแท็บ)
     open_ = RepairStatus.is_closed.is_(False)
@@ -50,11 +51,18 @@ def _overview():
     counts = dict(zip(TABS, (int(v or 0) for v in row)))
 
     stmt = apply_tab(scoped, tab, stale_days)
-    pagination = paginate(f.order(stmt))
+    from sqlalchemy.orm import joinedload
+
+    from app.modules.customers.services import companies
+    from app.modules.master_data.services import named_list
+    from app.modules.users.models import User
+
+    pagination = paginate(f.order(stmt).options(joinedload(Repair.technician).lazyload(User.role)))
     sees_price = can("repairs", "view_price")  # คนรับงาน/QC ไม่เห็นราคาเลย
     rows = [(r, export.final_price(r) if sees_price else None) for r in pagination.items]
     return render_template(
-        "home/overview.html", f=f, tab=tab, counts=counts, rows=rows, pagination=pagination, sees_price=sees_price)
+        "home/overview.html", f=f, tab=tab, counts=counts, rows=rows, pagination=pagination, sees_price=sees_price,
+        companies=companies(f.customer_id), qcs=named_list("qc"))
 
 
 @bp.get("/search")

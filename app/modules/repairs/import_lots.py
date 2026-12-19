@@ -127,5 +127,5 @@ def progress(batch_id: int) -> tuple[int, int]:
     """(งานทั้งหมดในล็อต, ปิดงานแล้ว)"""
     total, closed = db.session.execute(
         select(func.count(Repair.id), func.coalesce(func.sum(case((RepairStatus.is_closed.is_(True), 1), else_=0)), 0))
-        .join(Repair.status).where(Repair.import_batch_id == batch_id, Repair.deleted_at.is_(None))).one()
+        .join(Repair.status).where(Repair.import_batch_id == batch_id, Repair.is_active.is_(True))).one()
     return int(total), int(closed)

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header, status_badge %}
+{% from "_macros.html" import page_header, pager, status_badge %}
 {% block title %}{{ customer.full_name }}{% endblock %}
 {% block content %}
 {% call page_header(customer.full_name, customer.customer_code ~ ' · ' ~ types[customer.customer_type]) %}
@@ -31,9 +31,9 @@
       {% with show_device=true, new_url=url_for('repairs.create', customer_id=customer.id) if customer.is_active else none %}{% include "repairs/_list.html" %}{% endwith %}
     {% endif %}
     {% if can('devices', 'view') %}
-    <div class="card">
+    <div class="card" id="devices">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span>{{ _('อุปกรณ์ (') }}{{ devices | length }})</span>
+        <span>{{ _('อุปกรณ์ (') }}{{ devices.total }})</span>
         {% if can('devices', 'create') and customer.is_active %}
           <a class="btn btn-sm btn-primary" href="{{ url_for('devices.create', customer_id=customer.id) }}"><i class="bi bi-plus-lg"></i> {{ _('เพิ่มอุปกรณ์') }}</a>
         {% endif %}
@@ -42,7 +42,7 @@
         <table class="table table-hover">
           <thead><tr><th>{{ _('เครื่อง') }}</th><th>IMEI / Serial</th><th>{{ _('สถานะ') }}</th></tr></thead>
           <tbody>
-          {% for d in devices %}
+          {% for d in devices.items %}
             <tr>
               <td><a class="fw-semibold" href="{{ url_for('devices.detail', device_id=d.id) }}">{{ d.title }}</a><div class="small text-secondary">{{ d.brand.name }}</div></td>
               <td class="small">{{ d.imei1 or d.serial_number or '-' }}</td>
@@ -54,6 +54,7 @@
           </tbody>
         </table>
       </div>
+      {% if devices.pages > 1 %}<div class="card-footer">{{ pager(devices, 'devices_page', '#devices') }}</div>{% endif %}
     </div>
     {% endif %}
   </div>

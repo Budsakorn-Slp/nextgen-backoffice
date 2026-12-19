@@ -45,7 +45,7 @@
       <i class="bi bi-calendar3"></i> <span class="d-none d-sm-inline">{{ _('วันที่') }}</span>{% if dated %} <span class="ov-dot"></span>{% endif %}</button>
     <form class="dropdown-menu dropdown-menu-end shadow-sm border-0 p-3 ov-datemenu" method="get">
       {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
-      {% if f.q %}<input type="hidden" name="q" value="{{ f.q }}">{% endif %}
+      {% for k, v in f.to_args(date_from=None, date_to=None, state=None).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
       <div class="small fw-semibold mb-2">{{ _('วันที่รับเครื่อง') }}</div>
       <label class="form-label small mb-1" for="f-from">{{ _('ตั้งแต่') }}</label>
       <input class="form-control form-control-sm mb-2" type="date" id="f-from" name="date_from" value="{{ f.date_from or '' }}">
@@ -57,6 +57,19 @@
       </div>
     </form>
   </div>
+
+  <form class="ov-selects" method="get" data-autosubmit>
+    {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+    {% for k, v in f.to_args(customer_id=None, qc_id=None, state=None).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <select class="form-select" name="customer_id" aria-label="{{ _('บริษัท') }}">
+      <option value="">{{ _('ทุกบริษัท') }}</option>
+      {% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if f.customer_id == c.id }}>{{ c.full_name }}</option>{% endfor %}
+    </select>
+    <select class="form-select" name="qc_id" aria-label="QC">
+      <option value="">QC: {{ _('ทุกคน') }}</option>
+      {% for q in qcs %}<option value="{{ q.id }}" {{ 'selected' if f.qc_id == q.id }}>{{ q.name }}</option>{% endfor %}
+    </select>
+  </form>
 
   <div class="dropdown">
     <button class="btn ov-fbtn {{ 'on' if tab != 'all' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">

@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header %}
-{% from "master_data/_macros.html" import row_form, add_form, edited %}
+{% from "_macros.html" import page_header, pager %}
+{% from "master_data/_macros.html" import row_form, add_form, edited, list_filter %}
 {% block title %}{{ _(title) }}{% endblock %}
 {% block content %}
 {{ page_header(_('ข้อมูลหลัก'), _('ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้')) }}
 {% include "master_data/_tabs.html" %}
-{% set logs = last_edits(items[0].__tablename__ if items else '', items) %}
+{% set items = pagination.items %}{% set logs = last_edits(items[0].__tablename__ if items else '', items) %}
 <div class="row"><div class="col-lg-7">
   {% if kind == 'condition' %}<div class="alert alert-info small"><i class="bi bi-info-circle"></i> {{ _('อาการที่ผูกกับรายการซ่อม เมื่อติ๊กตอนรับเครื่อง ระบบจะดึงราคาตามรุ่นจากใบราคามาคิดให้อัตโนมัติ · อาการที่ไม่ผูก (เช่น ติด iCloud) จะไม่มีราคา') }}</div>{% endif %}
+  {{ list_filter(filters, _('ค้นหาชื่อ')) }}
   <div class="card">
-    <div class="card-header">{{ _(title) }} ({{ items | length }})</div>
+    <div class="card-header">{{ _(title) }} ({{ pagination.total }})</div>
     <div class="list-group list-group-flush">
       {% for it in items %}
         <div class="list-group-item bg-transparent">
@@ -34,6 +35,7 @@
         <div class="list-group-item bg-transparent text-secondary">{{ _('ยังไม่มีข้อมูล') }}</div>
       {% endfor %}
     </div>
+    <div class="card-footer">{{ pager(pagination) }}</div>
     {% if can('master_data', 'create') %}<div class="card-footer">{{ add_form(form, url_for('master_data.named_create', kind=kind), _('เพิ่ม') ~ (' ' if current_lang() == 'en' else '') ~ _(title)) }}</div>{% endif %}
   </div>
 </div></div>

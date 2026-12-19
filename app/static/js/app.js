@@ -243,6 +243,31 @@
     var on = $(this).data("perm-all") === 1;
     $('input[name="perm"]:not(:disabled)').prop("checked", on);
   });
+  // แม่แบบสิทธิ์ (หน้าแก้บทบาท): ติ๊กตามแม่แบบแทนของเดิมทั้งหมด — ยังไม่บันทึกจนกดปุ่มบันทึก
+  $(document).on("change", "[data-perm-template]", function () {
+    if (!this.value) { return; }
+    var keys = (this.options[this.selectedIndex].getAttribute("data-perms") || "").split(" ");
+    $('input[name="perm"]:not(:disabled)').each(function () { this.checked = keys.indexOf(this.value) >= 0; });
+  });
+  // เพิ่มบทบาท: เลือกรหัส → เติมชื่อ/คำอธิบาย (ถ้ายังไม่ได้พิมพ์เอง) และแสดงว่าทำอะไรได้บ้าง
+  $("[data-role-template]").each(function () {
+    var select = this, form = select.form, filled = { name: "", description: "" };
+    function sync() {
+      var opt = select.options[select.selectedIndex];
+      form.querySelector("[data-role-custom]").hidden = !!select.value;
+      document.querySelectorAll("[data-role-preview]").forEach(function (box) {
+        box.hidden = box.getAttribute("data-role-preview") !== select.value;
+      });
+      ["name", "description"].forEach(function (key) {
+        var input = form.elements[key];
+        if (input.value && input.value !== filled[key]) { return; }
+        input.value = filled[key] = opt.getAttribute("data-" + key) || "";
+      });
+    }
+    select.addEventListener("change", sync);
+    sync();
+  });
+
   $(document).on("click", "[data-perm-toggle-row]", function () {
     var $boxes = $(this).closest("[data-perm-row]").find('input[name="perm"]:not(:disabled)');
     var allOn = $boxes.length === $boxes.filter(":checked").length;

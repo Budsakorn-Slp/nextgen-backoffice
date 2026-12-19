@@ -101,6 +101,13 @@ def get(customer_id: int) -> Customer | None:
     return db.session.get(Customer, customer_id)
 
 
+def companies(include_id: int | None = None) -> list[Customer]:
+    """บริษัท (นิติบุคคล) สำหรับช่องกรอง เรียงตามชื่อ — รวมที่ปิดใช้งาน และลูกค้าที่กำลังกรองอยู่"""
+    return list(db.session.execute(
+        select(Customer).where(or_(Customer.customer_type == "CORPORATE", Customer.id == (include_id or 0)))
+        .order_by(Customer.full_name)).scalars())
+
+
 def search_stmt(q: str | None = None, status: str | None = None, customer_type: str | None = None) -> Select:
     stmt = select(Customer)
     q = (q or "").strip()

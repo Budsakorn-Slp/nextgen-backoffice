@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header %}
+{% from "_macros.html" import page_header, pager %}
 {% block title %}{{ _('ข้อมูลหลัก') }}{% endblock %}
-{% from "master_data/_macros.html" import row_form, add_form, edited %}
+{% from "master_data/_macros.html" import row_form, add_form, edited, list_filter %}
 {% block content %}
 {{ page_header(_('ข้อมูลหลัก'), _('ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้')) }}
-{% set brand_logs = last_edits('brand', brands) %}{% set model_logs = last_edits('device_model', models) %}
+{% set brand_logs = last_edits('brand', brands) %}{% set models = pagination.items %}{% set model_logs = last_edits('device_model', models) %}
 {% include "master_data/_tabs.html" %}
 <div class="row g-4">
   <div class="col-lg-5">
@@ -27,8 +27,9 @@
     </div>
   </div>
   <div class="col-lg-7">
+    {{ list_filter(filters, _('ค้นหาชื่อรุ่น'), {'brand_id': brand_id}) }}
     <div class="card">
-      <div class="card-header">{{ _('รุ่น (') }}{{ models | length }})</div>
+      <div class="card-header">{{ _('รุ่น (') }}{{ pagination.total }})</div>
       <div class="list-group list-group-flush">
         {% for m in models %}
           <div class="list-group-item bg-transparent">
@@ -40,6 +41,7 @@
           <div class="list-group-item bg-transparent text-secondary">{{ _('ยังไม่มีรุ่น') }}</div>
         {% endfor %}
       </div>
+      <div class="card-footer">{{ pager(pagination) }}</div>
       {% if brand_id and can('master_data', 'create') %}<div class="card-footer">{{ add_form(form, url_for('master_data.create_model', brand_id=brand_id), _('ชื่อรุ่นใหม่')) }}</div>{% endif %}
     </div>
   </div>

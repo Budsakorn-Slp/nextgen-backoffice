@@ -106,10 +106,8 @@ def get(device_id: int) -> Device | None:
     return db.session.get(Device, device_id)
 
 
-def for_customer(customer_id: int) -> list[Device]:
-    return list(db.session.execute(
-        select(Device).where(Device.customer_id == customer_id).order_by(Device.is_active.desc(), Device.id.desc())
-    ).scalars())
+def for_customer_stmt(customer_id: int) -> Select:
+    return select(Device).where(Device.customer_id == customer_id).order_by(Device.is_active.desc(), Device.id.desc())
 
 
 def search_stmt(q: str | None = None, brand_id: int | None = None, model_id: int | None = None) -> Select:

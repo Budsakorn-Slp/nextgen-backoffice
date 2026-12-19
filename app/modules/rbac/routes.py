@@ -43,17 +43,29 @@ def index():
 @require_permission("roles", "create")
 def create():
     form = RoleCreateForm()
+    grants = can("roles", "edit")  # ให้สิทธิ์ตามแม่แบบได้เฉพาะคนที่แก้สิทธิ์บทบาทได้อยู่แล้ว
+    templates = services.templates()
+    if request.method == "GET":  # เปิดหน้ามา เลือกแม่แบบแรกที่ยังไม่ได้ใช้ให้ก่อน
+        form.template.data = next((t["code"] for t in templates if not t["used"]), "")
     if form.validate_on_submit():
+        template = form.template.data or None
         try:
             role = services.create_role(
-                RoleData(code=form.code.data, name=form.name.data, description=form.description.data), _actor()
+                RoleData(code=template or form.code.data, name=form.name.data, description=form.description.data,
+                         template=template if grants else None), _actor()
             )
         except ServiceError as e:
+            if template and e.field == "code":
+                e.field = "template"
             apply_service_error(form, e)
-            return render_template("rbac/create.html", form=form), 400
-        flash(f"สร้างบทบาท {role.code} แล้ว กรุณากำหนดสิทธิ์", "success")
-        return redirect(url_for("rbac.detail", role_id=role.id))
-    return render_template("rbac/create.html", form=form), (400 if form.errors else 200)
+        else:
+            if template and grants:
+                flash(f"สร้างบทบาท {role.name} แล้ว พร้อมสิทธิ์ตามแม่แบบ — ปรับเพิ่ม/ลดได้ด้านล่าง", "success")
+            else:
+                flash(f"สร้างบทบาท {role.name} แล้ว — เลือกด้านล่างว่าทำอะไรได้บ้าง", "success")
+            return redirect(url_for("rbac.detail", role_id=role.id))
+    return render_template("rbac/create.html", form=form, templates=templates, grants=grants), (
+        400 if form.errors else 200)
 
 
 @bp.route("/<int:role_id>", methods=["GET", "POST"])
@@ -79,12 +91,12 @@ def detail(role_id: int):
                 apply_service_error(form, e)
                 return render_template(
                     "rbac/detail.html", role=role, form=form, editable=editable,
-                    matrix=services.permission_matrix(), granted=keys,
+                    matrix=services.permission_matrix(), templates=services.templates(), granted=keys,
                 ), 400
             flash("บันทึกบทบาทและสิทธิ์แล้ว", "success")
             return redirect(url_for("rbac.detail", role_id=role.id))
 
     return render_template(
         "rbac/detail.html", role=role, form=form, editable=editable,
-        matrix=services.permission_matrix(), granted=services.role_permission_keys(role),
+        matrix=services.permission_matrix(), templates=services.templates(), granted=services.role_permission_keys(role),
     )

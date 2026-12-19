@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header %}
+{% from "_macros.html" import page_header, pager %}
 {% block title %}{{ _('บริษัท') }}{% endblock %}
 {% block content %}
 {% call page_header(_('บริษัทที่ส่งซ่อม')) %}
@@ -27,12 +27,17 @@
   <div class="col-lg-8">
     <div class="card">
       <div class="card-header"><form class="d-flex gap-2" method="get">
-        <input class="form-control form-control-sm" type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('ค้นหาชื่อบริษัท') }}" aria-label="{{ _('ค้นหาบริษัท') }}">
+        <input class="form-control form-control-sm" type="search" name="q" value="{{ filters.q }}" placeholder="{{ _('ค้นหาชื่อบริษัท') }}" aria-label="{{ _('ค้นหาบริษัท') }}">
+        <select class="form-select form-select-sm w-auto" name="status" aria-label="{{ _('สถานะ') }}" data-autosubmit>
+          <option value="">{{ _('ทุกสถานะ') }}</option>
+          <option value="active" {{ 'selected' if filters.status == 'active' }}>{{ _('ใช้งาน') }}</option>
+          <option value="inactive" {{ 'selected' if filters.status == 'inactive' }}>{{ _('ปิดใช้งาน') }}</option>
+        </select>
         <button class="btn btn-sm btn-outline-secondary" type="submit">{{ _('ค้นหา') }}</button></form></div>
       <div class="table-responsive"><table class="table table-hover">
         <thead><tr><th>{{ _('บริษัท') }}</th><th class="d-none d-md-table-cell">{{ _('เบอร์โทร') }}</th><th class="text-end">{{ _('งานค้าง') }}</th><th>{{ _('สถานะ') }}</th><th></th></tr></thead>
         <tbody>
-        {% for c in rows %}
+        {% for c in pagination.items %}
           <tr>
             <td><a href="{{ url_for('customers.detail', customer_id=c.id) }}">{{ c.full_name }}</a><div class="small text-secondary">{{ c.customer_code }}</div></td>
             <td class="d-none d-md-table-cell">{{ c.phone or '-' }}</td>
@@ -48,6 +53,7 @@
         {% endfor %}
         </tbody>
       </table></div>
+      <div class="card-footer">{{ pager(pagination) }}</div>
     </div>
   </div>
 </div>

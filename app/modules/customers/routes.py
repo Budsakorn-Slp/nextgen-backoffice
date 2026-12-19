@@ -87,12 +87,12 @@ def create():
 @require_permission("customers", "view")
 def detail(customer_id: int):
     customer = _get_or_404(customer_id)
-    devices = device_services.for_customer(customer.id) if can("devices", "view") else []
+    devices = paginate(device_services.for_customer_stmt(customer.id), "devices_page") if can("devices", "view") else None
     history = db.session.execute(
         select(AuditLog).where(AuditLog.entity_type == "customer", AuditLog.entity_id == str(customer.id))
         .order_by(AuditLog.id.desc()).limit(20)
     ).scalars().all()
-    repairs = repair_services.for_customer(customer.id) if can("repairs", "view") else []
+    repairs = paginate(repair_services.history_stmt(customer_id=customer.id)) if can("repairs", "view") else None
     return render_template("customers/detail.html", customer=customer, devices=devices, history=history, repairs=repairs,
                            types=services.TYPES, confirm_form=FlaskForm())
 
@@ -154,7 +154,8 @@ def companies():
         else:
             flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
             status = 400
-    rows = db.session.execute(services.search_stmt(request.args.get("q"), None, "CORPORATE")).scalars().all()
-    open_counts = repair_services.open_count_by_customer([c.id for c in rows])
-    return render_template("customers/companies.html", rows=rows, form=form, warning=warning,
+    filters = {k: request.args.get(k, "").strip() for k in ("q", "status")}
+    pagination = paginate(services.search_stmt(filters["q"], filters["status"], "CORPORATE"))
+    open_counts = repair_services.open_count_by_customer([c.id for c in pagination.items])
+    return render_template("customers/companies.html", pagination=pagination, filters=filters, form=form, warning=warning,
                            open_counts=open_counts), status

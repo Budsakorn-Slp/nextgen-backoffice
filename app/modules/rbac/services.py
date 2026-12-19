@@ -13,8 +13,10 @@ from app.core.db import transaction
 from app.core.exceptions import DuplicateError, NotFound, PermissionDenied, ValidationError
 from app.core.permissions_catalog import (
     ACTION_ORDER,
+    ACTION_LABELS,
     DEFAULT_ROLES,
     MODULES,
+    ROLE_TEMPLATES,
     SUPER_ADMIN,
     all_permission_keys,
     describe,
@@ -34,6 +36,7 @@ class RoleData:
     description: str | None = None
     is_active: bool = True
     code: str | None = None  # ใช้ตอนสร้างเท่านั้น
+    template: str | None = None  # แม่แบบสิทธิ์เริ่มต้น (ROLE_TEMPLATES) ใช้ตอนสร้างเท่านั้น
 
 
 # ---------- queries ----------
@@ -57,6 +60,23 @@ def get_role(role_id: int) -> Role:
 
 def role_permission_keys(role: Role) -> set[str]:
     return {f"{rp.permission.module}:{rp.permission.action}" for rp in role.role_permissions}
+
+
+def templates() -> list[dict]:
+    """แม่แบบบทบาทสำหรับ dropdown: รหัส ชื่อ คำอธิบาย สิทธิ์ (key + คำอ่าน) และมีบทบาทรหัสนี้แล้วหรือยัง"""
+    used = set(db.session.execute(select(Role.code).where(Role.code.in_(ROLE_TEMPLATES))).scalars())
+    out = []
+    for code, spec in ROLE_TEMPLATES.items():
+        by_module: dict[str, list[str]] = {}
+        for module, action in spec["permissions"]:
+            by_module.setdefault(module, []).append(action)
+        out.append({
+            "code": code, "name": spec["name"], "description": spec["description"], "used": code in used,
+            "keys": [f"{m}:{a}" for m, a in spec["permissions"]],
+            "summary": [(MODULES[m][0], [ACTION_LABELS[a] for a in ACTION_ORDER if a in actions])
+                        for m, (_, _known) in MODULES.items() if (actions := by_module.get(m))],
+        })
+    return out
 
 
 def permission_matrix() -> list[dict]:
@@ -91,6 +111,8 @@ def create_role(data: RoleData, actor: User) -> Role:
         raise ValidationError("รหัสบทบาทต้องเป็น A-Z, 0-9, _ และขึ้นต้นด้วยตัวอักษร (2-50 ตัว)", field="code")
     if not name:
         raise ValidationError("กรุณากรอกชื่อบทบาท", field="name")
+    if data.template and data.template not in ROLE_TEMPLATES:
+        raise ValidationError("ไม่พบแม่แบบบทบาทที่เลือก", field="template")
     if db.session.execute(select(Role.id).where(Role.code == code)).first():
         raise DuplicateError("รหัสบทบาทนี้มีอยู่แล้ว", field="code")
     try:
@@ -101,6 +123,8 @@ def create_role(data: RoleData, actor: User) -> Role:
             db.session.flush()
             audit.log(AuditAction.CREATE, "role", role.id, after=audit.snapshot(role, ROLE_AUDIT_FIELDS),
                       summary=f"สร้างบทบาท {code}", only_changes=False, actor_id=actor.id)
+            if data.template:
+                _replace_permissions(role, {f"{m}:{a}" for m, a in ROLE_TEMPLATES[data.template]["permissions"]}, actor)
     except IntegrityError as e:
         raise DuplicateError("รหัสบทบาทนี้มีอยู่แล้ว", field="code") from e
     return role

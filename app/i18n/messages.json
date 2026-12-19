@@ -167,6 +167,10 @@
   "en": "{n} jobs",
   "zh": "{n} 个工单"
  },
+ "{n} แถว · หน้า {page} / {pages}": {
+  "en": "{n} rows · page {page} / {pages}",
+  "zh": "{n} 行 · 第 {page} / {pages} 页"
+ },
  "{same}ตรงกับ {customer_code} {full_name} {v4}{status}": {
   "en": "{same}matches {customer_code} {full_name} {v4}{status}",
   "zh": "{same}与 {customer_code} {full_name} {v4}{status} 相同"
@@ -206,6 +210,10 @@
  "ก.ย.": {
   "en": "Sep",
   "zh": "9月"
+ },
+ "กดที่บทบาทเพื่อดูหรือปรับว่าคนกลุ่มนั้นทำอะไรได้บ้าง": {
+  "en": "Click a role to see or change what those people can do",
+  "zh": "点击角色可查看或调整其可执行的操作"
  },
  "กดที่แถวเพื่อดูรายละเอียด": {
   "en": "Click a row for details",
@@ -467,6 +475,10 @@
   "en": "Due date can't be before the received date",
   "zh": "交付期限不能早于收机日期"
  },
+ "กำหนดเอง (เริ่มจากไม่มีสิทธิ์)": {
+  "en": "Custom (start with no permissions)",
+  "zh": "自定义（初始无权限）"
+ },
  "กู้คืนไม่ได้ — ถ้าจะรับเครื่องนี้อีก ให้เปิดเป็นงานใหม่ (ไม่นับว่ารับเครื่องซ้ำ)": {
   "en": "This cannot be undone — to receive this device again, open a new job (not counted as a duplicate)",
   "zh": "无法恢复 — 如需再次接收此设备，请新建工单（不视为重复接收）"
@@ -506,6 +518,10 @@
  "ข้อมูลจาก Google Sheet / Excel": {
   "en": "Data from Google Sheet / Excel",
   "zh": "来自 Google 表格 / Excel 的数据"
+ },
+ "ข้อมูลตั้งต้น (ยี่ห้อ รุ่น ร้านซ่อม อาการ)": {
+  "en": "Base data (brands, models, shops, symptoms)",
+  "zh": "基础数据（品牌、型号、维修店、故障）"
  },
  "ข้อมูลติดต่อ": {
   "en": "Contact",
@@ -567,6 +583,14 @@
   "en": "Document details",
   "zh": "单据信息"
  },
+ "ข้อมูลในช่องด้านบนเปลี่ยน — กด “ตรวจสอบข้อมูล” ใหม่": {
+  "en": "The data above changed — press “Check data” again",
+  "zh": "上方数据已更改——请重新按“检查数据”"
+ },
+ "ข้อมูลในตารางส่งมาไม่ครบ กรุณากดตรวจสอบข้อมูลอีกครั้ง": {
+  "en": "The table was sent incomplete. Please check the data again",
+  "zh": "表格数据不完整，请重新检查数据"
+ },
  "ข้าม": {
   "en": "Skipped",
   "zh": "跳过"
@@ -582,6 +606,10 @@
  "คนรับงาน/QC": {
   "en": "Intake staff / QC",
   "zh": "收机员 / QC"
+ },
+ "คนรับเครื่อง": {
+  "en": "Reception",
+  "zh": "收机员"
  },
  "ครั้ง": {
   "en": "times",
@@ -639,6 +667,10 @@
   "en": "Description",
   "zh": "说明"
  },
+ "คุณไม่มีสิทธิ์กำหนดสิทธิ์บทบาท — บทบาทจะถูกสร้างโดยยังไม่มีสิทธิ์ ให้ผู้ดูแลระบบกำหนดต่อ": {
+  "en": "You cannot set role permissions — the role is created without any; ask an administrator to set them",
+  "zh": "您无权设置角色权限——角色将以无权限状态创建，请管理员继续设置"
+ },
  "คุณไม่มีสิทธิ์เข้าถึงส่วนนี้": {
   "en": "You don't have access to this page",
   "zh": "您无权访问此部分"
@@ -683,9 +715,17 @@
   "en": "Search repair jobs",
   "zh": "搜索维修工单"
  },
+ "ค้นหาชื่อ": {
+  "en": "Search by name",
+  "zh": "按名称搜索"
+ },
  "ค้นหาชื่อบริษัท": {
   "en": "Search company name",
   "zh": "搜索公司名称"
+ },
+ "ค้นหาชื่อรุ่น": {
+  "en": "Search model name",
+  "zh": "搜索型号名称"
  },
  "ค้นหาด้วยรูปสติ๊กเกอร์": {
   "en": "Search by sticker photo",
@@ -710,6 +750,10 @@
  "ค้นหาเลขที่งาน / SN / IMEI / บริษัท": {
   "en": "Search job no. / SN / IMEI / company",
   "zh": "搜索工单号 / SN / IMEI / 公司"
+ },
+ "ค้นหาในตาราง": {
+  "en": "Search the table",
+  "zh": "在表格中搜索"
  },
  "ค้นหาในรายการ": {
   "en": "Search the list",
@@ -827,6 +871,10 @@
   "en": "will be skipped — fix them above and check again",
   "zh": "的行将被跳过 — 请在上方修改后再次检查"
  },
+ "จะถูกข้าม — แก้ในตารางแล้วกดตรวจสอบอีกครั้ง": {
+  "en": "will be skipped — fix them in the table, then check again",
+  "zh": "将被跳过——在表格中修改后再次检查"
+ },
  "จังหวัด": {
   "en": "Province",
   "zh": "府"
@@ -890,6 +938,10 @@
  "ชื่อ-นามสกุล / ชื่อบริษัท": {
   "en": "Full name / company name",
   "zh": "姓名 / 公司名称"
+ },
+ "ชื่อที่แสดง": {
+  "en": "Display name",
+  "zh": "显示名称"
  },
  "ชื่อบทบาท": {
   "en": "Role name",
@@ -983,6 +1035,10 @@
   "en": "Repair shop",
   "zh": "维修方"
  },
+ "ช่างที่รับงานต่อ": {
+  "en": "Technician taking over",
+  "zh": "接手技师"
+ },
  "ซิมการ์ด": {
   "en": "SIM card",
   "zh": "SIM 卡"
@@ -1055,6 +1111,18 @@
   "en": "View",
   "zh": "查看"
  },
+ "ดูงานซ่อม ลูกค้า และเครื่องได้ แต่แก้ไขอะไรไม่ได้ (ไม่เห็นราคา)": {
+  "en": "Can view repairs, customers and devices but change nothing (no prices)",
+  "zh": "可查看维修、客户和设备，但不能修改（看不到价格）"
+ },
+ "ดูงานที่ได้รับ อัปเดตสถานะ ติ๊กอาการ และแนบรูป (ไม่เห็นราคา ลบงานไม่ได้)": {
+  "en": "View jobs, update status, tick symptoms and attach photos (no prices, cannot delete jobs)",
+  "zh": "查看工单、更新状态、勾选故障并附照片（看不到价格，不能删除工单）"
+ },
+ "ดูงานและราคา พิมพ์ใบสรุป ส่งออกไฟล์ (แก้ไขงานไม่ได้)": {
+  "en": "View jobs and prices, print summaries, export files (cannot edit jobs)",
+  "zh": "查看工单和价格、打印汇总、导出文件（不能编辑工单）"
+ },
  "ดูตัวอย่างเทมเพลตที่ถูกต้อง": {
   "en": "Show the correct template example",
   "zh": "查看正确模板示例"
@@ -1079,6 +1147,14 @@
   "en": "View details",
   "zh": "查看详情"
  },
+ "ดูอย่างเดียว": {
+  "en": "View only",
+  "zh": "仅查看"
+ },
+ "ดูอีก {n} เครื่อง": {
+  "en": "See {n} more devices",
+  "zh": "查看另外 {n} 台"
+ },
  "ต.ค.": {
   "en": "Oct",
   "zh": "10月"
@@ -1098,6 +1174,10 @@
  "ตรวจสอบข้อมูล": {
   "en": "Check data",
   "zh": "检查数据"
+ },
+ "ตรวจสอบอีกครั้ง": {
+  "en": "Check again",
+  "zh": "再次检查"
  },
  "ตรวจสอบแล้ว ยืนยันบันทึกข้อมูลนี้": {
   "en": "I have checked — save anyway",
@@ -1162,6 +1242,10 @@
  "ตั้งรหัสผ่านใหม่ให้ผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบและต้องเข้าด้วยรหัสใหม่": {
   "en": "Set a new password for this user? They will be signed out and must sign in with the new password",
   "zh": "为此用户设置新密码？该用户将被登出，需使用新密码登录"
+ },
+ "ตั้งรหัสเอง": {
+  "en": "Custom code",
+  "zh": "自定义代码"
  },
  "ตั้งเป็นค่าเริ่มต้น": {
   "en": "Set as default",
@@ -1303,6 +1387,14 @@
   "en": "All",
   "zh": "全部"
  },
+ "ทำอะไรได้บ้าง": {
+  "en": "can do",
+  "zh": "可以做什么"
+ },
+ "ทำได้ทุกอย่างเกี่ยวกับงานซ่อม ลูกค้า และราคา (จัดการบัญชีผู้ใช้และตั้งค่าระบบไม่ได้)": {
+  "en": "Everything about repairs, customers and prices (cannot manage users or system settings)",
+  "zh": "可处理维修、客户和价格的所有事项（不能管理用户和系统设置）"
+ },
  "ทีละเครื่อง": {
   "en": "One by one",
   "zh": "逐台"
@@ -1339,6 +1431,10 @@
   "en": "All jobs",
   "zh": "全部工单"
  },
+ "ทุกช่องทาง": {
+  "en": "All channels",
+  "zh": "所有渠道"
+ },
  "ทุกบทบาท": {
   "en": "All roles",
   "zh": "全部角色"
@@ -1374,6 +1470,10 @@
  "ทุกสถานะ": {
   "en": "All statuses",
   "zh": "全部状态"
+ },
+ "ทุกแถว": {
+  "en": "All rows",
+  "zh": "所有行"
  },
  "ธ.ค.": {
   "en": "Dec",
@@ -1435,6 +1535,18 @@
   "en": "Role",
   "zh": "角色"
  },
+ "บทบาท = กลุ่มของคนที่ทำงานแบบเดียวกัน ตั้งครั้งเดียว ใช้กับผู้ใช้ได้หลายคน": {
+  "en": "A role is a group of people who do the same job. Set it once and use it for many users",
+  "zh": "角色 = 做同样工作的一组人，设置一次即可用于多个用户"
+ },
+ "บทบาทนี้ทำอะไร (ไม่บังคับ)": {
+  "en": "What this role does (optional)",
+  "zh": "此角色做什么（选填）"
+ },
+ "บทบาทนี้ทำอะไรได้บ้าง": {
+  "en": "What this role can do",
+  "zh": "此角色可以做什么"
+ },
  "บทบาทนี้มีสิทธิ์ทุกอย่างในระบบโดยอัตโนมัติ": {
   "en": "This role automatically has every permission",
   "zh": "此角色自动拥有系统全部权限"
@@ -1470,6 +1582,10 @@
  "บริษัทผู้ออกเอกสาร (หัวบิล)": {
   "en": "Issuing company (letterhead)",
   "zh": "开具公司（抬头）"
+ },
+ "บัญชี / การเงิน": {
+  "en": "Accounting / finance",
+  "zh": "会计 / 财务"
  },
  "บัญชี {username} ถูกล็อก": {
   "en": "Account {username} is locked",
@@ -1530,6 +1646,10 @@
  "บันทึกงานแล้ว แต่รูปยังไม่ได้แนบ: {msg} — อัปโหลดใหม่ได้ที่หน้างาน": {
   "en": "Job saved, but photos were not attached: {msg} — upload again on the job page",
   "zh": "工单已保存，但照片未附加：{msg} — 可在工单页面重新上传"
+ },
+ "บันทึกช่างที่รับงานต่อแล้ว": {
+  "en": "Technician saved",
+  "zh": "已保存接手技师"
  },
  "บันทึกบทบาทและสิทธิ์แล้ว": {
   "en": "Role and permissions saved",
@@ -1647,6 +1767,10 @@
   "en": "Repair history (",
   "zh": "维修记录（"
  },
+ "ประวัติว่าใครทำอะไร": {
+  "en": "Who did what (audit log)",
+  "zh": "操作记录（谁做了什么）"
+ },
  "ประวัติสถานะ": {
   "en": "Status history",
   "zh": "状态记录"
@@ -1674,6 +1798,10 @@
  "ประเภทเครื่อง": {
   "en": "Device category",
   "zh": "机器类别"
+ },
+ "ปรับเพิ่ม/ลดได้หลังกดสร้าง": {
+  "en": "You can adjust this after creating",
+  "zh": "创建后可再增减"
  },
  "ปลดล็อก": {
   "en": "Unlock",
@@ -1807,6 +1935,10 @@
   "en": "Linked price for condition {name}",
   "zh": "关联状况价格 {name}"
  },
+ "ผู้จัดการ": {
+  "en": "Manager",
+  "zh": "经理"
+ },
  "ผู้จัดทำ": {
   "en": "Prepared by",
   "zh": "制单人"
@@ -1830,6 +1962,10 @@
  "ผู้ดูแลระบบสูงสุด": {
   "en": "Super Admin",
   "zh": "超级管理员"
+ },
+ "ผู้ตรวจงาน (QC)": {
+  "en": "Quality checker (QC)",
+  "zh": "质检员 (QC)"
  },
  "ผู้ตรวจงาน)": {
   "en": "inspector)",
@@ -2015,6 +2151,14 @@
   "en": "Too many requests — please wait a moment and try again",
   "zh": "请求过于频繁，请稍后再试"
  },
+ "มีการแก้ไข — กด “ตรวจสอบอีกครั้ง” ก่อนนำเข้า": {
+  "en": "Edited — press “Check again” before importing",
+  "zh": "已修改——导入前请按“再次检查”"
+ },
+ "มีการแก้ไขข้อมูล ระบบตรวจสอบใหม่ให้แล้ว — ดูผลตรวจด้านล่าง แล้วกดนำเข้าอีกครั้ง": {
+  "en": "Data was edited and has been checked again — review the result below, then press import once more",
+  "zh": "数据已修改并重新检查——请查看下方结果，然后再次按导入"
+ },
  "มีคำเตือน": {
   "en": "Warnings",
   "zh": "有提醒"
@@ -2034,6 +2178,10 @@
  "มีเครื่องนี้ในระบบแล้ว ({full_name}) — จะเปิดงานใหม่ให้เครื่องเดิม": {
   "en": "Device already exists ({full_name}) — a new job will be opened for it",
   "zh": "系统中已有此设备（{full_name}）— 将为原设备开新工单"
+ },
+ "มีแล้ว": {
+  "en": "already exists",
+  "zh": "已存在"
  },
  "ยกเลิก": {
   "en": "Cancel",
@@ -2118,6 +2266,10 @@
  "ยังไม่มีอุปกรณ์": {
   "en": "No devices yet",
   "zh": "暂无设备"
+ },
+ "ยังไม่ระบุช่าง": {
+  "en": "No technician yet",
+  "zh": "尚未指定技师"
  },
  "ยังไม่แนบ": {
   "en": "None yet",
@@ -2238,6 +2390,10 @@
  "รหัส": {
   "en": "Code",
   "zh": "编号"
+ },
+ "รหัสบทบาท": {
+  "en": "Role code",
+  "zh": "角色代码"
  },
  "รหัสบทบาท (เช่น TECHNICIAN)": {
   "en": "Role code (e.g. TECHNICIAN)",
@@ -2423,6 +2579,10 @@
   "en": "Device intake, QC inspection, repair records and quotations",
   "zh": "收机、检测（QC）、登记维修并出具报价"
  },
+ "รับเครื่อง ตรวจสภาพ ติ๊กอาการ ปิดงาน และลบงานที่รับผิดได้ (ไม่เห็นราคา)": {
+  "en": "Receive and inspect devices, tick symptoms, close jobs and delete wrong ones (no prices)",
+  "zh": "收机、检查、勾选故障、结单，并可删除误收的工单（看不到价格）"
+ },
  "รับเครื่อง ติดตามงานซ่อม และออกใบเสนอราคา ในที่เดียว": {
   "en": "Device intake, repair tracking and quotations in one place",
   "zh": "收机、维修跟踪和报价，一站完成"
@@ -2438,6 +2598,10 @@
  "รับเครื่องตั้งแต่": {
   "en": "Received from",
   "zh": "收机起始"
+ },
+ "รับเครื่องเข้า เพิ่มลูกค้าและเครื่อง ดูความคืบหน้างาน (ไม่เห็นราคา ลบงานไม่ได้)": {
+  "en": "Receive devices, add customers and devices, follow progress (no prices, cannot delete jobs)",
+  "zh": "收机、添加客户和设备、查看进度（看不到价格，不能删除工单）"
  },
  "รับเครื่องแล้ว": {
   "en": "Received",
@@ -3175,6 +3339,10 @@
   "en": "Jobs created",
   "zh": "已建工单"
  },
+ "สร้างบทบาท": {
+  "en": "Create role",
+  "zh": "创建角色"
+ },
  "สร้างบทบาท {code}": {
   "en": "Created role {code}",
   "zh": "创建角色 {code}"
@@ -3182,6 +3350,14 @@
  "สร้างบทบาท {code} แล้ว กรุณากำหนดสิทธิ์": {
   "en": "Role {code} created — please set its permissions",
   "zh": "已创建角色 {code}，请设置权限"
+ },
+ "สร้างบทบาท {name} แล้ว พร้อมสิทธิ์ตามแม่แบบ — ปรับเพิ่ม/ลดได้ด้านล่าง": {
+  "en": "Role {name} created with template permissions — adjust them below",
+  "zh": "角色 {name} 已按模板权限创建——可在下方增减"
+ },
+ "สร้างบทบาท {name} แล้ว — เลือกด้านล่างว่าทำอะไรได้บ้าง": {
+  "en": "Role {name} created — choose below what it can do",
+  "zh": "角色 {name} 已创建——请在下方选择可执行的操作"
  },
  "สร้างผู้ใช้ {username}": {
   "en": "Created user {username}",
@@ -3270,6 +3446,10 @@
  "หน้าจอเบิร์น": {
   "en": "Screen burn-in",
   "zh": "屏幕烧屏"
+ },
+ "หน้าสรุปตัวเลข": {
+  "en": "Summary figures",
+  "zh": "数据汇总页"
  },
  "หน้าหลัก": {
   "en": "Home",
@@ -3423,6 +3603,10 @@
   "en": "Fault / details from the company",
   "zh": "公司提供的故障 / 说明"
  },
+ "อาการ / หมายเหตุ": {
+  "en": "Symptom / note",
+  "zh": "故障 / 备注"
+ },
  "อาการ ·": {
   "en": "faults ·",
   "zh": "项故障 ·"
@@ -3522,6 +3706,10 @@
  "อ่าน SN / IMEI จากรูปไม่ได้ ลองถ่ายใหม่ให้ชัด ไม่เอียง ไม่มีแสงสะท้อน": {
   "en": "Couldn't read SN / IMEI — retake clearly, straight, without glare",
   "zh": "无法识别 SN / IMEI，请重新拍摄：清晰、不倾斜、无反光"
+ },
+ "อ่านข้อมูลจากรูปถ่าย (OCR)": {
+  "en": "Read data from photos (OCR)",
+  "zh": "从照片读取数据 (OCR)"
  },
  "อ่านข้อมูลจากรูปไม่ได้ — ลองถ่ายใหม่ให้ชัดขึ้น หรือกรอกเอง": {
   "en": "Couldn't read the photo — retake it more clearly, or type it in",
@@ -3634,6 +3822,10 @@
  "เครื่อง:": {
   "en": "devices:",
   "zh": "台："
+ },
+ "เครื่องของลูกค้า": {
+  "en": "Customer devices",
+  "zh": "客户设备"
  },
  "เครื่องค้างบ่อย": {
   "en": "Freezes often",
@@ -4087,6 +4279,10 @@
   "en": "Sort by",
   "zh": "排序"
  },
+ "เรื่อง": {
+  "en": "Area",
+  "zh": "事项"
+ },
  "เลขที่": {
   "en": "No.",
   "zh": "编号"
@@ -4163,6 +4359,10 @@
   "en": "Select jobs",
   "zh": "选择工单"
  },
+ "เลือกงานที่คนกลุ่มนี้ทำ ระบบจะเติมชื่อและสิทธิ์เริ่มต้นให้": {
+  "en": "Choose the job these people do; the name and starting permissions are filled in for you",
+  "zh": "选择这组人的工作，系统会自动填入名称和初始权限"
+ },
  "เลือกช่วงในชีต (รวมหัวตารางได้) → Ctrl+C → คลิกช่องด้านล่าง → Ctrl+V แล้วกด": {
   "en": "Select the range in the sheet (header optional) → Ctrl+C → click the box below → Ctrl+V, then press",
   "zh": "在表格中选中区域（可含表头）→ Ctrl+C → 点击下方输入框 → Ctrl+V，然后点击"
@@ -4226,6 +4426,10 @@
  "เลือกแล้ว": {
   "en": "Selected",
   "zh": "已选"
+ },
+ "เลือกแล้วระบบติ๊กให้ด้านล่าง ปรับต่อได้ · ยังไม่บันทึกจนกว่าจะกดปุ่มบันทึก": {
+  "en": "Choosing one ticks the boxes below; adjust as needed · nothing is saved until you press Save",
+  "zh": "选择后会自动勾选下方选项，可继续调整 · 按保存前不会生效"
  },
  "เลือกไฟล์": {
   "en": "Choose file",
@@ -4375,6 +4579,10 @@
   "en": "edited",
   "zh": "已编辑"
  },
+ "แก้ไขในตารางนี้ได้เลย แล้วกด \"ตรวจสอบอีกครั้ง\" — ยังไม่บันทึกจนกว่าจะกดนำเข้า": {
+  "en": "Edit right in this table, then press \"Check again\" — nothing is saved until you import",
+  "zh": "可直接在此表格中修改，然后按\"再次检查\"——按导入前不会保存"
+ },
  "แก้ได้ที่ช่อง \"วันที่รับ\" ด้านบน": {
   "en": "change it in the \"Received date\" field above",
   "zh": "可在上方“接收日期”栏修改"
@@ -4399,9 +4607,21 @@
   "en": "rows — only showing and importing the first",
   "zh": "行 — 仅显示并导入前"
  },
+ "แถวที่ต้องแก้": {
+  "en": "Rows to fix",
+  "zh": "需修改的行"
+ },
+ "แถวที่พร้อม": {
+  "en": "Ready rows",
+  "zh": "就绪的行"
+ },
  "แถวที่มี": {
   "en": "Rows marked",
   "zh": "标有"
+ },
+ "แถวที่มีคำเตือน": {
+  "en": "Rows with warnings",
+  "zh": "有警告的行"
  },
  "แถวบนสุดใส่ Lot และวันที่รับของทั้งล็อตได้ (Lot | 6 | วันที่ | 07-12-69) — ระบบเติมชื่อล็อตและวันที่รับให้": {
   "en": "The top row can hold the lot and its receive date (Lot | 6 | วันที่ | 07-12-69) — the lot name and receive date are filled in for you",
@@ -4514,6 +4734,14 @@
  "ใช้งานอยู่": {
   "en": "Active",
   "zh": "启用中"
+ },
+ "ใช้ตัวอังกฤษใหญ่ ตัวเลข และ _ เช่น SALES_TEAM · ตั้งแล้วเปลี่ยนไม่ได้": {
+  "en": "Use capital letters, digits and _ e.g. SALES_TEAM · cannot be changed later",
+  "zh": "使用大写字母、数字和 _，例如 SALES_TEAM · 设置后不可更改"
+ },
+ "ใช้สิทธิ์ตามแม่แบบ": {
+  "en": "Use a permission template",
+  "zh": "使用权限模板"
  },
  "ในงานนี้": {
   "en": "In this job",
@@ -4667,6 +4895,10 @@
   "en": "No lot or document title above the header, and no total row at the end",
   "zh": "表头上方不要放批次/文件标题，末尾不要放合计行"
  },
+ "ไม่นำเข้าแถวนี้": {
+  "en": "Do not import this row",
+  "zh": "不导入此行"
+ },
  "ไม่บังคับ": {
   "en": "Optional",
   "zh": "可选"
@@ -4702,6 +4934,10 @@
  "ไม่พบชื่อ?": {
   "en": "Name not found?",
   "zh": "找不到名字？"
+ },
+ "ไม่พบช่างที่เลือก หรือบัญชีถูกปิดใช้งาน": {
+  "en": "Technician not found or the account is disabled",
+  "zh": "找不到所选技师或账号已停用"
  },
  "ไม่พบบทบาท": {
   "en": "Role not found",
@@ -4798,6 +5034,10 @@
  "ไม่พบเครื่องเดิม — เครื่องใหม่ กรอกรุ่นและรายละเอียดด้านล่าง": {
   "en": "No existing device — new device, fill in the model and details below",
   "zh": "未找到已有设备 — 新设备，请在下方填写型号和信息"
+ },
+ "ไม่พบแม่แบบบทบาทที่เลือก": {
+  "en": "The selected role template was not found",
+  "zh": "找不到所选角色模板"
  },
  "ไม่มี SN / IMEI — ค้นหาเครื่องจากรูปสติ๊กเกอร์ไม่ได้": {
   "en": "No SN / IMEI — can't be found by sticker photo",
@@ -4930,5 +5170,9 @@
  "— เลือกบทบาท —": {
   "en": "— Choose role —",
   "zh": "— 选择角色 —"
+ },
+ "— เลือกแม่แบบ —": {
+  "en": "— Choose a template —",
+  "zh": "— 选择模板 —"
  }
 }

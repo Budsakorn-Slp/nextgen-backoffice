@@ -19,3 +19,15 @@
 {% macro edited(log) %}
   {% if log %}<div class="md-edited"><i class="bi bi-pencil-square"></i> {{ _('แก้ล่าสุด') }}: {{ log.actor.full_name or log.actor.username if log.actor else 'system' }} · {{ log.created_at | thai_datetime }}</div>{% endif %}
 {% endmacro %}
+{% macro list_filter(filters, placeholder, hidden={}) %}
+  <form class="d-flex flex-wrap gap-2 mb-3" method="get" data-autosubmit>
+    {% for k, v in hidden.items() if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input class="form-control flex-grow-1 w-auto" type="search" name="q" value="{{ filters.q }}" maxlength="100" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
+    <select class="form-select w-auto" name="status" aria-label="{{ _('สถานะ') }}">
+      <option value="">{{ _('ทุกสถานะ') }}</option>
+      <option value="active" {{ 'selected' if filters.status == 'active' }}>{{ _('ใช้งาน') }}</option>
+      <option value="inactive" {{ 'selected' if filters.status == 'inactive' }}>{{ _('ปิดใช้งาน') }}</option>
+    </select>
+    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> {{ _('ค้นหา') }}</button>
+  </form>
+{% endmacro %}

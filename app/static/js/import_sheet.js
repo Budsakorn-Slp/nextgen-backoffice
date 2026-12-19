@@ -90,4 +90,58 @@
 
   var preview = document.getElementById("import-preview");
   if (preview) preview.scrollIntoView({ block: "start" });
+
+  // ---------- ตัวอย่างก่อนนำเข้า: แก้ในตาราง ค้นหา/กรอง แบ่งหน้า (ทุกแถวยังส่งไปกับฟอร์ม)
+  var table = document.getElementById("import-table");
+  if (!table) return;
+  var body = table.tBodies[0], size = parseInt(table.getAttribute("data-page-size"), 10) || 10, page = 1;
+  var search = document.getElementById("import-search"), show = document.getElementById("import-show");
+  var pager = document.getElementById("import-pager"), state = document.getElementById("import-state");
+  var go = document.getElementById("import-go"), recheck = document.getElementById("import-recheck");
+
+  function rowText(tr) {
+    return Array.prototype.map.call(tr.querySelectorAll("input, select"), function (el) { return el.value; }).join(" ").toLowerCase();
+  }
+  function render() {
+    var q = search.value.trim().toLowerCase(), want = show.value, all = Array.prototype.slice.call(body.rows);
+    var hits = all.filter(function (tr) {
+      return (!want || tr.getAttribute("data-row") === want) && (!q || rowText(tr).indexOf(q) >= 0);
+    });
+    var pages = Math.max(1, Math.ceil(hits.length / size));
+    page = Math.min(Math.max(page, 1), pages);
+    all.forEach(function (tr) { tr.hidden = true; });
+    hits.slice((page - 1) * size, page * size).forEach(function (tr) { tr.hidden = false; });
+    pager.hidden = all.length <= size && hits.length === all.length;
+    pager.querySelector("[data-pager-info]").textContent = t("{n} แถว · หน้า {page} / {pages}", { n: hits.length, page: page, pages: pages });
+    pager.querySelector("[data-pager-prev]").disabled = page <= 1;
+    pager.querySelector("[data-pager-next]").disabled = page >= pages;
+  }
+  function stale(message) {  // แก้แล้วต้องตรวจใหม่ก่อนนำเข้า (เซิร์ฟเวอร์ตรวจซ้ำอีกชั้น)
+    if (go) go.disabled = true;
+    recheck.classList.replace("btn-outline-primary", "btn-primary");
+    state.textContent = message;
+    state.className = "small import-warn-text";
+  }
+  search.addEventListener("input", function () { page = 1; render(); });
+  show.addEventListener("change", function () { page = 1; render(); });
+  pager.querySelector("[data-pager-prev]").addEventListener("click", function () { page--; render(); });
+  pager.querySelector("[data-pager-next]").addEventListener("click", function () { page++; render(); });
+  body.addEventListener("input", function (e) {
+    e.target.classList.add("is-edited");
+    stale(t("มีการแก้ไข — กด “ตรวจสอบอีกครั้ง” ก่อนนำเข้า"));
+  });
+  body.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-row-remove]");
+    if (!btn) return;
+    btn.closest("tr").remove();
+    stale(t("มีการแก้ไข — กด “ตรวจสอบอีกครั้ง” ก่อนนำเข้า"));
+    render();
+  });
+  text.addEventListener("input", function () { stale(t("ข้อมูลในช่องด้านบนเปลี่ยน — กด “ตรวจสอบข้อมูล” ใหม่")); });
+  table.parentNode.parentNode.addEventListener("keydown", function (e) {  // Enter ในตาราง = ตรวจสอบอีกครั้ง
+    if (e.key !== "Enter" || !e.target.matches("input")) return;
+    e.preventDefault();
+    if (e.target !== search) recheck.click();
+  });
+  render();
 })();

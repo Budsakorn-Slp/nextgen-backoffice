@@ -130,7 +130,7 @@ def recent_for(customer_id: int, limit: int = 5) -> list[Repair]:
     lo, hi = utc_bounds(local_today(), local_today())
     return list(db.session.execute(
         select(Repair).where(Repair.customer_id == customer_id, Repair.received_at >= lo, Repair.received_at < hi,
-                             Repair.deleted_at.is_(None))
+                             Repair.is_active.is_(True))
         .order_by(Repair.id.desc()).limit(limit)).unique().scalars())
 
 
@@ -140,54 +140,85 @@ def count_today(customer_id: int) -> int:
     lo, hi = utc_bounds(local_today(), local_today())
     return db.session.execute(select(func.count(Repair.id)).where(
         Repair.customer_id == customer_id, Repair.received_at >= lo, Repair.received_at < hi,
-        Repair.deleted_at.is_(None))).scalar_one()
+        Repair.is_active.is_(True))).scalar_one()
 
 
 # ---------------------------------------------------------------- ประวัติการรับเครื่อง (ไอคอนนาฬิกาในหน้ารับเครื่อง)
 BATCH_SOURCES = {"PASTE": "วางข้อมูล", "CSV": "ไฟล์ CSV", "GSHEET": "Google Sheet"}
 
 
-def history(day) -> dict:
-    """การรับเครื่องเข้าระบบในวันนั้น (ตามเวลาที่บันทึกจริง) เรียงล่าสุดก่อน
+HISTORY_KINDS = {"single": "ทีละเครื่อง", "batch": "หลายเครื่อง", "pdf": "PDF"}
+BATCH_PREVIEW = 10  # เครื่องที่แสดงต่อ 1 ชุดนำเข้า (ที่เหลือดูจากรายการงานซ่อมของล็อต)
+
+
+def history(day, kind: str | None = None, customer_id: int | None = None) -> dict:
+    """การรับเครื่องเข้าระบบในวันนั้น (ตามเวลาที่บันทึกจริง) เรียงล่าสุดก่อน แบ่งหน้า
 
     - นำเข้าหลายเครื่อง (ชีต / CSV / วาง) → 1 แถวต่อครั้งนำเข้า พร้อมรายการเครื่องที่สร้าง + แถวที่ไม่ผ่าน
     - ทีละเครื่อง / PDF → 1 แถวต่องาน
+    อ่านเฉพาะรหัส + เวลาของทั้งวันก่อน แล้วโหลดรายละเอียดเฉพาะรายการในหน้านี้ · งานที่ลบแล้วไม่แสดง
     """
-    from app.modules.repairs.filters import utc_bounds
+    from app.core.pagination import paginate_list
+    from app.modules.repairs.filters import list_options, utc_bounds
     from app.modules.repairs.models import ImportBatch
     from app.modules.users.models import User
 
     lo, hi = utc_bounds(day, day)
-    repairs = list(db.session.execute(
-        select(Repair).where(Repair.created_at >= lo, Repair.created_at < hi)
-        .order_by(Repair.created_at.desc(), Repair.id.desc())).unique().scalars())
-    batch_ids = {r.import_batch_id for r in repairs if r.import_batch_id}
-    batches = {b.id: b for b in db.session.execute(
-        select(ImportBatch).where((ImportBatch.created_at >= lo) & (ImportBatch.created_at < hi)
-                                  | ImportBatch.id.in_(batch_ids or {0}))).scalars()}
-    user_ids = {r.received_by_id for r in repairs} | {b.created_by_id for b in batches.values()}
-    users = {u.id: u.full_name for u in db.session.execute(
-        select(User).where(User.id.in_(user_ids or {0}))).scalars()}
-    customer_ids = {b.customer_id for b in batches.values() if b.customer_id}
-    customers = {c.id: c.full_name for c in db.session.execute(
-        select(Customer).where(Customer.id.in_(customer_ids or {0}))).scalars()}
-
-    entries, by_batch = [], {}
-    for r in repairs:
-        if r.import_batch_id:
-            by_batch.setdefault(r.import_batch_id, []).append(r)
-            continue
-        entries.append({"kind": "pdf" if r.source_doc else "single", "at": r.created_at, "repair": r,
-                        "by": users.get(r.received_by_id, "-")})
-    for b in batches.values():
-        rows = sorted(by_batch.get(b.id, []), key=lambda r: r.id)
-        companies_ = sorted({r.customer.full_name for r in rows}) or (
-            [customers[b.customer_id]] if b.customer_id in customers else [])
-        entries.append({"kind": "batch", "at": b.created_at, "batch": b, "repairs": rows,
-                        "source": BATCH_SOURCES.get(b.source, b.source), "companies": companies_,
-                        "by": users.get(b.created_by_id, "-")})
-    entries.sort(key=lambda e: e["at"], reverse=True)
-    counts = {"single": sum(e["kind"] == "single" for e in entries), "pdf": sum(e["kind"] == "pdf" for e in entries),
-              "batch": sum(len(e["repairs"]) for e in entries if e["kind"] == "batch")}
+    in_day = [Repair.created_at >= lo, Repair.created_at < hi, Repair.is_active.is_(True)]
+    if customer_id:
+        in_day.append(Repair.customer_id == customer_id)
+    is_pdf = func.coalesce(func.json_type(Repair.source_doc), "NULL") != "NULL"
+    per_batch: dict[int, int] = {}
+    keys: list[tuple] = []  # (เวลา, ชนิด, id)
+    counts = {"single": 0, "pdf": 0, "batch": 0}
+    for rid, at, batch_id, pdf in db.session.execute(
+            select(Repair.id, Repair.created_at, Repair.import_batch_id, is_pdf).where(*in_day)):
+        k = "batch" if batch_id else "pdf" if pdf else "single"
+        counts[k] += 1
+        if batch_id:
+            per_batch[batch_id] = per_batch.get(batch_id, 0) + 1
+        else:
+            keys.append((at, k, rid))
+    made_today = (ImportBatch.created_at >= lo) & (ImportBatch.created_at < hi)
+    if customer_id:
+        made_today &= ImportBatch.customer_id == customer_id
+    keys += [(at, "batch", bid) for bid, at in db.session.execute(
+        select(ImportBatch.id, ImportBatch.created_at).where(made_today | ImportBatch.id.in_(per_batch or {0})))]
     counts["total"] = counts["single"] + counts["pdf"] + counts["batch"]
-    return {"entries": entries, "counts": counts}
+    if kind in HISTORY_KINDS:
+        keys = [k for k in keys if k[1] == kind]
+    keys.sort(key=lambda k: (k[0], k[2]), reverse=True)
+    pagination = paginate_list(keys)
+
+    page = pagination.items
+    repairs = {r.id: r for r in db.session.execute(
+        select(Repair).where(Repair.id.in_([i for _, k, i in page if k != "batch"] or [0])).options(*list_options())
+    ).unique().scalars()}
+    batches = {b.id: b for b in db.session.execute(
+        select(ImportBatch).where(ImportBatch.id.in_([i for _, k, i in page if k == "batch"] or [0]))
+    ).unique().scalars()}
+    owners: dict[int, list[str]] = {}
+    for bid, name in db.session.execute(
+            select(Repair.import_batch_id, Customer.full_name).join(Customer, Customer.id == Repair.customer_id)
+            .where(*in_day, Repair.import_batch_id.in_(batches or {0})).distinct().order_by(Customer.full_name)):
+        owners.setdefault(bid, []).append(name)
+    user_ids = {r.received_by_id for r in repairs.values()} | {b.created_by_id for b in batches.values()}
+    users = {u: name for u, name in db.session.execute(
+        select(User.id, User.full_name).where(User.id.in_(user_ids or {0})))}
+
+    entries = []
+    for at, k, key in page:
+        if k != "batch":
+            r = repairs[key]
+            entries.append({"kind": k, "at": at, "repair": r, "by": users.get(r.received_by_id, "-")})
+            continue
+        b = batches[key]
+        rows = list(db.session.execute(
+            select(Repair).where(*in_day, Repair.import_batch_id == b.id).order_by(Repair.id)
+            .options(*list_options()).limit(BATCH_PREVIEW)).unique().scalars())
+        entries.append({"kind": "batch", "at": at, "batch": b, "repairs": rows,
+                        "more": per_batch.get(b.id, 0) - len(rows),
+                        "source": BATCH_SOURCES.get(b.source, b.source),
+                        "companies": owners.get(b.id) or ([b.customer.full_name] if b.customer else []),
+                        "by": users.get(b.created_by_id, "-")})
+    return {"entries": entries, "counts": counts, "pagination": pagination}

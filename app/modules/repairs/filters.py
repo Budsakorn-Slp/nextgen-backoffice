@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 from flask import current_app
 from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy.orm import joinedload, lazyload
 
 from app.core.normalize import normalize_phone, normalize_serial
 from app.core.timeutil import parse_thai_date, to_local, utcnow
@@ -18,6 +19,7 @@ from app.modules.customers.models import Customer
 from app.modules.devices.models import Device, DeviceIdentifier
 from app.modules.master_data.models import DeviceModel, QcPerson, RepairStatus
 from app.modules.repairs.models import Repair
+from app.modules.users.models import User
 
 STATES = ("open", "closed", "all")
 SORTS = {
@@ -95,6 +97,7 @@ def stale_cutoff(days: int) -> datetime:
 @dataclass
 class RepairFilter:
     q: str = ""
+    customer_id: int | None = None
     state: str = "open"
     status_id: int | None = None
     shop_id: int | None = None
@@ -116,6 +119,7 @@ class RepairFilter:
         f = cls(
             q=(args.get("q") or "").strip()[:100],
             state=args.get("state") if args.get("state") in STATES else default_state,
+            customer_id=_int(args.get("customer_id")),
             status_id=_int(args.get("status_id")),
             shop_id=_int(args.get("shop_id")),
             technician_id=_int(args.get("technician_id")),
@@ -147,7 +151,7 @@ class RepairFilter:
     @property
     def advanced_count(self) -> int:
         """จำนวนตัวกรองขั้นสูงที่ใช้อยู่ (แสดงบนปุ่ม)"""
-        return sum(bool(v) for v in (self.technician_id, self.qc_id, self.brand_id, self.model_id, self.date_from, self.date_to,
+        return sum(bool(v) for v in (self.shop_id, self.technician_id, self.qc_id, self.brand_id, self.model_id, self.date_from, self.date_to,
                                      self.closed_from, self.closed_to, self.batch_id, self.stale, self.mine))
 
     def to_args(self, **override) -> dict:
@@ -195,13 +199,15 @@ class RepairFilter:
                     select(DeviceIdentifier.device_id).where(DeviceIdentifier.value_normalized.contains(ident))))
             stmt = stmt.where(or_(*conds))
         else:  # งานที่ลบแล้วซ่อนจากรายการ — แสดงเฉพาะตอนค้นหา
-            stmt = stmt.where(Repair.deleted_at.is_(None))
+            stmt = stmt.where(Repair.is_active.is_(True))
         if self.state == "open":
             stmt = stmt.where(RepairStatus.is_closed.is_(False))
         elif self.state == "closed":
             stmt = stmt.where(RepairStatus.is_closed.is_(True))
         if self.status_id:
             stmt = stmt.where(Repair.status_id == self.status_id)
+        if self.customer_id:
+            stmt = stmt.where(Repair.customer_id == self.customer_id)
         if self.shop_id:
             stmt = stmt.where(Repair.repair_shop_id == self.shop_id)
         if self.batch_id:
@@ -234,6 +240,11 @@ class RepairFilter:
 
     def order(self, stmt: Select) -> Select:
         return stmt.order_by(*SORTS[self.sort])
+
+
+def list_options() -> tuple:
+    """หน้ารายการไม่แสดงอาการ/ราคารายข้อ และสิทธิ์ของผู้ใช้ → ไม่ต้องโหลด"""
+    return (lazyload(Repair.items), joinedload(Repair.technician).lazyload(User.role))
 
 
 def base_stmt() -> Select:

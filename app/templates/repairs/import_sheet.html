@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header %}
+{% from "_macros.html" import page_header, pager %}
 {% block title %}{{ _('เพิ่มหลายเครื่อง') }}{% endblock %}
 {% macro sel(value, current) %}{{ 'selected' if value|string == (current or '')|string }}{% endmacro %}
 {% block content %}
@@ -34,6 +34,7 @@
         <td class="text-end"><a class="btn btn-sm btn-primary text-nowrap" href="{{ url_for('repairs.detail', repair_id=r.id) }}#symptoms"><i class="bi bi-ui-checks-grid"></i> {{ _('ติ๊กอาการ / แนบรูป') }}</a></td>
       </tr>{% endfor %}</tbody>
   </table></div>
+  {% if done.pages.pages > 1 %}<div class="mt-2">{{ pager(done.pages) }}</div>{% endif %}
   {% endif %}
   {% if done.failed %}
   <div class="alert alert-warning small mt-3 mb-0">
@@ -217,41 +218,68 @@
     {% if not preview.rows %}
       <div class="text-secondary text-center py-4">{{ _('ไม่พบข้อมูล — วางข้อมูลจากชีตในช่องด้านบนก่อน') }}</div>
     {% else %}
+    <input type="hidden" name="checked_rows" value="{{ preview.signature }}">
+    <input type="hidden" name="checked_text" value="{{ text_sig }}">
+    <datalist id="import-models">{% for n in model_names %}<option value="{{ n }}"></option>{% endfor %}</datalist>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <div class="form-hint me-auto"><i class="bi bi-pencil-square"></i> {{ _('แก้ไขในตารางนี้ได้เลย แล้วกด "ตรวจสอบอีกครั้ง" — ยังไม่บันทึกจนกว่าจะกดนำเข้า') }}</div>
+      <input class="form-control form-control-sm w-auto" type="search" id="import-search" placeholder="{{ _('ค้นหาในตาราง') }}" aria-label="{{ _('ค้นหาในตาราง') }}">
+      <select class="form-select form-select-sm w-auto" id="import-show" aria-label="{{ _('ผลตรวจ') }}">
+        <option value="">{{ _('ทุกแถว') }}</option>
+        <option value="bad">{{ _('แถวที่ต้องแก้') }}</option>
+        <option value="warn">{{ _('แถวที่มีคำเตือน') }}</option>
+        <option value="ok">{{ _('แถวที่พร้อม') }}</option>
+      </select>
+    </div>
+    {% macro cell(key, value, label, cls='', list='', placeholder='', max=255) %}<input class="form-control form-control-sm {{ cls }}" name="cell_{{ key }}" value="{{ value }}" aria-label="{{ label }}" maxlength="{{ max }}"{% if list %} list="{{ list }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %} autocomplete="off" spellcheck="false">{% endmacro %}
     <div class="ov-table-wrap import-preview-wrap mx-0">
-      <table class="table table-sm align-middle mb-0 ov-table table-stack import-table">
+      <table class="table table-sm align-middle mb-0 ov-table table-stack import-table import-edit" id="import-table" data-page-size="10">
         <thead><tr>
-          <th>{{ _('แถว') }}</th><th>{{ _('รุ่น') }}</th><th>{{ _('ความจุ / สี') }}</th><th>SN / IMEI</th><th>{{ _('อาการ') }}</th><th>ORI/NON</th>
-          <th>{{ _('ร้าน') }}</th><th>{{ _('วันที่รับ') }}</th><th>{{ _('ผลตรวจ') }}</th>
+          <th>{{ _('แถว') }}</th><th>{{ _('ผลตรวจ') }}</th><th>{{ _('รุ่น') }}</th><th>{{ _('ความจุ / สี') }}</th><th>SN / IMEI</th><th>{{ _('อาการ / หมายเหตุ') }}</th><th>{{ _('ร้าน') }} / ORI</th>
+          <th>{{ _('วันที่รับ') }}</th>
         </tr></thead>
         <tbody>
         {% for r in preview.rows %}
-          <tr class="{{ 'import-bad' if not r.ok else ('import-warn' if r.warnings) }}">
-            <td><div class="fw-semibold">{{ r.line }}</div></td>
-            <td data-label="{{ _('รุ่น') }}"><div class="import-model">{% if r.model_id %}{{ r.model_name }}{% else %}<span class="text-danger">{{ r.raw.model or '-' }}</span>{% endif %}</div></td>
-            <td data-label="{{ _('ความจุ / สี') }}"><div class="text-nowrap">{{ r.capacity or '-' }}<div class="ov-sub">{{ r.color }}</div></div></td>
-            <td data-label="SN / IMEI"><div class="font-monospace small text-nowrap">{{ r.sn or '-' }}<div class="ov-sub">{{ r.imei1 or '-' }}{% if r.imei2 %}<br>{{ r.imei2 }}{% endif %}</div></div></td>
-            <td data-label="{{ _('อาการ') }}"><div class="import-symptom">{{ r.symptom or '-' }}
-              {% if r.note %}<div class="ov-sub"><i class="bi bi-chat-left-text"></i> {{ _('หมายเหตุ') }}: {{ r.note }}</div>{% endif %}</div></td>
-            <td data-label="ORI/NON"><div>{{ r.grade or '-' }}</div></td>
-            <td data-label="{{ _('ร้าน') }}"><div>{{ r.shop_name or '-' }}</div></td>
-            <td data-label="{{ _('วันที่รับ') }}"><div class="text-nowrap">{{ r.received | thai_date if r.received else _('ตอนนำเข้า') }}</div></td>
+          {% set c = edit_cells(r) %}
+          <tr class="{{ 'import-bad' if not r.ok else ('import-warn' if r.warnings) }}" data-row="{{ 'bad' if not r.ok else ('warn' if r.warnings else 'ok') }}">
+            <td><div class="fw-semibold">{{ r.line }}<input type="hidden" name="cell_no" value="{{ c.no }}"></div>
+              <button class="btn btn-sm btn-light text-danger" type="button" data-row-remove title="{{ _('ไม่นำเข้าแถวนี้') }}" aria-label="{{ _('ไม่นำเข้าแถวนี้') }} {{ r.line }}"><i class="bi bi-x-lg"></i></button></td>
             <td data-label="{{ _('ผลตรวจ') }}"><div class="import-msgs">
               {% for m in r.errors %}<div class="text-danger"><i class="bi bi-x-circle-fill"></i> {{ _(m) }}</div>{% endfor %}
               {% for m in r.warnings %}<div class="import-warn-text"><i class="bi bi-exclamation-triangle-fill"></i> {{ _(m) }}</div>{% endfor %}
               {% if r.ok and not r.warnings %}<span class="text-success"><i class="bi bi-check-circle-fill"></i> {{ _('พร้อม') }}</span>{% endif %}
             </div></td>
+            <td data-label="{{ _('รุ่น') }}"><div>{{ cell('model', c.model, _('รุ่น'), 'import-w-lg' ~ ('' if r.model_id else ' is-invalid'), 'import-models') }}</div></td>
+            <td data-label="{{ _('ความจุ / สี') }}"><div>{{ cell('capacity', c.capacity, _('ความจุ'), 'mb-1') }}{{ cell('color', c.color, _('สี')) }}</div></td>
+            <td data-label="SN / IMEI"><div>{{ cell('sn', c.sn, 'SN', 'font-monospace import-w-xl mb-1', placeholder='SN') }}{{ cell('imei', c.imei, 'IMEI', 'font-monospace import-w-xl', placeholder='IMEI') }}</div></td>
+            <td data-label="{{ _('อาการ / หมายเหตุ') }}"><div>{{ cell('symptom', c.symptom, _('อาการ'), 'import-w-xl mb-1' ~ ('' if r.symptom else ' is-invalid'), placeholder=_('อาการ'), max=1000) }}{{ cell('note', c.note, _('หมายเหตุ'), 'import-w-xl', placeholder=_('หมายเหตุ (ถ้ามี)'), max=1000) }}</div></td>
+            <td data-label="{{ _('ร้าน') }} / ORI"><div><select class="form-select form-select-sm mb-1 {{ 'is-invalid' if c.shop and c.shop not in shop_names }}" name="cell_shop" aria-label="{{ _('ร้าน') }}">
+              <option value="">-</option>{% if c.shop and c.shop not in shop_names %}<option selected>{{ c.shop }}</option>{% endif %}
+              {% for n in shop_names %}<option {{ 'selected' if c.shop == n }}>{{ n }}</option>{% endfor %}</select><select class="form-select form-select-sm" name="cell_grade" aria-label="ORI/NON">
+              <option value="">-</option>{% for g in ['ORI', 'NON'] %}<option {{ 'selected' if c.grade == g }}>{{ g }}</option>{% endfor %}</select></div></td>
+            <td data-label="{{ _('วันที่รับ') }}"><div>{{ cell('date', c.date, _('วันที่รับ'), placeholder=(r.received | thai_date if r.received else _('ตอนนำเข้า')), max=20) }}</div></td>
           </tr>
         {% endfor %}
         </tbody>
       </table>
     </div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2" id="import-pager" hidden>
+      <span class="small text-secondary" data-pager-info></span>
+      <div class="btn-group btn-group-sm">
+        <button class="btn btn-outline-secondary" type="button" data-pager-prev aria-label="{{ _('ก่อนหน้า') }}"><i class="bi bi-chevron-left"></i></button>
+        <button class="btn btn-outline-secondary" type="button" data-pager-next aria-label="{{ _('ถัดไป') }}"><i class="bi bi-chevron-right"></i></button>
+      </div>
+    </div>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
-      <span class="small text-secondary">{% if preview.failed %}{{ _('แถวที่มี') }} <i class="bi bi-x-circle-fill text-danger"></i> {{ _('จะถูกข้าม — แก้ในช่องด้านบนแล้วกดตรวจสอบอีกครั้ง') }}{% else %}{{ _('ตรวจเรียบร้อย') }}{% endif %}</span>
+      <span class="small text-secondary" id="import-state" role="status">{% if preview.failed %}{{ _('แถวที่มี') }} <i class="bi bi-x-circle-fill text-danger"></i> {{ _('จะถูกข้าม — แก้ในตารางแล้วกดตรวจสอบอีกครั้ง') }}{% else %}{{ _('ตรวจเรียบร้อย') }}{% endif %}</span>
+      <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-outline-primary" type="submit" name="action" value="recheck" id="import-recheck"><i class="bi bi-arrow-repeat"></i> {{ _('ตรวจสอบอีกครั้ง') }}</button>
       {% if preview.ready %}
-      <button class="btn btn-success" type="submit" name="action" value="import"
+      <button class="btn btn-success" type="submit" name="action" value="import" id="import-go"
               data-confirm-submit="{% if lot.previous %}{{ _('ล็อตนี้เคยนำเข้าแล้ว') }} — {% endif %}{{ _('นำเข้า') }} {{ preview.ready|length }} {{ _('เครื่อง เข้าบริษัทที่เลือก?') }}">
         <i class="bi bi-box-arrow-in-down"></i> {{ _('นำเข้า') }} {{ preview.ready|length }} {{ _('เครื่อง') }}</button>
       {% endif %}
+      </div>
     </div>
     {% endif %}
   </div></section>

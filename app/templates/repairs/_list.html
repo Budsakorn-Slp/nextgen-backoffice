@@ -1,14 +1,15 @@
 {% from "repairs/_status.html" import status_pill, money %}
-<div class="card">
+{% from "_macros.html" import pager %}
+<div class="card" id="repairs">
   <div class="card-header d-flex justify-content-between align-items-center">
-    <span>{{ _('ประวัติงานซ่อม (') }}{{ repairs | length }})</span>
+    <span>{{ _('ประวัติงานซ่อม (') }}{{ repairs.total }})</span>
     {% if new_url and can('repairs', 'create') %}<a class="btn btn-sm btn-primary" href="{{ new_url }}"><i class="bi bi-plus-lg"></i> {{ _('รับเครื่อง') }}</a>{% endif %}
   </div>
   <div class="table-responsive">
     <table class="table table-hover">
       <thead><tr><th>{{ _('เลขที่งาน') }}</th><th>{{ _('เครื่อง') if show_device else _('ลูกค้า') }}</th><th>{{ _('สถานะ') }}</th><th class="d-none d-md-table-cell">{{ _('รับเมื่อ') }}</th></tr></thead>
       <tbody>
-      {% for r in repairs %}
+      {% for r in repairs.items %}
         <tr>
           <td class="text-nowrap"><a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a></td>
           <td>{{ r.device.title if show_device else r.customer.full_name }}<div class="small text-secondary">{{ r.problem_description | truncate(60) }}</div></td>
@@ -21,4 +22,5 @@
       </tbody>
     </table>
   </div>
+  {% if repairs.pages > 1 %}<div class="card-footer">{{ pager(repairs, anchor='#repairs') }}</div>{% endif %}
 </div>

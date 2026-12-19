@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header %}
+{% from "_macros.html" import page_header, pager %}
 {% block title %}{{ _('ประวัติการรับเครื่อง') }}{% endblock %}
 {% macro time_of(value) %}{{ (value | thai_datetime).split(' ')[-1] }}{% endmacro %}
 {% block content %}
@@ -7,14 +7,22 @@
   {% if can('repairs', 'create') %}<a class="btn btn-outline-secondary" href="{{ url_for('repairs.create') }}"><i class="bi bi-arrow-left"></i> {{ _('กลับไปรับเครื่อง') }}</a>{% endif %}
 {% endcall %}
 
-<form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get">
-  <a class="btn btn-light" href="{{ url_for('repairs.intake_history', date=prev_day.isoformat()) }}" aria-label="{{ _('วันก่อนหน้า') }}"><i class="bi bi-chevron-left"></i></a>
+<form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get" data-autosubmit>
+  <a class="btn btn-light" href="{{ url_for('repairs.intake_history', date=prev_day.isoformat(), **keep) }}" aria-label="{{ _('วันก่อนหน้า') }}"><i class="bi bi-chevron-left"></i></a>
   <input class="form-control w-auto" type="date" name="date" value="{{ day.isoformat() }}" max="{{ today.isoformat() }}"
          aria-label="{{ _('วันที่') }}">
+  <select class="form-select w-auto" name="kind" aria-label="{{ _('ช่องทาง') }}">
+    <option value="">{{ _('ทุกช่องทาง') }}</option>
+    {% for k, label in kinds.items() %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ _(label) }}</option>{% endfor %}
+  </select>
+  <select class="form-select w-auto" name="customer_id" aria-label="{{ _('บริษัท') }}">
+    <option value="">{{ _('ทุกบริษัท') }}</option>
+    {% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if customer_id == c.id }}>{{ c.full_name }}</option>{% endfor %}
+  </select>
   <button class="btn btn-light" type="submit"><i class="bi bi-search"></i> {{ _('ดู') }}</button>
-  {% if next_day %}<a class="btn btn-light" href="{{ url_for('repairs.intake_history', date=next_day.isoformat()) }}" aria-label="{{ _('วันถัดไป') }}"><i class="bi bi-chevron-right"></i></a>
+  {% if next_day %}<a class="btn btn-light" href="{{ url_for('repairs.intake_history', date=next_day.isoformat(), **keep) }}" aria-label="{{ _('วันถัดไป') }}"><i class="bi bi-chevron-right"></i></a>
   {% else %}<span class="btn btn-light disabled" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>{% endif %}
-  {% if day != today %}<a class="btn btn-link" href="{{ url_for('repairs.intake_history') }}">{{ _('วันนี้') }}</a>{% endif %}
+  {% if day != today %}<a class="btn btn-link" href="{{ url_for('repairs.intake_history', **keep) }}">{{ _('วันนี้') }}</a>{% endif %}
   <div class="ms-auto small text-secondary">
     {{ _('รวม') }} <b class="text-body">{{ counts.total }}</b> {{ _('เครื่อง') }}
     · {{ _('ทีละเครื่อง') }} {{ counts.single }} · {{ _('หลายเครื่อง') }} {{ counts.batch }} · PDF {{ counts.pdf }}
@@ -43,6 +51,7 @@
                 <ul class="list-unstyled mb-0 mt-1">
                   {% for r in e.repairs %}<li><a href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
                     · {{ r.device.model_name }} <span class="font-monospace text-secondary">{{ r.device.serial_number or r.device.imei1 or '' }}</span></li>{% endfor %}
+                  {% if e.more > 0 %}<li><a href="{{ url_for('repairs.index', batch_id=b.id) }}">{{ _('ดูอีก {n} เครื่อง').replace('{n}', e.more|string) }}</a></li>{% endif %}
                   {% for line, msg in (b.failed_rows or []) %}<li class="text-danger">{{ _('แถว') }} {{ line }}: {{ _(msg) }}</li>{% endfor %}
                 </ul></details>
               {% endif %}
@@ -68,5 +77,6 @@
       </tbody>
     </table>
   </div>
+  <div class="card-footer">{{ pager(pagination) }}</div>
 </div>
 {% endblock %}

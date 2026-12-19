@@ -2,20 +2,44 @@
 {% from "_macros.html" import field, page_header %}
 {% block title %}{{ _('เพิ่มบทบาท') }}{% endblock %}
 {% block content %}
-{{ page_header(_('เพิ่มบทบาท')) }}
-<div class="row"><div class="col-12 col-lg-6">
-  <div class="card"><div class="card-body">
-    <form method="post" novalidate>
-      {{ form.hidden_tag() }}
-      {{ field(form.code, help=_('ภาษาอังกฤษตัวใหญ่ ตัวเลข และ _ เช่น TECHNICIAN (แก้ไขภายหลังไม่ได้)'),
-               attrs={'autocapitalize': 'characters'}) }}
+{{ page_header(_('เพิ่มบทบาท'), _('บทบาท = กลุ่มของคนที่ทำงานแบบเดียวกัน ตั้งครั้งเดียว ใช้กับผู้ใช้ได้หลายคน')) }}
+<form method="post" novalidate data-role-create>
+  {{ form.hidden_tag() }}
+  <div class="row g-3">
+    <div class="col-12 col-lg-6"><div class="card"><div class="card-body">
+      <div class="mb-3">
+        <label class="form-label" for="template">{{ _('รหัสบทบาท') }} <span class="text-danger">*</span></label>
+        <select class="form-select {{ 'is-invalid' if form.template.errors }}" id="template" name="template" data-role-template>
+          {% for t in templates %}<option value="{{ t.code }}" data-name="{{ t.name }}" data-description="{{ t.description }}"
+                  {{ 'disabled' if t.used }} {{ 'selected' if form.template.data == t.code }}>{{ t.code }} — {{ _(t.name) }}{% if t.used %} ({{ _('มีแล้ว') }}){% endif %}</option>{% endfor %}
+          <option value="" {{ 'selected' if not form.template.data }}>{{ _('กำหนดเอง (เริ่มจากไม่มีสิทธิ์)') }}</option>
+        </select>
+        {% for e in form.template.errors %}<div class="invalid-feedback d-block">{{ _(e) }}</div>{% endfor %}
+        <div class="form-text">{{ _('เลือกงานที่คนกลุ่มนี้ทำ ระบบจะเติมชื่อและสิทธิ์เริ่มต้นให้') }}</div>
+      </div>
+      <div data-role-custom>
+        {{ field(form.code, help=_('ใช้ตัวอังกฤษใหญ่ ตัวเลข และ _ เช่น SALES_TEAM · ตั้งแล้วเปลี่ยนไม่ได้'), attrs={'autocapitalize': 'characters'}) }}
+      </div>
       {{ field(form.name) }}
       {{ field(form.description, attrs={'rows': 2}) }}
       <div class="d-flex gap-2">
-        <button class="btn btn-primary" type="submit">{{ _('สร้างแล้วกำหนดสิทธิ์') }}</button>
+        <button class="btn btn-primary" type="submit">{{ _('สร้างบทบาท') }}</button>
         <a class="btn btn-outline-secondary" href="{{ url_for('rbac.index') }}">{{ _('ยกเลิก') }}</a>
       </div>
-    </form>
-  </div></div>
-</div></div>
+    </div></div></div>
+    <div class="col-12 col-lg-6">
+      {% for t in templates %}
+      <div class="card" data-role-preview="{{ t.code }}" hidden>
+        <div class="card-header">{{ _(t.name) }} {{ _('ทำอะไรได้บ้าง') }}</div>
+        <div class="card-body">
+          <p class="small text-secondary">{{ _(t.description) }}</p>
+          <ul class="list-unstyled mb-0">{% for label, actions in t.summary %}
+            <li class="mb-1"><i class="bi bi-check2 text-success"></i> <b>{{ _(label) }}</b> — {% for a in actions %}{{ _(a) }}{{ ', ' if not loop.last }}{% endfor %}</li>{% endfor %}</ul>
+          <div class="form-text mt-2">{% if grants %}{{ _('ปรับเพิ่ม/ลดได้หลังกดสร้าง') }}{% else %}{{ _('คุณไม่มีสิทธิ์กำหนดสิทธิ์บทบาท — บทบาทจะถูกสร้างโดยยังไม่มีสิทธิ์ ให้ผู้ดูแลระบบกำหนดต่อ') }}{% endif %}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</form>
 {% endblock %}

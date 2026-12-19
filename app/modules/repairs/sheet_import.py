@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import re
 from dataclasses import dataclass, field
@@ -125,6 +126,10 @@ class Preview:
         return any(n.level in ("danger", "warning") for n in self.notices)
 
     @property
+    def signature(self) -> str:
+        return cells_sig([edit_cells(r) for r in self.rows])
+
+    @property
     def ready(self) -> list[Row]:
         return [r for r in self.rows if r.ok]
 
@@ -234,6 +239,61 @@ def _format_notices(table: list[list[str]], start: int | None, cols: list[str | 
     if "shop" not in cols:
         out.append(Notice("info", "ไม่มีคอลัมน์ \"ร้านซ่อม\" — ถ้าในระบบมีร้านเดียว จะใช้ร้านนั้นให้"))
     return out
+
+
+# ---------------------------------------------------------------- แก้ไขในตารางตัวอย่าง
+EDIT_KEYS = ["no", "model", "capacity", "color", "sn", "imei", "symptom", "grade", "shop", "date", "note"]
+_EDIT_LABELS = {**{key: label for key, label, _ in COLUMNS}, "date": "วันที่"}
+
+
+def edit_cells(r: Row) -> dict[str, str]:
+    """ค่าที่แสดงในช่องแก้ไขของแถว — ค่าที่ระบบจับคู่ได้ใช้ค่าที่จัดรูปแบบแล้ว ที่จับคู่ไม่ได้คงตามต้นฉบับไว้ให้แก้"""
+    raw = r.raw
+    cells = {"no": str(r.line), "model": r.model_name or raw.get("model", ""), "capacity": r.capacity, "color": r.color,
+             "sn": r.sn, "imei": " / ".join(x for x in (raw.get("imei"), raw.get("imei2")) if x), "symptom": r.symptom,
+             "grade": r.grade, "shop": r.shop_name or raw.get("shop", ""), "date": raw.get("date", ""), "note": r.note}
+    return {k: " ".join(v.split()) for k, v in cells.items()}
+
+
+def cells_from_form(form) -> list[dict[str, str]]:
+    """ช่องในตารางตัวอย่างที่ส่งมา (cell_model, cell_sn, ... ชื่อละ 1 ค่าต่อแถว)"""
+    columns = {k: form.getlist(f"cell_{k}") for k in EDIT_KEYS}
+    count = len(columns["model"])
+    if any(len(v) != count for v in columns.values()):  # ส่งมาไม่ครบ → จับคู่แถวไม่ได้
+        raise ServiceError("ข้อมูลในตารางส่งมาไม่ครบ กรุณากดตรวจสอบข้อมูลอีกครั้ง")
+    return [{k: " ".join(columns[k][i].split()) for k in EDIT_KEYS} for i in range(count)]
+
+
+def rebuild(text: str, cells: list[dict[str, str]]) -> str:
+    """ตารางที่แก้แล้ว → ข้อความชีต: คงบรรทัดเหนือหัวตาราง (ชื่อล็อต) และแถวที่เกิน MAX_ROWS ไว้"""
+    table = _cells(text)
+    start = _find_header(table)
+    body = table[start + 1:] if start is not None else table
+    cols = _columns(table[start if start is not None else 0])[0] if table else []
+    rows = [[c[k] for k in EDIT_KEYS] for c in cells]
+    for extra in body[MAX_ROWS:]:
+        raw: dict[str, str] = {}
+        for col, value in zip(cols, extra):
+            if col and value and not raw.get(col):
+                raw[col] = value
+        raw["imei"] = " / ".join(x for x in (raw.get("imei"), raw.get("imei2")) if x)
+        rows.append([raw.get(k, "") for k in EDIT_KEYS])
+    out = io.StringIO()
+    w = csv.writer(out, delimiter="\t", lineterminator="\n")
+    w.writerows(table[: start or 0])
+    w.writerow([_EDIT_LABELS[k] for k in EDIT_KEYS])
+    w.writerows(rows)
+    return out.getvalue().rstrip("\n")
+
+
+def text_sig(text: str) -> str:
+    flat = "\n".join((text or "").replace("\r\n", "\n").replace("\r", "\n").strip().split("\n"))
+    return hashlib.sha256(flat.encode("utf-8")).hexdigest()[:24]
+
+
+def cells_sig(cells: list[dict[str, str]]) -> str:
+    """ลายเซ็นของตารางที่ตรวจแล้ว — ตอนกดนำเข้าถ้าไม่ตรง แปลว่าแก้หลังตรวจ ต้องตรวจใหม่ก่อนบันทึก"""
+    return text_sig("\n".join("\t".join(c[k] for k in EDIT_KEYS) for c in cells))
 
 
 # ---------------------------------------------------------------- จับคู่ค่า

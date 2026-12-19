@@ -22,7 +22,13 @@
 <form class="card mb-3" method="get" id="repair-filters" data-autosubmit>
   <div class="card-body">
     <div class="row g-2">
-      <div class="col-12 col-lg-4"><input class="form-control" type="search" name="q" value="{{ f.q }}" placeholder="{{ _('เลขที่งาน / ชื่อ / เบอร์ / IMEI / Serial') }}" aria-label="{{ _('ค้นหา') }}"></div>
+      <div class="col-12 col-lg-3"><input class="form-control" type="search" name="q" value="{{ f.q }}" placeholder="{{ _('เลขที่งาน / ชื่อ / เบอร์ / IMEI / Serial') }}" aria-label="{{ _('ค้นหา') }}"></div>
+      <div class="col-12 col-lg-3">
+        <select class="form-select" name="customer_id" aria-label="{{ _('บริษัท') }}">
+          <option value="">{{ _('ทุกบริษัท') }}</option>
+          {% for c in companies %}<option value="{{ c.id }}" {% if f.customer_id == c.id %}selected{% endif %}>{{ c.full_name }}</option>{% endfor %}
+        </select>
+      </div>
       <div class="col-6 col-lg-2">
         <select class="form-select" name="state" aria-label="{{ _('งานเปิด/ปิด') }}">
           <option value="open" {% if f.state == 'open' %}selected{% endif %}>{{ _('งานที่ยังไม่ปิด') }}</option>
@@ -36,13 +42,7 @@
           {% for s in statuses %}<option value="{{ s.id }}" {% if f.status_id == s.id %}selected{% endif %}>{{ _(s.name) }}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-6 col-lg-2">
-        <select class="form-select" name="shop_id" aria-label="{{ _('ร้านซ่อม') }}">
-          <option value="">{{ _('ทุกร้าน') }}</option>
-          {% for s in shops %}<option value="{{ s.id }}" {% if f.shop_id == s.id %}selected{% endif %}>{{ _(s.name) }}</option>{% endfor %}
-        </select>
-      </div>
-      <div class="col-6 col-lg-2 d-flex gap-2">
+      <div class="col-12 col-lg-2 d-flex gap-2">
         <button class="btn btn-primary flex-grow-1" type="submit"><i class="bi bi-search"></i> {{ _('ค้นหา') }}</button>
         <button class="btn btn-outline-secondary position-relative" type="button" data-bs-toggle="collapse" data-bs-target="#more-filters"
                 aria-expanded="{{ 'true' if f.advanced_count else 'false' }}" aria-controls="more-filters" aria-label="{{ _('ตัวกรองเพิ่มเติม') }}">
@@ -60,7 +60,12 @@
           <input class="form-control" type="date" id="closed_from" name="closed_from" value="{{ f.closed_from.isoformat() if f.closed_from else '' }}"></div>
         <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="closed_to">{{ _('ถึง') }}</label>
           <input class="form-control" type="date" id="closed_to" name="closed_to" value="{{ f.closed_to.isoformat() if f.closed_to else '' }}"></div>
-        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="technician_id">{{ _('ผู้ดูแลงาน') }}</label>
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="shop_id">{{ _('ร้านซ่อม') }}</label>
+          <select class="form-select" id="shop_id" name="shop_id">
+            <option value="">{{ _('ทุกร้าน') }}</option>
+            {% for s in shops %}<option value="{{ s.id }}" {% if f.shop_id == s.id %}selected{% endif %}>{{ _(s.name) }}</option>{% endfor %}
+          </select></div>
+        <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="technician_id">{{ _('ช่างที่รับงานต่อ') }}</label>
           <select class="form-select" id="technician_id" name="technician_id">
             <option value="">{{ _('ทุกคน') }}</option>
             {% for u in techs %}<option value="{{ u.id }}" {% if f.technician_id == u.id %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}
@@ -186,7 +191,8 @@
           <td class="text-nowrap"><div><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
             {% if r.is_deleted %}<div><span class="badge text-bg-secondary"><i class="bi bi-trash3"></i> {{ _('ลบแล้ว') }}</span></div>{% endif %}</div></td>
           <td data-label="{{ _('บริษัท') }}"><div>{{ r.customer.full_name }}</div></td>
-          <td data-label="{{ _('ผู้รับผิดชอบ') }}"><div>{{ r.qc.name if r.qc else (r.technician.full_name if r.technician else '-') }}</div></td>
+          <td data-label="{{ _('ผู้รับผิดชอบ') }}"><div>{{ r.qc.name if r.qc else (r.technician.full_name if r.technician else '-') }}
+            {% if r.qc and r.technician %}<div class="small text-secondary"><i class="bi bi-tools"></i> {{ r.technician.full_name }}</div>{% endif %}</div></td>
           <td data-label="{{ _('รุ่น / สี') }}"><div>{{ r.device.model_name }}<div class="small text-secondary">{{ [r.device.capacity, r.device.color] | select | join(' · ') or '-' }}</div></div></td>
           <td data-label="SN / IMEI" class="font-monospace small"><div>{{ r.device.serial_number or '-' }}<div class="text-secondary">{{ r.device.imei1 or '' }}</div></div></td>
           {% set rdt = (r.received_at | thai_datetime).split(' ') %}

@@ -34,7 +34,7 @@
     <div class="col-12 col-xl-8">
       <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-          <span>{{ _('สิทธิ์การเข้าถึง') }}</span>
+          <span>{{ _('บทบาทนี้ทำอะไรได้บ้าง') }}</span>
           {% if editable and not is_super %}
             <div class="btn-group btn-group-sm">
               <button type="button" class="btn btn-outline-secondary" data-perm-all="1">{{ _('เลือกทั้งหมด') }}</button>
@@ -42,6 +42,16 @@
             </div>
           {% endif %}
         </div>
+        {% if editable and not is_super %}
+        <div class="card-body border-bottom">
+          <label class="form-label small mb-1" for="perm-template">{{ _('ใช้สิทธิ์ตามแม่แบบ') }}</label>
+          <select class="form-select" id="perm-template" data-perm-template>
+            <option value="">{{ _('— เลือกแม่แบบ —') }}</option>
+            {% for t in templates %}<option value="{{ t.code }}" data-perms="{{ t['keys'] | join(' ') }}">{{ _(t.name) }} — {{ _(t.description) }}</option>{% endfor %}
+          </select>
+          <div class="form-text">{{ _('เลือกแล้วระบบติ๊กให้ด้านล่าง ปรับต่อได้ · ยังไม่บันทึกจนกว่าจะกดปุ่มบันทึก') }}</div>
+        </div>
+        {% endif %}
         {% if is_super %}
           <div class="card-body"><i class="bi bi-shield-check text-success"></i> {{ _('บทบาทนี้มีสิทธิ์ทุกอย่างในระบบโดยอัตโนมัติ') }}</div>
         {% else %}
@@ -49,7 +59,7 @@
           <table class="table table-sm table-bordered align-middle mb-0 text-center">
             <thead class="table-light">
               <tr>
-                <th class="text-start">{{ _('โมดูล') }}</th>
+                <th class="text-start">{{ _('เรื่อง') }}</th>
                 {% for code, label in ACTION_LABELS.items() %}<th>{{ _(label) }}</th>{% endfor %}
               </tr>
             </thead>

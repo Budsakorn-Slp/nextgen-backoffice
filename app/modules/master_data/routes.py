@@ -6,10 +6,23 @@ from flask_login import current_user
 from flask_wtf import FlaskForm
 
 from app.core.exceptions import ServiceError
+from app.core.pagination import paginate_list
 from app.core.rbac import can, require_permission
 from app.modules.master_data import services
 
 bp = Blueprint("master_data", __name__, url_prefix="/master-data", template_folder="templates")
+
+
+def _list_filters() -> dict:
+    return {k: request.args.get(k, "").strip() for k in ("q", "status")}
+
+
+def _filtered(items: list, filters: dict) -> list:
+    """กรองรายการข้อมูลหลักตามชื่อ (ไม่สนตัวพิมพ์ / เว้นวรรค) และการใช้งาน"""
+    flat = lambda v: "".join((v or "").lower().split())  # noqa: E731
+    q = flat(filters["q"])
+    return [i for i in items if q in flat(i.name)
+            and (filters["status"] not in ("active", "inactive") or i.is_active == (filters["status"] == "active"))]
 
 
 @bp.get("")
@@ -17,9 +30,10 @@ bp = Blueprint("master_data", __name__, url_prefix="/master-data", template_fold
 def index():
     brands = services.brands()
     brand_id = request.args.get("brand_id", type=int) or (brands[0].id if brands else None)
-    models = services.models(brand_id) if brand_id else []
-    return render_template("master_data/index.html", brands=brands, models=models, brand_id=brand_id,
-                           form=FlaskForm())
+    filters = _list_filters()
+    pagination = paginate_list(_filtered(services.models(brand_id) if brand_id else [], filters))
+    return render_template("master_data/index.html", brands=brands, pagination=pagination, brand_id=brand_id,
+                           filters=filters, form=FlaskForm())
 
 
 def _run(action, success: str, brand_id: int | None = None):
@@ -75,8 +89,9 @@ NAMED_TITLES = {"shop": "ร้านซ่อม", "fault": "รายการ
 @require_permission("master_data", "view")
 def named_index(kind: str):
     faults = services.named_list("fault", active_only=True) if kind == "condition" else []
-    return render_template("master_data/named.html", kind=kind, title=NAMED_TITLES[kind],
-                           items=services.named_list(kind), form=FlaskForm(), faults=faults)
+    filters = _list_filters()
+    return render_template("master_data/named.html", kind=kind, title=NAMED_TITLES[kind], filters=filters,
+                           pagination=paginate_list(_filtered(services.named_list(kind), filters)), form=FlaskForm(), faults=faults)
 
 
 def _run_named(action, success: str, kind: str):

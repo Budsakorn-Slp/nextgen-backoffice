@@ -2,7 +2,7 @@
 {% from "_macros.html" import page_header, status_badge %}
 {% block title %}{{ _('บทบาทและสิทธิ์') }}{% endblock %}
 {% block content %}
-{% call page_header(_('บทบาทและสิทธิ์'), _('กำหนดว่าแต่ละบทบาททำอะไรได้บ้างในแต่ละโมดูล')) %}
+{% call page_header(_('บทบาทและสิทธิ์'), _('กดที่บทบาทเพื่อดูหรือปรับว่าคนกลุ่มนั้นทำอะไรได้บ้าง')) %}
   {% if can('roles', 'create') %}
     <a class="btn btn-primary" href="{{ url_for('rbac.create') }}"><i class="bi bi-plus-lg"></i> {{ _('เพิ่มบทบาท') }}</a>
   {% endif %}

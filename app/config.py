@@ -84,6 +84,8 @@ class BaseConfig:
     VIDEO_MAX_BYTES = _int("VIDEO_MAX_BYTES", 200 * 1024 * 1024)
     # ทั้งคำขอ (หน้ารับเครื่องแนบรูปจากมือถือได้หลายรูปพร้อมกัน) — ขนาดต่อไฟล์ยังจำกัดด้วย UPLOAD_MAX_BYTES
     MAX_CONTENT_LENGTH = _int("MAX_REQUEST_BYTES", 260 * 1024 * 1024)
+    # ช่องข้อความในฟอร์มรวมกัน (ตารางตัวอย่างก่อนนำเข้า 300 เครื่อง × 11 ช่อง ภาษาไทย ใหญ่กว่าค่าเริ่มต้น 500 KB)
+    MAX_FORM_MEMORY_SIZE = 8 * 1024 * 1024
     STORAGE_BACKEND = _env("STORAGE_BACKEND", "local")
     # ---- OCR (Tesseract) — ว่าง = หาใน PATH / ตำแหน่งติดตั้งมาตรฐานของ Windows
     TESSERACT_CMD = _env("TESSERACT_CMD")
@@ -96,7 +98,7 @@ class BaseConfig:
     R2_PRESIGN_EXPIRES = _int("R2_PRESIGN_EXPIRES", 300)
 
     # ---- Pagination ----
-    PER_PAGE_DEFAULT = 20
+    PER_PAGE_DEFAULT = 10
     PER_PAGE_MAX = 100
 
     # ---- Logging ----

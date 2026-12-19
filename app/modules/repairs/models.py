@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, BigInteger, Date, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, Date, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.models.base import TimestampMixin, UtcDateTime
@@ -22,6 +22,9 @@ class Repair(TimestampMixin, db.Model):
         Index("ix_repairs_technician_status", "technician_id", "status_id"),
         Index("ix_repairs_shop_status", "repair_shop_id", "status_id"),
         Index("ix_repairs_closed_at", "closed_at"),
+        Index("ix_repairs_active_received", "is_active", "received_at"),  # รายการงานซ่อม (ล่าสุดก่อน)
+        Index("ix_repairs_active_status", "is_active", "status_id"),  # ตัวเลขบนแท็บสถานะ
+        Index("ix_repairs_created_at", "created_at"),  # ประวัติการรับเครื่องรายวัน
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -54,7 +57,9 @@ class Repair(TimestampMixin, db.Model):
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
-    # ลบแบบซ่อน: ไม่แสดงในรายการ (ค้นหาเจอ) กู้คืนไม่ได้ — รับเครื่องเดิมใหม่ = เปิดงานใหม่ ไม่นับว่าซ้ำ
+    # ลบแบบซ่อน (soft delete): is_active=false = ลบแล้ว ไม่แสดงในรายการ (ค้นหาเจอ) กู้คืนไม่ได้
+    # รับเครื่องเดิมใหม่ = เปิดงานใหม่ ไม่นับว่าซ้ำ · deleted_* เก็บว่าใครลบ เมื่อไร
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="1")
     deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime, index=True)
     deleted_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     deleted_ref: Mapped[str | None] = mapped_column(String(100), index=True)  # external_ref เดิมก่อนลบ
@@ -91,7 +96,7 @@ class Repair(TimestampMixin, db.Model):
 
     @property
     def is_deleted(self) -> bool:
-        return self.deleted_at is not None
+        return self.is_active is False
 
     @property
     def ref_display(self) -> str | None:

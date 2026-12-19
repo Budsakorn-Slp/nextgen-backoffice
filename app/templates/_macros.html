@@ -19,23 +19,24 @@
   </div>
 {%- endmacro %}
 
-{% macro pager(p) -%}
+{# param = ชื่อเลขหน้าใน URL (หน้าที่มีหลายตาราง) · anchor = เลื่อนกลับมาที่ตารางนั้น #}
+{% macro pager(p, param='page', anchor='') -%}
   {% if p.pages > 1 %}
   <nav aria-label="{{ _('หน้า') }}" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
     <small class="text-muted">{{ _('ทั้งหมด') }} {{ "{:,}".format(p.total) }} {{ _('รายการ · หน้า') }} {{ p.page }} / {{ p.pages }}</small>
     <ul class="pagination pagination-sm mb-0">
       <li class="page-item {% if not p.has_prev %}disabled{% endif %}">
-        <a class="page-link" href="{{ url_with(page=p.prev_num) if p.has_prev else '#' }}">&laquo;</a>
+        <a class="page-link" href="{{ url_with(**{param: p.prev_num}) ~ anchor if p.has_prev else '#' }}" aria-label="{{ _('ก่อนหน้า') }}">&laquo;</a>
       </li>
       {% for n in p.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
         {% if n %}
-          <li class="page-item {% if n == p.page %}active{% endif %}"><a class="page-link" href="{{ url_with(page=n) }}">{{ n }}</a></li>
+          <li class="page-item {% if n == p.page %}active{% endif %}"><a class="page-link" href="{{ url_with(**{param: n}) ~ anchor }}">{{ n }}</a></li>
         {% else %}
           <li class="page-item disabled"><span class="page-link">…</span></li>
         {% endif %}
       {% endfor %}
       <li class="page-item {% if not p.has_next %}disabled{% endif %}">
-        <a class="page-link" href="{{ url_with(page=p.next_num) if p.has_next else '#' }}">&raquo;</a>
+        <a class="page-link" href="{{ url_with(**{param: p.next_num}) ~ anchor if p.has_next else '#' }}" aria-label="{{ _('ถัดไป') }}">&raquo;</a>
       </li>
     </ul>
   </nav>
