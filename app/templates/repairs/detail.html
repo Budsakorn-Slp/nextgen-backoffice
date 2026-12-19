@@ -204,7 +204,7 @@
       </div>
       <div class="col-sm-6 col-lg-4">
         <div class="small text-secondary">{{ _('ราคาซ่อมจริง') }}</div>
-        {% if can_approve %}
+        {% if can_approve and not repair.is_deleted %}
         <div class="input-group">
           <input class="form-control text-end" name="actual_price" form="actual-price-form" inputmode="decimal" aria-label="{{ _('ราคาซ่อมจริง') }}"
                  value="{{ repair.actual_price if repair.actual_price is not none else '' }}">
@@ -223,7 +223,7 @@
   </section>
   </div>
   {% if editable %}</form>{% endif %}
-  {% if can_approve %}
+  {% if can_approve and not repair.is_deleted %}
   <form id="actual-price-form" method="post" action="{{ url_for('repairs.set_price', repair_id=repair.id) }}">
     {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}">
   </form>

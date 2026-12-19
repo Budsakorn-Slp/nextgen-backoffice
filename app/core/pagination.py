@@ -10,12 +10,15 @@ from sqlalchemy import Select
 from app.extensions import db
 
 
+PAGE_MAX = 1_000_000  # เลขหน้าใน URL ใหญ่เกิน BIGINT ทำให้ฐานข้อมูล error
+
+
 def get_page_args(param: str = "page") -> tuple[int, int]:
     default = current_app.config["PER_PAGE_DEFAULT"]
     maximum = current_app.config["PER_PAGE_MAX"]
     page = request.args.get(param, 1, type=int) or 1
     per_page = request.args.get("per_page", default, type=int) or default
-    return max(page, 1), min(max(per_page, 1), maximum)
+    return min(max(page, 1), PAGE_MAX), min(max(per_page, 1), maximum)
 
 
 def paginate(stmt: Select, param: str = "page"):

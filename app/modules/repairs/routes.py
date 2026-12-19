@@ -336,7 +336,7 @@ def bulk_delete():
         flash(f"ลบงานแล้ว {len(done)} งาน (ยังค้นหาเจอ แต่กู้คืนไม่ได้)", "success")
     if problems:
         more = f" และอีก {len(problems) - 5} งาน" if len(problems) > 5 else ""
-        flash(f"ลบไม่ได้ {len(problems)} งาน: " + " · ".join(problems[:5]) + more, "warning")
+        flash(f"ลบไม่ได้ {len(problems)} งาน: " + " · ".join(translate(p) for p in problems[:5]) + translate(more), "warning")
     return redirect(back)
 
 
@@ -748,7 +748,7 @@ def _import_lot(text: str, opts: dict) -> dict:
     lot = {"title": title, "ref": import_lots.clean_ref(request.form.get("lot_ref")), "date": None, "previous": []}
     if title != request.form.get("lot_title_seen", ""):
         ref, day_text = import_lots.lot_fields(text)  # แถว Lot | 6 | วันที่ | 07-12-69 (เทมเพลต)
-        lot["ref"] = ref or import_lots.clean_ref(title)
+        lot["ref"] = ref or (import_lots.clean_ref(title) if import_lots.has_title(text) else "")
         day = import_lots.title_date(day_text, local_today()) or import_lots.title_date(title, local_today())
         if day and opts["default_date"] is None:
             opts["default_date"] = lot["date"] = day
@@ -815,6 +815,9 @@ def import_sheet():
                 return redirect(url_for("repairs.import_sheet", done=1))
         if error is None or action in ("import", "recheck"):
             preview = sheet_import.parse(text, opts["default_date"])
+            unused = None if opts["default_date"] else import_lots.unused_date_notice(text, local_today())
+            if unused:
+                preview.notices.insert(0, unused)
             lot["previous"] = import_lots.previous(lot["ref"], sheet_import.sheet_id(sheet_url))
     # ผลนำเข้าล่าสุดเก็บไว้ใน session (ไม่ลบ) → กลับมาหน้านี้แล้วเห็นว่าเครื่องไหนยังไม่ติ๊กอาการ / ยังไม่แนบรูป
     done = session.get("import_result") if request.args.get("done") else None

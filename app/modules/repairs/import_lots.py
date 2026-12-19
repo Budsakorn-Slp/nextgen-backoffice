@@ -50,12 +50,34 @@ def lot_fields(text: str) -> tuple[str, str]:
     for row in table[: start or 0]:
         cells = [c for c in row if c]
         for key, value in zip(cells, cells[1:]):
+            if sheet_import.lot_key(value) in sheet_import.LOT_KEYS | sheet_import.LOT_DATE_KEYS:
+                continue  # ช่องค่าเว้นว่าง (Lot | | วันที่ | 07-12-69) → คำถัดไปเป็นชื่อช่อง ไม่ใช่ค่า
             k = sheet_import.lot_key(key)
             if k in sheet_import.LOT_KEYS and not ref:
                 ref = f"{key.strip().rstrip(':')} {_number(value)}"
             elif k in sheet_import.LOT_DATE_KEYS and not day:
                 day = value
     return clean_ref(ref), day
+
+
+def has_title(text: str) -> bool:
+    """บรรทัดเหนือหัวตารางเป็นชื่อเอกสารจริง (ไม่ใช่แค่แถว Lot / วันที่ ของเทมเพลต) → ใช้เป็นชื่อล็อตได้"""
+    table = sheet_import._cells(text)
+    return any(any(row) and not sheet_import._is_lot_row(row) for row in table[: sheet_import._find_header(table) or 0])
+
+
+def unused_date_notice(text: str, today: date) -> sheet_import.Notice | None:
+    """วันที่ในแถว Lot ใช้ไม่ได้ (วันในอนาคต / อ่านไม่ออก) → คำเตือน ไม่ให้งานทั้งล็อตกลายเป็นรับวันนี้เงียบ ๆ"""
+    day = lot_fields(text)[1]
+    if not day or title_date(day, today):
+        return None
+    try:
+        future = (sheet_import.parse_date(day) or today) > today
+    except ValueError:
+        future = False
+    why = "เป็นวันในอนาคต" if future else "อ่านไม่ได้"
+    return sheet_import.Notice("warning", f"วันที่ในแถวบนสุด \"{day}\" {why} — ยังไม่ได้ใช้ ให้เลือกในช่อง "
+                                          "\"วันที่รับ (ถ้าในชีตว่าง)\" ด้านบน ถ้าเว้นว่างจะบันทึกเป็นเวลาที่นำเข้า")
 
 
 def title_date(title: str, today: date) -> date | None:

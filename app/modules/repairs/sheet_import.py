@@ -396,7 +396,10 @@ def parse(text: str, default_date: date | None = None) -> Preview:
             r.grade = parts_origin(raw.get("grade", "")) or ""
         except ValueError:
             r.warnings.append(f"ORI/NON อ่านไม่ออก \"{raw['grade']}\" (ใช้ ORI หรือ NON) — จะเว้นว่างไว้")
-        r.note = " ".join(raw.get("note", "").split())[:1000]
+        r.note = " ".join(raw.get("note", "").split())
+        if len(r.note) > 1000:
+            r.note = r.note[:1000]
+            r.warnings.append("หมายเหตุยาวเกิน 1,000 ตัวอักษร — จะเก็บเฉพาะ 1,000 ตัวแรก")
 
         # SN / IMEI (ช่อง IMEI ใส่ 2 เลขคั่นด้วย / , หรือเว้นวรรคได้)
         r.sn = re.sub(r"\s", "", raw.get("sn", "")).upper()

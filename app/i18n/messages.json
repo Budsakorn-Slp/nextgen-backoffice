@@ -131,6 +131,10 @@
   "en": "{code}: {from} → {to}",
   "zh": "{code}：{from} → {to}"
  },
+ "{code}: งานนี้ถูกลบไปแล้ว": {
+  "en": "{code}: already deleted",
+  "zh": "{code}：已被删除"
+ },
  "{label}: ต้องเป็นตัวเลข": {
   "en": "{label}: must be a number",
   "zh": "{label}：必须为数字"
@@ -1599,6 +1603,14 @@
   "en": "My account",
   "zh": "我的账户"
  },
+ "บัญชีนี้ถูกลบแล้ว แก้ไขไม่ได้": {
+  "en": "This account has been deleted and cannot be edited",
+  "zh": "此账户已删除，无法修改"
+ },
+ "บัญชีนี้ถูกลบไปแล้ว": {
+  "en": "This account has already been deleted",
+  "zh": "此账户已被删除"
+ },
  "บัญชีผู้ใช้": {
   "en": "Account",
   "zh": "账户"
@@ -2295,6 +2307,10 @@
   "en": "Not selected",
   "zh": "未选择"
  },
+ "ยังไม่ได้เลือกงาน": {
+  "en": "No jobs selected",
+  "zh": "尚未选择工单"
+ },
  "ยังไม่ได้เลือกบริษัท": {
   "en": "No company selected",
   "zh": "尚未选择公司"
@@ -2923,9 +2939,17 @@
   "en": "Delete",
   "zh": "删除"
  },
+ "ลบงาน {code} แล้ว (ยังค้นหาเจอ แต่กู้คืนไม่ได้)": {
+  "en": "Job {code} deleted (still searchable, but cannot be restored)",
+  "zh": "已删除工单 {code}（仍可搜索，但无法恢复）"
+ },
  "ลบงานนี้": {
   "en": "Delete this job",
   "zh": "删除此工单"
+ },
+ "ลบงานแล้ว {n} งาน (ยังค้นหาเจอ แต่กู้คืนไม่ได้)": {
+  "en": "{n} jobs deleted (still searchable, but cannot be restored)",
+  "zh": "已删除 {n} 个工单（仍可搜索，但无法恢复）"
  },
  "ลบที่เลือก": {
   "en": "Delete selected",
@@ -2934,6 +2958,14 @@
  "ลบผู้ใช้": {
   "en": "Delete user",
   "zh": "删除用户"
+ },
+ "ลบผู้ใช้ {name} แล้ว (เก็บประวัติเดิมไว้) — สร้างผู้ใช้ชื่อ {again} ใหม่ได้": {
+  "en": "User {name} deleted (history kept) — the username {again} can be used again",
+  "zh": "已删除用户 {name}（保留历史记录）——用户名 {again} 可重新使用"
+ },
+ "ลบผู้ใช้ {name} แล้ว — สร้างผู้ใช้ชื่อ {again} ใหม่ได้": {
+  "en": "User {name} deleted — the username {again} can be used again",
+  "zh": "已删除用户 {name}——用户名 {again} 可重新使用"
  },
  "ลบผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบทันที ประวัติเดิมยังเก็บไว้ และชื่อผู้ใช้นี้จะนำไปสร้างใหม่ได้": {
   "en": "Delete this user? They will be signed out immediately. Their history is kept and the username can be reused for a new account.",
@@ -3007,6 +3039,10 @@
   "en": "Remove this company's logo?",
   "zh": "删除该公司的标志？"
  },
+ "ลบได้ครั้งละไม่เกิน {n} งาน": {
+  "en": "You can delete at most {n} jobs at a time",
+  "zh": "每次最多删除 {n} 个工单"
+ },
  "ลบไฟล์นี้": {
   "en": "Remove this file",
   "zh": "删除此文件"
@@ -3018,6 +3054,10 @@
  "ลบไฟล์ไม่สำเร็จ": {
   "en": "Could not delete the file",
   "zh": "删除文件失败"
+ },
+ "ลบไม่ได้ {n} งาน: {list}": {
+  "en": "Could not delete {n} jobs: {list}",
+  "zh": "{n} 个工单无法删除：{list}"
  },
  "ลำดับ": {
   "en": "No.",
@@ -3158,6 +3198,14 @@
  "วันที่ในเอกสาร PDF": {
   "en": "Date in PDF",
   "zh": "PDF 中的日期"
+ },
+ "วันที่ในแถวบนสุด \"{d}\" อ่านไม่ได้ — ยังไม่ได้ใช้ ให้เลือกในช่อง \"วันที่รับ (ถ้าในชีตว่าง)\" ด้านบน ถ้าเว้นว่างจะบันทึกเป็นเวลาที่นำเข้า": {
+  "en": "The date \"{d}\" in the top row could not be read — not used. Set it in \"Received date (if blank in sheet)\" above; if left blank, the import time is saved",
+  "zh": "无法识别顶部行的日期 \"{d}\"——未使用。请在上方\"收机日期（表格为空时）\"中选择；留空则记录为导入时间"
+ },
+ "วันที่ในแถวบนสุด \"{d}\" เป็นวันในอนาคต — ยังไม่ได้ใช้ ให้เลือกในช่อง \"วันที่รับ (ถ้าในชีตว่าง)\" ด้านบน ถ้าเว้นว่างจะบันทึกเป็นเวลาที่นำเข้า": {
+  "en": "The date \"{d}\" in the top row is in the future — not used. Set it in \"Received date (if blank in sheet)\" above; if left blank, the import time is saved",
+  "zh": "顶部行的日期 \"{d}\" 是未来日期——未使用。请在上方\"收机日期（表格为空时）\"中选择；留空则记录为导入时间"
  },
  "วันนี้": {
   "en": "Today",
@@ -3486,6 +3534,10 @@
  "หมายเหตุภายใน": {
   "en": "Internal notes",
   "zh": "内部备注"
+ },
+ "หมายเหตุยาวเกิน 1,000 ตัวอักษร — จะเก็บเฉพาะ 1,000 ตัวแรก": {
+  "en": "The note is over 1,000 characters — only the first 1,000 will be kept",
+  "zh": "备注超过 1,000 个字符——仅保留前 1,000 个"
  },
  "หมายเหตุเพิ่มเติม": {
   "en": "Additional notes",
@@ -3894,6 +3946,10 @@
  "เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่มอบบทบาทนี้ได้": {
   "en": "Only a Super Admin can assign this role",
   "zh": "仅超级管理员可分配此角色"
+ },
+ "เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่ลบผู้ใช้ได้": {
+  "en": "Only a Super Admin can delete users",
+  "zh": "只有超级管理员可以删除用户"
  },
  "เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่แก้ไขบทบาทนี้ได้": {
   "en": "Only a Super Admin can edit this role",
@@ -4683,6 +4739,10 @@
   "en": "and",
   "zh": "和"
  },
+ "และอีก {n} งาน": {
+  "en": "and {n} more jobs",
+  "zh": "以及另外 {n} 个工单"
+ },
  "แล้วช่องติ๊กอาการจะแสดง": {
   "en": "then the fault checklist appears",
   "zh": "之后会显示故障勾选项"
@@ -5130,6 +5190,10 @@
  "ไม่สามารถปิดการใช้งานบัญชีของตัวเองได้": {
   "en": "You cannot deactivate your own account",
   "zh": "不能停用自己的账户"
+ },
+ "ไม่สามารถลบบัญชีของตัวเองได้": {
+  "en": "You cannot delete your own account",
+  "zh": "不能删除自己的账户"
  },
  "ไม่สามารถเปลี่ยนบทบาทของตัวเองได้": {
   "en": "You cannot change your own role",
