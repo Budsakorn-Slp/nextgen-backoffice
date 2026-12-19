@@ -8,7 +8,11 @@
     {% else %}
       {{ f.label(text=_(f.label.text), class_='form-label') }}
       {% set cls = ('form-select' if f.type == 'SelectField' else 'form-control') ~ (' is-invalid' if f.errors else '') %}
-      {% if autocomplete %}
+      {% if f.type == 'SelectField' %}
+        <select id="{{ f.id }}" name="{{ f.name }}" class="{{ cls }}"{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %} {{ 'required' if f.flags.required }}{{ attrs | xmlattr }}>
+          {% for value, label, selected, extra in f.iter_choices() %}<option value="{{ value }}" {{ 'selected' if selected }}{{ (extra or {}) | xmlattr }}>{{ _(label) }}</option>
+          {% endfor %}</select>
+      {% elif autocomplete %}
         {{ f(class_=cls, autocomplete=autocomplete, **attrs) }}
       {% else %}
         {{ f(class_=cls, **attrs) }}

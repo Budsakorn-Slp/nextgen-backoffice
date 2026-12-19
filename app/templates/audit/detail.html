@@ -2,7 +2,7 @@
 {% from "_macros.html" import page_header %}
 {% block title %}Audit #{{ log.id }}{% endblock %}
 {% block content %}
-{% call page_header('Audit #' ~ log.id, log.summary) %}
+{% call page_header('Audit #' ~ log.id, _(log.summary)) %}
   <a class="btn btn-outline-secondary" href="{{ url_for('audit.index') }}"><i class="bi bi-arrow-left"></i> {{ _('รายการ') }}</a>
 {% endcall %}
 <div class="row g-3">

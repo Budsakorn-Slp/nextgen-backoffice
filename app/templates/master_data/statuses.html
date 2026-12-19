@@ -20,7 +20,7 @@
           <div class="col-12 col-md-3"><input class="form-control form-control-sm" name="name" value="{{ _(s.name) }}" maxlength="100" required aria-label="{{ _('ชื่อสถานะ') }}" {{ disabled }}></div>
           <div class="col-4 col-md-2">
             <select class="form-select form-select-sm" name="color" aria-label="{{ _('สี') }}" {{ disabled }}>
-              {% for k, v in colors.items() %}<option value="{{ k }}" {% if s.color == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+              {% for k, v in colors.items() %}<option value="{{ k }}" {% if s.color == k %}selected{% endif %}>{{ _(v) }}</option>{% endfor %}
             </select>
           </div>
           <div class="col-3 col-md-1"><input class="form-control form-control-sm" name="sort_order" value="{{ s.sort_order }}" inputmode="numeric" aria-label="{{ _('ลำดับ') }}" {{ disabled }}></div>
@@ -44,7 +44,7 @@
     <div class="col-md-3"><label class="form-label" for="new-code">{{ _('รหัส') }}</label><input class="form-control" id="new-code" name="code" placeholder="WAIT_PICKUP" maxlength="30" required></div>
     <div class="col-md-4"><label class="form-label" for="new-name">{{ _('ชื่อ') }}</label><input class="form-control" id="new-name" name="name" maxlength="100" required></div>
     <div class="col-md-2"><label class="form-label" for="new-color">{{ _('สี') }}</label>
-      <select class="form-select" id="new-color" name="color">{% for k, v in colors.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <select class="form-select" id="new-color" name="color">{% for k, v in colors.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
     <div class="col-md-2"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="is_closed" value="1" id="new-closed"><label class="form-check-label" for="new-closed">{{ _('เป็นสถานะปิดงาน') }}</label></div></div>
     <div class="col-md-1 d-grid"><button class="btn btn-primary" type="submit">{{ _('เพิ่ม') }}</button></div>
   </form>

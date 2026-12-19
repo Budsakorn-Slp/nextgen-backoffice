@@ -19,6 +19,10 @@
   "en": "(unnamed)",
   "zh": "(未命名)"
  },
+ "* ต้องมี · ลำดับคอลัมน์สลับได้": {
+  "en": "* required · columns may be in any order",
+  "zh": "* 必填 · 列顺序可调换"
+ },
  "13 หลัก (เว้นว่างได้)": {
   "en": "13 digits (optional)",
   "zh": "13 位（可留空）"
@@ -42,6 +46,10 @@
  "Export {fmt} งานซ่อม {n} งาน": {
   "en": "Export {fmt} {n} repair jobs",
   "zh": "导出 {fmt} {n} 个维修工单"
+ },
+ "Export ใบสรุปรายการซ่อม {no} ({fmt}) {n} งาน": {
+  "en": "Exported repair summary {no} ({fmt}) {n} jobs",
+  "zh": "导出维修汇总 {no} ({fmt}) {n} 个工单"
  },
  "Face ID / Touch ID ใช้ไม่ได้": {
   "en": "Face ID / Touch ID not working",
@@ -99,6 +107,14 @@
   "en": "Can't read ORI/NON \"{v1}\" (use ORI or NON) — left blank",
   "zh": "无法识别 ORI/NON“{v1}”（请用 ORI 或 NON）— 将留空"
  },
+ "PDF นี้ใส่รหัสผ่านไว้ อ่านไม่ได้": {
+  "en": "This PDF is password-protected and can't be read",
+  "zh": "此 PDF 有密码保护，无法读取"
+ },
+ "PDF ใหญ่เกิน {n} MB": {
+  "en": "The PDF is larger than {n} MB",
+  "zh": "PDF 超过 {n} MB"
+ },
  "PDF ไม่เกิน 15 MB · เอกสารเดียวกัน (เลขที่สัญญาบริการซ้ำ) รับเข้าได้ครั้งเดียว": {
   "en": "PDF up to 15 MB · the same document (same Service Number) can be received only once",
   "zh": "PDF 不超过 15 MB · 同一文件（服务合同号相同）只能接收一次"
@@ -127,13 +143,29 @@
   "en": "SOH must be a number 0–100",
   "zh": "SOH 必须为 0–100 的数字"
  },
+ "[{co}] ลบราคา {item}: {list}": {
+  "en": "[{co}] Deleted prices of {item}: {list}",
+  "zh": "[{co}] 删除价格 {item}：{list}"
+ },
+ "[{co}] แก้ราคา {item}: {list}": {
+  "en": "[{co}] Changed prices of {item}: {list}",
+  "zh": "[{co}] 修改价格 {item}：{list}"
+ },
  "{code}: {from} → {to}": {
   "en": "{code}: {from} → {to}",
   "zh": "{code}：{from} → {to}"
  },
+ "{code}: งานถูกลบแล้ว": {
+  "en": "{code}: the job was deleted",
+  "zh": "{code}：工单已删除"
+ },
  "{code}: งานนี้ถูกลบไปแล้ว": {
   "en": "{code}: already deleted",
   "zh": "{code}：已被删除"
+ },
+ "{code}: ปิดงานอยู่แล้ว": {
+  "en": "{code}: already closed",
+  "zh": "{code}：已结单"
  },
  "{label}: ต้องเป็นตัวเลข": {
   "en": "{label}: must be a number",
@@ -162,6 +194,14 @@
  "{label}ยาวเกิน {limit} ตัวอักษร": {
   "en": "{label} is longer than {limit} characters",
   "zh": "{label}超过 {limit} 个字符"
+ },
+ "{model} {old}→ว่าง": {
+  "en": "{model} {old}→empty",
+  "zh": "{model} {old}→空"
+ },
+ "{model} ว่าง→{new}": {
+  "en": "{model} empty→{new}",
+  "zh": "{model} 空→{new}"
  },
  "{name} ยังไม่มีราคาในใบราคา — เลือกบริษัทต้นทางที่มีราคา": {
   "en": "{name} has no prices in its price list yet — choose a source company that has prices",
@@ -215,6 +255,10 @@
   "en": "Sep",
   "zh": "9月"
  },
+ "กด \"นำเข้า\" — ก่อนถึงขั้นนี้ยังไม่มีงานซ่อมถูกบันทึก": {
+  "en": "Press \"Import\" — no repair job is saved before this step",
+  "zh": "按\"导入\"——在此之前不会保存任何工单"
+ },
  "กดที่บทบาทเพื่อดูหรือปรับว่าคนกลุ่มนั้นทำอะไรได้บ้าง": {
   "en": "Click a role to see or change what those people can do",
   "zh": "点击角色可查看或调整其可执行的操作"
@@ -222,6 +266,10 @@
  "กดที่แถวเพื่อดูรายละเอียด": {
   "en": "Click a row for details",
   "zh": "点击行查看详情"
+ },
+ "กดเพื่อดู": {
+  "en": "Show",
+  "zh": "点击查看"
  },
  "กดไอคอนเพื่อดูตัวอย่างเทมเพลต": {
   "en": "Click the icon to see the template example",
@@ -347,6 +395,10 @@
   "en": "Please choose the client company",
   "zh": "请选择送修公司"
  },
+ "กรุณาเลือกผลการปิดงาน": {
+  "en": "Please choose a closing result",
+  "zh": "请选择结单结果"
+ },
  "กรุณาเลือกยี่ห้อ": {
   "en": "Please choose a brand",
   "zh": "请选择品牌"
@@ -374,6 +426,10 @@
  "กรุณาเลือกไฟล์": {
   "en": "Please choose a file",
   "zh": "请选择文件"
+ },
+ "กรุณาเลือกไฟล์ PDF": {
+  "en": "Please choose a PDF file",
+  "zh": "请选择 PDF 文件"
  },
  "กรุณาแนบรูปหรือวิดีโออย่างน้อย 1 ไฟล์": {
   "en": "Please attach at least 1 photo or video",
@@ -451,6 +507,10 @@
   "en": "Reading the handover form…",
   "zh": "正在读取交接单…"
  },
+ "กำลังอ่านไฟล์…": {
+  "en": "Reading the file…",
+  "zh": "正在读取文件…"
+ },
  "กำลังเตรียมไฟล์ รอสักครู่แล้วกดอีกครั้ง": {
   "en": "Preparing files — wait a moment and try again",
   "zh": "正在准备文件，请稍候再试"
@@ -518,6 +578,10 @@
  "ข้อมูลก่อน / หลัง": {
   "en": "Before / after",
   "zh": "变更前 / 后"
+ },
+ "ข้อมูลจาก": {
+  "en": "Data from",
+  "zh": "数据来源"
  },
  "ข้อมูลจาก Google Sheet / Excel": {
   "en": "Data from Google Sheet / Excel",
@@ -595,6 +659,10 @@
   "en": "The table was sent incomplete. Please check the data again",
   "zh": "表格数据不完整，请重新检查数据"
  },
+ "ข้อมูลไม่ถูกต้อง": {
+  "en": "Invalid data in",
+  "zh": "数据有误"
+ },
  "ข้าม": {
   "en": "Skipped",
   "zh": "跳过"
@@ -623,6 +691,10 @@
   "en": "max per import",
   "zh": "每次最多"
  },
+ "คลิกเลือกไฟล์ หรือลากไฟล์มาวาง": {
+  "en": "Click to choose a file, or drop it here",
+  "zh": "点击选择文件，或将文件拖到此处"
+ },
  "ความจุ": {
   "en": "Capacity",
   "zh": "容量"
@@ -631,9 +703,17 @@
   "en": "Capacity / colour",
   "zh": "容量 / 颜色"
  },
+ "คอลัมน์": {
+  "en": "Column",
+  "zh": "列"
+ },
  "คอลัมน์ \"{name}\" ไม่ใช่คอลัมน์ของเทมเพลต — ไม่ได้นำเข้า": {
   "en": "Column \"{name}\" is not a template column — not imported",
   "zh": "\"{name}\"不是模板列 — 未导入"
+ },
+ "คอลัมน์ \"{name}\" ไม่ใช่คอลัมน์ของเทมเพลต — ไม่ได้นำเข้า ถ้าหมายถึง \"{guess}\" ให้แก้ชื่อหัวตารางเป็นชื่อนี้": {
+  "en": "Column \"{name}\" is not a template column — not imported. If you mean \"{guess}\", rename the header to that",
+  "zh": "\"{name}\"不是模板列——未导入。如果是指\"{guess}\"，请将表头改为该名称"
  },
  "คอลัมน์ \"{name}\" ไม่ได้ใช้ — ทุกเครื่องในชุดนี้เข้าบริษัทที่เลือกด้านบน ถ้ามีหลายบริษัทให้แยกนำเข้าทีละบริษัท": {
   "en": "Column \"{name}\" is not used — every device in this batch goes to the company selected above; import each company separately",
@@ -647,6 +727,10 @@
   "en": "Columns read (in this order, or with the same header names)",
   "zh": "系统读取的列（按此顺序，或使用相同表头）"
  },
+ "คอลัมน์ที่ระบบอ่านได้": {
+  "en": "Columns found",
+  "zh": "已识别的列"
+ },
  "คอลัมน์ที่แสดง": {
   "en": "Columns shown",
   "zh": "显示的列"
@@ -659,9 +743,17 @@
   "en": "Copy and replace",
   "zh": "复制并替换"
  },
+ "คัดลอกใบราคาจาก {a} → {b} ({n} ราคา)": {
+  "en": "Copied price list {a} → {b} ({n} prices)",
+  "zh": "复制价目表 {a} → {b}（{n} 个价格）"
+ },
  "คัดลอกใบราคาทั้งหมดจาก": {
   "en": "Copy the whole price list from",
   "zh": "复制全部价目表自"
+ },
+ "คัดลอกใบราคาแล้ว ({n} ราคา)": {
+  "en": "Price list copied ({n} prices)",
+  "zh": "已复制价目表（{n} 个价格）"
  },
  "คำขอไม่ถูกต้อง": {
   "en": "Bad request",
@@ -923,6 +1015,10 @@
   "en": "Grand total",
   "zh": "总计"
  },
+ "จุด": {
+  "en": "place(s)",
+  "zh": "处"
+ },
  "ชีตมีข้อมูลมากเกินไป — แบ่งเป็นหลายชุด": {
   "en": "The sheet is too large — split it into batches",
   "zh": "表格数据过多 — 请分批导入"
@@ -1043,6 +1139,10 @@
   "en": "Technician taking over",
   "zh": "接手技师"
  },
+ "ช่างที่รับงานต่อ {code}: {a} → {b}": {
+  "en": "Technician of {code}: {a} → {b}",
+  "zh": "{code} 的接手技师：{a} → {b}"
+ },
  "ซิมการ์ด": {
   "en": "SIM card",
   "zh": "SIM 卡"
@@ -1115,6 +1215,10 @@
   "en": "View",
   "zh": "查看"
  },
+ "ดูข้อความที่เหลือในช่องผลตรวจของแต่ละแถว": {
+  "en": "see the rest in each row's check result",
+  "zh": "其余内容请查看各行的检查结果"
+ },
  "ดูงานซ่อม ลูกค้า และเครื่องได้ แต่แก้ไขอะไรไม่ได้ (ไม่เห็นราคา)": {
   "en": "Can view repairs, customers and devices but change nothing (no prices)",
   "zh": "可查看维修、客户和设备，但不能修改（看不到价格）"
@@ -1159,6 +1263,14 @@
   "en": "See {n} more devices",
   "zh": "查看另外 {n} 台"
  },
+ "ดูเฉพาะแถวที่ต้องแก้": {
+  "en": "Show only rows to fix",
+  "zh": "只看需修改的行"
+ },
+ "ดูแถวสีแดง แก้ในตารางได้เลย หรือกดถังขยะเพื่อไม่นำเข้าแถวนั้น แล้วกด \"ตรวจสอบอีกครั้ง\"": {
+  "en": "Look at the red rows: fix them in the table or press the bin to leave a row out, then press \"Check again\"",
+  "zh": "查看红色行：直接在表格中修改，或按垃圾桶不导入该行，然后按\"再次检查\""
+ },
  "ต.ค.": {
   "en": "Oct",
   "zh": "10月"
@@ -1170,6 +1282,10 @@
  "ตรงกัน": {
   "en": "Match",
   "zh": "一致"
+ },
+ "ตรงไหน": {
+  "en": "Where",
+  "zh": "位置"
  },
  "ตรวจทาน / แก้ไขได้": {
   "en": "Review / editable",
@@ -1194,6 +1310,14 @@
  "ตอนนำเข้า": {
   "en": "At import",
   "zh": "导入时"
+ },
+ "ตอนปิดงาน": {
+  "en": "at closing",
+  "zh": "结单时"
+ },
+ "ตอนรับเครื่อง": {
+  "en": "at intake",
+  "zh": "收机时"
  },
  "ตัวกรองเพิ่มเติม": {
   "en": "More filters",
@@ -1227,6 +1351,14 @@
   "en": "15 digits — barcode scanning works",
   "zh": "15 位数字，可扫码输入"
  },
+ "ตั้ง {name} เป็นบริษัทค่าเริ่มต้น": {
+  "en": "Set {name} as the default company",
+  "zh": "将 {name} 设为默认公司"
+ },
+ "ตั้ง {name} เป็นบริษัทค่าเริ่มต้นแล้ว": {
+  "en": "{name} is now the default company",
+  "zh": "已将 {name} 设为默认公司"
+ },
  "ตั้งคอลัมน์ SN และ IMEI เป็น \"ข้อความ\" ก่อนวางเลข เพื่อไม่ให้ Excel ปัดเลข": {
   "en": "Format the SN and IMEI columns as \"Text\" before entering numbers so Excel does not round them",
   "zh": "输入前把 SN 和 IMEI 列设为\"文本\"，避免 Excel 截断数字"
@@ -1242,6 +1374,14 @@
  "ตั้งรหัสผ่านใหม่": {
   "en": "Set new password",
   "zh": "设置新密码"
+ },
+ "ตั้งรหัสผ่านใหม่ของ {u} แล้ว": {
+  "en": "New password set for {u}",
+  "zh": "已为 {u} 设置新密码"
+ },
+ "ตั้งรหัสผ่านใหม่ของ {u} แล้ว ผู้ใช้ต้องตั้งรหัสใหม่เมื่อเข้าสู่ระบบ": {
+  "en": "New password set for {u}; they must choose their own at the next sign-in",
+  "zh": "已为 {u} 设置新密码；该用户下次登录时须自行更改"
  },
  "ตั้งรหัสผ่านใหม่ให้ผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบและต้องเข้าด้วยรหัสใหม่": {
   "en": "Set a new password for this user? They will be signed out and must sign in with the new password",
@@ -1323,6 +1463,10 @@
   "en": "next",
   "zh": "继续"
  },
+ "ต้องมี": {
+  "en": "required",
+  "zh": "必填"
+ },
  "ต้องมีผู้ดูแลระบบสูงสุดที่ใช้งานอยู่อย่างน้อย 1 คน": {
   "en": "There must be at least 1 active Super Admin",
   "zh": "至少需要 1 位启用中的超级管理员"
@@ -1390,6 +1534,10 @@
  "ทั้งหมด": {
   "en": "All",
   "zh": "全部"
+ },
+ "ทั้งไฟล์": {
+  "en": "Whole file",
+  "zh": "整个文件"
  },
  "ทำอะไรได้บ้าง": {
   "en": "can do",
@@ -1559,6 +1707,10 @@
   "en": "Roles & permissions",
   "zh": "角色与权限"
  },
+ "บรรทัดที่": {
+  "en": "Line",
+  "zh": "第几行"
+ },
  "บรรทัดบนสุดมีวันที่ {d} แต่ชีตไม่มีคอลัมน์ \"วันที่\" — ถ้าเป็นวันรับเครื่อง ให้เลือกในช่อง \"วันที่รับ (ถ้าในชีตว่าง)\" ด้านบน": {
   "en": "The top line has the date {d} but the sheet has no \"Date\" column — if it is the received date, set it in \"Received date (if blank in sheet)\" above",
   "zh": "顶部有日期 {d}，但表格没有\"日期\"列 — 如是收机日期，请在上方\"收机日期（表格为空时）\"中选择"
@@ -1574,6 +1726,10 @@
  "บริษัท Partner": {
   "en": "Partner company",
   "zh": "合作公司"
+ },
+ "บริษัทค่าเริ่มต้นปิดใช้ไม่ได้ — ตั้งบริษัทอื่นเป็นค่าเริ่มต้นก่อน": {
+  "en": "The default company can't be disabled — set another company as default first",
+  "zh": "默认公司不能停用——请先将其他公司设为默认"
  },
  "บริษัทที่ส่งซ่อม": {
   "en": "Client companies",
@@ -1639,6 +1795,10 @@
   "en": "Save role and permission changes? This applies to all users in the role immediately.",
   "zh": "保存角色和权限的修改？将立即作用于该角色的所有用户。"
  },
+ "บันทึกข้อมูล {name} แล้ว": {
+  "en": "{name} saved",
+  "zh": "已保存 {name}"
+ },
  "บันทึกข้อมูลผู้ใช้แล้ว": {
   "en": "User saved",
   "zh": "用户信息已保存"
@@ -1654,6 +1814,10 @@
  "บันทึกงานซ่อมแล้ว": {
   "en": "Repair job saved",
   "zh": "维修工单已保存"
+ },
+ "บันทึกงานแล้ว แต่ยังไม่ได้ผูกเอกสาร PDF: {why}": {
+  "en": "Job saved, but the PDF was not attached: {why}",
+  "zh": "工单已保存，但未关联 PDF：{why}"
  },
  "บันทึกงานแล้ว แต่รูปยังไม่ได้แนบ: {msg} — อัปโหลดใหม่ได้ที่หน้างาน": {
   "en": "Job saved, but photos were not attached: {msg} — upload again on the job page",
@@ -1811,6 +1975,10 @@
   "en": "Device category",
   "zh": "机器类别"
  },
+ "ประเภทไฟล์แนบไม่ถูกต้อง": {
+  "en": "Invalid attachment type",
+  "zh": "附件类型无效"
+ },
  "ปรับเพิ่ม/ลดได้หลังกดสร้าง": {
   "en": "You can adjust this after creating",
   "zh": "创建后可再增减"
@@ -1899,6 +2067,10 @@
   "en": "{done} of {total} devices closed",
   "zh": "已结单 {done} / {total} 台"
  },
+ "ปิดงานแล้ว {n} งาน": {
+  "en": "{n} jobs closed",
+  "zh": "已结单 {n} 个"
+ },
  "ปิดเมนู": {
   "en": "Close menu",
   "zh": "关闭菜单"
@@ -1914,6 +2086,14 @@
  "ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้": {
   "en": "Deactivate instead of deleting so history stays valid",
   "zh": "以停用代替删除，保留历史引用"
+ },
+ "ปิดได้ครั้งละไม่เกิน {n} งาน": {
+  "en": "You can close up to {n} jobs at a time",
+  "zh": "每次最多可结单 {n} 个"
+ },
+ "ปิดไม่ได้ {n} งาน: {list}": {
+  "en": "Could not close {n} jobs: {list}",
+  "zh": "{n} 个工单无法结单：{list}"
  },
  "ปุ่มกด": {
   "en": "Buttons",
@@ -1942,6 +2122,10 @@
  "ผลตรวจ": {
   "en": "Check",
   "zh": "检查结果"
+ },
+ "ผิดอย่างไร และแก้อย่างไร": {
+  "en": "What is wrong and how to fix it",
+  "zh": "问题及修改方法"
  },
  "ผูกราคาอาการ {name}": {
   "en": "Linked price for condition {name}",
@@ -2079,6 +2263,10 @@
   "en": "Charging port issue",
   "zh": "充电口故障"
  },
+ "พับเก็บ": {
+  "en": "Hide",
+  "zh": "收起"
+ },
  "พิมพ์ชื่อ / เบอร์โทร / รหัสลูกค้า": {
   "en": "Type name / phone / customer code",
   "zh": "输入 姓名 / 电话 / 客户编号"
@@ -2090,6 +2278,10 @@
  "พิมพ์แบบย่อได้ เช่น 15Pro Max, 16 PLUS — ต้องตรงกับรุ่นในข้อมูลหลัก": {
   "en": "Short forms OK, e.g. 15Pro Max, 16 PLUS — must match a model in master data",
   "zh": "可简写，例如 15Pro Max、16 PLUS — 须与基础资料中的型号一致"
+ },
+ "ฟอร์มหมดอายุ กรุณาลองใหม่": {
+  "en": "The form has expired. Please try again",
+  "zh": "表单已过期，请重试"
  },
  "ฟิลด์": {
   "en": "Field",
@@ -2179,6 +2371,10 @@
   "en": "Open job {code} ({status})",
   "zh": "有未结工单 {code}（{status}）"
  },
+ "มีบริษัทชื่อนี้แล้ว": {
+  "en": "A company with this name already exists",
+  "zh": "已存在同名公司"
+ },
  "มีรหัส {code} อยู่แล้ว": {
   "en": "Code {code} already exists",
   "zh": "编号 {code} 已存在"
@@ -2247,6 +2443,14 @@
   "en": "No company yet — add a company (corporate customer) first, then enter its price list",
   "zh": "尚无公司 — 请先添加公司（企业客户），再录入其价目表"
  },
+ "ยังไม่มีบริษัท — เพิ่มบริษัท (ลูกค้านิติบุคคล) ก่อนใส่ราคา": {
+  "en": "No company yet — add a company (corporate customer) before entering prices",
+  "zh": "尚无公司——请先添加公司（企业客户）再输入价格"
+ },
+ "ยังไม่มีบริษัท — เพิ่มบริษัทก่อนนำเข้าใบราคา": {
+  "en": "No company yet — add a company before importing a price list",
+  "zh": "尚无公司——请先添加公司再导入价目表"
+ },
  "ยังไม่มีประวัติ": {
   "en": "No history yet",
   "zh": "暂无记录"
@@ -2279,6 +2483,10 @@
   "en": "No devices yet",
   "zh": "暂无设备"
  },
+ "ยังไม่ระบุ": {
+  "en": "not set",
+  "zh": "未指定"
+ },
  "ยังไม่ระบุช่าง": {
   "en": "No technician yet",
   "zh": "尚未指定技师"
@@ -2286,6 +2494,10 @@
  "ยังไม่แนบ": {
   "en": "None yet",
   "zh": "未附"
+ },
+ "ยังไม่ได้ sync สิทธิ์ {list} (รัน flask rbac sync)": {
+  "en": "Permissions {list} not synced yet (run flask rbac sync)",
+  "zh": "权限 {list} 尚未同步（请运行 flask rbac sync）"
  },
  "ยังไม่ได้ตั้งค่าสถานะเริ่มต้น (รัน flask rbac sync)": {
   "en": "No initial status configured (run flask rbac sync)",
@@ -2511,6 +2723,10 @@
   "en": "Only CSV, Excel (.xlsx / .xls) and PDF files are supported",
   "zh": "仅支持 CSV、Excel（.xlsx / .xls）和 PDF 文件"
  },
+ "รองรับไฟล์: Excel (.xlsx, .xls), CSV ขนาดไม่เกิน 5 MB · PDF แบบฟอร์มส่งมอบอุปกรณ์ ไม่เกิน 15 MB": {
+  "en": "Supported: Excel (.xlsx, .xls), CSV up to 5 MB · PDF device handover form up to 15 MB",
+  "zh": "支持：Excel (.xlsx, .xls)、CSV，不超过 5 MB · PDF 设备交接单，不超过 15 MB"
+ },
  "รอดำเนินการ": {
   "en": "Pending",
   "zh": "待处理"
@@ -2583,6 +2799,10 @@
   "en": "Intake",
   "zh": "收机"
  },
+ "รับเครื่อง {code} ({customer})": {
+  "en": "Received {code} ({customer})",
+  "zh": "收机 {code}（{customer}）"
+ },
  "รับเครื่อง {repair_code} ({customer_code})": {
   "en": "Received {repair_code} ({customer_code})",
   "zh": "收机 {repair_code}（{customer_code}）"
@@ -2590,6 +2810,10 @@
  "รับเครื่อง {v1} – {v2}": {
   "en": "Received {v1} – {v2}",
   "zh": "收机 {v1} – {v2}"
+ },
+ "รับเครื่อง ตรวจสภาพ (QC) ติ๊กอาการ และบันทึกงานซ่อม (ไม่เห็นราคา)": {
+  "en": "Receive devices, inspect (QC), tick symptoms and record repairs (no prices)",
+  "zh": "收机、检查 (QC)、勾选故障并记录维修（看不到价格）"
  },
  "รับเครื่อง ตรวจสภาพ (QC) บันทึกงานซ่อม และออกใบเสนอราคา": {
   "en": "Device intake, QC inspection, repair records and quotations",
@@ -2859,6 +3083,14 @@
   "en": "Photos / videos at intake",
   "zh": "收机照片 / 视频"
  },
+ "รูป {n} รูป": {
+  "en": "{n} photos",
+  "zh": "{n} 张照片"
+ },
+ "รูป {n} รูป วิดีโอ {m} ไฟล์": {
+  "en": "{n} photos, {m} videos",
+  "zh": "{n} 张照片、{m} 个视频"
+ },
  "รูปงานซ่อม": {
   "en": "Repair photos",
   "zh": "维修照片"
@@ -2887,6 +3119,10 @@
   "en": "Sheet layout doesn't match the template",
   "zh": "表格格式与模板不符"
  },
+ "รูปแบบวันที่ไม่ถูกต้อง": {
+  "en": "Invalid date format",
+  "zh": "日期格式不正确"
+ },
  "รูปแบบวันที่ไม่ถูกต้อง (วว/ดด/ปปปป)": {
   "en": "Invalid date format (dd/mm/yyyy)",
   "zh": "日期格式不正确（日/月/年）"
@@ -2906,6 +3142,10 @@
  "รูปและวิดีโอ": {
   "en": "Photos and videos",
   "zh": "照片和视频"
+ },
+ "รูปใหญ่เกิน {n} MB": {
+  "en": "The photo is larger than {n} MB",
+  "zh": "照片超过 {n} MB"
  },
  "รูปใหญ่เกินไป": {
   "en": "Image is too large",
@@ -2943,6 +3183,10 @@
   "en": "Job {code} deleted (still searchable, but cannot be restored)",
   "zh": "已删除工单 {code}（仍可搜索，但无法恢复）"
  },
+ "ลบงานซ่อม {code} (ซ่อนจากรายการ ข้อมูลยังเก็บไว้)": {
+  "en": "Deleted job {code} (hidden from lists, data kept)",
+  "zh": "删除工单 {code}（从列表隐藏，数据保留）"
+ },
  "ลบงานนี้": {
   "en": "Delete this job",
   "zh": "删除此工单"
@@ -2966,6 +3210,22 @@
  "ลบผู้ใช้ {name} แล้ว — สร้างผู้ใช้ชื่อ {again} ใหม่ได้": {
   "en": "User {name} deleted — the username {again} can be used again",
   "zh": "已删除用户 {name}——用户名 {again} 可重新使用"
+ },
+ "ลบผู้ใช้ {u}": {
+  "en": "Deleted user {u}",
+  "zh": "删除用户 {u}"
+ },
+ "ลบผู้ใช้ {u} (เก็บประวัติไว้ ปลดชื่อผู้ใช้ให้สร้างใหม่ได้)": {
+  "en": "Deleted user {u} (history kept, username freed)",
+  "zh": "删除用户 {u}（保留历史，释放用户名）"
+ },
+ "ลบผู้ใช้ {u} แล้ว (เก็บประวัติเดิมไว้) — สร้างผู้ใช้ชื่อ {u2} ใหม่ได้": {
+  "en": "User {u} deleted (history kept) — you can create {u2} again",
+  "zh": "已删除用户 {u}（保留历史记录）——可重新创建 {u2}"
+ },
+ "ลบผู้ใช้ {u} แล้ว — สร้างผู้ใช้ชื่อ {u2} ใหม่ได้": {
+  "en": "User {u} deleted — you can create {u2} again",
+  "zh": "已删除用户 {u}——可重新创建 {u2}"
  },
  "ลบผู้ใช้นี้? ผู้ใช้จะถูกออกจากระบบทันที ประวัติเดิมยังเก็บไว้ และชื่อผู้ใช้นี้จะนำไปสร้างใหม่ได้": {
   "en": "Delete this user? They will be signed out immediately. Their history is kept and the username can be reused for a new account.",
@@ -3035,6 +3295,14 @@
   "en": "Remove logo (use NG lettering)",
   "zh": "删除标志（改用 NG 字样）"
  },
+ "ลบโลโก้ {name}": {
+  "en": "Deleted logo of {name}",
+  "zh": "删除 {name} 的标志"
+ },
+ "ลบโลโก้ {name} แล้ว": {
+  "en": "Logo of {name} deleted",
+  "zh": "已删除 {name} 的标志"
+ },
  "ลบโลโก้ของบริษัทนี้?": {
   "en": "Remove this company's logo?",
   "zh": "删除该公司的标志？"
@@ -3058,6 +3326,10 @@
  "ลบไม่ได้ {n} งาน: {list}": {
   "en": "Could not delete {n} jobs: {list}",
   "zh": "{n} 个工单无法删除：{list}"
+ },
+ "ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์": {
+  "en": "Drop a file here, or click to choose one",
+  "zh": "将文件拖到此处，或点击选择文件"
  },
  "ลำดับ": {
   "en": "No.",
@@ -3114,6 +3386,10 @@
  "ล็อต (นำเข้าหลายเครื่อง)": {
   "en": "Lot (bulk import)",
   "zh": "批次（批量导入）"
+ },
+ "ล็อต {ref}": {
+  "en": "Lot {ref}",
+  "zh": "批次 {ref}"
  },
  "ล็อตนี้เคยนำเข้าแล้ว": {
   "en": "This lot was imported before",
@@ -3199,6 +3475,10 @@
   "en": "Date in PDF",
   "zh": "PDF 中的日期"
  },
+ "วันที่ในแถวบนสุด \"{day}\" {why} — ยังไม่ได้ใช้ ให้เลือกในช่อง \"วันที่รับ (ถ้าในชีตว่าง)\" ด้านบน ถ้าเว้นว่างจะบันทึกเป็นเวลาที่นำเข้า": {
+  "en": "The date in the top row \"{day}\" {why} — not used. Choose one in \"Received date (if empty in the sheet)\" above; if left empty, the import time is saved",
+  "zh": "首行日期\"{day}\"{why}——未使用。请在上方\"接收日期（表格为空时）\"中选择；留空则记录为导入时间"
+ },
  "วันที่ในแถวบนสุด \"{d}\" อ่านไม่ได้ — ยังไม่ได้ใช้ ให้เลือกในช่อง \"วันที่รับ (ถ้าในชีตว่าง)\" ด้านบน ถ้าเว้นว่างจะบันทึกเป็นเวลาที่นำเข้า": {
   "en": "The date \"{d}\" in the top row could not be read — not used. Set it in \"Received date (if blank in sheet)\" above; if left blank, the import time is saved",
   "zh": "无法识别顶部行的日期 \"{d}\"——未使用。请在上方\"收机日期（表格为空时）\"中选择；留空则记录为导入时间"
@@ -3235,6 +3515,10 @@
   "en": "Video",
   "zh": "视频"
  },
+ "วิดีโอ {m} ไฟล์": {
+  "en": "{m} videos",
+  "zh": "{m} 个视频"
+ },
  "วิดีโองานซ่อม": {
   "en": "Repair video",
   "zh": "维修视频"
@@ -3247,9 +3531,17 @@
   "en": "Video is larger than 200 MB",
   "zh": "视频超过 200 MB"
  },
+ "วิดีโอใหญ่เกิน {n} MB": {
+  "en": "The video is larger than {n} MB",
+  "zh": "视频超过 {n} MB"
+ },
  "วิธีรับเครื่อง": {
   "en": "Intake method",
   "zh": "收机方式"
+ },
+ "วิธีใช้งาน": {
+  "en": "How to use",
+  "zh": "使用说明"
  },
  "ว่าง": {
   "en": "Empty",
@@ -3407,6 +3699,10 @@
   "en": "Role {name} created — choose below what it can do",
   "zh": "角色 {name} 已创建——请在下方选择可执行的操作"
  },
+ "สร้างผู้ดูแลระบบสูงสุด {u} (CLI)": {
+  "en": "Created super admin {u} (CLI)",
+  "zh": "创建超级管理员 {u} (CLI)"
+ },
  "สร้างผู้ใช้ {username}": {
   "en": "Created user {username}",
   "zh": "创建用户 {username}"
@@ -3495,6 +3791,10 @@
   "en": "Screen burn-in",
   "zh": "屏幕烧屏"
  },
+ "หน้าตาไฟล์ Excel / CSV / Google Sheet": {
+  "en": "What the Excel / CSV / Google Sheet file looks like",
+  "zh": "Excel / CSV / Google 表格的格式"
+ },
  "หน้าสรุปตัวเลข": {
   "en": "Summary figures",
   "zh": "数据汇总页"
@@ -3559,9 +3859,17 @@
   "en": "or IMEI to find an existing device",
   "zh": "或 IMEI 查找已有设备"
  },
+ "หรือ ลากไฟล์มาวางที่นี่": {
+  "en": "or drop a file here",
+  "zh": "或将文件拖到此处"
+ },
  "หรือวางข้อมูลเอง": {
   "en": "or paste the data",
   "zh": "或手动粘贴数据"
+ },
+ "หรือใช้ลิงก์ Google Sheet": {
+  "en": "Or use a Google Sheet link",
+  "zh": "或使用 Google 表格链接"
  },
  "หลัก)": {
   "en": "digits)",
@@ -3586,6 +3894,10 @@
  "หัวชีตของล็อต": {
   "en": "Lot sheet title",
   "zh": "批次表头"
+ },
+ "หัวตาราง \"{name}\" ซ้ำกับคอลัมน์ {col} — ระบบใช้คอลัมน์แรก คอลัมน์นี้ใช้เฉพาะแถวที่คอลัมน์แรกว่าง": {
+  "en": "Header \"{name}\" repeats column {col} — the first column is used; this one only where the first is empty",
+  "zh": "表头\"{name}\"与 {col} 列重复——使用第一列，仅当第一列为空时使用此列"
  },
  "หากใส่รหัสผ่านผิดติดกันหลายครั้ง บัญชีจะถูกล็อกชั่วคราว": {
   "en": "Too many wrong passwords will temporarily lock the account",
@@ -3639,9 +3951,17 @@
   "en": "Upload the device handover form (PDF)",
   "zh": "上传设备交接单 (PDF)"
  },
+ "อัปโหลดแล้ว": {
+  "en": "Uploaded",
+  "zh": "已上传"
+ },
  "อัปโหลดโลโก้": {
   "en": "Upload logo",
   "zh": "上传标志"
+ },
+ "อัปโหลดไฟล์": {
+  "en": "Upload a file",
+  "zh": "上传文件"
  },
  "อัปโหลดไฟล์แล้ว": {
   "en": "Files uploaded",
@@ -3823,13 +4143,29 @@
   "en": "Read, but the fields were already filled — existing values kept",
   "zh": "已识别，但字段已有内容 — 未更改原值"
  },
+ "อ่านไฟล์ PDF ไม่ได้ ไฟล์อาจเสีย": {
+  "en": "Can't read the PDF; the file may be damaged",
+  "zh": "无法读取 PDF，文件可能已损坏"
+ },
+ "อ่านไฟล์ {name} แล้ว กำลังตรวจสอบ…": {
+  "en": "{name} read, checking…",
+  "zh": "已读取 {name}，正在检查…"
+ },
  "อ่านไฟล์กลับมาไม่ตรงกับที่เขียน": {
   "en": "File read back does not match what was written",
   "zh": "读回的文件与写入内容不一致"
  },
+ "อ่านไฟล์ไม่ได้": {
+  "en": "Could not read the file",
+  "zh": "无法读取文件"
+ },
  "อ่านไฟล์ไม่ได้ — บันทึกไฟล์เป็น CSV UTF-8 แล้วลองใหม่": {
   "en": "Cannot read the file — save it as CSV UTF-8 and try again",
   "zh": "无法读取文件 — 请另存为 CSV UTF-8 后重试"
+ },
+ "อ่านไม่ได้": {
+  "en": "can't be read",
+  "zh": "无法识别"
  },
  "เกิดข้อผิดพลาด": {
   "en": "An error occurred",
@@ -4107,6 +4443,18 @@
   "en": "Replace battery",
   "zh": "更换电池"
  },
+ "เปลี่ยนโลโก้ {name}": {
+  "en": "Changed logo of {name}",
+  "zh": "更换 {name} 的标志"
+ },
+ "เปลี่ยนโลโก้ {name} แล้ว": {
+  "en": "Logo of {name} changed",
+  "zh": "已更换 {name} 的标志"
+ },
+ "เปลี่ยนไฟล์": {
+  "en": "Change file",
+  "zh": "更换文件"
+ },
  "เปิดกล้องไม่ได้ — กด “เลือกไฟล์แทน” เพื่อแนบรูปจากเครื่อง": {
   "en": "Could not open the camera — click \"Choose a file instead\" to attach a file",
   "zh": "无法打开摄像头 — 点击“改为选择文件”以附加文件"
@@ -4147,6 +4495,10 @@
   "en": "Can't open the sheet — set sharing to \"Anyone with the link\" (Viewer) first, or paste the data instead",
   "zh": "无法打开表格 — 请先将共享设为“知道链接的任何人”（查看者），或改为粘贴数据"
  },
+ "เปิดชีตไม่ได้ — ตั้งค่าแชร์ของชีตเป็น \"ทุกคนที่มีลิงก์\" (ผู้มีสิทธิ์อ่าน) ก่อน หรือดาวน์โหลดชีตเป็น Excel แล้วอัปโหลดไฟล์แทน": {
+  "en": "Can't open the sheet — set sharing to \"Anyone with the link\" (Viewer) first, or download it as Excel and upload the file",
+  "zh": "无法打开表格——请先将共享设为\"知道链接的任何人\"（查看者），或下载为 Excel 后上传文件"
+ },
  "เปิดดู": {
   "en": "Open",
   "zh": "查看"
@@ -4186,6 +4538,10 @@
  "เปิดไฟล์ไม่ได้": {
   "en": "Could not open the file",
   "zh": "无法打开文件"
+ },
+ "เป็นวันในอนาคต": {
+  "en": "is in the future",
+  "zh": "是将来的日期"
  },
  "เป็นสถานะปิดงาน": {
   "en": "Closes the job",
@@ -4230,6 +4586,10 @@
  "เพิ่มบริษัท {full_name} แล้ว ({customer_code})": {
   "en": "Company {full_name} added ({customer_code})",
   "zh": "已添加公司 {full_name}（{customer_code}）"
+ },
+ "เพิ่มบริษัท {name} แล้ว": {
+  "en": "Company {name} added",
+  "zh": "已添加公司 {name}"
  },
  "เพิ่มผู้ใช้": {
   "en": "Add user",
@@ -4298,6 +4658,10 @@
  "เพิ่มอุปกรณ์ของ {customer_code}": {
   "en": "Added device for {customer_code}",
   "zh": "为 {customer_code} 添加设备"
+ },
+ "เพิ่มอุปกรณ์ของ {customer}": {
+  "en": "Added a device for {customer}",
+  "zh": "为 {customer} 添加设备"
  },
  "เพิ่มอุปกรณ์ใหม่จากหน้าข้อมูลลูกค้า": {
   "en": "Add new devices from the customer page",
@@ -4379,6 +4743,10 @@
   "en": "Tax ID (13 digits)",
   "zh": "税号（13 位）"
  },
+ "เลขประจำตัวผู้เสียภาษีต้องเป็นตัวเลข 13 หลัก": {
+  "en": "The tax ID must be 13 digits",
+  "zh": "税号必须为 13 位数字"
+ },
  "เลขผู้เสียภาษี": {
   "en": "Tax ID",
   "zh": "税号"
@@ -4439,9 +4807,17 @@
   "en": "Choose company —",
   "zh": "选择公司 —"
  },
+ "เลือกบริษัทต้นทางที่ไม่ใช่บริษัทนี้": {
+  "en": "Choose a source company other than this one",
+  "zh": "请选择其他公司作为来源"
+ },
  "เลือกบริษัทที่ส่งมาซ่อม": {
   "en": "Choose the client company",
   "zh": "选择送修公司"
+ },
+ "เลือกบริษัทที่ส่งเครื่องมา (1 ไฟล์ = 1 บริษัท)": {
+  "en": "Choose the company that sent the devices (1 file = 1 company)",
+  "zh": "选择送修公司（1 个文件 = 1 家公司）"
  },
  "เลือกรุ่น —": {
   "en": "Choose model —",
@@ -4487,9 +4863,17 @@
   "en": "Choosing one ticks the boxes below; adjust as needed · nothing is saved until you press Save",
   "zh": "选择后会自动勾选下方选项，可继续调整 · 按保存前不会生效"
  },
+ "เลือกได้ทีละ 1 ไฟล์": {
+  "en": "One file at a time, please",
+  "zh": "每次只能选择 1 个文件"
+ },
  "เลือกไฟล์": {
   "en": "Choose file",
   "zh": "选择文件"
+ },
+ "เลือกไฟล์ หรือวางลิงก์ Google Sheet — ระบบอ่านแล้วแสดงตัวอย่างให้ทันที": {
+  "en": "Choose a file or paste a Google Sheet link — a preview appears right away",
+  "zh": "选择文件或粘贴 Google 表格链接——系统读取后立即显示预览"
  },
  "เลือกไฟล์แทน": {
   "en": "Choose a file instead",
@@ -4523,9 +4907,21 @@
   "en": "Yellow",
   "zh": "黄色"
  },
+ "เอกสาร {ref} รับเข้าระบบแล้ว": {
+  "en": "Document {ref} is already in the system",
+  "zh": "文档 {ref} 已录入系统"
+ },
+ "เอกสาร {ref} รับเข้าระบบแล้ว (งาน {code}) — ค้นหาด้วยเลข {ref2} ได้ที่รายการซ่อม": {
+  "en": "Document {ref} is already in the system (job {code}) — search for {ref2} in the repairs list",
+  "zh": "文档 {ref} 已录入系统（工单 {code}）——可在维修列表中搜索 {ref2}"
+ },
  "เอกสารต้นทาง": {
   "en": "Source document",
   "zh": "源文件"
+ },
+ "เอาไฟล์นี้ออก": {
+  "en": "Remove this file",
+  "zh": "移除此文件"
  },
  "แก้": {
   "en": "Edit",
@@ -4566,6 +4962,10 @@
  "แก้หมายเหตุแล้ว": {
   "en": "Note updated",
   "zh": "备注已修改"
+ },
+ "แก้ในตารางด้านล่าง หรือลบแถวออก": {
+  "en": "fix in the table below, or delete the row",
+  "zh": "在下方表格中修改，或删除该行"
  },
  "แก้ไข": {
   "en": "Edit",
@@ -4695,9 +5095,21 @@
   "en": "Replace the whole price list of",
   "zh": "替换全部价目表："
  },
+ "แนบ{what} ({stage}) {code}": {
+  "en": "Attached {what} ({stage}) {code}",
+  "zh": "附加{what}（{stage}）{code}"
+ },
  "แนบรูป {len} รูป {repair_code}": {
   "en": "Attached {len} photos {repair_code}",
   "zh": "附加 {len} 张照片 {repair_code}"
+ },
+ "แนบรูป {photos} รูป ({stage}) {repair_code}": {
+  "en": "Attached {photos} photos ({stage}) {repair_code}",
+  "zh": "附加 {photos} 张照片（{stage}）{repair_code}"
+ },
+ "แนบรูป {photos} รูป วิดีโอ {videos} ไฟล์ ({stage}) {repair_code}": {
+  "en": "Attached {photos} photos, {videos} videos ({stage}) {repair_code}",
+  "zh": "附加 {photos} 张照片、{videos} 个视频（{stage}）{repair_code}"
  },
  "แนบรูปประกอบจากเอกสาร": {
   "en": "Attach the photos from the document",
@@ -4711,6 +5123,10 @@
   "en": "At most {MAX_ATTACHMENTS} photos per job ({existing} already)",
   "zh": "每个工单最多 {MAX_ATTACHMENTS} 张照片（已有 {existing} 张）"
  },
+ "แนบเอกสารต้นทาง (PDF) {code}": {
+  "en": "Attached source document (PDF) {code}",
+  "zh": "附加原始文档 (PDF) {code}"
+ },
  "แนบแล้ว": {
   "en": "attached",
   "zh": "已附"
@@ -4718,6 +5134,10 @@
  "แนบไฟล์": {
   "en": "Attach files",
   "zh": "附加文件"
+ },
+ "แนบไฟล์ได้ไม่เกิน {n} ไฟล์ต่องาน (มีแล้ว {m})": {
+  "en": "Up to {n} files per job (already {m})",
+  "zh": "每个工单最多 {n} 个附件（已有 {m} 个）"
  },
  "แบบฟอร์มส่งมอบอุปกรณ์": {
   "en": "Device handover form",
@@ -4771,6 +5191,10 @@
   "en": "Logo",
   "zh": "标志"
  },
+ "โลโก้รองรับ JPG, PNG, WebP": {
+  "en": "The logo must be JPG, PNG or WebP",
+  "zh": "标志仅支持 JPG、PNG、WebP"
+ },
  "โหมดดูอย่างเดียว": {
   "en": "Read-only mode",
   "zh": "只读模式"
@@ -4802,6 +5226,14 @@
  "ใช้สิทธิ์ตามแม่แบบ": {
   "en": "Use a permission template",
   "zh": "使用权限模板"
+ },
+ "ใช้ได้เฉพาะแบบฟอร์มส่งมอบอุปกรณ์ ทีละ 1 เครื่อง — ระบบเปิดหน้าตรวจทานให้แก้ก่อนบันทึก": {
+  "en": "only works for the device handover form, 1 device at a time — a review page opens so you can edit before saving",
+  "zh": "仅支持设备交接单，每次 1 台——系统会打开核对页，保存前可修改"
+ },
+ "ใช้ไฟล์ {name} ไม่ได้ — รองรับ Excel (.xlsx / .xls), CSV และ PDF เท่านั้น": {
+  "en": "{name} can't be used — only Excel (.xlsx / .xls), CSV and PDF are supported",
+  "zh": "无法使用 {name}——仅支持 Excel (.xlsx / .xls)、CSV 和 PDF"
  },
  "ในงานนี้": {
   "en": "In this job",
@@ -4899,9 +5331,17 @@
   "en": "PDF file",
   "zh": "PDF 文件"
  },
+ "ไฟล์ PDF หมดอายุหรือไม่ถูกต้อง กรุณาอัปโหลดใหม่": {
+  "en": "The PDF has expired or is invalid. Please upload it again",
+  "zh": "PDF 已过期或无效，请重新上传"
+ },
  "ไฟล์ PDF ใช้อ่านแบบฟอร์มส่งมอบ": {
   "en": "PDF files are read as handover forms",
   "zh": "PDF 文件按交接单读取"
+ },
+ "ไฟล์ PDF ไม่ถูกต้อง กรุณาอัปโหลดใหม่": {
+  "en": "Invalid PDF file. Please upload it again",
+  "zh": "PDF 文件无效，请重新上传"
  },
  "ไฟล์ {v1} ใหญ่เกิน {v2} MB": {
   "en": "File {v1} is larger than {v2} MB",
@@ -4910,6 +5350,14 @@
  "ไฟล์ตารางใหญ่เกิน 5 MB": {
   "en": "The table file is larger than 5 MB",
   "zh": "表格文件超过 5 MB"
+ },
+ "ไฟล์ที่เลือก": {
+  "en": "Selected file",
+  "zh": "所选文件"
+ },
+ "ไฟล์นี้ไม่ใช่ PDF": {
+  "en": "This file is not a PDF",
+  "zh": "此文件不是 PDF"
  },
  "ไฟล์มีขนาดใหญ่เกินกำหนด": {
   "en": "File is too large",
@@ -4926,6 +5374,10 @@
  "ไฟล์โลโก้": {
   "en": "Logo file",
   "zh": "标志文件"
+ },
+ "ไฟล์โลโก้ใหญ่เกิน 5 MB": {
+  "en": "The logo file is larger than 5 MB",
+  "zh": "标志文件超过 5 MB"
  },
  "ไฟล์ใหญ่เกินกำหนด": {
   "en": "File is too large",
@@ -4971,6 +5423,10 @@
   "en": "Failed",
   "zh": "未通过"
  },
+ "ไม่พบ": {
+  "en": "not found",
+  "zh": "未找到"
+ },
  "ไม่พบ{label}": {
   "en": "{label} not found",
   "zh": "未找到{label}"
@@ -4986,6 +5442,18 @@
  "ไม่พบข้อมูล — วางข้อมูลจากชีตในช่องด้านบนก่อน": {
   "en": "No data — paste from the sheet into the box above first",
   "zh": "未找到数据 — 请先将表格数据粘贴到上方"
+ },
+ "ไม่พบข้อมูลเครื่องในเอกสาร — PDF นี้เป็นภาพสแกน ไม่มีตัวหนังสือให้อ่าน ใช้ไฟล์ PDF ต้นฉบับ หรือรับเครื่องที่แท็บ \"เพิ่มทีละเครื่อง\"": {
+  "en": "No device data in the document — this PDF is a scanned image with no text. Use the original PDF, or add the device in the \"Add one device\" tab",
+  "zh": "文档中没有设备信息——此 PDF 是扫描图片，没有可读文字。请使用原始 PDF，或在\"逐台添加\"标签页收机"
+ },
+ "ไม่พบข้อมูลเครื่องในเอกสาร — ไม่มีหัวข้อ รุ่น (Model), Serial Number หรือ IMEI ตามแบบฟอร์มส่งมอบอุปกรณ์ (Device Handover Form) ถ้าเป็นตารางหลายเครื่อง ให้ส่งเป็น Excel หรือ CSV": {
+  "en": "No device data in the document — the Model, Serial Number and IMEI fields of the Device Handover Form are missing. For a table of devices, upload Excel or CSV",
+  "zh": "文档中没有设备信息——缺少设备交接单 (Device Handover Form) 的型号、Serial Number 或 IMEI 栏。如为多台设备表格，请上传 Excel 或 CSV"
+ },
+ "ไม่พบข้อมูลเครื่องในไฟล์ — ต้องมีอย่างน้อย 1 แถวใต้หัวตาราง เลือกไฟล์ใหม่ด้านบน": {
+  "en": "No devices found in the file — it needs at least 1 row under the header. Choose another file above",
+  "zh": "文件中没有设备数据——表头下至少需要 1 行，请在上方重新选择文件"
  },
  "ไม่พบงานซ่อม": {
   "en": "Repair job not found",
@@ -5071,6 +5539,10 @@
   "en": "Note not found",
   "zh": "未找到备注"
  },
+ "ไม่พบหัวตาราง และไม่มีแถวไหนที่อ่านรุ่นได้ — ไฟล์นี้น่าจะไม่ใช่ตารางตามเทมเพลต ตรวจว่าเลือกไฟล์ถูก หรือดาวน์โหลดเทมเพลตแล้วย้ายข้อมูลไปใส่": {
+  "en": "No header row and no readable model in any row — this does not look like the template. Check that you chose the right file, or download the template and move the data into it",
+  "zh": "未找到表头，且没有任何行能识别型号——此文件可能不是模板表格。请确认文件是否正确，或下载模板后将数据填入"
+ },
  "ไม่พบหัวตาราง — ระบบอ่านตามลำดับคอลัมน์ของเทมเพลต ถ้าคอลัมน์ในชีตเรียงไม่ตรงตัวอย่าง ข้อมูลจะเข้าผิดช่อง ให้ใส่หัวตารางตามเทมเพลตไว้บรรทัดแรก": {
   "en": "No header row found — columns are read in template order; if the sheet's columns differ, data lands in the wrong fields. Put the template header on the first line",
   "zh": "未找到表头 — 系统按模板列顺序读取；若表格列顺序不同，数据会错位。请把模板表头放在第一行"
@@ -5098,6 +5570,10 @@
  "ไม่พบแม่แบบบทบาทที่เลือก": {
   "en": "The selected role template was not found",
   "zh": "找不到所选角色模板"
+ },
+ "ไม่พบไฟล์ PDF ที่อัปโหลดไว้ กรุณาอัปโหลดใหม่": {
+  "en": "The uploaded PDF was not found. Please upload it again",
+  "zh": "找不到已上传的 PDF，请重新上传"
  },
  "ไม่มี SN / IMEI — ค้นหาเครื่องจากรูปสติ๊กเกอร์ไม่ได้": {
   "en": "No SN / IMEI — can't be found by sticker photo",

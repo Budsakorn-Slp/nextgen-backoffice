@@ -137,7 +137,11 @@ def read(raw: bytes) -> Handover:
         raise ValidationError("อ่านไฟล์ PDF ไม่ได้ ไฟล์อาจเสีย") from e
     fields = parse_text(text)
     if not (fields.get("serial") or fields.get("imei") or fields.get("model")):
-        raise ValidationError("ไม่พบข้อมูลเครื่องในเอกสาร — รองรับแบบฟอร์มส่งมอบอุปกรณ์ (Device Handover Form)")
+        if not text.strip():
+            raise ValidationError("ไม่พบข้อมูลเครื่องในเอกสาร — PDF นี้เป็นภาพสแกน ไม่มีตัวหนังสือให้อ่าน "
+                                  "ใช้ไฟล์ PDF ต้นฉบับ หรือรับเครื่องที่แท็บ \"เพิ่มทีละเครื่อง\"")
+        raise ValidationError("ไม่พบข้อมูลเครื่องในเอกสาร — ไม่มีหัวข้อ รุ่น (Model), Serial Number หรือ IMEI ตามแบบฟอร์มส่งมอบอุปกรณ์ "
+                              "(Device Handover Form) ถ้าเป็นตารางหลายเครื่อง ให้ส่งเป็น Excel หรือ CSV")
     return Handover(fields, _photos(pages))
 
 

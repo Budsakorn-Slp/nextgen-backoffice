@@ -369,10 +369,6 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .import-notice-danger i { color: var(--bs-danger); }
 .import-notice-warning i { color: #c98a00; }
 .import-notice-info { color: var(--app-muted); }
-.btn-template-hint { width: 2rem; height: 2rem; padding: 0; border-radius: 50%; display: inline-flex; align-items: center;
-  justify-content: center; flex-shrink: 0; color: #fff; background: #f0ad00; border: 0; font-size: 1rem; }
-.btn-template-hint:hover, .btn-template-hint:focus-visible { background: #d99a00; color: #fff; }
-.btn-template-hint[aria-expanded="true"] { box-shadow: 0 0 0 .2rem rgba(240, 173, 0, .3); }
 
 /* OCR */
 .ocr-status:empty { display: none; }
@@ -523,8 +519,6 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 }
 
 /* ================= เพิ่มหลายเครื่อง (นำเข้าจากชีต) ================= */
-.import-text { font-size: .82rem; white-space: pre; tab-size: 14; min-height: 10rem; }
-.import-guide summary { cursor: pointer; color: var(--app-primary); }
 .import-cols th, .import-cols td { white-space: nowrap; }
 .import-cols > thead th { background: #f7f8fc !important; }
 .import-preview-wrap { max-height: 70vh; overflow: auto; }
@@ -546,8 +540,6 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 
 a.flow-link { color: inherit; text-decoration: none; }
 a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
-.import-or { display: flex; align-items: center; gap: .6rem; }
-.import-or::before, .import-or::after { content: ""; flex: 1; border-top: 1px dashed #dfe2ef; }
 
 /* โลโก้ NG: น้ำเงินเข้ม → ดำ */
 :root { --ng-navy: #0b1f4b; --ng-ink: #0a0f1e; }
@@ -760,11 +752,6 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .job-dates dd { display: inline; margin: 0; }
 
 /* หน้านำเข้า: ปุ่มเปิดไฟล์เดียว (CSV / Excel / PDF) + คำอธิบายประเภทไฟล์ */
-.import-open { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem; border: 1px dashed var(--bs-border-color); border-radius: .5rem; }
-.import-open-btn { width: 3rem; height: 3rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.35rem; }
-.import-types { flex: 1 1 18rem; font-size: .8125rem; display: grid; gap: .15rem; }
-#sheet-file-status { flex-basis: 100%; }
-#sheet-file-status:empty { display: none; }
 
 /* รายการงานซ่อม: ปุ่ม Action อยู่เหนือ stretched-link ของแถว · งานที่ลบแล้ว (เห็นตอนค้นหา) จางลง */
 .repair-table .row-actions { position: relative; z-index: 2; }
@@ -786,3 +773,45 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .import-edit .is-edited { border-color: var(--app-primary); background: var(--app-primary-soft); }
 .import-edit td { vertical-align: top; }
 @media (max-width: 767.98px) { .import-edit .import-msgs { min-width: 0; } .import-edit .form-control, .import-edit .form-select { min-width: 0; } }
+
+/* หน้านำเข้า: วิธีใช้งาน (หลอดไฟเหลือง), กล่องเลือกไฟล์, รายงาน format */
+.import-guide-box { padding: .75rem 1.25rem; border-radius: .9rem; background: #fffaea; border: 1px solid #f3dfa6; }
+.import-guide-toggle { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .15rem 0; border: 0; background: none; text-align: left;
+  font-weight: 600; color: #6b4e00; }
+.import-guide-toggle:focus-visible { outline: 2px solid #e6b800; outline-offset: 4px; border-radius: .4rem; }
+.import-guide-toggle .bi-lightbulb-fill { font-size: 1.25rem; color: #f0ad00; }
+.import-guide-hint { font-weight: 400; }
+.import-guide-arrow { transition: transform .2s; transform: rotate(180deg); }
+.import-guide-toggle.collapsed .import-guide-arrow { transform: none; }
+.import-guide-toggle.collapsed .when-open, .import-guide-toggle:not(.collapsed) .when-closed { display: none; }
+#import-source { --upl: #1d4fc4; --upl-icon: #3b76f6; }
+.import-head-icon { font-size: 3rem; line-height: 1; color: var(--upl-icon); }
+.import-head-title { margin: 0; font-size: 1.35rem; font-weight: 700; }
+.import-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; min-height: 13rem; padding: 1.5rem;
+  text-align: center; cursor: pointer; border: 2px dashed #9dbbf7; border-radius: .9rem; background: #f0f5ff; transition: background .15s, border-color .15s; }
+.import-drop:hover, .import-drop.is-over, .import-drop:focus-within { border-color: var(--upl); background: #e3edff; }
+.import-drop-icon { font-size: 3.75rem; line-height: 1; color: var(--upl-icon); }
+.import-pick { display: inline-flex; align-items: center; gap: .75rem; padding: .7rem 2rem; border-radius: 2rem; background: var(--upl); color: #fff; font-weight: 600; }
+.import-drop:focus-within .import-pick { outline: 3px solid #9dbbf7; outline-offset: 2px; }
+.import-file { display: flex; align-items: center; gap: 1rem; padding: .85rem 1.25rem; border: 1px solid #dfe2ef; border-radius: .9rem; }
+.import-file[hidden] { display: none; }
+.import-file-type { flex-shrink: 0; display: flex; align-items: flex-end; justify-content: center; width: 2.75rem; height: 3.25rem; padding-bottom: .65rem;
+  border-radius: .35rem; background: var(--upl-icon); color: #fff; font-size: .68rem; font-weight: 700; clip-path: polygon(0 0, 68% 0, 100% 26%, 100% 100%, 0 100%); }
+.import-file.is-bad { border-color: var(--bs-danger); }
+.import-file.is-bad .import-file-type { background: var(--bs-danger); }
+.import-file.is-bad [data-file-state] { color: var(--bs-danger); }
+.import-file-x { flex-shrink: 0; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #eceef3; color: #2b2f3c; }
+.import-file-x:hover { background: #dfe2ea; color: #000; }
+.import-file-count { color: var(--upl); font-weight: 600; }
+.import-link { border-top: 1px solid #eceef6; }
+.import-row-problems { padding: .85rem 1rem; border-radius: .75rem; background: #fff5f4; border: 1px solid #f5c9c4; }
+.import-issues { --bs-table-bg: transparent; }
+.import-issues td, .import-issues th { border-color: #f3dfa6; }
+.import-col { display: inline-block; margin: .1rem .15rem; padding: .05rem .5rem; border-radius: 1rem; background: #fff; border: 1px solid #dfe2ef; }
+.import-col.ok i { color: #1a8754; }
+.import-col.miss { border-color: var(--bs-danger); color: var(--bs-danger); }
+.import-col.none { color: var(--app-muted); }
+@media (max-width: 767.98px) {
+  .import-issues td:first-child { width: 32%; white-space: normal !important; }
+  .import-issues > :not(caption) > * > * { padding-left: .35rem; padding-right: .35rem; }
+}

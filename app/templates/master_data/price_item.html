@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header %}
-{% block title %}{{ fault.name }} · {{ _('ใบราคาซ่อม') }}{% endblock %}
+{% block title %}{{ _(fault.name) }} · {{ _('ใบราคาซ่อม') }}{% endblock %}
 {% block content %}
 {% set editable = can('price_list', 'edit') %}
-{% call page_header(fault.name, (_('ใบราคาของ') ~ ' ' ~ company.full_name ~ ' · ' if company else '') ~ _('ราคาตามรุ่น · แก้หรือลบได้ ระบบบันทึกประวัติทุกครั้ง')) %}
+{% call page_header(_(fault.name), (_('ใบราคาของ') ~ ' ' ~ company.full_name ~ ' · ' if company else '') ~ _('ราคาตามรุ่น · แก้หรือลบได้ ระบบบันทึกประวัติทุกครั้ง')) %}
   <a class="btn btn-outline-secondary" href="{{ url_for('master_data.price_list', brand_id=brand_id, customer_id=company.id if company else None) }}"><i class="bi bi-arrow-left"></i> {{ _('ใบราคาทั้งหมด') }}</a>
 {% endcall %}
 
@@ -50,7 +50,7 @@
         <div class="card-footer d-flex flex-wrap gap-2 justify-content-between align-items-center">
           {% if current %}
           <button class="btn btn-link text-danger px-0" type="submit" form="del-form" name="all" value="1"
-                  data-confirm-submit="{{ _('ลบราคาทุกรุ่นของ') }} {{ fault.name }}? {{ _('ระบบจะบันทึกว่าใครเป็นคนลบ') }}"><i class="bi bi-trash"></i> {{ _('ลบราคาทุกรุ่น') }}</button>
+                  data-confirm-submit="{{ _('ลบราคาทุกรุ่นของ') }} {{ _(fault.name) }}? {{ _('ระบบจะบันทึกว่าใครเป็นคนลบ') }}"><i class="bi bi-trash"></i> {{ _('ลบราคาทุกรุ่น') }}</button>
           {% else %}<span></span>{% endif %}
           <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ _('บันทึกราคา') }}</button>
         </div>

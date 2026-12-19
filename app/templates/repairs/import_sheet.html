@@ -2,13 +2,54 @@
 {% from "_macros.html" import page_header, pager %}
 {% block title %}{{ _('เพิ่มหลายเครื่อง') }}{% endblock %}
 {% macro sel(value, current) %}{{ 'selected' if value|string == (current or '')|string }}{% endmacro %}
+{% macro template_table() %}
+<div class="table-responsive">
+  <table class="table table-sm table-bordered small mb-2 import-cols bg-white">
+    <tbody>
+      <tr class="text-secondary">{% for v in template_lot %}<td>{{ v }}</td>{% endfor %}<td colspan="{{ columns|length - template_lot|length }}"></td></tr>
+      <tr>{% for col in columns %}<th>{{ _(col[1]) }}{% if col[0] in ('model', 'symptom') %} <span class="text-danger">*</span>{% endif %}</th>{% endfor %}</tr>
+      {% for row in template_rows %}<tr>{% for v in row %}<td>{{ v or '' }}</td>{% endfor %}</tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+{% macro bad(key, row) %}{{ ' is-invalid' if key in row.bad }}{% endmacro %}
 {% block content %}
+{% set has_rows = preview and preview.rows %}
 {% call page_header(_('รับเครื่องงานซ่อม')) %}
   <a class="btn btn-outline-secondary btn-history" href="{{ url_for('repairs.intake_history') }}" title="{{ _('ประวัติการรับเครื่อง') }}"
      aria-label="{{ _('ประวัติการรับเครื่อง') }}" data-bs-toggle="tooltip"><i class="bi bi-clock-history"></i></a>
   <a class="btn btn-outline-secondary" href="{{ url_for('repairs.index') }}"><i class="bi bi-list-ul"></i> {{ _('รายการซ่อม') }}</a>
 {% endcall %}
 {% include "repairs/_intake_tabs.html" %}
+
+{# ---------------- วิธีใช้งาน (หลอดไฟเหลือง) ---------------- #}
+<section class="import-guide-box mb-3">
+  <button class="import-guide-toggle {{ 'collapsed' if has_rows }}" type="button" data-bs-toggle="collapse" data-bs-target="#import-guide"
+          aria-expanded="{{ 'false' if has_rows else 'true' }}" aria-controls="import-guide">
+    <i class="bi bi-lightbulb-fill"></i> <span class="me-auto">{{ _('วิธีใช้งาน') }}</span>
+    <span class="import-guide-hint small"><span class="when-open">{{ _('พับเก็บ') }}</span><span class="when-closed">{{ _('กดเพื่อดู') }}</span></span>
+    <i class="bi bi-chevron-down import-guide-arrow"></i>
+  </button>
+  <div class="collapse {{ 'show' if not has_rows }}" id="import-guide"><div class="pt-3">
+  <ol class="mb-3">
+    <li>{{ _('เลือกบริษัทที่ส่งเครื่องมา (1 ไฟล์ = 1 บริษัท)') }}</li>
+    <li>{{ _('เลือกไฟล์ หรือวางลิงก์ Google Sheet — ระบบอ่านแล้วแสดงตัวอย่างให้ทันที') }}</li>
+    <li>{{ _('ดูแถวสีแดง แก้ในตารางได้เลย หรือกดถังขยะเพื่อไม่นำเข้าแถวนั้น แล้วกด "ตรวจสอบอีกครั้ง"') }}</li>
+    <li>{{ _('กด "นำเข้า" — ก่อนถึงขั้นนี้ยังไม่มีงานซ่อมถูกบันทึก') }}</li>
+  </ol>
+  <div class="small fw-semibold mb-1">{{ _('หน้าตาไฟล์ Excel / CSV / Google Sheet') }} <span class="fw-normal text-secondary">({{ _('* ต้องมี · ลำดับคอลัมน์สลับได้') }})</span></div>
+  {{ template_table() }}
+  <ul class="small mb-2">
+    <li><b>{{ _('รุ่น') }}</b> {{ _('พิมพ์แบบย่อได้ เช่น 15Pro Max, 16 PLUS — ต้องตรงกับรุ่นในข้อมูลหลัก') }}</li>
+    <li><b>SN / IMEI</b> {{ _('เว้นว่างได้ (มีคำเตือน) · ใส่ IMEI 2 เลขในช่องเดียวโดยคั่นด้วย /') }}</li>
+    <li>{{ _('ตั้งคอลัมน์ SN และ IMEI เป็น "ข้อความ" ก่อนวางเลข เพื่อไม่ให้ Excel ปัดเลข') }}</li>
+    <li><b>{{ _('วันที่') }}</b> {{ _('วว/ดด/ปป พ.ศ. เช่น 14/11/69') }} · {{ _('ครั้งละไม่เกิน') }} {{ max_rows }} {{ _('เครื่อง') }}</li>
+    <li><b>PDF</b> {{ _('ใช้ได้เฉพาะแบบฟอร์มส่งมอบอุปกรณ์ ทีละ 1 เครื่อง — ระบบเปิดหน้าตรวจทานให้แก้ก่อนบันทึก') }}</li>
+  </ul>
+  <a class="btn btn-sm btn-light" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
+  </div></div>
+</section>
 
 {# ---------------- ผลการนำเข้า ---------------- #}
 {% if done %}
@@ -84,36 +125,46 @@
     </div>
   </div></section>
 
-  {# ---------------- 2. วางข้อมูล ---------------- #}
-  <section class="card mb-3"><div class="card-body">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-      <div>
-        <h2 class="step-title mb-1">{{ _('นำเข้าจากไฟล์ / Google Sheet') }}</h2>
-        <div class="form-hint">{{ _('เลือกช่วงในชีต (รวมหัวตารางได้) → Ctrl+C → คลิกช่องด้านล่าง → Ctrl+V แล้วกด') }} "{{ _('ตรวจสอบข้อมูล') }}"</div>
+  {# ---------------- 2. ไฟล์ / Google Sheet ---------------- #}
+  <section class="card mb-3" id="import-source"><div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+      <i class="bi bi-cloud-arrow-up import-head-icon"></i>
+      <div class="me-auto">
+        <h2 class="import-head-title">{{ _('อัปโหลดไฟล์') }}</h2>
+        <div class="text-secondary">{{ _('ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์') }}</div>
       </div>
-      <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-light btn-sm" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
-        <button class="btn btn-light btn-sm" type="button" id="sheet-sample"><i class="bi bi-magic"></i> {{ _('ใส่ตัวอย่าง') }}</button>
-      </div>
+      <a class="btn btn-light btn-sm" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
     </div>
 
-    {# ปุ่มเปิดไฟล์เดียว: ระบบแยกประเภทให้ — ตาราง (CSV / Excel) ใส่ช่องข้อมูลด้านล่าง · PDF แบบฟอร์มส่งมอบ ไปหน้าตรวจทานทีละเครื่อง #}
-    <div class="import-open mb-3">
-      <label class="btn btn-primary import-open-btn mb-0" title="{{ _('เปิดไฟล์ (CSV, Excel, PDF)') }}" data-bs-toggle="tooltip">
-        <i class="bi bi-folder2-open"></i><span class="visually-hidden">{{ _('เปิดไฟล์ (CSV, Excel, PDF)') }}</span>
-        <input class="visually-hidden" type="file" id="sheet-file" name="pdf" form="pdf-open-form" accept="{{ accept }}"
-               data-upload-url="{{ url_for('repairs.import_file') }}"></label>
-      <div class="import-types">
-        <div><i class="bi bi-filetype-xlsx text-success"></i> <b>{{ _('ตารางหลายเครื่อง') }}</b> · Excel (.xlsx .xls) · CSV
-          <span class="text-secondary">— {{ _('ข้อมูลเข้าช่องด้านล่าง ตรวจสอบแล้วนำเข้าทีเดียว') }}</span></div>
-        <div><i class="bi bi-file-earmark-pdf text-danger"></i> <b>{{ _('แบบฟอร์มส่งมอบอุปกรณ์') }}</b> · PDF
-          <span class="text-secondary">— {{ _('ทีละเครื่อง ระบบอ่านแล้วเปิดหน้าตรวจทาน ติ๊กอาการ ก่อนบันทึก') }}</span></div>
+    {# ปุ่มไฟล์เดียว: ตาราง (CSV / Excel) → ตัวอย่างในหน้านี้ · PDF แบบฟอร์มส่งมอบ → หน้าตรวจทานทีละเครื่อง #}
+    <label class="import-drop" id="import-drop">
+      <i class="bi bi-cloud-arrow-up import-drop-icon"></i>
+      <span class="import-pick"><i class="bi bi-folder2"></i> {{ _('เลือกไฟล์') }}</span>
+      <span class="text-secondary">{{ _('หรือ ลากไฟล์มาวางที่นี่') }}</span>
+      <input class="visually-hidden" type="file" id="sheet-file" name="pdf" form="pdf-open-form" accept="{{ accept }}"
+             data-upload-url="{{ url_for('repairs.import_file') }}">
+    </label>
+
+    {% set file_name = source_file or ('Google Sheet' if sheet_url else _('ไฟล์ที่เลือก')) %}
+    <div class="import-file mt-3" id="import-file" {{ 'hidden' if not text }}>
+      <span class="import-file-type" data-file-type>{{ source_file.rsplit('.', 1)[-1][:4]|upper if '.' in source_file else 'SHEET' }}</span>
+      <div class="me-auto text-break">
+        <div class="fw-semibold" data-file-name>{{ file_name }}</div>
+        <div class="small text-secondary"><span data-file-size>{{ source_size }}</span>{% if source_size %} • {% endif %}<span data-file-state>{{ _('อัปโหลดแล้ว') }}</span></div>
       </div>
-      <div class="small text-secondary" id="sheet-file-status" role="status"></div>
+      <a class="import-file-x" href="{{ url_for('repairs.import_sheet', customer_id=opts.customer_id or None) }}" data-file-clear
+         title="{{ _('เอาไฟล์นี้ออก') }}" aria-label="{{ _('เอาไฟล์นี้ออก') }}"><i class="bi bi-x-lg"></i></a>
+    </div>
+    <div id="sheet-file-status" role="status"></div>
+
+    <div class="d-flex align-items-start gap-2 mt-3 small text-secondary">
+      <i class="bi bi-info-circle"></i>
+      <span class="me-auto">{{ _('รองรับไฟล์: Excel (.xlsx, .xls), CSV ขนาดไม่เกิน 5 MB · PDF แบบฟอร์มส่งมอบอุปกรณ์ ไม่เกิน 15 MB') }}</span>
+      <span class="import-file-count text-nowrap" id="import-file-count" {{ 'hidden' if not text }}>1 {{ _('ไฟล์') }}</span>
     </div>
 
-    <div class="import-link mb-3">
-      <label class="form-label small fw-semibold mb-1" for="sheet_url"><i class="bi bi-link-45deg"></i> {{ _('ลิงก์ Google Sheet') }}</label>
+    <div class="import-link mt-3 pt-3">
+      <label class="form-label fw-semibold mb-1" for="sheet_url"><i class="bi bi-link-45deg"></i> {{ _('หรือใช้ลิงก์ Google Sheet') }}</label>
       <div class="input-group">
         <input class="form-control {{ 'is-invalid' if error and error.field == 'sheet_url' }}" type="url" id="sheet_url" name="sheet_url" value="{{ sheet_url }}"
                inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…">
@@ -121,32 +172,11 @@
       </div>
       <div class="form-hint">{{ _('ในชีตกด แชร์ → ทุกคนที่มีลิงก์ (ผู้มีสิทธิ์อ่าน) แล้วคัดลอกลิงก์มาวาง · ระบบอ่านแท็บที่เปิดอยู่ในลิงก์') }}</div>
     </div>
-    <div class="import-or small text-secondary mb-2">{{ _('หรือวางข้อมูลเอง') }}</div>
-
-    <details class="import-guide mb-2">
-      <summary class="small">{{ _('คอลัมน์ที่ระบบอ่าน (เรียงตามนี้ หรือมีหัวตารางชื่อเดียวกันก็ได้)') }}</summary>
-      <div class="table-responsive mt-2">
-        <table class="table table-sm small mb-1 import-cols">
-          <thead><tr>{% for col in columns %}<th>{{ _(col[1]) }}</th>{% endfor %}</tr></thead>
-          <tbody><tr>{% for col in columns %}<td>{{ col[2] }}</td>{% endfor %}</tr></tbody>
-        </table>
-      </div>
-      <ul class="small text-secondary mb-0">
-        <li><b>{{ _('รุ่น') }}</b> {{ _('พิมพ์แบบย่อได้ เช่น 15Pro Max, 16 PLUS — ต้องตรงกับรุ่นในข้อมูลหลัก') }}</li>
-        <li><b>SN / IMEI</b> {{ _('เว้นว่างได้ (มีคำเตือน) · ใส่ IMEI 2 เลขในช่องเดียวโดยคั่นด้วย /') }}</li>
-        <li><b>{{ _('ร้านซ่อม') }}</b> {{ _('ข้อความที่มีชื่อร้าน เช่น') }} "{{ _('ส่งไป YB') }}" · <b>{{ _('วันที่') }}</b> {{ _('วว/ดด/ปป พ.ศ. เช่น 14/11/69') }}</li>
-        <li><b>ORI/NON</b> {{ _('ORI หรือ NON — บันทึกในช่อง ORI/NON ของงาน') }} · {{ _('ร้านซ่อม') }} {{ _('ว่างได้') }} · {{ _('ครั้งละไม่เกิน') }} {{ max_rows }} {{ _('เครื่อง') }}</li>
-      </ul>
-    </details>
-
-    <input type="hidden" name="source_file" id="source_file" value="{{ request.form.get('source_file', '') }}">
-    <textarea class="form-control font-monospace import-text" id="sheet_text" name="sheet_text" rows="8" spellcheck="false"
-              placeholder="{{ _('ลำดับ	รุ่น	ความจุ	สี	SN	IMEI	อาการ	ORI/NON	ร้านซ่อม	วันที่') }}">{{ text }}</textarea>
-    <template id="sheet-sample-data">{{ sample }}</template>
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-      <span class="form-hint" id="sheet-count"></span>
-      <button class="btn btn-primary" type="submit" name="action" value="preview"><i class="bi bi-search"></i> {{ _('ตรวจสอบข้อมูล') }}</button>
-    </div>
+    {# ข้อมูลที่อ่านจากไฟล์ (ไม่แสดง) — ใช้ตรวจซ้ำตอนกดตรวจสอบ / นำเข้า #}
+    <input type="hidden" name="source_file" id="source_file" value="{{ source_file }}">
+    <input type="hidden" name="source_size" id="source_size" value="{{ source_size }}">
+    <textarea id="sheet_text" name="sheet_text" hidden aria-hidden="true">{{ text }}</textarea>
+    <button type="submit" name="action" value="preview" id="import-check" hidden>{{ _('ตรวจสอบข้อมูล') }}</button>
   </div></section>
 
   {# ---------------- 3. ตัวอย่างก่อนนำเข้า ---------------- #}
@@ -161,44 +191,49 @@
         {% if preview.failed %}<span class="ov-chip import-chip-red">{{ _('ข้าม') }} {{ preview.failed }}</span>{% endif %}
       </div>
     </div>
-    {% if preview.notices %}
-    <div class="import-notices mb-3" role="status">
-      <div class="d-flex align-items-center gap-2 mb-1">
-        {% if preview.format_problem %}
-        <button class="btn btn-template-hint" type="button" data-bs-toggle="collapse" data-bs-target="#template-hint"
-                aria-expanded="false" aria-controls="template-hint" title="{{ _('ดูตัวอย่างเทมเพลตที่ถูกต้อง') }}"
-                aria-label="{{ _('ดูตัวอย่างเทมเพลตที่ถูกต้อง') }}"><i class="bi bi-exclamation-triangle-fill"></i></button>
-        <span class="fw-semibold">{{ _('รูปแบบชีตไม่ตรงกับเทมเพลต') }}</span>
-        <span class="small text-secondary">· {{ _('กดไอคอนเพื่อดูตัวอย่างเทมเพลต') }}</span>
-        {% else %}<span class="fw-semibold"><i class="bi bi-info-circle"></i> {{ _('หมายเหตุการอ่านชีต') }}</span>{% endif %}
-      </div>
-      <ul class="mb-0 small">
-        {% for n in preview.notices %}
-        <li class="import-notice-{{ n.level }}"><i class="bi {{ {'danger': 'bi-x-circle-fill', 'warning': 'bi-exclamation-triangle-fill'}.get(n.level, 'bi-info-circle') }}"></i> {{ _(n.message) }}</li>
-        {% endfor %}
-      </ul>
-      {% if preview.format_problem %}
+    {% if preview.format_problem %}
+    <div class="import-notices mb-3" role="alert">
+      <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill text-warning"></i> {{ _('รูปแบบชีตไม่ตรงกับเทมเพลต') }} — {{ preview.format_issues|length }} {{ _('จุด') }}</div>
+      <div class="table-responsive"><table class="table table-sm small mb-2 import-issues">
+        <thead><tr><th>{{ _('ตรงไหน') }}</th><th>{{ _('ผิดอย่างไร และแก้อย่างไร') }}</th></tr></thead>
+        <tbody>{% for n in preview.format_issues %}<tr>
+          <td class="text-nowrap fw-semibold">{% if n.line %}{{ _('บรรทัดที่') }} {{ n.line }}{% if n.col %} · {{ _('คอลัมน์') }} {{ n.col }}{% endif %}{% else %}{{ _('ทั้งไฟล์') }}{% endif %}</td>
+          <td class="import-notice-{{ n.level }}"><i class="bi {{ 'bi-x-circle-fill' if n.level == 'danger' else 'bi-exclamation-triangle-fill' }}"></i> {{ _(n.message) }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% if preview.columns %}
+      <div class="small mb-2"><span class="fw-semibold">{{ _('คอลัมน์ที่ระบบอ่านได้') }}:</span>
+        {% for c in preview.columns %}<span class="import-col {{ 'ok' if c.found else ('miss' if c.required else 'none') }}"><i class="bi {{ 'bi-check-lg' if c.found else 'bi-x-lg' }}"></i> {{ _(c.label) }}{% if not c.found %} ({{ _('ต้องมี') if c.required else _('ไม่พบ') }}){% endif %}</span>
+        {% endfor %}</div>
+      {% endif %}
+      <button class="btn btn-sm btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#template-hint" aria-expanded="false"
+              aria-controls="template-hint"><i class="bi bi-table"></i> {{ _('ดูตัวอย่างเทมเพลตที่ถูกต้อง') }}</button>
+      <a class="btn btn-sm btn-light" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
       <div class="collapse mt-3" id="template-hint">
         <div class="small fw-semibold mb-1">{{ _('ตัวอย่างเทมเพลตที่ถูกต้อง — หัวตารางอยู่บรรทัดแรก ชื่อคอลัมน์ตามนี้ (ลำดับสลับได้)') }}</div>
-        <div class="table-responsive">
-          <table class="table table-sm table-bordered small mb-2 import-cols bg-white">
-            <thead><tr>{% for col in columns %}<th>{{ _(col[1]) }}</th>{% endfor %}</tr></thead>
-            <tbody>{% for row in template_rows %}<tr>{% for v in row %}<td>{{ v or '' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
-          </table>
-        </div>
-        <ul class="small text-secondary mb-2">
-          <li>{{ _('แถวบนสุดใส่ Lot และวันที่รับของทั้งล็อตได้ (Lot | 6 | วันที่ | 07-12-69) — ระบบเติมชื่อล็อตและวันที่รับให้') }}</li>
-          <li>{{ _('คอลัมน์หมายเหตุอยู่ท้ายสุด ไม่บังคับ — บันทึกเป็นหมายเหตุของงาน · ไม่ต้องมีแถวรวมท้ายตาราง') }}</li>
-          <li>{{ _('ตั้งคอลัมน์ SN และ IMEI เป็น "ข้อความ" ก่อนวางเลข เพื่อไม่ให้ Excel ปัดเลข') }}</li>
-          <li>{{ _('นำเข้า 1 ครั้ง = 1 บริษัท (เลือกที่ด้านบน) ถ้ามีหลายบริษัทให้แยกชีต') }}</li>
-        </ul>
-        <a class="btn btn-sm btn-light" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
+        {{ template_table() }}
+        <div class="small text-secondary">{{ _('แถวบนสุดใส่ Lot และวันที่รับของทั้งล็อตได้ (Lot | 6 | วันที่ | 07-12-69) — ระบบเติมชื่อล็อตและวันที่รับให้') }}</div>
       </div>
-      {% endif %}
+    </div>
+    {% endif %}
+    {% set infos = preview.notices | selectattr('level', 'equalto', 'info') | list %}
+    {% if infos %}
+    <div class="small text-secondary mb-3"><span class="fw-semibold"><i class="bi bi-info-circle"></i> {{ _('หมายเหตุการอ่านชีต') }}</span>
+      <ul class="mb-0">{% for n in infos %}<li>{{ _(n.message) }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if preview.row_problems %}
+    <div class="import-row-problems mb-3" role="alert">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <span class="fw-semibold me-auto"><i class="bi bi-x-circle-fill text-danger"></i> {{ _('ข้อมูลไม่ถูกต้อง') }} {{ preview.failed }} {{ _('แถว') }} — {{ _('แก้ในตารางด้านล่าง หรือลบแถวออก') }}</span>
+        <button class="btn btn-sm btn-light" type="button" data-show-bad><i class="bi bi-funnel"></i> {{ _('ดูเฉพาะแถวที่ต้องแก้') }}</button>
+      </div>
+      <ul class="mb-0 small">{% for msg, lines in preview.row_problems[:10] %}
+        <li><b>{{ _('แถว') }} {{ lines[:15]|join(', ') }}{% if lines|length > 15 %}…{% endif %}</b> — {{ _(msg) }}</li>{% endfor %}
+        {% if preview.row_problems|length > 10 %}<li>… {{ _('ดูข้อความที่เหลือในช่องผลตรวจของแต่ละแถว') }}</li>{% endif %}</ul>
     </div>
     {% endif %}
     <div class="import-lot mb-3">
       <input type="hidden" name="lot_title_seen" value="{{ lot.title }}">
+      <input type="hidden" name="lot_date_seen" value="{{ lot.date or request.form.get('lot_date_seen', '') }}">
       <label class="form-label small fw-semibold mb-1" for="lot_ref"><i class="bi bi-tags"></i> {{ _('ชื่อล็อต / เลขอ้างอิงของลูกค้า') }}</label>
       <input class="form-control" id="lot_ref" name="lot_ref" maxlength="100" value="{{ lot.ref }}" placeholder="{{ _('เช่น ส่งซ่อมYB ล็อต 70') }}">
       <div class="form-hint">{% if lot.title %}{{ _('เติมจากหัวชีตให้แล้ว แก้ได้') }} · {% endif %}{{ _('ใช้ค้นหา กรองรายการงานซ่อม และพิมพ์ใบสรุปทั้งล็อตภายหลัง') }}</div>
@@ -216,7 +251,7 @@
     </div>
     {% if preview.too_many %}<div class="alert alert-warning small">{{ _('ข้อมูลเกิน') }} {{ max_rows }} {{ _('แถว — แสดงและนำเข้าเฉพาะ') }} {{ max_rows }} {{ _('แถวแรก') }}</div>{% endif %}
     {% if not preview.rows %}
-      <div class="text-secondary text-center py-4">{{ _('ไม่พบข้อมูล — วางข้อมูลจากชีตในช่องด้านบนก่อน') }}</div>
+      <div class="text-secondary text-center py-4">{{ _('ไม่พบข้อมูลเครื่องในไฟล์ — ต้องมีอย่างน้อย 1 แถวใต้หัวตาราง เลือกไฟล์ใหม่ด้านบน') }}</div>
     {% else %}
     <input type="hidden" name="checked_rows" value="{{ preview.signature }}">
     <input type="hidden" name="checked_text" value="{{ text_sig }}">
@@ -243,21 +278,21 @@
           {% set c = edit_cells(r) %}
           <tr class="{{ 'import-bad' if not r.ok else ('import-warn' if r.warnings) }}" data-row="{{ 'bad' if not r.ok else ('warn' if r.warnings else 'ok') }}">
             <td><div class="fw-semibold">{{ r.line }}<input type="hidden" name="cell_no" value="{{ c.no }}"></div>
-              <button class="btn btn-sm btn-light text-danger" type="button" data-row-remove title="{{ _('ไม่นำเข้าแถวนี้') }}" aria-label="{{ _('ไม่นำเข้าแถวนี้') }} {{ r.line }}"><i class="bi bi-x-lg"></i></button></td>
+              <button class="btn btn-sm btn-light text-danger" type="button" data-row-remove title="{{ _('ไม่นำเข้าแถวนี้') }}" aria-label="{{ _('ไม่นำเข้าแถวนี้') }} {{ r.line }}"><i class="bi bi-trash"></i></button></td>
             <td data-label="{{ _('ผลตรวจ') }}"><div class="import-msgs">
               {% for m in r.errors %}<div class="text-danger"><i class="bi bi-x-circle-fill"></i> {{ _(m) }}</div>{% endfor %}
               {% for m in r.warnings %}<div class="import-warn-text"><i class="bi bi-exclamation-triangle-fill"></i> {{ _(m) }}</div>{% endfor %}
               {% if r.ok and not r.warnings %}<span class="text-success"><i class="bi bi-check-circle-fill"></i> {{ _('พร้อม') }}</span>{% endif %}
             </div></td>
-            <td data-label="{{ _('รุ่น') }}"><div>{{ cell('model', c.model, _('รุ่น'), 'import-w-lg' ~ ('' if r.model_id else ' is-invalid'), 'import-models') }}</div></td>
+            <td data-label="{{ _('รุ่น') }}"><div>{{ cell('model', c.model, _('รุ่น'), 'import-w-lg' ~ bad('model', r), 'import-models') }}</div></td>
             <td data-label="{{ _('ความจุ / สี') }}"><div>{{ cell('capacity', c.capacity, _('ความจุ'), 'mb-1') }}{{ cell('color', c.color, _('สี')) }}</div></td>
-            <td data-label="SN / IMEI"><div>{{ cell('sn', c.sn, 'SN', 'font-monospace import-w-xl mb-1', placeholder='SN') }}{{ cell('imei', c.imei, 'IMEI', 'font-monospace import-w-xl', placeholder='IMEI') }}</div></td>
-            <td data-label="{{ _('อาการ / หมายเหตุ') }}"><div>{{ cell('symptom', c.symptom, _('อาการ'), 'import-w-xl mb-1' ~ ('' if r.symptom else ' is-invalid'), placeholder=_('อาการ'), max=1000) }}{{ cell('note', c.note, _('หมายเหตุ'), 'import-w-xl', placeholder=_('หมายเหตุ (ถ้ามี)'), max=1000) }}</div></td>
-            <td data-label="{{ _('ร้าน') }} / ORI"><div><select class="form-select form-select-sm mb-1 {{ 'is-invalid' if c.shop and c.shop not in shop_names }}" name="cell_shop" aria-label="{{ _('ร้าน') }}">
+            <td data-label="SN / IMEI"><div>{{ cell('sn', c.sn, 'SN', 'font-monospace import-w-xl mb-1' ~ bad('sn', r), placeholder='SN') }}{{ cell('imei', c.imei, 'IMEI', 'font-monospace import-w-xl' ~ bad('imei', r), placeholder='IMEI') }}</div></td>
+            <td data-label="{{ _('อาการ / หมายเหตุ') }}"><div>{{ cell('symptom', c.symptom, _('อาการ'), 'import-w-xl mb-1' ~ bad('symptom', r), placeholder=_('อาการ'), max=1000) }}{{ cell('note', c.note, _('หมายเหตุ'), 'import-w-xl', placeholder=_('หมายเหตุ (ถ้ามี)'), max=1000) }}</div></td>
+            <td data-label="{{ _('ร้าน') }} / ORI"><div><select class="form-select form-select-sm mb-1 {{ bad('shop', r) }}" name="cell_shop" aria-label="{{ _('ร้าน') }}">
               <option value="">-</option>{% if c.shop and c.shop not in shop_names %}<option selected>{{ c.shop }}</option>{% endif %}
               {% for n in shop_names %}<option {{ 'selected' if c.shop == n }}>{{ n }}</option>{% endfor %}</select><select class="form-select form-select-sm" name="cell_grade" aria-label="ORI/NON">
               <option value="">-</option>{% for g in ['ORI', 'NON'] %}<option {{ 'selected' if c.grade == g }}>{{ g }}</option>{% endfor %}</select></div></td>
-            <td data-label="{{ _('วันที่รับ') }}"><div>{{ cell('date', c.date, _('วันที่รับ'), placeholder=(r.received | thai_date if r.received else _('ตอนนำเข้า')), max=20) }}</div></td>
+            <td data-label="{{ _('วันที่รับ') }}"><div>{{ cell('date', c.date, _('วันที่รับ'), bad('date', r), placeholder=(r.received | thai_date if r.received else _('ตอนนำเข้า')), max=20) }}</div></td>
           </tr>
         {% endfor %}
         </tbody>
@@ -273,6 +308,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
       <span class="small text-secondary" id="import-state" role="status">{% if preview.failed %}{{ _('แถวที่มี') }} <i class="bi bi-x-circle-fill text-danger"></i> {{ _('จะถูกข้าม — แก้ในตารางแล้วกดตรวจสอบอีกครั้ง') }}{% else %}{{ _('ตรวจเรียบร้อย') }}{% endif %}</span>
       <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-light" href="{{ url_for('repairs.import_sheet') }}">{{ _('ยกเลิก') }}</a>
       <button class="btn btn-outline-primary" type="submit" name="action" value="recheck" id="import-recheck"><i class="bi bi-arrow-repeat"></i> {{ _('ตรวจสอบอีกครั้ง') }}</button>
       {% if preview.ready %}
       <button class="btn btn-success" type="submit" name="action" value="import" id="import-go"

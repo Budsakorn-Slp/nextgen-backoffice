@@ -1,46 +1,63 @@
-/* หน้านำเข้า: ใส่ตัวอย่าง, เปิดไฟล์ (CSV อ่านในเครื่อง · Excel แปลงที่เซิร์ฟเวอร์ · PDF ไปหน้าตรวจทาน), นับแถว */
+/* หน้านำเข้า: เลือก/ลากไฟล์ (ตาราง → ตัวอย่างในหน้านี้ · PDF → หน้าตรวจทาน), แก้ไขตัวอย่างก่อนนำเข้า */
 (function () {
   "use strict";
+  // วิธีใช้งาน: จำว่าผู้ใช้พับไว้ (เปิดหน้าใหม่ก็ยังพับ)
+  var guide = document.getElementById("import-guide"), toggle = document.querySelector(".import-guide-toggle");
+  if (guide && toggle) {
+    try {
+      if (localStorage.getItem("importGuide") === "closed") {
+        guide.classList.remove("show");
+        toggle.classList.add("collapsed");
+        toggle.setAttribute("aria-expanded", "false");
+      }
+      toggle.addEventListener("click", function () {
+        localStorage.setItem("importGuide", toggle.getAttribute("aria-expanded") === "true" ? "open" : "closed");
+      });
+    } catch (e) { /* เบราว์เซอร์ปิด localStorage → ไม่จำ */ }
+  }
+
   var text = document.getElementById("sheet_text");
   if (!text) return;
-  var count = document.getElementById("sheet-count");
 
-  function rows() {
-    var lines = text.value.split(/\r?\n/).filter(function (l) { return l.trim(); });
-    // ข้ามแถวเหนือหัวตาราง (Lot / วันที่) และหัวตาราง
-    var head = lines.slice(0, 5).findIndex(function (l) { return /รุ่น|model|imei/i.test(l); });
-    if (head >= 0) lines = lines.slice(head + 1);
-    return lines.length;
-  }
-  function update() { var n = rows(); count.textContent = n ? t("พบข้อมูล {n} แถว", { n: n }) : ""; }
-  text.addEventListener("input", update);
-  update();
-
-  var sample = document.getElementById("sheet-sample");
-  var tpl = document.getElementById("sheet-sample-data");
-  if (sample && tpl) {
-    sample.addEventListener("click", function () {
-      if (text.value.trim() && !window.confirm(t("แทนที่ข้อมูลในช่องด้วยตัวอย่าง?"))) return;
-      text.value = tpl.innerHTML.trim().replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-      update();
-      text.focus();
-    });
-  }
-
-  var file = document.getElementById("sheet-file");
+  var file = document.getElementById("sheet-file"), drop = document.getElementById("import-drop");
   var status = document.getElementById("sheet-file-status");
-  function say(msg, bad) {
-    if (!status) return;
-    status.textContent = msg || "";
-    status.className = "small " + (bad ? "text-danger" : "text-secondary");
+  var card = document.getElementById("import-file"), counter = document.getElementById("import-file-count");
+  function sizeText(n) {
+    return n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1024 / 1024).toFixed(1) + " MB";
   }
-  function loaded(name, value) {
-    text.value = String(value).replace(/^\uFEFF/, "");
-    var src = document.getElementById("source_file");
-    if (src) src.value = name;  // บันทึกว่านำเข้าจากไฟล์ไหน (ประวัติชุดการนำเข้า)
-    update(); file.value = "";
-    say(t("เปิดไฟล์ {name} แล้ว — กด “ตรวจสอบข้อมูล”", { name: name }));
-    text.scrollIntoView({ block: "center" });
+  function showFile(f, state, bad) {  // การ์ดไฟล์: ชนิด ชื่อ ขนาด • สถานะ
+    card.hidden = counter.hidden = false;
+    card.classList.toggle("is-bad", !!bad);
+    card.querySelector("[data-file-type]").textContent = (f.name.split(".").pop() || "").slice(0, 4).toUpperCase();
+    card.querySelector("[data-file-name]").textContent = f.name;
+    card.querySelector("[data-file-size]").textContent = "";
+    card.querySelector("[data-file-state]").textContent = sizeText(f.size) + " • " + state;
+  }
+  function say(msg, bad) {
+    status.textContent = msg || "";
+    status.className = "mt-3 small " + (bad ? "alert alert-danger py-2 mb-0" : "text-secondary");
+  }
+  function fail(msg, f) {
+    if (f) showFile(f, t("อ่านไฟล์ไม่ได้"), true);
+    say(msg, true);
+    file.value = "";
+  }
+  card.querySelector("[data-file-clear]").addEventListener("click", function (e) {
+    if (document.getElementById("import-preview")) return;  // มีตัวอย่างอยู่ → ลิงก์เริ่มหน้าใหม่
+    e.preventDefault();
+    card.hidden = counter.hidden = true;
+    text.value = file.value = "";
+    say("");
+  });
+  function loaded(f, value) {  // อ่านได้แล้ว → ตรวจและแสดงตัวอย่างทันที
+    text.value = value;
+    document.getElementById("source_file").value = f.name;  // บันทึกว่านำเข้าจากไฟล์ไหน (ประวัติชุดการนำเข้า)
+    document.getElementById("source_size").value = sizeText(f.size);
+    document.getElementById("sheet_url").value = "";
+    showFile(f, t("อัปโหลดแล้ว"));
+    file.value = "";
+    say(t("อ่านไฟล์ {name} แล้ว กำลังตรวจสอบ…", { name: f.name }));
+    document.getElementById("import-check").click();
   }
   function openPdf() {
     var pdfForm = document.getElementById("pdf-open-form");
@@ -51,41 +68,38 @@
     say(t("กำลังอ่านแบบฟอร์มส่งมอบ…"));
     pdfForm.submit();
   }
-  if (file) {
-    file.addEventListener("change", function () {
-      var f = file.files && file.files[0];
-      if (!f) return;
-      if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") return openPdf();
-      if (/\.(csv|tsv|txt)$/i.test(f.name)) {
-        var reader = new FileReader();
-        reader.onload = function () { loaded(f.name, reader.result); };
-        reader.readAsText(f, "utf-8");
-        return;
-      }
-      if (!/\.xlsx?$/i.test(f.name)) {
-        say(t("รองรับไฟล์ CSV, Excel (.xlsx / .xls) และ PDF เท่านั้น"), true);
-        file.value = "";
-        return;
-      }
-      var body = new FormData();
-      body.append("csrf_token", document.querySelector("#import-form [name=csrf_token]").value);
-      body.append("import_file", f);
-      say(t("กำลังเปิดไฟล์ Excel…"));
-      fetch(file.getAttribute("data-upload-url"), { method: "POST", body: body, credentials: "same-origin" })
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (res) {
-          if (res.j.kind === "pdf") return openPdf();
-          if (!res.ok) { say(res.j.error || t("เปิดไฟล์ไม่ได้"), true); file.value = ""; return; }
-          loaded(f.name, res.j.text);
-        })
-        .catch(function () { say(t("เปิดไฟล์ไม่ได้"), true); file.value = ""; });
-    });
-  }
-
-  // วางข้อมูลเองทับไฟล์ → ไม่นับว่ามาจากไฟล์นั้นแล้ว
-  text.addEventListener("paste", function () {
-    var src = document.getElementById("source_file");
-    if (src) src.value = "";
+  file.addEventListener("change", function () {
+    var f = file.files && file.files[0];
+    if (!f) return;
+    say("");
+    showFile(f, t("กำลังอ่านไฟล์…"));
+    if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") return openPdf();
+    if (!/\.(csv|tsv|txt|xlsx?)$/i.test(f.name)) {
+      return fail(t("ใช้ไฟล์ {name} ไม่ได้ — รองรับ Excel (.xlsx / .xls), CSV และ PDF เท่านั้น", { name: f.name }), f);
+    }
+    var body = new FormData();
+    body.append("csrf_token", document.querySelector("#import-form [name=csrf_token]").value);
+    body.append("import_file", f);
+    fetch(file.getAttribute("data-upload-url"), { method: "POST", body: body, credentials: "same-origin" })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (res.j.kind === "pdf") return openPdf();
+        if (!res.ok) return fail(f.name + ": " + (res.j.error || t("เปิดไฟล์ไม่ได้")), f);
+        loaded(f, res.j.text);
+      })
+      .catch(function () { fail(t("เปิดไฟล์ไม่ได้"), f); });
+  });
+  ["dragenter", "dragover"].forEach(function (name) {
+    drop.addEventListener(name, function (e) { e.preventDefault(); drop.classList.add("is-over"); });
+  });
+  ["dragleave", "drop"].forEach(function (name) {
+    drop.addEventListener(name, function (e) { e.preventDefault(); drop.classList.remove("is-over"); });
+  });
+  drop.addEventListener("drop", function (e) {
+    if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+    if (e.dataTransfer.files.length > 1) return fail(t("เลือกได้ทีละ 1 ไฟล์"));
+    file.files = e.dataTransfer.files;
+    file.dispatchEvent(new Event("change"));
   });
 
   var preview = document.getElementById("import-preview");
@@ -137,7 +151,11 @@
     stale(t("มีการแก้ไข — กด “ตรวจสอบอีกครั้ง” ก่อนนำเข้า"));
     render();
   });
-  text.addEventListener("input", function () { stale(t("ข้อมูลในช่องด้านบนเปลี่ยน — กด “ตรวจสอบข้อมูล” ใหม่")); });
+  var showBad = document.querySelector("[data-show-bad]");
+  if (showBad) showBad.addEventListener("click", function () {
+    show.value = "bad"; page = 1; render();
+    table.scrollIntoView({ block: "center" });
+  });
   table.parentNode.parentNode.addEventListener("keydown", function (e) {  // Enter ในตาราง = ตรวจสอบอีกครั้ง
     if (e.key !== "Enter" || !e.target.matches("input")) return;
     e.preventDefault();

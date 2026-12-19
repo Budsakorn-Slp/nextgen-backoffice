@@ -307,7 +307,7 @@ def bulk_close():
         flash(f"ปิดงานแล้ว {len(done)} งาน", "success")
     if problems:
         more = f" และอีก {len(problems) - 5} งาน" if len(problems) > 5 else ""
-        flash(f"ปิดไม่ได้ {len(problems)} งาน: " + " · ".join(problems[:5]) + more, "warning")
+        flash(f"ปิดไม่ได้ {len(problems)} งาน: " + " · ".join(translate(p) for p in problems[:5]) + translate(more), "warning")
     return redirect(back)
 
 
@@ -749,6 +749,8 @@ def _import_lot(text: str, opts: dict) -> dict:
     if title != request.form.get("lot_title_seen", ""):
         ref, day_text = import_lots.lot_fields(text)  # แถว Lot | 6 | วันที่ | 07-12-69 (เทมเพลต)
         lot["ref"] = ref or (import_lots.clean_ref(title) if import_lots.has_title(text) else "")
+        if opts["default_date"] and opts["default_date"].isoformat() == request.form.get("lot_date_seen"):
+            opts["default_date"] = None  # วันที่นี้ระบบเติมจากไฟล์ก่อนหน้า ไม่ใช่ผู้ใช้เลือก → ใช้ของไฟล์ใหม่
         day = import_lots.title_date(day_text, local_today()) or import_lots.title_date(title, local_today())
         if day and opts["default_date"] is None:
             opts["default_date"] = lot["date"] = day
@@ -758,7 +760,7 @@ def _import_lot(text: str, opts: dict) -> dict:
 def _edited_sheet(text: str) -> tuple[str, bool]:
     """ค่าที่แก้ในตารางตัวอย่าง → (ข้อความชีตใหม่, ต่างจากที่ตรวจไว้ไหม)
 
-    แก้ช่องวางข้อมูลด้านบนหลังตรวจ → ใช้ข้อมูลในช่องนั้น (ตารางเดิมเป็นของข้อมูลชุดเก่า)
+    ข้อมูลต้นทางเปลี่ยนหลังตรวจ (เปิดไฟล์ใหม่) → ใช้ข้อมูลใหม่ (ตารางเดิมเป็นของไฟล์เก่า)
     """
     if sheet_import.text_sig(text) != request.form.get("checked_text"):
         return text, True
@@ -771,7 +773,7 @@ def _edited_sheet(text: str) -> tuple[str, bool]:
 @bp.route("/repairs/import", methods=["GET", "POST"])
 @require_permission("repairs", "create")
 def import_sheet():
-    """แท็บ 2: เพิ่มหลายเครื่องจาก Google Sheet / Excel — วางข้อมูล → ดูตัวอย่าง → นำเข้า"""
+    """แท็บ 2: เพิ่มหลายเครื่องจากไฟล์ / Google Sheet → ดูตัวอย่าง แก้ไข/ลบแถว → นำเข้า"""
     preview, error, status = None, None, 200
     lot = {"title": "", "ref": "", "date": None, "previous": []}
     text = request.form.get("sheet_text", "")
@@ -781,7 +783,7 @@ def import_sheet():
     if request.method == "POST":
         if not FlaskForm().validate_on_submit():
             error, status = ServiceError("แบบฟอร์มหมดอายุ กรุณาลองใหม่"), 400
-        elif request.form.get("action") == "fetch":  # ดึงจากลิงก์ Google Sheet → ใส่ในช่องข้อความ แล้วแสดงตัวอย่าง
+        elif request.form.get("action") == "fetch":  # ดึงจากลิงก์ Google Sheet → แสดงตัวอย่าง
             try:
                 text = gsheet.fetch(sheet_url)
             except ServiceError as e:
@@ -834,17 +836,20 @@ def import_sheet():
 
 def _import_page(opts: dict, *, text: str = "", preview=None, error=None, status: int = 200, done=None,
                  sheet_url: str = "", lot: dict | None = None):
-    """หน้านำเข้ารวม: ตารางหลายเครื่อง (Google Sheet / วาง / CSV / Excel) + แบบฟอร์มส่งมอบ PDF ทีละเครื่อง"""
+    """หน้านำเข้ารวม: ตารางหลายเครื่อง (Google Sheet / CSV / Excel) + แบบฟอร์มส่งมอบ PDF ทีละเครื่อง"""
     return render_template(
         "repairs/import_sheet.html", form=FlaskForm(), text=text, opts=opts, preview=preview, error=error,
         done=done, companies=intake.companies(opts["customer_id"]), qcs=master.named_list("qc", active_only=True),
-        sheet_url=sheet_url, columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
+        sheet_url=sheet_url,
+        source_file="" if request.form.get("action") == "fetch" else request.form.get("source_file", "")[:255],
+        source_size="" if request.form.get("action") == "fetch" else request.form.get("source_size", "")[:20],
+        columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
         lot=lot or {"title": "", "ref": "", "date": None, "previous": []},
         edit_cells=sheet_import.edit_cells, text_sig=sheet_import.text_sig(text),
         model_names=[m.name for m in master.models(active_only=True)] if preview else [],
         shop_names=[s.name for s in master.named_list("shop", active_only=True)] if preview else [],
         template_rows=sheet_import.template_rows(), accept=import_files.ACCEPT,
-        sample=sheet_import.template_csv().decode("utf-8").lstrip("\ufeff").replace(",", "\t"),
+        template_lot=sheet_import.TEMPLATE_LOT,
     ), status
 
 

@@ -2,7 +2,7 @@
 {% from "_macros.html" import field, page_header, status_badge %}
 {% block title %}{{ _(role.name) }}{% endblock %}
 {% block content %}
-{% call page_header(role.name, role.code) %}
+{% call page_header(_(role.name), role.code) %}
   <a class="btn btn-outline-secondary" href="{{ url_for('rbac.index') }}"><i class="bi bi-arrow-left"></i> {{ _('รายการ') }}</a>
 {% endcall %}
 

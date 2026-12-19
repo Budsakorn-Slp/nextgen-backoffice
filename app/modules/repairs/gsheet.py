@@ -18,7 +18,7 @@ _ID = re.compile(r"^/spreadsheets/d/([A-Za-z0-9_-]{20,})")
 _PUB = re.compile(r"^/spreadsheets/d/e/([A-Za-z0-9_-]{20,})")
 _GID = re.compile(r"gid=(\d+)")
 NOT_SHARED = ("เปิดชีตไม่ได้ — ตั้งค่าแชร์ของชีตเป็น \"ทุกคนที่มีลิงก์\" (ผู้มีสิทธิ์อ่าน) ก่อน "
-              "หรือคัดลอกข้อมูลมาวางแทน")
+              "หรือดาวน์โหลดชีตเป็น Excel แล้วอัปโหลดไฟล์แทน")
 
 
 def export_url(link: str) -> str:
