@@ -25,7 +25,8 @@ from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
 from app.modules.repairs import services
 from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, list_options, local_today
-from app.modules.repairs import export, gsheet, handover_pdf, import_files, import_lots, intake, lots, pdf_import, sheet_import
+from app.modules.repairs import (export, gsheet, handover_pdf, import_files, import_lots, intake, intake_pdf, intake_report,
+                                 log_retention, lots, pdf_import, sheet_import)
 from app.modules.repairs import summary as repair_summary
 from app.modules.repairs.models import ImportBatch, Repair
 from app.extensions import limiter
@@ -278,6 +279,7 @@ def index():
                            lot_progress=import_lots.progress(batch.id) if batch else None,
                            shops=master.named_list("shop"), techs=services.technicians(), brands=brands,
                            models=master.models(), stale_days=stale_days, sorts=SORT_LABELS,
+                           closer_people=master.named_list("closer", active_only=True),
                            qcs=master.named_list("qc"), status_counts=counts, open_total=open_total)
 
 
@@ -299,7 +301,8 @@ def bulk_close():
         ids = [int(i) for i in request.form.getlist("repair_ids") if i.isdigit()]
     try:
         done, problems = services.bulk_close(ids, request.form.get("status_id", 0, type=int),
-                                             request.form.get("note"), current_user.id, can("repairs", "approve"))
+                                             request.form.get("note"), current_user.id, can("repairs", "approve"),
+                                             request.form.get("closer_id", type=int))
     except ServiceError as e:
         flash(e.message, "danger")
         return redirect(back)
@@ -512,6 +515,74 @@ def summary_csv():
                      "text/csv", name)
 
 
+# ---------------------------------------------------------------- ใบตรวจรับเครื่อง (ที่แจ้งมา ↔ ที่ร้านตรวจ)
+def _report_back(**extra):
+    return redirect(url_for("repairs.intake_report_page", **intake_report.Selection.from_args(request.args).to_args(), **extra))
+
+
+@bp.get("/repairs/intake-report")
+@require_permission("repairs", "export")
+def intake_report_page():
+    """เลือกทั้งล็อต / บางเครื่อง / เครื่องเดียว → สร้างลิงก์ หรือดาวน์โหลด PDF (ไม่เกี่ยวกับสถานะงาน)"""
+    sel = intake_report.Selection.from_args(request.args)
+    found, truncated = intake_report.find(sel)
+    customer_id = found[0].customer_id if found else None
+    links = paginate(intake_report.links_stmt(customer_id), param="lp") if customer_id else None
+    return render_template("repairs/intake_report.html", sel=sel, args=sel.to_args(), devices=intake_report.devices(found),
+                           truncated=truncated, links=links, max_rows=intake_report.MAX_DEVICES,
+                           tokens={x.id: intake_report.token(x) for x in links.items} if links else {},
+                           made=request.args.get("made", type=int), lots=import_lots.choices(sel.batch_id), form=FlaskForm())
+
+
+@bp.post("/repairs/intake-report/link")
+@require_permission("repairs", "export")
+def intake_report_link():
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+        return _report_back()
+    try:
+        link = intake_report.create_link(_ids("ids"), current_user.id)
+    except ServiceError as e:
+        flash(e.message, "danger")
+        return _report_back()
+    flash("สร้างลิงก์แล้ว คัดลอกด้านล่างไปส่งให้บริษัทได้เลย", "success")
+    return _report_back(made=link.id, _anchor=f"link-{link.id}")
+
+
+@bp.post("/repairs/intake-report/link/<int:link_id>/revoke")
+@require_permission("repairs", "export")
+def intake_report_revoke(link_id: int):
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+        return _report_back()
+    try:
+        intake_report.revoke(link_id, current_user.id)
+        flash("ยกเลิกลิงก์แล้ว คนที่มีลิงก์นี้เปิดดูไม่ได้อีก", "success")
+    except ServiceError as e:
+        flash(e.message, "danger")
+    return _report_back()
+
+
+@bp.post("/repairs/intake-report.pdf")
+@require_permission("repairs", "export")
+def intake_report_pdf():
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+        return _report_back()
+    try:
+        repairs = intake_report.pick(_ids("ids"))
+    except ServiceError as e:
+        flash(e.message, "danger")
+        return _report_back()
+    data = intake_pdf.build(repairs)
+    with transaction():
+        audit.log(AuditAction.EXPORT, "repair", repairs[0].id if len(repairs) == 1 else None, actor_id=current_user.id,
+                  only_changes=False, after={"format": "intake-report-pdf", "count": len(repairs),
+                                             "repair_codes": [r.repair_code for r in repairs]},
+                  summary=f"Export ใบตรวจรับเครื่อง (pdf) {len(repairs)} เครื่อง")
+    return _download(data, "application/pdf", export.filename("intake-report", "pdf"))
+
+
 @bp.get("/repairs/<int:repair_id>/export.pdf")
 @require_permission("repairs", "export")
 def export_job(repair_id: int):
@@ -554,6 +625,7 @@ def _intake_data(v: dict, shops) -> tuple[DeviceData, RepairData]:
     customer_id = int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None
     items = intake.build_items(model_id, v["fault_ids"], customer_id)
     problem = (v.get("problem_description") or "").strip()
+    told = problem  # ต้นฉบับที่บริษัทแจ้ง (ว่าง = ไม่ได้แจ้ง)
     if not problem:  # ไม่ได้พิมพ์อาการ → ใช้รายการที่ติ๊ก
         problem = ", ".join(i.description for i in items)
     estimated = (v.get("estimated_price") or "").strip() if _sees_price() else ""
@@ -567,7 +639,7 @@ def _intake_data(v: dict, shops) -> tuple[DeviceData, RepairData]:
                         accessories=_accessories(), condition_note=v.get("condition_note"), repair_shop_id=shop_id,
                         qc_id=qc_id, estimated_price=estimated, items=items,
                         battery_health=v.get("battery_health"), conditions=v["conditions"],
-                        parts_origin=v.get("parts_origin"))
+                        parts_origin=v.get("parts_origin"), reported=told)
     return device, repair
 
 
@@ -788,6 +860,13 @@ def import_sheet():
                 text = gsheet.fetch(sheet_url)
             except ServiceError as e:
                 error, status = e, 400
+                if not request.form.get("source_file"):
+                    text = ""  # ข้อมูลค้างเป็นของชีตก่อนหน้า ไม่ใช่ลิงก์นี้ → ไม่แสดงว่าอัปโหลดแล้ว
+                elif "checked_rows" in request.form:  # มีไฟล์เปิดอยู่ → คงไฟล์และค่าที่แก้ในตารางไว้
+                    try:
+                        text = _edited_sheet(text)[0]
+                    except ServiceError:
+                        pass
         action = request.form.get("action")
         if error is None and action in ("recheck", "import") and "checked_rows" in request.form:
             try:
@@ -802,10 +881,10 @@ def import_sheet():
         if error is None and action == "import":
             try:
                 source, source_name = "PASTE", None
-                if sheet_import.sheet_id(sheet_url):
-                    source, source_name = "GSHEET", sheet_import.sheet_id(sheet_url)
-                elif request.form.get("source_file"):
+                if request.form.get("source_file"):  # มีชื่อไฟล์ = ข้อมูลมาจากไฟล์ (ดึงลิงก์สำเร็จจะล้างชื่อไฟล์)
                     source, source_name = "CSV", request.form.get("source_file", "")[:255]
+                elif sheet_import.sheet_id(sheet_url):
+                    source, source_name = "GSHEET", sheet_import.sheet_id(sheet_url)
                 result = sheet_import.run(text, opts["customer_id"], opts["qc_id"], opts["default_date"],
                                           current_user.id, source=source, source_name=source_name)
             except ServiceError as e:
@@ -815,7 +894,7 @@ def import_sheet():
                 session["import_result"] = {"created": result.created, "failed": result.failed,
                                             "batch": result.batch_code, "lot_ref": lot["ref"]}
                 return redirect(url_for("repairs.import_sheet", done=1))
-        if error is None or action in ("import", "recheck"):
+        if error is None or action in ("import", "recheck") or (action == "fetch" and text):
             preview = sheet_import.parse(text, opts["default_date"])
             unused = None if opts["default_date"] else import_lots.unused_date_notice(text, local_today())
             if unused:
@@ -837,12 +916,13 @@ def import_sheet():
 def _import_page(opts: dict, *, text: str = "", preview=None, error=None, status: int = 200, done=None,
                  sheet_url: str = "", lot: dict | None = None):
     """หน้านำเข้ารวม: ตารางหลายเครื่อง (Google Sheet / CSV / Excel) + แบบฟอร์มส่งมอบ PDF ทีละเครื่อง"""
+    from_link = request.form.get("action") == "fetch" and error is None  # ดึงลิงก์ไม่สำเร็จ → ข้อมูลยังเป็นของไฟล์เดิม
     return render_template(
         "repairs/import_sheet.html", form=FlaskForm(), text=text, opts=opts, preview=preview, error=error,
         done=done, companies=intake.companies(opts["customer_id"]), qcs=master.named_list("qc", active_only=True),
         sheet_url=sheet_url,
-        source_file="" if request.form.get("action") == "fetch" else request.form.get("source_file", "")[:255],
-        source_size="" if request.form.get("action") == "fetch" else request.form.get("source_size", "")[:20],
+        source_file="" if from_link else request.form.get("source_file", "")[:255],
+        source_size="" if from_link else request.form.get("source_size", "")[:20],
         columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
         lot=lot or {"title": "", "ref": "", "date": None, "previous": []},
         edit_cells=sheet_import.edit_cells, text_sig=sheet_import.text_sig(text),
@@ -985,6 +1065,8 @@ def detail(repair_id: int):
             AuditLog.entity_id == str(repair.id),
         ).order_by(AuditLog.id.desc()).limit(30)
     ).scalars().all()
+    # log ลบรูปแบบเก่าเก็บเลขรูปไว้ใน entity_id → ตัดของงานอื่นที่เลขบังเอิญตรงกันออก
+    audit_rows = [a for a in audit_rows if (a.before_data or {}).get("repair_id", repair.id) == repair.id]
     if not _sees_price():  # ประวัติที่มีราคา (แก้ราคาซ่อมจริง) ไม่แสดงให้คนที่ไม่มีสิทธิ์ดูราคา
         audit_rows = [a for a in audit_rows if not (a.summary or "").startswith("แก้ราคาซ่อมจริง")]
     statuses = [s for s in master.statuses(active_only=True) if s.id != repair.status_id]
@@ -996,6 +1078,8 @@ def detail(repair_id: int):
         can_approve=can("repairs", "approve"), max_mb=current_app.config["UPLOAD_MAX_BYTES"] // (1024 * 1024),
         due=services.due_date(repair, settings_services.get("repair.stale_days")), today=local_today(),
         close_media=services.media_count(repair.id, "CLOSE"), techs=_techs(repair),
+        closer_people=master.named_list("closer", active_only=True),
+        log_until=log_retention.expires_at(repair), now=utcnow(),
         **_detail_symptoms(repair),
     )
 
@@ -1070,7 +1154,8 @@ def change_status(repair_id: int):
             services.save_media(repair_id, services.prepare_media(files), current_user.id, "PHOTO",
                                 "CLOSE" if closing else "WORK")
         return services.change_status(repair_id, status_id, request.form.get("note"), version,
-                                      current_user.id, can("repairs", "approve"))
+                                      current_user.id, can("repairs", "approve"),
+                                      request.form.get("closer_id", type=int))
     return _action(repair_id, run, "เปลี่ยนสถานะแล้ว")
 
 
@@ -1150,7 +1235,12 @@ def attachment(repair_id: int, attachment_id: int):
         att = services.attachment_for(repair_id, attachment_id)
     except NotFound:
         abort(404)
-    key = att.thumb_key if request.args.get("thumb") and att.thumb_key else att.storage_key
+    return send_attachment(att, bool(request.args.get("thumb")))
+
+
+def send_attachment(att, thumb: bool = False):
+    """ส่งไฟล์แนบ (ผู้เรียกตรวจสิทธิ์แล้ว) — ใช้ทั้งหน้างานและลิงก์ใบตรวจรับเครื่อง"""
+    key = att.thumb_key if thumb and att.thumb_key else att.storage_key
     storage = get_storage()
     if hasattr(storage, "presigned_url"):
         resp = redirect(storage.presigned_url(key))

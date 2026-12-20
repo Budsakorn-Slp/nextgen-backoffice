@@ -2,7 +2,8 @@
                ('master_data.named_index', _('รายการซ่อม (เปิด/ปิด)'), {'kind': 'fault'}),
                ('master_data.statuses', _('สถานะงานซ่อม'), {}),
                ('master_data.named_index', _('ร้านซ่อม'), {'kind': 'shop'}),
-               ('master_data.named_index', _('คนรับงาน/QC'), {'kind': 'qc'})] %}
+               ('master_data.named_index', _('คนรับงาน/QC'), {'kind': 'qc'}),
+               ('master_data.named_index', _('คนปิดงาน'), {'kind': 'closer'})] %}
 <ul class="nav nav-pills gap-1 mb-4 flex-nowrap overflow-auto">
   {% for endpoint, label, args in tabs %}
     {% set active = request.endpoint == endpoint and (not args or request.view_args.get('kind') == args.kind) %}

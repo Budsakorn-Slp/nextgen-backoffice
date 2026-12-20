@@ -12,7 +12,7 @@ from app.core.audit import AuditAction
 from app.core.db import transaction
 from app.core.exceptions import DuplicateError, NotFound, ValidationError
 from app.extensions import db
-from app.modules.master_data.models import (Brand, ConditionCheck, DeviceModel, FaultType, ModelFaultPrice,
+from app.modules.master_data.models import (Closer, Brand, ConditionCheck, DeviceModel, FaultType, ModelFaultPrice,
                                             QcPerson, RepairShop, RepairStatus)
 
 AUDIT_FIELDS = ["name", "sort_order", "is_active"]
@@ -142,7 +142,8 @@ DEFAULT_FAULTS = [
     "ซ่อมบอร์ด เสียหายหนัก (เปลี่ยนยกบอร์ด)", "ลำโพง / ไมค์", "ปุ่มกด", "ตกน้ำ", "อื่น ๆ",
 ]
 NAMED = {"shop": (RepairShop, "ร้านซ่อม"), "fault": (FaultType, "อาการเสีย"),
-         "condition": (ConditionCheck, "สภาพเครื่องที่ตรวจพบ"), "qc": (QcPerson, "คนรับงาน/QC")}
+         "condition": (ConditionCheck, "สภาพเครื่องที่ตรวจพบ"), "qc": (QcPerson, "คนรับงาน/QC"),
+         "closer": (Closer, "คนปิดงาน")}
 DEFAULT_CONDITIONS = [
     "หน้าจอเบิร์น", "จอแตก", "จอ/ฝาหลังแตก", "Body มีรอย", "ติด iCloud", "Face ID / Touch ID ใช้ไม่ได้",
     "พอร์ตชาร์จมีปัญหา", "กล้องไม่โฟกัส", "ลำโพง/ไมโครโฟนมีปัญหา", "ปุ่มกดใช้งานไม่ได้", "เครื่องค้างบ่อย",

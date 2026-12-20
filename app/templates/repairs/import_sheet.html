@@ -281,7 +281,8 @@
               <button class="btn btn-sm btn-light text-danger" type="button" data-row-remove title="{{ _('ไม่นำเข้าแถวนี้') }}" aria-label="{{ _('ไม่นำเข้าแถวนี้') }} {{ r.line }}"><i class="bi bi-trash"></i></button></td>
             <td data-label="{{ _('ผลตรวจ') }}"><div class="import-msgs">
               {% for m in r.errors %}<div class="text-danger"><i class="bi bi-x-circle-fill"></i> {{ _(m) }}</div>{% endfor %}
-              {% for m in r.warnings %}<div class="import-warn-text"><i class="bi bi-exclamation-triangle-fill"></i> {{ _(m) }}</div>{% endfor %}
+              {% for m in r.warnings %}{% if m.startswith('มีเครื่องนี้ในระบบแล้ว') %}<div class="blue-block import-old"><i class="bi bi-clock-history"></i> {{ _(m) }}</div>
+              {%- else %}<div class="import-warn-text"><i class="bi bi-exclamation-triangle-fill"></i> {{ _(m) }}</div>{% endif %}{% endfor %}
               {% if r.ok and not r.warnings %}<span class="text-success"><i class="bi bi-check-circle-fill"></i> {{ _('พร้อม') }}</span>{% endif %}
             </div></td>
             <td data-label="{{ _('รุ่น') }}"><div>{{ cell('model', c.model, _('รุ่น'), 'import-w-lg' ~ bad('model', r), 'import-models') }}</div></td>
@@ -311,14 +312,42 @@
       <a class="btn btn-light" href="{{ url_for('repairs.import_sheet') }}">{{ _('ยกเลิก') }}</a>
       <button class="btn btn-outline-primary" type="submit" name="action" value="recheck" id="import-recheck"><i class="bi bi-arrow-repeat"></i> {{ _('ตรวจสอบอีกครั้ง') }}</button>
       {% if preview.ready %}
-      <button class="btn btn-success" type="submit" name="action" value="import" id="import-go"
-              data-confirm-submit="{% if lot.previous %}{{ _('ล็อตนี้เคยนำเข้าแล้ว') }} — {% endif %}{{ _('นำเข้า') }} {{ preview.ready|length }} {{ _('เครื่อง เข้าบริษัทที่เลือก?') }}">
+      <button class="btn btn-success" type="button" id="import-go" data-bs-toggle="modal" data-bs-target="#import-modal">
         <i class="bi bi-box-arrow-in-down"></i> {{ _('นำเข้า') }} {{ preview.ready|length }} {{ _('เครื่อง') }}</button>
       {% endif %}
       </div>
     </div>
     {% endif %}
   </div></section>
+  {% if preview.ready %}
+  {# ยืนยันอีกครั้งก่อนบันทึกจริง (อยู่ในฟอร์มเดียวกัน ปุ่มยืนยัน = action=import) #}
+  <div class="modal fade" id="import-modal" tabindex="-1" aria-labelledby="import-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="import-modal-title"><i class="bi bi-box-arrow-in-down text-success"></i> {{ _('ยืนยันการนำเข้า') }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('ปิด') }}"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">{{ _('ตรวจอีกครั้งก่อนบันทึกเข้าระบบ') }}</p>
+        <dl class="job-dl blue-block mb-3">
+          <dt>{{ _('บริษัท') }}</dt><dd class="fw-semibold" data-sum-from="customer_id" data-sum-empty="{{ _('ยังไม่ได้เลือกบริษัท') }}" data-sum-required></dd>
+          <dt>QC</dt><dd data-sum-from="qc_id" data-sum-empty="-"></dd>
+          <dt>{{ _('ชื่อล็อต') }}</dt><dd data-sum-from="lot_ref" data-sum-empty="-"></dd>
+          {% if source_file %}<dt>{{ _('ไฟล์') }}</dt><dd>{{ source_file }}</dd>{% endif %}
+          <dt>{{ _('นำเข้า') }}</dt><dd class="fw-semibold text-success">{{ preview.ready|length }} {{ _('เครื่อง') }}</dd>
+          {% if preview.failed %}<dt>{{ _('ข้าม') }}</dt><dd class="text-danger">{{ preview.failed }} {{ _('แถว') }} ({{ _('ข้อมูลไม่ถูกต้อง') }})</dd>{% endif %}
+          {% if preview.warned %}<dt>{{ _('มีคำเตือน') }}</dt><dd class="import-warn-text">{{ preview.warned }} {{ _('แถว') }}</dd>{% endif %}
+        </dl>
+        {% if lot.previous %}<div class="alert alert-warning small mb-0" role="alert"><div class="fw-semibold"><i class="bi bi-exclamation-triangle-fill"></i> {{ _('ล็อตนี้เคยนำเข้าแล้ว') }}</div>
+          {{ _('นำเข้าซ้ำได้ถ้าเป็นการส่งกลับมาซ่อมรอบใหม่ — ตรวจก่อนว่าไม่ได้กดนำเข้าซ้ำ') }}</div>{% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ยกเลิก') }}</button>
+        <button type="submit" class="btn btn-success" name="action" value="import" id="import-confirm"><i class="bi bi-check2-circle"></i> {{ _('ยืนยันนำเข้า') }}</button>
+      </div>
+    </div></div>
+  </div>
+  {% endif %}
   {% endif %}
 </form>
 {% endblock %}

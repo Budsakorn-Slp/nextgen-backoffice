@@ -86,14 +86,20 @@
     b.setAttribute("data-clear-device", "");
     return b;
   }
+  function oldData(on) {  // บล็อกสีฟ้า = ข้อมูลเครื่องที่อ้างอิงจากของเดิมในระบบ
+    $("device-block").classList.toggle("blue-block", on);
+    $("device-src").hidden = !on;
+    if (on) $("device-src").querySelector("span").textContent = t("ข้อมูลเดิมในระบบ");
+  }
   function fill(d) {
     deviceId.value = d.id;
     FIELDS.forEach(function (k) { var el = form.elements[k]; if (el) el.value = d[k] || ""; });
     if (form.elements.brand_id && d.brand_id) form.elements.brand_id.value = d.brand_id;
     var company = $("customer_id");
     result.replaceChildren();
-    var box = text("div", "alert alert-success py-2 mb-0");
-    box.append(text("i", "bi bi-check-circle"), " " + t("เครื่องเดิม:") + " ", text("b", "", d.title), " · " + d.customer, clearButton());
+    oldData(true);
+    var box = text("div", "alert blue-block py-2 mb-0");
+    box.append(text("i", "bi bi-clock-history"), " " + t("เครื่องเดิม:") + " ", text("b", "", d.title), " · " + d.customer, clearButton());
     result.append(box);
     if (company.value && String(d.customer_id) !== company.value) {
       result.append(text("div", "alert alert-warning py-2 mt-2 mb-0",
@@ -110,6 +116,7 @@
   }
   function notFound(q) {
     deviceId.value = "";
+    oldData(false);
     var digits = q.replace(/[\s-]/g, "");
     if (/^\d{14,17}$/.test(digits)) { if (!form.elements.imei1.value) form.elements.imei1.value = digits; }
     else if (!form.elements.serial_number.value) { form.elements.serial_number.value = q.toUpperCase(); }
@@ -142,6 +149,7 @@
   function resetDevice(message) {
     deviceId.value = "";
     lookup.value = "";
+    oldData(false);
     FIELDS.concat(DEVICE_EXTRA).forEach(function (k) {
       var el = form.elements[k];
       if (el) { el.value = ""; el.classList.remove("ocr-filled", "is-invalid"); }

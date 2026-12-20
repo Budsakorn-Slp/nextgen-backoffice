@@ -187,6 +187,7 @@ def job_pdf(r: Repair) -> bytes:
         ("QC", r.qc.name if r.qc else None),
         ("วันที่รับเครื่อง", format_thai_datetime(r.received_at)),
         ("วันที่ปิดงาน", format_thai_datetime(r.closed_at) if r.closed_at else None),
+        ("คนปิดงาน", r.closer.name if r.closer else None),
         ("รุ่น", d.title),
         ("Model Number", d.model_number),
         ("SN", d.serial_number),

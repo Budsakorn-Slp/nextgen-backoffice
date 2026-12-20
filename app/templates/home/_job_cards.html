@@ -1,0 +1,29 @@
+{# งานซ่อมแบบการ์ด (1 การ์ด = 1 งาน) #}
+<div class="kb-grid">
+  {% for r, price in rows %}
+  {% set owner = r.qc.name if r.qc else (r.technician.full_name if r.technician else '') %}
+  {% set n_files, n_notes = files.get(r.id, (0, 0)) %}
+  <article class="kb-card">
+    <div class="kb-card-top">
+      <span class="kb-logo" aria-hidden="true"><i class="bi bi-phone"></i></span>
+      <h3 class="kb-name"><a class="stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.device.model_name }}{% if r.device.capacity %} {{ r.device.capacity }}{% endif %}</a></h3>
+      <span class="kb-ref"># {{ r.repair_code }}</span>
+    </div>
+    <dl class="kb-body">
+      <div><dt><i class="bi bi-tag"></i> {{ _('สถานะ') }}</dt><dd>{{ status_pill(r.status) }}</dd></div>
+      {% if not f.customer_id %}<div><dt><i class="bi bi-building"></i> {{ _('บริษัท') }}</dt><dd>{{ r.customer.full_name }}</dd></div>{% endif %}
+      <div><dt><i class="bi bi-upc"></i> SN / IMEI</dt><dd class="font-monospace">{{ r.device.serial_number or r.device.imei1 or '-' }}</dd></div>
+      {% if sees_price %}<div><dt><i class="bi bi-cash-stack"></i> {{ _('ค่าซ่อม') }}</dt><dd class="fw-semibold">{{ _('฿{:,.0f}').format(price) if price is not none else '-' }}</dd></div>{% endif %}
+      <div><dt><i class="bi bi-person-badge"></i> QC</dt><dd>{% if owner %}<span class="kb-person"><span class="kb-dot" aria-hidden="true">{{ owner | first }}</span>{{ owner }}</span>{% else %}-{% endif %}</dd></div>
+      <div><dt><i class="bi bi-calendar3"></i> {{ _('วันที่รับ') }}</dt><dd>{{ r.received_at | thai_date }}</dd></div>
+    </dl>
+    <footer class="kb-foot">
+      <span title="{{ _('รูปภาพและวิดีโอ') }}"><i class="bi bi-paperclip"></i> {{ n_files }}</span>
+      <span title="{{ _('หมายเหตุ') }}"><i class="bi bi-chat-left-text"></i> {{ n_notes }}</span>
+      <span class="ms-auto" title="{{ _('แก้ไขล่าสุด') }}"><i class="bi bi-clock"></i> {{ r.is_updated | thai_short }}</span>
+    </footer>
+  </article>
+  {% else %}
+  <div class="kb-empty">{{ _('ไม่มีงานซ่อม') }}{% if f.q %}{{ _('ที่ตรงกับ') }} "{{ f.q }}"{% endif %}</div>
+  {% endfor %}
+</div>

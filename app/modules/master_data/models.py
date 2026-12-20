@@ -112,3 +112,14 @@ class QcPerson(TimestampMixin, db.Model):
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class Closer(TimestampMixin, db.Model):
+    """รายชื่อคนปิดงาน (ไม่ต้องมีบัญชีเข้าระบบ) เลือกตอนปิดงานซ่อม"""
+
+    __tablename__ = "closers"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

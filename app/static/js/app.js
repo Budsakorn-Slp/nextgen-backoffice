@@ -207,7 +207,7 @@
 
   // กันกดส่งฟอร์มซ้ำ
   $(document).on("submit", "form", function (e) {
-    if (e.isDefaultPrevented()) { return; }
+    if (e.isDefaultPrevented() || this.hasAttribute("data-keep-enabled")) { return; }  // ดาวน์โหลดไฟล์: หน้าไม่เปลี่ยน ปุ่มต้องกดต่อได้
     var $btn = $(this).find('button[type="submit"]');
     setTimeout(function () { $btn.prop("disabled", true); }, 0);
   });

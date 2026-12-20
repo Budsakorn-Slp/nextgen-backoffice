@@ -593,7 +593,8 @@ def run(text: str, customer_id: int | None, qc_id: int | None, default_date: dat
             result.failed.append((r.line, e.message))
         else:
             result.created.append((out.repair.id, out.repair.repair_code))
-            db.session.execute(update(Repair).where(Repair.id == out.repair.id).values(import_batch_id=batch.id))
+            db.session.execute(update(Repair).where(Repair.id == out.repair.id).values(
+                import_batch_id=batch.id, reported={"symptom": r.symptom, "note": r.note or None}))
             if r.note:  # คอลัมน์หมายเหตุ → หมายเหตุของงาน (แสดงในส่วนหมายเหตุของหน้างาน)
                 db.session.add(RepairNote(repair_id=out.repair.id, body=r.note, created_by_id=actor_id))
             db.session.commit()

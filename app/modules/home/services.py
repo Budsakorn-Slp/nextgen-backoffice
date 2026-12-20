@@ -92,3 +92,66 @@ def my_login_count(user_id: int, days: int = 30) -> int:
             LoginLog.created_at >= start,
         )
     ).scalar_one()
+
+
+# ---------------------------------------------------------------- ภาพรวมแบบการ์ด (แอดมินสูงสุด)
+def company_board(stmt, stale_days: int) -> dict[str, list[dict]]:
+    """การ์ดบริษัทแยกคอลัมน์ตามกลุ่มสถานะ {"waiting" | "repairing" | "done": [การ์ด]} — บริษัทที่มีงานมากอยู่บน
+
+    stmt = รายการงานตามตัวกรองของหน้า (join สถานะ/บริษัทแล้ว)
+    """
+    from app.modules.customers.models import Customer
+    from app.modules.master_data.models import QcPerson, RepairStatus
+    from app.modules.repairs.filters import REPAIRING, overdue_clause
+    from app.modules.repairs.models import Repair, RepairItem
+
+    items = (select(func.sum(RepairItem.price)).where(RepairItem.repair_id == Repair.id)
+             .correlate(Repair).scalar_subquery())
+    rows = db.session.execute(stmt.with_only_columns(
+        Repair.customer_id, Repair.status_id, Repair.qc_id, func.count(Repair.id),
+        func.sum(case((RepairStatus.is_closed.is_(False) & overdue_clause(stale_days), 1), else_=0)),
+        func.sum(func.coalesce(Repair.actual_price, Repair.estimated_price, items)),  # เหมือน export.final_price
+        func.max(Repair.is_updated),
+    ).order_by(None).group_by(Repair.customer_id, Repair.status_id, Repair.qc_id)).all()
+
+    def by_id(cls, ids):
+        return {o.id: o for o in db.session.execute(select(cls).where(cls.id.in_(ids))).scalars()} if ids else {}
+
+    companies, statuses, people = (by_id(cls, {r[i] for r in rows if r[i]})
+                                   for i, cls in enumerate((Customer, RepairStatus, QcPerson)))
+    cards: dict[tuple, dict] = {}
+    for customer_id, status_id, qc_id, n, late, price, updated in rows:
+        status = statuses[status_id]
+        group = "done" if status.is_closed else "repairing" if status.code == REPAIRING else "waiting"
+        card = cards.setdefault((group, customer_id), {
+            "company": companies[customer_id], "total": 0, "late": 0, "price": None, "updated": updated,
+            "statuses": {}, "people": {}})
+        card["total"] += n
+        card["late"] += int(late or 0)
+        if price is not None:
+            card["price"] = (card["price"] or 0) + price
+        card["updated"] = max(card["updated"], updated)
+        card["statuses"][status] = card["statuses"].get(status, 0) + n
+        if qc_id:
+            name = people[qc_id].name
+            card["people"][name] = card["people"].get(name, 0) + n
+    out: dict[str, list[dict]] = {"waiting": [], "repairing": [], "done": []}
+    for (group, _), card in cards.items():
+        card["statuses"] = sorted(card["statuses"].items(), key=lambda x: (x[0].sort_order, x[0].id))
+        card["people"] = sorted(card["people"], key=lambda name: (-card["people"][name], name))
+        out[group].append(card)
+    for group in out:
+        out[group].sort(key=lambda c: (-c["total"], c["company"].full_name))
+    return out
+
+
+def job_counts(ids: list[int]) -> dict[int, tuple[int, int]]:
+    """{งาน: (จำนวนไฟล์แนบ, จำนวนหมายเหตุ)}"""
+    from app.modules.repairs.models import RepairAttachment, RepairNote
+
+    if not ids:
+        return {}
+    files, notes = (dict(db.session.execute(
+        select(cls.repair_id, func.count(cls.id)).where(cls.repair_id.in_(ids), cls.deleted_at.is_(None))
+        .group_by(cls.repair_id)).all()) for cls in (RepairAttachment, RepairNote))
+    return {i: (files.get(i, 0), notes.get(i, 0)) for i in ids}

@@ -50,6 +50,10 @@ def create_app(config_name: str | None = None) -> Flask:
 
     register_modules(app)
 
+    from app.modules.repairs.log_retention import init_log_retention
+
+    init_log_retention(app)
+
     # ---- CLI ----
     from app.cli import register_cli
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from flask import Blueprint, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app.core.rbac import can, user_permissions
+from app.core.rbac import can, is_super_admin, user_permissions
 from app.modules.home import services
 from app.modules.repairs.filters import RepairFilter
 from app.modules.settings import services as settings_services
@@ -22,6 +22,7 @@ def index():
 
 
 def _overview():
+    from dataclasses import replace
 
     from sqlalchemy import and_, case, func
 
@@ -36,18 +37,23 @@ def _overview():
     f.state, f.status_id, f.stale = "all", None, False  # สถานะคุมด้วยแท็บ
     tab = request.args.get("tab") if request.args.get("tab") in TABS else "all"
     stale_days = settings_services.get("repair.stale_days")
+    # แอดมินสูงสุด: การ์ดบริษัท (board) → กดเข้าไปเป็นงานของบริษัทนั้นแบบการ์ด / ตาราง · คนอื่นเห็นแบบตารางเหมือนเดิม
+    boss = is_super_admin()
+    keep = request.args.get("view") if boss and request.args.get("view") in ("cards", "list") else None
+    view = "list" if not boss else keep or ("board" if tab == "all" and not f.customer_id and not f.q else "cards")
     # หน้าภาพรวมแสดงเฉพาะงานที่ใช้งานอยู่ — งานที่ลบ (is_active=false) ไม่นับและไม่แสดง แม้ตอนค้นหา
     scoped = f.apply(base_stmt(), current_user.id, stale_days).where(Repair.is_active.is_(True))
 
     # ตัวเลขของการ์ด/แท็บ (ขอบเขตเดียวกับตัวกรอง แต่ไม่แยกแท็บ)
     open_ = RepairStatus.is_closed.is_(False)
-    row = db.session.execute(scoped.with_only_columns(
+    sums = (
         func.count(Repair.id),
         func.sum(case((RepairStatus.code == REPAIRING, 1), else_=0)),
         func.sum(case((and_(open_, RepairStatus.code != REPAIRING), 1), else_=0)),
         func.sum(case((and_(open_, overdue_clause(stale_days)), 1), else_=0)),
         func.sum(case((RepairStatus.is_closed.is_(True), 1), else_=0)),
-    ).order_by(None)).one()
+    )
+    row = db.session.execute(scoped.with_only_columns(*sums).order_by(None)).one()
     counts = dict(zip(TABS, (int(v or 0) for v in row)))
 
     stmt = apply_tab(scoped, tab, stale_days)
@@ -60,9 +66,21 @@ def _overview():
     pagination = paginate(f.order(stmt).options(joinedload(Repair.technician).lazyload(User.role)))
     sees_price = can("repairs", "view_price")  # คนรับงาน/QC ไม่เห็นราคาเลย
     rows = [(r, export.final_price(r) if sees_price else None) for r in pagination.items]
+    # แถบบริษัท: จำนวนงานของแต่ละบริษัทในแท็บที่เปิดอยู่ (ตัวกรองอื่นคงเดิม ไม่รวมตัวกรองบริษัทเอง)
+    company_list = companies(f.customer_id)
+    every = replace(f, customer_id=None).apply(base_stmt(), current_user.id, stale_days).where(Repair.is_active.is_(True))
+    per = {r[0]: dict(zip(TABS, (int(v or 0) for v in r[1:]))) for r in db.session.execute(
+        every.with_only_columns(Repair.customer_id, *sums).order_by(None).group_by(Repair.customer_id))}
+    board = services.company_board(scoped, stale_days) if view == "board" else None
+    files = services.job_counts([r.id for r in pagination.items]) if view == "cards" else {}
+    company_tabs = sorted(((c, per.get(c.id, {}).get(tab, 0)) for c in company_list if c.id in per or c.id == f.customer_id),
+                          key=lambda x: (-x[1], x[0].full_name))
     return render_template(
-        "home/overview.html", f=f, tab=tab, counts=counts, rows=rows, pagination=pagination, sees_price=sees_price,
-        companies=companies(f.customer_id), qcs=named_list("qc"))
+        "home/overview.html", company_tabs=company_tabs, company_total=sum(v[tab] for v in per.values()), f=f, tab=tab,
+        boss=boss, view=view, keep=keep, board=board, files=files,
+        idle=[c for c in company_list if c.id not in per and c.is_corporate] if board else [],
+        counts=counts, rows=rows, pagination=pagination, sees_price=sees_price,
+        companies=company_list, qcs=named_list("qc"))
 
 
 @bp.get("/search")

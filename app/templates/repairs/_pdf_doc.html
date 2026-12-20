@@ -11,13 +11,14 @@
       <a class="small" href="{{ url_for('repairs.import_pdf_file', t=doc.token) }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> {{ _('เปิดเอกสารในแท็บใหม่') }}</a>
     </div>
     <div class="col-lg-6">
-      <table class="table table-sm doc-fields mb-3">
+      <div class="blue-block mb-3"><div class="blue-tag mb-1"><i class="bi bi-box-arrow-in-down"></i> {{ _('ข้อมูลที่นำเข้าจากเอกสาร') }}</div>
+      <table class="table table-sm doc-fields mb-0">
         <tbody>
         {% for key, value in doc.fields.items() %}
           <tr{% if key == 'service_number' %} class="table-primary"{% endif %}><th scope="row">{{ _(doc.labels[key]) }}</th><td>{{ value }}</td></tr>
         {% endfor %}
         </tbody>
-      </table>
+      </table></div>
       {% if doc.ref %}<div class="small mb-2"><i class="bi bi-link-45deg"></i> {{ _('เลขอ้างอิงของงาน (ค้นหาย้อนหลังได้)') }}: <b>{{ doc.ref }}</b></div>{% endif %}
       {% if v.received_at %}<div class="small mb-2"><i class="bi bi-calendar-event"></i> {{ _('วันที่รับ = วันที่ส่งมอบในเอกสาร') }}: <b>{{ doc.day.strftime('%d/%m/%Y') }}</b></div>{% endif %}
       {% if doc.photos %}

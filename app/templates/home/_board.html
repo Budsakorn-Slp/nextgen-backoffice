@@ -1,0 +1,47 @@
+{# ภาพรวมของแอดมินสูงสุด: คอลัมน์ตามกลุ่มสถานะ · การ์ด = บริษัท (กดเข้าไปดูงานของบริษัทนั้น) #}
+{% macro board_url(tab, cid=None, view=None) %}{{ url_for('home.index', tab=tab, view=view, **f.to_args(state=None, customer_id=cid or f.customer_id)) }}{% endmacro %}
+<div class="kb-board">
+  {% for key, label, tone in [('waiting', _('รอดำเนินการ'), 'amber'), ('repairing', _('กำลังซ่อม'), 'blue'), ('done', _('เสร็จแล้ว'), 'green')] %}
+  {% set cards = board[key] %}
+  <section class="kb-col" aria-labelledby="kb-{{ key }}">
+    <header class="kb-col-head">
+      <span class="kb-ring kb-ring-{{ tone }}" aria-hidden="true"></span>
+      <h2 class="kb-col-title" id="kb-{{ key }}">{{ label }}</h2>
+      <span class="kb-count" title="{{ _('บริษัท') }}">{{ cards | length }}</span>
+      <span class="kb-col-jobs">{{ '{:,}'.format(counts[key]) }} {{ _('งาน') }}</span>
+      <div class="dropdown">
+        <button class="kb-icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ _('ตัวเลือก') }} {{ label }}"><i class="bi bi-three-dots"></i></button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+          <li><a class="dropdown-item" href="{{ board_url(key, view='cards') }}"><i class="bi bi-grid"></i> {{ _('ดูงานทั้งหมดแบบการ์ด') }}</a></li>
+          <li><a class="dropdown-item" href="{{ board_url(key, view='list') }}"><i class="bi bi-list-ul"></i> {{ _('ดูงานทั้งหมดแบบตาราง') }}</a></li>
+        </ul>
+      </div>
+      {% if key == 'waiting' and can('repairs', 'create') %}<a class="kb-icon-btn" href="{{ url_for('repairs.create') }}" aria-label="{{ _('รับเครื่องใหม่') }}" title="{{ _('รับเครื่องใหม่') }}"><i class="bi bi-plus-lg"></i></a>{% endif %}
+    </header>
+    {% for c in cards %}
+    <article class="kb-card">
+      <div class="kb-card-top">
+        <span class="kb-logo" aria-hidden="true">{{ c.company.full_name | replace('บริษัท', '') | trim | first | default('•') | upper }}</span>
+        <h3 class="kb-name"><a class="stretched-link" href="{{ board_url(key, c.company.id) }}">{{ c.company.full_name }}</a></h3>
+        <span class="kb-ref"># {{ c.company.customer_code }}</span>
+      </div>
+      <dl class="kb-body">
+        <div><dt><i class="bi bi-phone"></i> {{ _('จำนวนงาน') }}</dt><dd class="fw-semibold">{{ '{:,}'.format(c.total) }} {{ _('เครื่อง') }}</dd></div>
+        {% if sees_price %}<div><dt><i class="bi bi-cash-stack"></i> {{ _('ค่าซ่อม') }}</dt><dd class="fw-semibold">{{ _('฿{:,.0f}').format(c.price) if c.price is not none else '-' }}</dd></div>{% endif %}
+        <div><dt><i class="bi bi-person-badge"></i> QC</dt><dd>{% for p in c.people[:2] %}<span class="kb-person"><span class="kb-dot" aria-hidden="true">{{ p | first }}</span>{{ p }}</span>{% else %}-{% endfor %}{% if c.people | length > 2 %}<span class="kb-person">+{{ c.people | length - 2 }}</span>{% endif %}</dd></div>
+        <div><dt><i class="bi bi-tags"></i> {{ _('สถานะ') }}</dt><dd>{% for s, n in c.statuses %}<span class="badge status-{{ s.color }}">{{ _(s.name) }} {{ n }}</span>{% endfor %}</dd></div>
+      </dl>
+      <footer class="kb-foot">
+        {% if c.late %}<span class="ov-late"><i class="bi bi-exclamation-circle"></i> {{ _('เกินกำหนด') }} {{ c.late }}</span>{% endif %}
+        <span class="ms-auto" title="{{ _('แก้ไขล่าสุด') }}"><i class="bi bi-clock"></i> {{ c.updated | thai_short }}</span>
+      </footer>
+    </article>
+    {% else %}
+    <div class="kb-empty">{{ _('ไม่มีงานซ่อม') }}</div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% if idle %}
+<div class="small text-secondary mt-3"><i class="bi bi-buildings"></i> {{ _('บริษัทที่ไม่มีงานตามตัวกรองนี้') }}: {{ idle | map(attribute='full_name') | join(' · ') }}</div>
+{% endif %}

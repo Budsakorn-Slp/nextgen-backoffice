@@ -80,7 +80,7 @@
           </div>
           <div id="lookup-result" class="lookup-result small mt-2" aria-live="polite">
             {% if found %}
-              <div class="alert alert-success py-2 mb-0"><i class="bi bi-check-circle"></i> {{ _('เครื่องเดิม:') }} <b>{{ found.title }}</b> · {{ found.customer.full_name }}
+              <div class="alert blue-block py-2 mb-0"><i class="bi bi-clock-history"></i> {{ _('เครื่องเดิม:') }} <b>{{ found.title }}</b> · {{ found.customer.full_name }}
                 <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-clear-device>{{ _('ไม่ใช่เครื่องนี้') }}</button></div>
             {% else %}<span class="text-secondary">{{ _('พบเครื่องเดิม ระบบจะกรอกข้อมูลให้ · ไม่พบ ให้กรอกด้านล่าง') }}</span>{% endif %}
           </div>
@@ -88,6 +88,8 @@
             <button type="button" class="btn btn-sm btn-light" id="scan-stop">{{ _('ปิดกล้อง') }}</button></div>
         </div>
 
+        <div id="device-block" class="{{ 'blue-block' if found or doc }}">
+        <div class="blue-tag mb-2" id="device-src" {{ 'hidden' if not (found or doc) }}><i class="bi bi-info-circle"></i> <span>{{ _('ข้อมูลเดิมในระบบ') if found else _('ข้อมูลที่นำเข้าจากเอกสาร') }}</span></div>
         <div class="row g-3 device-fields">
           <div class="col-12">
             <label class="form-label" for="model_id">{{ _('รุ่น (Model)') }} <span class="text-danger">*</span></label>
@@ -127,7 +129,7 @@
           <div class="col-12 col-md-6"><label class="form-label" for="tag_code">Barcode</label>
             <input class="form-control font-monospace" id="tag_code" name="tag_code" value="{{ v.tag_code or '' }}"></div>
           <input type="hidden" name="imei2" id="imei2" value="{{ v.imei2 or '' }}">
-        </div>
+        </div></div>
       </div>
     </div>
   </div></section>
@@ -181,6 +183,7 @@
     <div class="row g-4">
       <div class="col-lg-5">
         <h2 class="step-title"><label for="condition_note">{{ _('หมายเหตุ') }}</label></h2>
+        <div class="form-hint mb-1"><i class="bi bi-eye"></i> {{ _('บริษัทเห็นหมายเหตุนี้ในใบตรวจรับเครื่อง — ไม่ควรพิมพ์ราคาหรือเรื่องภายใน') }}</div>
         <textarea class="form-control" id="condition_note" name="condition_note" rows="5"
                   placeholder="{{ _('เช่น จอร้าวมุมขวาบน ขอบมีรอยบุบ ลูกค้าขอให้เก็บข้อมูล') }}">{{ v.condition_note or '' }}</textarea>
       </div>

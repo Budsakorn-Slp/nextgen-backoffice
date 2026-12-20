@@ -26,7 +26,7 @@ def test_list_has_action_column_with_edit_and_trash(client, two):  # noqa: F811
     page = client.get("/repairs").get_data(as_text=True)
     jid = two["jobs"][0]
     assert ">Action</th>" in page and 'id="delete-modal"' in page
-    assert f'href="/repairs/{jid}/edit"' in page and "bi-pencil" in page
+    assert f'href="/repairs/{jid}/edit"' not in page and "bi-pencil" in page  # ดินสอ = หน้างานเดียวกับเลขงาน
     assert f'data-delete-url="/repairs/{jid}/delete"' in page and "bi-trash3" in page
     assert "ยืนยันว่าจะลบงานนี้ ใช่ไหม?" in page
 

@@ -151,6 +151,20 @@
     stale(t("มีการแก้ไข — กด “ตรวจสอบอีกครั้ง” ก่อนนำเข้า"));
     render();
   });
+  // modal ยืนยัน: สรุปตามที่เลือกอยู่ตอนกด (บริษัท QC ล็อต แก้ได้หลังตรวจ)
+  var modal = document.getElementById("import-modal");
+  if (modal) modal.addEventListener("show.bs.modal", function () {
+    var ready = true;
+    modal.querySelectorAll("[data-sum-from]").forEach(function (el) {
+      var from = document.getElementById(el.getAttribute("data-sum-from"));
+      var value = from && from.value ? (from.options ? from.options[from.selectedIndex].text : from.value.trim()) : "";
+      var missing = !value && el.hasAttribute("data-sum-required");
+      el.textContent = value || el.getAttribute("data-sum-empty");
+      el.classList.toggle("text-danger", missing);
+      if (missing) ready = false;
+    });
+    document.getElementById("import-confirm").disabled = !ready;
+  });
   var showBad = document.querySelector("[data-show-bad]");
   if (showBad) showBad.addEventListener("click", function () {
     show.value = "bad"; page = 1; render();

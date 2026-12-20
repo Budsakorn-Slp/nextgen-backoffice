@@ -1,0 +1,30 @@
+{# 1 เครื่องในใบตรวจรับ: กรอบฟ้า = ที่บริษัทแจ้ง · กรอบล่าง = ที่ร้านตรวจ (ไม่มีข้อมูล = -) · media_url(attachment_id, thumb) #}
+{% macro report_device(n, d, media_url) %}
+{% set dev = d.repair.device %}
+<article class="rp-device">
+  <header class="rp-head">
+    <span class="rp-no">{{ n }}</span>
+    <div class="min-w-0"><h2 class="rp-title">{{ dev.model_name }} <span class="fw-normal text-secondary">{{ [dev.capacity, dev.color] | select | join(' · ') }}</span></h2>
+      <div class="small text-secondary rp-ids">{% if dev.serial_number %}SN {{ dev.serial_number }} · {% endif %}{% if dev.imei1 %}IMEI {{ dev.imei1 }} · {% endif %}{{ d.repair.repair_code }}</div></div>
+  </header>
+  <section class="blue-block rp-box">
+    <h3 class="rp-h">{{ _('ข้อมูลที่แจ้งมา') }}<span>{{ _('รับเครื่อง') }} {{ d.repair.received_at | thai_date }}</span></h3>
+    <dl class="rp-dl"><dt>{{ _('อาการ') }}</dt><dd>{{ d.symptom or '-' }}</dd>
+      <dt>{{ _('หมายเหตุ') }}</dt><dd>{{ d.told_note or '-' }}</dd></dl>
+  </section>
+  <section class="rp-box rp-found">
+    <h3 class="rp-h">{{ _('ร้านตรวจเช็กอีกครั้ง') }}</h3>
+    <dl class="rp-dl"><dt>{{ _('อาการที่ตรวจพบ') }}</dt><dd>{% for x in d.found %}{{ _(x) }}{{ '\n' if not loop.last }}{% else %}-{% endfor %}</dd>
+      <dt>{{ _('หมายเหตุ') }}</dt><dd>{{ d.notes | join('\n') or '-' }}</dd>
+      <dt>{{ _('รูปภาพและวิดีโอ') }}</dt><dd>{% if d.media %}{{ d.media | length }} {{ _('ไฟล์') }}{% else %}-{% endif %}</dd></dl>
+    {% if d.media %}
+    <div class="rp-media">
+      {% for m in d.media %}
+      {% if m.is_video %}<video class="thumb thumb-video" controls preload="none" playsinline src="{{ media_url(m.id, False) }}" aria-label="{{ _('วิดีโองานซ่อม') }} {{ loop.index }}"></video>
+      {% else %}<a href="{{ media_url(m.id, False) }}" target="_blank" rel="noopener"><img class="thumb" loading="lazy" src="{{ media_url(m.id, True) }}" alt="{{ _('รูปงานซ่อม') }} {{ loop.index }}"></a>{% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+</article>
+{% endmacro %}

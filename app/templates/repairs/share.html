@@ -1,0 +1,46 @@
+{% from "_macros.html" import pager with context %}
+{% from "repairs/_report_device.html" import report_device %}
+<!doctype html>
+<html lang="{{ current_lang() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ _('ใบตรวจรับเครื่อง') }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="app-bg">
+<main class="rp-page">
+{% if not link %}
+  <div class="card"><div class="card-body text-center py-5">
+    <i class="bi bi-link-45deg fs-1 text-secondary" aria-hidden="true"></i>
+    <h1 class="h4">{{ _('ลิงก์นี้ใช้ไม่ได้แล้ว') }}</h1>
+    <p class="mb-0 text-secondary">{{ _('ลิงก์อาจหมดอายุหรือถูกยกเลิก กรุณาขอลิงก์ใหม่จากร้านซ่อม') }}</p>
+  </div></div>
+{% else %}
+  {% macro media_url(id, thumb) %}{{ url_for('share.media', token=token, attachment_id=id, thumb=1 if thumb else None) }}{% endmacro %}
+  <header class="rp-top">
+    <div class="min-w-0"><div class="small text-secondary">{{ company.name }}</div>
+      <h1 class="rp-page-title">{{ _('ใบตรวจรับเครื่อง') }}{% if link.title %} · {{ link.title }}{% endif %}</h1>
+      <div>{{ link.customer.full_name }} · {{ total }} {{ _('เครื่อง') }}</div></div>
+    {% if total %}<a class="btn btn-primary" href="{{ url_for('share.pdf', token=token) }}"><i class="bi bi-filetype-pdf"></i> {{ _('ดาวน์โหลด PDF') }}</a>{% endif %}
+  </header>
+  {% if total > 1 %}
+  <form class="d-flex gap-2 mb-3" method="get" role="search">
+    <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="{{ _('ค้นหารุ่น / SN / IMEI') }}" aria-label="{{ _('ค้นหารุ่น / SN / IMEI') }}">
+    <button class="btn btn-outline-primary text-nowrap" type="submit">{{ _('ค้นหา') }}</button>
+  </form>
+  {% endif %}
+  {% for d in devices %}{{ report_device(first + loop.index0, d, media_url) }}
+  {% else %}<div class="card"><div class="card-body text-center text-secondary">{{ _('ไม่พบเครื่องที่ค้นหา') }}</div></div>{% endfor %}
+  {% if pagination.pages > 1 %}<div class="mt-3">{{ pager(pagination) }}</div>{% endif %}
+  <p class="small text-secondary mt-3">{{ _('เปิดดูได้ถึงวันที่') }} {{ link.expires_at | thai_date }}</p>
+{% endif %}
+  <nav class="d-flex gap-3 small mt-3" aria-label="{{ _('เปลี่ยนภาษา') }}">
+    {% for code in LANGS %}<a lang="{{ code }}" href="{{ url_for('set_language', code=code, next=request.full_path.rstrip('?')) }}">{{ LANGS[code] }}</a>{% endfor %}
+  </nav>
+</main>
+</body>
+</html>

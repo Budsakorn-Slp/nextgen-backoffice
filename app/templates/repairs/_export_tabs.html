@@ -1,0 +1,9 @@
+{# เมนู Export: 2 เอกสาร #}
+<nav class="intake-tabs mb-3" aria-label="{{ _('เอกสารที่ส่งออก') }}">
+  <ul class="nav nav-underline flex-nowrap">
+    {% for endpoint, icon, label in [('repairs.summary_page', 'bi-receipt', _('ใบสรุปรายการซ่อม')), ('repairs.intake_report_page', 'bi-clipboard-check', _('ใบตรวจรับเครื่อง'))] %}
+    <li class="nav-item"><a class="nav-link intake-tab {{ 'active' if request.endpoint == endpoint }}" href="{{ url_for(endpoint) }}"
+      {% if request.endpoint == endpoint %}aria-current="page"{% endif %}><i class="bi {{ icon }}"></i><span>{{ label }}</span></a></li>
+    {% endfor %}
+  </ul>
+</nav>

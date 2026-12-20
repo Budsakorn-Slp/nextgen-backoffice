@@ -3,7 +3,7 @@
 {% block title %}{{ _('ภาพรวมงานซ่อม') }}{% endblock %}
 {% block content %}
 {% set tab_labels = {'all': _('ทั้งหมด'), 'repairing': _('กำลังซ่อม'), 'waiting': _('รอดำเนินการ'), 'overdue': _('เกินกำหนด'), 'done': _('เสร็จแล้ว')} %}
-{% macro tab_url(t) %}{{ url_for('home.index', tab=None if t == 'all' else t, **f.to_args(state=None)) }}{% endmacro %}
+{% macro tab_url(t) %}{{ url_for('home.index', tab=None if t == 'all' else t, view=keep, **f.to_args(state=None)) }}{% endmacro %}
 {% set dated = f.date_from or f.date_to %}
 
 {# ---- หัวหน้า ---- #}
@@ -29,14 +29,27 @@
   {% endfor %}
 </div>
 
+{# ---- แยกดูตามบริษัท (จำนวนในแท็บที่เปิดอยู่) ---- #}
+{% macro company_url(cid) %}{{ url_for('home.index', tab=None if tab == 'all' else tab, view=keep, **f.to_args(state=None, customer_id=cid)) }}{% endmacro %}
+{% if company_tabs and view != 'board' %}
+<nav class="ov-companies" aria-label="{{ _('แยกตามบริษัท') }}">
+  <a class="ov-company {{ 'active' if not f.customer_id }}" href="{{ company_url(None) }}" {% if not f.customer_id %}aria-current="true"{% endif %}>
+    <i class="bi bi-buildings"></i> {{ _('ทุกบริษัท') }} <span class="ov-company-n">{{ '{:,}'.format(company_total) }}</span></a>
+  {% for c, n in company_tabs %}
+  <a class="ov-company {{ 'active' if f.customer_id == c.id }}" href="{{ company_url(c.id) }}" title="{{ c.full_name }}" {% if f.customer_id == c.id %}aria-current="true"{% endif %}>
+    <span class="text-truncate">{{ c.full_name }}</span> <span class="ov-company-n">{{ '{:,}'.format(n) }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+
 {# ---- ค้นหา + วันที่ + สถานะ ---- #}
 <div class="ov-filterbar">
   <form class="ov-searchbox" method="get" role="search">
-    {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+    {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}{% if keep %}<input type="hidden" name="view" value="{{ keep }}">{% endif %}
     {% for k, v in f.to_args(q=None, state=None).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <i class="bi bi-search" aria-hidden="true"></i>
     <input type="search" name="q" value="{{ f.q }}" placeholder="{{ _('ค้นหาเลขที่งาน / SN / IMEI / บริษัท') }}" aria-label="{{ _('ค้นหารายการ') }}">
-    {% if f.q %}<a class="ov-search-clear" href="{{ url_for('home.index', tab=None if tab == 'all' else tab) }}" aria-label="{{ _('ล้าง') }}" title="{{ _('ล้าง') }}"><i class="bi bi-x-circle-fill"></i></a>{% endif %}
+    {% if f.q %}<a class="ov-search-clear" href="{{ url_for('home.index', tab=None if tab == 'all' else tab, view=keep) }}" aria-label="{{ _('ล้าง') }}" title="{{ _('ล้าง') }}"><i class="bi bi-x-circle-fill"></i></a>{% endif %}
     <button class="btn ov-search-go" type="submit">{{ _('ค้นหา') }}</button>
   </form>
 
@@ -44,7 +57,7 @@
     <button class="btn ov-fbtn {{ 'on' if dated }}" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
       <i class="bi bi-calendar3"></i> <span class="d-none d-sm-inline">{{ _('วันที่') }}</span>{% if dated %} <span class="ov-dot"></span>{% endif %}</button>
     <form class="dropdown-menu dropdown-menu-end shadow-sm border-0 p-3 ov-datemenu" method="get">
-      {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+      {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}{% if keep %}<input type="hidden" name="view" value="{{ keep }}">{% endif %}
       {% for k, v in f.to_args(date_from=None, date_to=None, state=None).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
       <div class="small fw-semibold mb-2">{{ _('วันที่รับเครื่อง') }}</div>
       <label class="form-label small mb-1" for="f-from">{{ _('ตั้งแต่') }}</label>
@@ -53,13 +66,13 @@
       <input class="form-control form-control-sm mb-3" type="date" id="f-to" name="date_to" value="{{ f.date_to or '' }}">
       <div class="d-flex gap-2">
         <button class="btn btn-sm ov-primary flex-grow-1" type="submit">{{ _('ใช้') }}</button>
-        <a class="btn btn-sm btn-light" href="{{ url_for('home.index', tab=None if tab == 'all' else tab, q=f.q or None) }}">{{ _('ล้าง') }}</a>
+        <a class="btn btn-sm btn-light" href="{{ url_for('home.index', tab=None if tab == 'all' else tab, view=keep, q=f.q or None) }}">{{ _('ล้าง') }}</a>
       </div>
     </form>
   </div>
 
   <form class="ov-selects" method="get" data-autosubmit>
-    {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+    {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}{% if keep %}<input type="hidden" name="view" value="{{ keep }}">{% endif %}
     {% for k, v in f.to_args(customer_id=None, qc_id=None, state=None).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <select class="form-select" name="customer_id" aria-label="{{ _('บริษัท') }}">
       <option value="">{{ _('ทุกบริษัท') }}</option>
@@ -82,14 +95,30 @@
     </ul>
   </div>
 
+  {% if boss %}
+  {# สลับมุมมอง: การ์ดบริษัท / การ์ดงาน / ตาราง #}
+  <nav class="kb-switch" aria-label="{{ _('มุมมอง') }}">
+    {% for key, icon, label in [('board', 'bi-buildings', _('บริษัท')), ('cards', 'bi-grid', _('การ์ดงาน')), ('list', 'bi-list-ul', _('ตาราง'))] %}
+    <a class="{{ 'active' if view == key }}" {% if view == key %}aria-current="true"{% endif %} title="{{ label }}" aria-label="{{ label }}"
+       href="{{ url_for('home.index', **f.to_args(state=None, customer_id=None, q=None)) if key == 'board' else url_for('home.index', tab=None if tab == 'all' else tab, view=key, **f.to_args(state=None)) }}"><i class="bi {{ icon }}"></i> <span class="d-none d-sm-inline">{{ label }}</span></a>
+    {% endfor %}
+  </nav>
+  {% endif %}
   {% if can('repairs', 'export') %}
   <a class="btn ov-fbtn" href="{{ url_for('repairs.summary_page') }}" aria-label="{{ _('ใบสรุปรายการซ่อม') }}" title="{{ _('ใบสรุปรายการซ่อม') }}"><i class="bi bi-box-arrow-up"></i></a>
   {% endif %}
 </div>
 
 {# ---- รายการ ---- #}
+{% if view == 'board' %}
+{% include "home/_board.html" %}
+{% else %}
 <section class="ov-list">
-  <h2 class="ov-list-title">{{ _('รายการงานซ่อม') }}{% if tab != 'all' %} <span class="ov-list-tag">{{ tab_labels[tab] }}</span>{% endif %}</h2>
+  {% if boss and f.customer_id %}<a class="small d-inline-block mb-2" href="{{ url_for('home.index') }}"><i class="bi bi-arrow-left"></i> {{ _('กลับไปหน้าบริษัททั้งหมด') }}</a>{% endif %}
+  <h2 class="ov-list-title">{{ _('รายการงานซ่อม') }}{% if tab != 'all' %} <span class="ov-list-tag">{{ tab_labels[tab] }}</span>{% endif %}{% for c, n in company_tabs if c.id == f.customer_id %} <span class="ov-list-tag">{{ c.full_name }}</span>{% endfor %}</h2>
+  {% if view == 'cards' %}
+  {% include "home/_job_cards.html" %}
+  {% else %}
   <div class="table-responsive">
     <table class="table align-middle mb-0 ov-table2">
       <thead><tr>
@@ -118,6 +147,7 @@
       </tbody>
     </table>
   </div>
+  {% endif %}
   <div class="ov-foot2">
     <span class="small text-secondary">
       {% if pagination.total %}Showing {{ (pagination.page - 1) * pagination.per_page + 1 }}–{{ (pagination.page - 1) * pagination.per_page + pagination.items | length }} of {{ '{:,}'.format(pagination.total) }}{% else %}{{ _('ไม่มีรายการ') }}{% endif %}</span>
@@ -133,4 +163,5 @@
     {% endif %}
   </div>
 </section>
+{% endif %}
 {% endblock %}

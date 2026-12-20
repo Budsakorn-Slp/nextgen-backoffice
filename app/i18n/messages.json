@@ -1,4 +1,8 @@
 {
+ "(6 เดือนจากการอัปเดตล่าสุดหลังซ่อมสำเร็จ) แล้วลบอัตโนมัติ": {
+  "en": "(6 months from the last update after a successful repair), then deleted automatically",
+  "zh": "（维修成功后自最近更新起 6 个月），之后自动删除"
+ },
  "(ปิดใช้งาน)": {
   "en": "(inactive)",
   "zh": "（已停用）"
@@ -46,6 +50,10 @@
  "Export {fmt} งานซ่อม {n} งาน": {
   "en": "Export {fmt} {n} repair jobs",
   "zh": "导出 {fmt} {n} 个维修工单"
+ },
+ "Export ใบตรวจรับเครื่อง (pdf) {n} เครื่อง": {
+  "en": "Exported inspection report (pdf) for {n} devices",
+  "zh": "导出设备验收单 (pdf) {n} 台"
  },
  "Export ใบสรุปรายการซ่อม {no} ({fmt}) {n} งาน": {
   "en": "Exported repair summary {no} ({fmt}) {n} jobs",
@@ -210,6 +218,10 @@
  "{n} งาน": {
   "en": "{n} jobs",
   "zh": "{n} 个工单"
+ },
+ "{n} เครื่อง · หน้า {page} / {pages}": {
+  "en": "{n} devices · page {page} / {pages}",
+  "zh": "{n} 台设备 · 第 {page} / {pages} 页"
  },
  "{n} แถว · หน้า {page} / {pages}": {
   "en": "{n} rows · page {page} / {pages}",
@@ -443,6 +455,10 @@
   "en": "Back to intake",
   "zh": "返回收机"
  },
+ "กลับไปหน้าบริษัททั้งหมด": {
+  "en": "Back to all companies",
+  "zh": "返回全部公司"
+ },
  "กล่อง": {
   "en": "Box",
   "zh": "包装盒"
@@ -482,6 +498,10 @@
  "การใช้งาน": {
   "en": "Usage",
   "zh": "使用"
+ },
+ "การ์ดงาน": {
+  "en": "Job cards",
+  "zh": "工单卡片"
  },
  "กำลังค้นหาเครื่องจากสติ๊กเกอร์ใหม่…": {
   "en": "Looking up the device from the new sticker…",
@@ -595,6 +615,18 @@
   "en": "Contact",
   "zh": "联系方式"
  },
+ "ข้อมูลที่นำเข้าจากเอกสาร": {
+  "en": "Data imported from the document",
+  "zh": "从文档导入的数据"
+ },
+ "ข้อมูลที่เราเพิ่มเอง": {
+  "en": "Added by us",
+  "zh": "我方添加的信息"
+ },
+ "ข้อมูลที่แจ้งมา": {
+  "en": "Reported information",
+  "zh": "所报信息"
+ },
  "ข้อมูลที่ใช้กับทุกเครื่องในชุดนี้": {
   "en": "Applies to every device in this batch",
   "zh": "适用于本批所有设备"
@@ -647,6 +679,10 @@
   "en": "Device details are complete — open each device to tick faults, set the price and attach photos / videos right away",
   "zh": "设备信息已齐全 — 点开每台设备即可勾选故障、填写价格并附上照片 / 视频"
  },
+ "ข้อมูลเดิมในระบบ": {
+  "en": "Existing data in the system",
+  "zh": "系统中的原有数据"
+ },
  "ข้อมูลเอกสาร": {
   "en": "Document details",
   "zh": "单据信息"
@@ -670,6 +706,10 @@
  "ข้าม {n} แถวที่ไม่ใช่ข้อมูลเครื่อง (ไม่มีรุ่น อาการ SN และ IMEI) เช่น {sample}": {
   "en": "Skipped {n} row(s) that are not devices (no model, symptom, SN or IMEI), e.g. {sample}",
   "zh": "跳过 {n} 行非设备数据（无型号、故障、SN、IMEI），如 {sample}"
+ },
+ "คนปิดงาน": {
+  "en": "Closed by",
+  "zh": "结案人"
  },
  "คนรับงาน / QC": {
   "en": "Intake staff / QC",
@@ -739,9 +779,17 @@
   "en": "The note column is last and optional — saved as a job note · no total row at the bottom",
   "zh": "备注列在最后，可选 — 保存为工单备注 · 表格末尾无需合计行"
  },
+ "คัดลอก": {
+  "en": "Copy",
+  "zh": "复制"
+ },
  "คัดลอกมาแทน": {
   "en": "Copy and replace",
   "zh": "复制并替换"
+ },
+ "คัดลอกแล้ว": {
+  "en": "Copied",
+  "zh": "已复制"
  },
  "คัดลอกใบราคาจาก {a} → {b} ({n} ราคา)": {
   "en": "Copied price list {a} → {b} ({n} prices)",
@@ -839,6 +887,10 @@
   "en": "Search items...",
   "zh": "搜索..."
  },
+ "ค้นหารุ่น / SN / IMEI": {
+  "en": "Search model / SN / IMEI",
+  "zh": "搜索型号 / SN / IMEI"
+ },
  "ค้นหาเจ้าของใหม่": {
   "en": "Search new owner",
   "zh": "搜索新所属"
@@ -854,6 +906,10 @@
  "ค้นหาในรายการ": {
   "en": "Search the list",
   "zh": "在列表中搜索"
+ },
+ "ค้นหาให้แคบลง": {
+  "en": "narrow your search",
+  "zh": "请缩小搜索范围"
  },
  "ค้นหาไม่สำเร็จ ลองใหม่อีกครั้ง": {
   "en": "Search failed, please try again",
@@ -999,6 +1055,10 @@
   "en": "Daily successful and failed sign-ins, last 30 days",
   "zh": "最近 30 天每日登录成功与失败次数"
  },
+ "จำนวนงาน": {
+  "en": "Jobs",
+  "zh": "工单数"
+ },
  "จำนวนวันที่ถือว่างานค้างนาน": {
   "en": "Days before a job counts as overdue",
   "zh": "工单视为逾期的天数"
@@ -1107,6 +1167,10 @@
   "en": "Customer name",
   "zh": "客户姓名"
  },
+ "ชื่อล็อต": {
+  "en": "Lot name",
+  "zh": "批次名称"
+ },
  "ชื่อล็อต / เลขอ้างอิงของลูกค้า": {
   "en": "Lot name / customer reference",
   "zh": "批次名称 / 客户参考号"
@@ -1130,6 +1194,10 @@
  "ช่องทาง": {
   "en": "Channel",
   "zh": "渠道"
+ },
+ "ช่องที่ยังไม่มีข้อมูลจะแสดงเป็น - · เพิ่มอาการหรือรูปทีหลัง ลิงก์เดิมจะแสดงข้อมูลใหม่เอง": {
+  "en": "Empty fields show as - · Symptoms or photos added later appear in the same link",
+  "zh": "没有数据的栏目显示为 - · 之后添加的故障或照片会自动显示在原链接中"
  },
  "ช่างซ่อม": {
   "en": "Repair shop",
@@ -1223,6 +1291,14 @@
   "en": "Can view repairs, customers and devices but change nothing (no prices)",
   "zh": "可查看维修、客户和设备，但不能修改（看不到价格）"
  },
+ "ดูงานทั้งหมดแบบการ์ด": {
+  "en": "View all jobs as cards",
+  "zh": "以卡片查看全部工单"
+ },
+ "ดูงานทั้งหมดแบบตาราง": {
+  "en": "View all jobs as a table",
+  "zh": "以表格查看全部工单"
+ },
  "ดูงานที่ได้รับ อัปเดตสถานะ ติ๊กอาการ และแนบรูป (ไม่เห็นราคา ลบงานไม่ได้)": {
   "en": "View jobs, update status, tick symptoms and attach photos (no prices, cannot delete jobs)",
   "zh": "查看工单、更新状态、勾选故障并附照片（看不到价格，不能删除工单）"
@@ -1303,6 +1379,10 @@
   "en": "I have checked — save anyway",
   "zh": "已核对，确认保存"
  },
+ "ตรวจอีกครั้งก่อนบันทึกเข้าระบบ": {
+  "en": "Check once more before saving",
+  "zh": "保存到系统前请再次核对"
+ },
  "ตรวจเรียบร้อย": {
   "en": "All checked",
   "zh": "检查完毕"
@@ -1350,6 +1430,10 @@
  "ตัวเลข 15 หลัก สแกนบาร์โค้ดใส่ได้": {
   "en": "15 digits — barcode scanning works",
   "zh": "15 位数字，可扫码输入"
+ },
+ "ตัวเลือก": {
+  "en": "Options",
+  "zh": "选项"
  },
  "ตั้ง {name} เป็นบริษัทค่าเริ่มต้น": {
   "en": "Set {name} as the default company",
@@ -1735,6 +1819,10 @@
   "en": "Client companies",
   "zh": "送修公司"
  },
+ "บริษัทที่ไม่มีงานตามตัวกรองนี้": {
+  "en": "Companies with no jobs for this filter",
+  "zh": "此筛选下没有工单的公司"
+ },
  "บริษัทผู้ออกเอกสาร": {
   "en": "Issuing companies",
   "zh": "开具公司"
@@ -1742,6 +1830,10 @@
  "บริษัทผู้ออกเอกสาร (หัวบิล)": {
   "en": "Issuing company (letterhead)",
   "zh": "开具公司（抬头）"
+ },
+ "บริษัทเห็นหมายเหตุนี้ในใบตรวจรับเครื่อง — ไม่ควรพิมพ์ราคาหรือเรื่องภายใน": {
+  "en": "The company sees this note in the inspection report — do not enter prices or internal matters",
+  "zh": "公司会在设备验收单中看到此备注 — 请勿填写价格或内部事项"
  },
  "บัญชี / การเงิน": {
   "en": "Accounting / finance",
@@ -2279,6 +2371,10 @@
   "en": "Short forms OK, e.g. 15Pro Max, 16 PLUS — must match a model in master data",
   "zh": "可简写，例如 15Pro Max、16 PLUS — 须与基础资料中的型号一致"
  },
+ "พ้น 6 เดือนหลังซ่อมสำเร็จแล้ว ระบบลบประวัติของงานนี้ตามกำหนด": {
+  "en": "More than 6 months since the successful repair; the history is deleted on schedule",
+  "zh": "维修成功已超过 6 个月，历史记录按期删除"
+ },
  "ฟอร์มหมดอายุ กรุณาลองใหม่": {
   "en": "The form has expired. Please try again",
   "zh": "表单已过期，请重试"
@@ -2391,6 +2487,10 @@
   "en": "already exists",
   "zh": "已存在"
  },
+ "มุมมอง": {
+  "en": "View",
+  "zh": "视图"
+ },
  "ยกเลิก": {
   "en": "Cancel",
   "zh": "取消"
@@ -2398,6 +2498,22 @@
  "ยกเลิกกรองล็อต": {
   "en": "Clear lot filter",
   "zh": "取消批次筛选"
+ },
+ "ยกเลิกลิงก์": {
+  "en": "Cancel link",
+  "zh": "取消链接"
+ },
+ "ยกเลิกลิงก์นี้? คนที่มีลิงก์จะเปิดดูไม่ได้อีก": {
+  "en": "Cancel this link? People who have it will no longer be able to open it",
+  "zh": "取消此链接？持有链接的人将无法再打开"
+ },
+ "ยกเลิกลิงก์แล้ว คนที่มีลิงก์นี้เปิดดูไม่ได้อีก": {
+  "en": "Link cancelled. It can no longer be opened",
+  "zh": "链接已取消，无法再打开"
+ },
+ "ยกเลิกลิงก์ใบตรวจรับเครื่อง {n} เครื่อง": {
+  "en": "Cancelled inspection report link for {n} devices",
+  "zh": "取消设备验收单链接 {n} 台"
  },
  "ยอดสุทธิ": {
   "en": "Net total",
@@ -2535,6 +2651,10 @@
   "en": "No faults selected yet",
   "zh": "尚未选择故障"
  },
+ "ยังไม่ได้เลือกเครื่อง": {
+  "en": "No device selected",
+  "zh": "尚未选择设备"
+ },
  "ยี่ห้อ": {
   "en": "Brand",
   "zh": "品牌"
@@ -2542,6 +2662,14 @@
  "ยี่ห้อและรุ่น": {
   "en": "Brands & models",
   "zh": "品牌与型号"
+ },
+ "ยืนยันการนำเข้า": {
+  "en": "Confirm import",
+  "zh": "确认导入"
+ },
+ "ยืนยันนำเข้า": {
+  "en": "Confirm import",
+  "zh": "确认导入"
  },
  "ยืนยันปิดงาน": {
   "en": "Confirm close",
@@ -2782,6 +2910,10 @@
  "รับจากบริษัทนี้วันนี้": {
   "en": "Received from this company today:",
   "zh": "今日从该公司收机"
+ },
+ "รับตั้งแต่": {
+  "en": "Received from",
+  "zh": "接收日期从"
  },
  "รับทีละเครื่อง": {
   "en": "Received one by one",
@@ -3175,9 +3307,21 @@
   "en": "This repair shop is deactivated",
   "zh": "此维修店已停用"
  },
+ "ร้านตรวจพบ": {
+  "en": "Shop found",
+  "zh": "维修店检查结果"
+ },
+ "ร้านตรวจเช็กอีกครั้ง": {
+  "en": "Shop inspection",
+  "zh": "维修店复检"
+ },
  "ลบ": {
   "en": "Delete",
   "zh": "删除"
+ },
+ "ลบ log อัตโนมัติ {jobs} งาน ({n} รายการ) ที่พ้น {m} เดือนหลังซ่อมสำเร็จ": {
+  "en": "Automatically deleted logs of {jobs} jobs ({n} entries) older than {m} months after a successful repair",
+  "zh": "自动删除 {jobs} 个工单的日志（{n} 条），维修成功后已超过 {m} 个月"
  },
  "ลบงาน {code} แล้ว (ยังค้นหาเจอ แต่กู้คืนไม่ได้)": {
   "en": "Job {code} deleted (still searchable, but cannot be restored)",
@@ -3351,6 +3495,10 @@
   "en": "Speaker/microphone issue",
   "zh": "扬声器/麦克风故障"
  },
+ "ลิงก์": {
+  "en": "Link",
+  "zh": "链接"
+ },
  "ลิงก์ Google Sheet": {
   "en": "Google Sheet link",
   "zh": "Google 表格链接"
@@ -3358,6 +3506,18 @@
  "ลิงก์ต้องเป็น Google Sheet (https://docs.google.com/spreadsheets/...)": {
   "en": "The link must be a Google Sheet (https://docs.google.com/spreadsheets/...)",
   "zh": "链接必须是 Google 表格（https://docs.google.com/spreadsheets/...）"
+ },
+ "ลิงก์ที่ใช้งานอยู่ของบริษัทนี้": {
+  "en": "Active links for this company",
+  "zh": "该公司的有效链接"
+ },
+ "ลิงก์นี้ใช้ไม่ได้แล้ว": {
+  "en": "This link no longer works",
+  "zh": "此链接已失效"
+ },
+ "ลิงก์อาจหมดอายุหรือถูกยกเลิก กรุณาขอลิงก์ใหม่จากร้านซ่อม": {
+  "en": "It may have expired or been cancelled. Please ask the repair shop for a new link",
+  "zh": "链接可能已过期或被取消，请向维修店索取新链接"
  },
  "ลูกค้า": {
   "en": "Customers",
@@ -3711,6 +3871,18 @@
   "en": "User {username} created — they must change the password at first sign-in",
   "zh": "已创建用户 {username}，用户首次登录时须修改密码"
  },
+ "สร้างลิงก์ส่งบริษัท": {
+  "en": "Create link for company",
+  "zh": "生成发给公司的链接"
+ },
+ "สร้างลิงก์แล้ว คัดลอกด้านล่างไปส่งให้บริษัทได้เลย": {
+  "en": "Link created. Copy it below and send it to the company",
+  "zh": "链接已生成，请复制下方链接发送给公司"
+ },
+ "สร้างลิงก์ใบตรวจรับเครื่อง {n} เครื่อง": {
+  "en": "Created inspection report link for {n} devices",
+  "zh": "生成设备验收单链接 {n} 台"
+ },
  "สร้างลูกค้า {code} {full_name}{note}": {
   "en": "Created customer {code} {full_name}{note}",
   "zh": "创建客户 {code} {full_name}{note}"
@@ -3771,6 +3943,10 @@
   "en": "Export file",
   "zh": "导出文件"
  },
+ "ส่งให้บริษัทดูว่าแจ้งมาอย่างไร และร้านตรวจพบอะไร — ไม่แสดงราคา": {
+  "en": "Show the company what was reported and what the shop found — no prices",
+  "zh": "让公司查看所报故障与维修店检查结果 — 不显示价格"
+ },
  "ส่งไป YB": {
   "en": "ส่งไป YB",
   "zh": "ส่งไป YB"
@@ -3806,6 +3982,10 @@
  "หน้าแรก": {
   "en": "Home",
   "zh": "首页"
+ },
+ "หมดอายุ": {
+  "en": "Expires",
+  "zh": "到期"
  },
  "หมายเลขเครื่อง": {
   "en": "Model number",
@@ -3862,6 +4042,10 @@
  "หรือ ลากไฟล์มาวางที่นี่": {
   "en": "or drop a file here",
   "zh": "或将文件拖到此处"
+ },
+ "หรือค้นหาเครื่องเดียว (ทุกล็อต)": {
+  "en": "Or search for one device (all lots)",
+  "zh": "或搜索单台设备（所有批次）"
  },
  "หรือวางข้อมูลเอง": {
   "en": "or paste the data",
@@ -4179,6 +4363,10 @@
   "en": "Overdue",
   "zh": "已逾期"
  },
+ "เก็บประวัติของงานนี้ถึง": {
+  "en": "History of this job is kept until",
+  "zh": "此工单的历史记录保留至"
+ },
  "เขียว": {
   "en": "Green",
   "zh": "绿色"
@@ -4226,6 +4414,10 @@
  "เครื่องที่รับซ่อม": {
   "en": "Device",
   "zh": "维修设备"
+ },
+ "เครื่องที่เลือกมาจากหลายบริษัท — เลือกได้ครั้งละ 1 บริษัท": {
+  "en": "The selected devices belong to several companies — choose one company at a time",
+  "zh": "所选设备来自多家公司 — 每次只能选择一家公司"
  },
  "เครื่องนี้ถูกปิดการใช้งาน": {
   "en": "This device is deactivated",
@@ -4503,6 +4695,14 @@
   "en": "Open",
   "zh": "查看"
  },
+ "เปิดดูแล้ว": {
+  "en": "Opened",
+  "zh": "已打开"
+ },
+ "เปิดดูได้ถึงวันที่": {
+  "en": "Available until",
+  "zh": "可查看至"
+ },
  "เปิดเอกสาร": {
   "en": "Open document",
   "zh": "打开文件"
@@ -4611,6 +4811,10 @@
   "en": "Add repair item",
   "zh": "添加维修项目"
  },
+ "เพิ่มรายชื่อคนปิดงาน": {
+  "en": "Add a name to the closer list",
+  "zh": "添加结案人"
+ },
  "เพิ่มรุ่นแล้ว": {
   "en": "Model added",
   "zh": "型号已添加"
@@ -4711,6 +4915,10 @@
   "en": "Job no.",
   "zh": "工单号"
  },
+ "เลขที่งาน / SN / IMEI": {
+  "en": "Job no. / SN / IMEI",
+  "zh": "工单号 / SN / IMEI"
+ },
  "เลขที่งาน / ชื่อ / เบอร์ / IMEI / Serial": {
   "en": "Job no. / name / phone / IMEI / serial",
   "zh": "工单号 / 姓名 / 电话 / IMEI / 序列号"
@@ -4787,6 +4995,10 @@
   "en": "Choose the job these people do; the name and starting permissions are filled in for you",
   "zh": "选择这组人的工作，系统会自动填入名称和初始权限"
  },
+ "เลือกชื่อคนปิดงาน": {
+  "en": "Choose who closed the job",
+  "zh": "选择结案人"
+ },
  "เลือกช่วงในชีต (รวมหัวตารางได้) → Ctrl+C → คลิกช่องด้านล่าง → Ctrl+V แล้วกด": {
   "en": "Select the range in the sheet (header optional) → Ctrl+C → click the box below → Ctrl+V, then press",
   "zh": "在表格中选中区域（可含表头）→ Ctrl+C → 点击下方输入框 → Ctrl+V，然后点击"
@@ -4802,6 +5014,10 @@
  "เลือกทุกงานในหน้านี้": {
   "en": "Select all jobs on this page",
   "zh": "选择本页所有工单"
+ },
+ "เลือกทุกเครื่อง": {
+  "en": "Select all devices",
+  "zh": "选择全部设备"
  },
  "เลือกบริษัท —": {
   "en": "Choose company —",
@@ -4835,6 +5051,10 @@
   "en": "Choosing a lot includes every device in it, ignores the date range and uses the lot's company",
   "zh": "选择批次 = 包含该批次所有设备，不限日期范围，并使用该批次的公司"
  },
+ "เลือกล็อต หรือค้นหาเครื่อง": {
+  "en": "Choose a lot or search for a device",
+  "zh": "请选择批次或搜索设备"
+ },
  "เลือกวิดีโอ": {
   "en": "Choose video",
   "zh": "选择视频"
@@ -4862,6 +5082,10 @@
  "เลือกแล้วระบบติ๊กให้ด้านล่าง ปรับต่อได้ · ยังไม่บันทึกจนกว่าจะกดปุ่มบันทึก": {
   "en": "Choosing one ticks the boxes below; adjust as needed · nothing is saved until you press Save",
   "zh": "选择后会自动勾选下方选项，可继续调整 · 按保存前不会生效"
+ },
+ "เลือกได้ครั้งละไม่เกิน {n} เครื่อง": {
+  "en": "Select at most {n} devices at a time",
+  "zh": "每次最多选择 {n} 台设备"
  },
  "เลือกได้ทีละ 1 ไฟล์": {
   "en": "One file at a time, please",
@@ -4918,6 +5142,10 @@
  "เอกสารต้นทาง": {
   "en": "Source document",
   "zh": "源文件"
+ },
+ "เอกสารที่ส่งออก": {
+  "en": "Export documents",
+  "zh": "导出文件"
  },
  "เอาไฟล์นี้ออก": {
   "en": "Remove this file",
@@ -5043,6 +5271,10 @@
   "en": "change it in the \"Received date\" field above",
   "zh": "可在上方“接收日期”栏修改"
  },
+ "แจ้งมา": {
+  "en": "Reported",
+  "zh": "所报故障"
+ },
  "แดง": {
   "en": "Red",
   "zh": "红色"
@@ -5155,6 +5387,10 @@
   "en": "The form expired or is invalid — reload the page and try again",
   "zh": "表单已过期或无效，请刷新页面后重试"
  },
+ "แยกตามบริษัท": {
+  "en": "By company",
+  "zh": "按公司"
+ },
  "และ": {
   "en": "and",
   "zh": "和"
@@ -5174,6 +5410,10 @@
  "แสดงรหัสผ่าน": {
   "en": "Show password",
   "zh": "显示密码"
+ },
+ "แสดงได้ครั้งละไม่เกิน": {
+  "en": "Maximum shown at once:",
+  "zh": "每次最多显示"
  },
  "โดย": {
   "en": "by",
@@ -5247,6 +5487,10 @@
   "en": "In the document",
   "zh": "文件中"
  },
+ "ใบตรวจรับเครื่อง": {
+  "en": "Device inspection report",
+  "zh": "设备验收单"
+ },
  "ใบราคาของ": {
   "en": "Price list of",
   "zh": "价目表："
@@ -5298,6 +5542,10 @@
  "ให้ผู้ดูแลเพิ่มที่เมนู บริษัท": {
   "en": "Ask an admin to add it under Companies",
   "zh": "请管理员在“公司”菜单中添加"
+ },
+ "ให้ผู้ดูแลเพิ่มรายชื่อคนปิดงานก่อน": {
+  "en": "Ask an administrator to add closer names first",
+  "zh": "请先让管理员添加结案人名单"
  },
  "ให้ผู้ใช้ตั้งรหัสใหม่เองเมื่อเข้าระบบครั้งถัดไป": {
   "en": "Ask the user to set their own password at next sign-in",
@@ -5463,6 +5711,10 @@
   "en": "Name not found?",
   "zh": "找不到名字？"
  },
+ "ไม่พบชื่อคนปิดงาน หรือถูกปิดใช้งานแล้ว": {
+  "en": "Closer not found or disabled",
+  "zh": "找不到该结案人，或已停用"
+ },
  "ไม่พบช่างที่เลือก หรือบัญชีถูกปิดใช้งาน": {
   "en": "Technician not found or the account is disabled",
   "zh": "找不到所选技师或账号已停用"
@@ -5523,6 +5775,10 @@
   "en": "Repair shop \"{v1}\" not found",
   "zh": "未找到维修店“{v1}”"
  },
+ "ไม่พบลิงก์": {
+  "en": "Link not found",
+  "zh": "找不到链接"
+ },
  "ไม่พบลูกค้า": {
   "en": "No customers found",
   "zh": "未找到客户"
@@ -5558,6 +5814,10 @@
  "ไม่พบอุปกรณ์": {
   "en": "Device not found",
   "zh": "未找到设备"
+ },
+ "ไม่พบเครื่องที่ค้นหา": {
+  "en": "No matching devices",
+  "zh": "未找到匹配的设备"
  },
  "ไม่พบเครื่องนี้ในระบบ": {
   "en": "This device is not in the system",
@@ -5686,6 +5946,10 @@
  "ไม่สำเร็จ": {
   "en": "Failed",
   "zh": "失败"
+ },
+ "ไม่เลือกล็อต": {
+  "en": "No lot selected",
+  "zh": "不选批次"
  },
  "ไม่เลือกล็อต — ใช้ช่วงวันที่": {
   "en": "No lot — use the date range",

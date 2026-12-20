@@ -31,7 +31,7 @@ from app.extensions import db
 from app.modules.customers.models import Customer
 from app.modules.devices.models import Device, DeviceIdentifier
 from app.modules.master_data import services as master
-from app.modules.master_data.models import FaultType, QcPerson, RepairShop, RepairStatus
+from app.modules.master_data.models import Closer, FaultType, QcPerson, RepairShop, RepairStatus
 from app.modules.repairs import images, lots, media
 from app.modules.repairs.models import Repair, RepairAttachment, RepairItem, RepairNote, RepairStatusHistory
 from app.modules.users.models import User
@@ -75,6 +75,7 @@ class RepairData:
     conditions: list[str] | None = None
     parts_origin: str | None = None  # ORI / NON
     due_date: date | None = None  # กำหนดส่ง (ว่าง = วันรับ + repair.stale_days)
+    reported: str | None = None  # อาการที่บริษัทแจ้ง เก็บเป็นต้นฉบับตอนรับเครื่อง (None = ใช้ problem_description)
 
 
 def data_from(repair: Repair) -> RepairData:
@@ -263,7 +264,7 @@ def bulk_delete(repair_ids: list[int], actor_id: int) -> tuple[list[str], list[s
 def _touch(repair_id: int, actor_id: int | None) -> None:
     """บันทึกเวลา/ผู้แก้ไขล่าสุดของงาน (หมายเหตุ ไฟล์แนบ ฯลฯ) โดยไม่เปลี่ยน version ของฟอร์ม"""
     db.session.execute(update(Repair).where(Repair.id == repair_id)
-                       .values(updated_at=utcnow(), updated_by_id=actor_id).execution_options(synchronize_session=False))
+                       .values(updated_at=utcnow(), is_updated=utcnow(), updated_by_id=actor_id).execution_options(synchronize_session=False))
 
 
 def _bump(repair: Repair, actor_id: int) -> None:
@@ -347,6 +348,8 @@ def create_repair(customer_id: int, device_id: int, data: RepairData, actor_id: 
     """external_ref = เลขอ้างอิงภายนอก (เช่น Service Number ในเอกสาร PDF) — ใส่ในคำสั่งเดียวกับการสร้างงาน
     เพื่อให้ unique constraint กันการรับเอกสารเดียวกันซ้ำ แม้สองคนกดบันทึกพร้อมกัน"""
     values, items = _clean(data)
+    told = data.problem_description if data.reported is None else data.reported
+    values["reported"] = {"symptom": (told or "").strip() or None, "note": None}
     try:
         return _create_repair(customer_id, device_id, values, items, actor_id, acked, external_ref)
     except IntegrityError as e:
@@ -437,8 +440,17 @@ def assign_technician(repair_id: int, technician_id: int | None, version: int, a
     return repair
 
 
+def _closer(closer_id: int | None) -> Closer | None:
+    if not closer_id:
+        return None
+    closer = db.session.get(Closer, closer_id)
+    if closer is None or not closer.is_active:
+        raise ValidationError("ไม่พบชื่อคนปิดงาน หรือถูกปิดใช้งานแล้ว", field="closer_id")
+    return closer
+
+
 def change_status(repair_id: int, to_status_id: int, note: str | None, version: int, actor_id: int,
-                  can_approve: bool) -> Repair:
+                  can_approve: bool, closer_id: int | None = None) -> Repair:
     note = _text(note, 500, "หมายเหตุ", "note")
     with transaction():
         repair = _locked(repair_id, version)
@@ -456,11 +468,15 @@ def change_status(repair_id: int, to_status_id: int, note: str | None, version: 
                 raise ValidationError("กรุณาระบุเหตุผลที่เปิดงานอีกครั้ง", field="note")
         if current.is_closed and target.is_closed and not can_approve:
             raise PermissionDenied("เปลี่ยนผลของงานที่ปิดแล้วได้เฉพาะผู้มีสิทธิ์อนุมัติ")
+        closer = _closer(closer_id) if target.is_closed else None
         now = utcnow()
         repair.status_id = target.id
         repair.status = target
         repair.status_changed_at = now
         repair.closed_at = now if target.is_closed else None
+        if closer is not None or not target.is_closed:  # เปิดงานอีกครั้ง → ล้างคนปิดงาน (ของเดิมอยู่ในประวัติ)
+            repair.closer_id = closer.id if closer else None
+            repair.closer = closer
         if target.is_closed and not current.is_closed:
             lots.add(repair, lots.OUT)  # ล็อตส่งคืน (หลังบ้าน)
         elif reopening:
@@ -469,7 +485,8 @@ def change_status(repair_id: int, to_status_id: int, note: str | None, version: 
         db.session.add(RepairStatusHistory(repair_id=repair.id, from_status_id=current.id, to_status_id=target.id,
                                            changed_by_id=actor_id, changed_at=now, note=note))
         audit.log(AuditAction.STATUS_CHANGE, "repair", repair.id, before={"status": current.code},
-                  after={"status": target.code, "note": note}, actor_id=actor_id, only_changes=False,
+                  after={"status": target.code, "note": note} | ({"closer": closer.name} if closer else {}),
+                  actor_id=actor_id, only_changes=False,
                   summary=f"{repair.repair_code}: {current.name} → {target.name}"
                           + (" (เปิดงานอีกครั้ง)" if reopening else ""))
     return repair
@@ -479,7 +496,7 @@ BULK_CLOSE_MAX = 500
 
 
 def bulk_close(repair_ids: list[int], to_status_id: int, note: str | None, actor_id: int,
-               can_approve: bool) -> tuple[list[str], list[str]]:
+               can_approve: bool, closer_id: int | None = None) -> tuple[list[str], list[str]]:
     """ปิดงานหลายงานพร้อมกัน (จากรายการงานซ่อม) → (เลขงานที่ปิดแล้ว, ข้อความงานที่ปิดไม่ได้)
 
     แต่ละงานบันทึกแยกกัน (ประวัติสถานะ / audit / ล็อตส่งคืนเหมือนปิดทีละงาน) — งานที่ปิดอยู่แล้วข้าม
@@ -487,6 +504,7 @@ def bulk_close(repair_ids: list[int], to_status_id: int, note: str | None, actor
     target = db.session.get(RepairStatus, to_status_id or 0)
     if target is None or not target.is_active or not target.is_closed:
         raise ValidationError("กรุณาเลือกผลการปิดงาน", field="status_id")
+    _closer(closer_id)
     ids = list(dict.fromkeys(int(i) for i in repair_ids))
     if not ids:
         raise ValidationError("ยังไม่ได้เลือกงาน")
@@ -504,7 +522,7 @@ def bulk_close(repair_ids: list[int], to_status_id: int, note: str | None, actor
             problems.append(f"{repair.repair_code}: ปิดงานอยู่แล้ว")
             continue
         try:
-            change_status(rid, target.id, note, repair.version, actor_id, can_approve)
+            change_status(rid, target.id, note, repair.version, actor_id, can_approve, closer_id)
             done.append(repair.repair_code)
         except ServiceError as e:
             problems.append(f"{repair.repair_code}: {e.message}")
@@ -728,7 +746,7 @@ def delete_attachment(repair_id: int, attachment_id: int, actor_id: int) -> None
         att.deleted_at = utcnow()
         _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         att.deleted_by_id = actor_id
-        audit.log(AuditAction.DELETE, "repair_attachment", att.id, before={"repair_id": repair_id,
+        audit.log(AuditAction.DELETE, "repair_attachment", repair_id, before={"repair_id": repair_id, "attachment_id": att.id,
                   "original_name": att.original_name}, actor_id=actor_id, only_changes=False,
                   summary=f"ลบรูปของงานซ่อม #{repair_id}")
 

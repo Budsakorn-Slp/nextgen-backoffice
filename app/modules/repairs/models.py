@@ -11,7 +11,7 @@ from app.core.timeutil import utcnow
 from app.extensions import db
 from app.modules.customers.models import Customer
 from app.modules.devices.models import Device
-from app.modules.master_data.models import FaultType, QcPerson, RepairShop, RepairStatus
+from app.modules.master_data.models import Closer, FaultType, QcPerson, RepairShop, RepairStatus
 from app.modules.users.models import User
 
 
@@ -25,6 +25,7 @@ class Repair(TimestampMixin, db.Model):
         Index("ix_repairs_active_received", "is_active", "received_at"),  # รายการงานซ่อม (ล่าสุดก่อน)
         Index("ix_repairs_active_status", "is_active", "status_id"),  # ตัวเลขบนแท็บสถานะ
         Index("ix_repairs_created_at", "created_at"),  # ประวัติการรับเครื่องรายวัน
+        Index("ix_repairs_status_is_updated", "status_id", "is_updated"),  # หา log ที่พ้นกำหนดเก็บ
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -47,14 +48,19 @@ class Repair(TimestampMixin, db.Model):
     status_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repair_statuses.id"), nullable=False)
     status_changed_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
     closed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    closer_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("closers.id"), index=True)  # คนปิดงาน (เลือกตอนปิด)
     estimated_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     actual_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     external_ref: Mapped[str | None] = mapped_column(String(100), unique=True)  # External ID จาก Google Sheets
+    # ต้นฉบับที่บริษัทแจ้งตอนส่งเครื่อง {"symptom", "note"} — บันทึกครั้งเดียวตอนรับเครื่อง แก้งานทีหลังไม่เปลี่ยน
+    reported: Mapped[dict | None] = mapped_column(JSON)
     source_doc: Mapped[dict | None] = mapped_column(JSON)  # ข้อมูลที่อ่านจากเอกสารต้นทาง (แบบฟอร์มส่งมอบ PDF)
     # นำเข้ามาในชุดไหน (รับหลายเครื่องจาก Sheet / CSV) — ว่าง = รับทีละเครื่อง
     import_batch_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("import_batches.id"), index=True)
     import_batch: Mapped[ImportBatch | None] = relationship(lazy="select")
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # เวลาอัปเดตล่าสุดของงาน (ข้อมูล สถานะ ราคา หมายเหตุ รูป) — ใช้นับอายุ log 6 เดือน ดู log_retention.py
+    is_updated: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow, onupdate=utcnow)
     created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     # ลบแบบซ่อน (soft delete): is_active=false = ลบแล้ว ไม่แสดงในรายการ (ค้นหาเจอ) กู้คืนไม่ได้
@@ -70,6 +76,7 @@ class Repair(TimestampMixin, db.Model):
     repair_shop: Mapped[RepairShop | None] = relationship(lazy="joined")
     technician: Mapped[User | None] = relationship(foreign_keys=[technician_id], lazy="joined")
     qc: Mapped[QcPerson | None] = relationship(lazy="joined")
+    closer: Mapped[Closer | None] = relationship(lazy="select")
     received_by: Mapped[User] = relationship(foreign_keys=[received_by_id], lazy="select")
     updated_by: Mapped[User | None] = relationship(foreign_keys=[updated_by_id], lazy="select")
     deleted_by: Mapped[User | None] = relationship(foreign_keys=[deleted_by_id], lazy="select")
@@ -255,3 +262,23 @@ class LotItem(db.Model):
     added_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
 
     lot: Mapped[Lot] = relationship(lazy="joined")
+
+
+class ShareLink(db.Model):
+    """ลิงก์ใบตรวจรับเครื่องที่ส่งให้บริษัทเปิดดูโดยไม่ต้องเข้าสู่ระบบ (อ่านอย่างเดียว หมดอายุ / ยกเลิกได้)"""
+
+    __tablename__ = "share_links"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    nonce: Mapped[str] = mapped_column(String(32), nullable=False)  # ใช้คู่กับลายเซ็นใน URL
+    customer_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("customers.id"), nullable=False, index=True)
+    repair_ids: Mapped[list] = mapped_column(JSON, nullable=False)  # เห็นเฉพาะงานเหล่านี้
+    title: Mapped[str | None] = mapped_column(String(100))  # ชื่อล็อตของบริษัท
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_viewed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    created_by_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+
+    customer: Mapped[Customer] = relationship(lazy="joined")

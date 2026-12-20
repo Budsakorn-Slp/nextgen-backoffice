@@ -50,12 +50,12 @@
   {% set view_kind = (request.view_args or {}).get('kind') %}
   {# หน้าที่มีเมนูของตัวเอง ไม่ให้เมนูหมวดใหญ่ active ซ้ำ #}
   {% set intake_pages = ['repairs.create', 'repairs.import_sheet'] %}
-  {% set summary_pages = ['repairs.summary_page'] %}
-  {% set own_page = request.endpoint in ['customers.companies', 'master_data.price_list', 'master_data.price_item'] + summary_pages or view_kind == 'qc' or request.endpoint in intake_pages %}
+  {% set summary_pages = ['repairs.summary_page', 'repairs.intake_report_page'] %}
+  {% set own_page = request.endpoint in ['customers.companies', 'master_data.price_list', 'master_data.price_item'] + summary_pages or view_kind in ['qc', 'closer'] or request.endpoint in intake_pages %}
   {% set collapsed = request.cookies.get('sb_collapsed') == '1' %}
   {% macro nav_link(item) -%}
     {% set endpoint, icon, label, module, action, args = item %}
-    {% if args %}{% set active = request.endpoint == endpoint and view_kind == args.kind %}
+    {% if args %}{% set active = request.endpoint == endpoint and view_kind in ['qc', 'closer'] %}
     {% elif endpoint == 'customers.companies' %}{% set active = request.endpoint == endpoint %}
     {% elif endpoint.startswith('home.') or endpoint.startswith('settings.') %}{% set active = request.endpoint == endpoint %}
     {% elif endpoint == 'master_data.price_list' %}{% set active = request.endpoint in ['master_data.price_list', 'master_data.price_item'] %}

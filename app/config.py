@@ -125,6 +125,7 @@ class TestingConfig(BaseConfig):
     ARGON2_MEMORY_COST = 8192
     ARGON2_PARALLELISM = 1
     STORAGE_BACKEND = "local"
+    LOG_PURGE_AUTO = False  # ทดสอบเรียก purge เอง
 
 
 class ProductionConfig(BaseConfig):

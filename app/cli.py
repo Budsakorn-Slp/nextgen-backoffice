@@ -4,6 +4,7 @@
     flask users create-superadmin           สร้างผู้ดูแลระบบสูงสุด (ถามรหัสผ่านแบบซ่อน)
     flask master-data load-prices FILE      นำเข้าตารางราคาซ่อม (CSV: รายการ × รุ่น)
     flask storage check                     ทดสอบการเชื่อมต่อ storage (อัปโหลด/อ่าน/ลบไฟล์ทดสอบ)
+    flask logs purge [--yes]                ลบ log งานซ่อมที่พ้น 6 เดือนหลังซ่อมสำเร็จ (ไม่ใส่ --yes = ดูจำนวน)
     flask data export FILE                  ส่งออกข้อมูลตั้งต้น (บริษัท, QC, ผู้ใช้, ใบราคา ...) ไม่รวมเครื่อง/งานซ่อม/log
     flask data restore FILE --yes           นำข้อมูลที่ export ไว้เข้าเครื่องใหม่ (แทนที่ตารางข้อมูลตั้งต้นทั้งหมด)
 """
@@ -22,6 +23,7 @@ users_cli = AppGroup("users", help="จัดการผู้ใช้")
 storage_cli = AppGroup("storage", help="ตรวจสอบ storage")
 master_cli = AppGroup("master-data", help="ข้อมูลหลัก")
 data_cli = AppGroup("data", help="ย้ายข้อมูลตั้งต้นระหว่างเครื่อง")
+logs_cli = AppGroup("logs", help="อายุ log ของงานซ่อม")
 lots_cli = AppGroup("lots", help="ล็อตรับเข้า / ส่งคืน (หลังบ้าน)")
 
 
@@ -122,7 +124,7 @@ DATA_TABLES = [
 ]
 JOB_TABLES = ["devices", "repairs"]
 # ตารางที่เพิ่มทีหลัง: ไฟล์เก่าไม่มี → ข้าม (คงค่าที่ระบบสร้างไว้) แทนที่จะปฏิเสธทั้งไฟล์
-OPTIONAL_TABLES = ["issuer_companies"]
+OPTIONAL_TABLES = ["issuer_companies", "closers"]
 
 
 def _encode(value):
@@ -279,6 +281,24 @@ def data_restore(path: str, yes: bool, if_empty: bool) -> None:
     click.echo(", ".join(f"{n} {len(t['rows'])}" for n, t in data["tables"].items()))
 
 
+@logs_cli.command("purge")
+@click.option("--yes", is_flag=True, help="ลบจริง (ไม่ใส่ = แสดงจำนวนเท่านั้น)")
+def logs_purge(yes: bool) -> None:
+    """ลบ log ของงานที่ซ่อมสำเร็จเกิน 6 เดือน (เว็บทำให้เองวันละครั้ง)"""
+    from app.modules.repairs import log_retention
+
+    if not yes:
+        click.echo(f"พ้นกำหนด {log_retention.due_count()} งาน — ใส่ --yes เพื่อลบ log ถาวร")
+        return
+    jobs = logs = 0
+    while True:
+        j, n = log_retention.purge()
+        if not j:
+            break
+        jobs, logs = jobs + j, logs + n
+    click.echo(f"ลบ log ของ {jobs} งาน ({logs} รายการ)")
+
+
 @lots_cli.command("close")
 @click.option("--today", is_flag=True, help="ตัดล็อตของวันนี้ด้วย (ปกติตัดเฉพาะล็อตที่พ้นวันแล้ว)")
 def lots_close(today: bool) -> None:
@@ -317,6 +337,7 @@ def lots_trace(code: str) -> None:
 
 def register_cli(app: Flask) -> None:
     app.cli.add_command(data_cli)
+    app.cli.add_command(logs_cli)
     app.cli.add_command(lots_cli)
     app.cli.add_command(master_cli)
     app.cli.add_command(rbac_cli)

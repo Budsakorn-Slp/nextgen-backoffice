@@ -141,6 +141,10 @@
     <select class="form-select form-select-sm w-auto" name="status_id" aria-label="{{ _('ผลการปิดงาน') }}" required>
       {% for s in closers %}<option value="{{ s.id }}">{{ _(s.name) }}</option>{% endfor %}
     </select>
+    {% if closer_people %}<select class="form-select form-select-sm w-auto" name="closer_id" aria-label="{{ _('คนปิดงาน') }}">
+      <option value="">{{ _('คนปิดงาน') }} —</option>
+      {% for p in closer_people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+    </select>{% endif %}
     <input class="form-control form-control-sm bulk-note" name="note" maxlength="500" placeholder="{{ _('หมายเหตุปิดงาน (ถ้ามี)') }}" aria-label="{{ _('หมายเหตุปิดงาน') }}">
     <button class="btn btn-sm btn-success" type="submit" disabled data-bulk-submit
             data-confirm-submit="{{ _('ยืนยันปิดงานที่เลือก? แต่ละงานจะถูกบันทึกประวัติการปิดงาน') }}"><i class="bi bi-check2-circle"></i> {{ _('ปิดงานที่เลือก') }}</button>
@@ -202,7 +206,7 @@
           <td data-label="Action" class="text-nowrap text-center row-actions"><div>
             {% if not r.is_deleted %}
             {% if can_edit and (not r.is_closed or can('repairs', 'approve')) %}
-            <a class="btn btn-sm btn-light" href="{{ url_for('repairs.edit', repair_id=r.id) }}" title="{{ _('แก้ไข') }}"
+            <a class="btn btn-sm btn-light" href="{{ url_for('repairs.detail', repair_id=r.id) }}" title="{{ _('แก้ไข') }}"
                aria-label="{{ _('แก้ไข') }} {{ r.repair_code }}"><i class="bi bi-pencil"></i></a>
             {% endif %}
             {% if can_del %}
