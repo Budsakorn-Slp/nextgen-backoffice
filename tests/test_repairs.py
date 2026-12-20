@@ -172,14 +172,17 @@ def test_due_date(ctx, setup):
     from datetime import date as _d
     from app.modules.repairs.filters import base_stmt, overdue_clause
     r = _create(setup)
-    assert rs.due_date(r, 7) == r.received_at.date() + timedelta(days=7) or rs.due_date(r, 7) >= r.received_at.date()
+    assert r.due_date is None  # ไม่มีค่าเริ่มต้น
     with pytest.raises(ValidationError):
         rs.update_repair(r.id, RepairData(problem_description="จอแตก", received_at=r.received_at,
                                           due_date=_d(2000, 1, 1)), r.version, setup["user"], True)
     db.session.rollback()
-    overdue = lambda: db.session.execute(base_stmt().where(overdue_clause(7))).unique().scalars().all()  # noqa: E731
+    overdue = lambda: db.session.execute(base_stmt().where(overdue_clause())).unique().scalars().all()  # noqa: E731
     assert overdue() == []
     r.received_at = utcnow() - timedelta(days=30)
+    db.session.commit()
+    assert overdue() == []  # รับนานแล้วแต่ไม่ได้ตั้งกำหนดส่ง
+    r.due_date = (utcnow() - timedelta(days=3)).date()
     db.session.commit()
     assert [x.id for x in overdue()] == [r.id]
     r.due_date = (utcnow() + timedelta(days=3)).date()  # ขยายกำหนดส่ง → ไม่เกินกำหนดแล้ว

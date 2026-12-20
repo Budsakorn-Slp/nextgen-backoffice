@@ -50,13 +50,13 @@ def _overview():
         func.count(Repair.id),
         func.sum(case((RepairStatus.code == REPAIRING, 1), else_=0)),
         func.sum(case((and_(open_, RepairStatus.code != REPAIRING), 1), else_=0)),
-        func.sum(case((and_(open_, overdue_clause(stale_days)), 1), else_=0)),
+        func.sum(case((and_(open_, overdue_clause()), 1), else_=0)),
         func.sum(case((RepairStatus.is_closed.is_(True), 1), else_=0)),
     )
     row = db.session.execute(scoped.with_only_columns(*sums).order_by(None)).one()
     counts = dict(zip(TABS, (int(v or 0) for v in row)))
 
-    stmt = apply_tab(scoped, tab, stale_days)
+    stmt = apply_tab(scoped, tab)
     from sqlalchemy.orm import joinedload
 
     from app.modules.customers.services import companies
@@ -71,7 +71,7 @@ def _overview():
     every = replace(f, customer_id=None).apply(base_stmt(), current_user.id, stale_days).where(Repair.is_active.is_(True))
     per = {r[0]: dict(zip(TABS, (int(v or 0) for v in r[1:]))) for r in db.session.execute(
         every.with_only_columns(Repair.customer_id, *sums).order_by(None).group_by(Repair.customer_id))}
-    board = services.company_board(scoped, stale_days) if view == "board" else None
+    board = services.company_board(scoped) if view == "board" else None
     files = services.job_counts([r.id for r in pagination.items]) if view == "cards" else {}
     company_tabs = sorted(((c, per.get(c.id, {}).get(tab, 0)) for c in company_list if c.id in per or c.id == f.customer_id),
                           key=lambda x: (-x[1], x[0].full_name))

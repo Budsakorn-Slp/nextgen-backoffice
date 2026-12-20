@@ -220,10 +220,9 @@
         <dt>QC</dt><dd>{{ repair.qc.name if repair.qc else '-' }}</dd>
         {% if repair.is_closed %}<dt>{{ _('คนปิดงาน') }}</dt><dd>{{ repair.closer.name if repair.closer else '-' }}</dd>{% endif %}
         <dt>{{ _('กำหนดส่ง') }}</dt><dd>
-          {% set late = not repair.is_closed and due < today %}
-          <span class="{{ 'ov-late' if late }}">{{ due | thai_date }}{% if late %} · {{ _('เกินกำหนด') }}{% endif %}</span>
-          {% if not repair.due_date %}<span class="text-secondary small">({{ _('ค่าเริ่มต้น') }})</span>{% endif %}
-          {% if editable %}<a class="small ms-1" href="{{ url_for('repairs.edit', repair_id=repair.id) }}#due"><i class="bi bi-pencil"></i> {{ _('แก้') }}</a>{% endif %}
+          {% set due = repair.due_date %}{% set late = due and not repair.is_closed and due < today %}
+          <span class="{{ 'ov-late' if late }}">{{ due | thai_date if due else '-' }}{% if late %} · {{ _('เกินกำหนด') }}{% endif %}</span>
+          {% if editable %}<a class="small ms-1" href="{{ url_for('repairs.edit', repair_id=repair.id) }}#due"><i class="bi bi-pencil"></i> {{ _('แก้') if due else _('กำหนดวัน') }}</a>{% endif %}
         </dd>
         {% if imported %}
         <dt>{{ _('อุปกรณ์ที่ให้มา') }}</dt><dd>{{ repair.accessories or '-' }}</dd>

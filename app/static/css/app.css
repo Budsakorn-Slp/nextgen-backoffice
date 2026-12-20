@@ -421,9 +421,13 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 
 /* แก้ราคาทีละรายการ */
 .price-row { display: flex; align-items: center; gap: .75rem; }
-.price-model { flex: 1 1 auto; margin: 0; }
+.price-model { flex: 0 0 11rem; margin: 0; }
 .price-edit { width: 8rem; flex: 0 0 8rem; }
 .price-del { width: 2.25rem; flex: 0 0 2.25rem; }
+.price-row.is-changed { background: #fff7ed; }
+.price-was { color: #9a4a06; }
+.price-save { position: sticky; bottom: 0; z-index: 5; background: var(--app-surface); border-radius: 0 0 var(--bs-card-border-radius) var(--bs-card-border-radius); }
+@media (max-width: 575.98px) { .price-model { flex: 1 1 auto; } .price-edit { width: 7rem; flex-basis: 7rem; } .price-row { flex-wrap: wrap; } .price-was { flex: 0 0 100%; text-align: right; } }
 .history-text { overflow-wrap: anywhere; }
 
 /* ตารางที่กลายเป็นการ์ดบนมือถือ (ใส่ data-label ที่ <td>) */

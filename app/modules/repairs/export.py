@@ -28,12 +28,8 @@ def _detail(r: Repair) -> str:
     return "\n".join(x for x in (f"พบ: {found}" if found else "", items) if x)
 
 
-def _due(r: Repair, stale_days: int) -> str:
-    if r.closed_at:
-        return ""
-    from datetime import timedelta
-    due = r.due_date or (to_local(r.received_at).date() + timedelta(days=stale_days))
-    return format_thai_date(due)
+def _due(r: Repair, _stale_days: int) -> str:
+    return format_thai_date(r.due_date) if r.due_date and not r.closed_at else ""
 
 
 # template เดียวของรายการงานซ่อม — CSV / Google Sheet / PDF ใช้คอลัมน์ชุดเดียวกัน

@@ -95,7 +95,7 @@ def my_login_count(user_id: int, days: int = 30) -> int:
 
 
 # ---------------------------------------------------------------- ภาพรวมแบบการ์ด (แอดมินสูงสุด)
-def company_board(stmt, stale_days: int) -> dict[str, list[dict]]:
+def company_board(stmt) -> dict[str, list[dict]]:
     """การ์ดบริษัทแยกคอลัมน์ตามกลุ่มสถานะ {"waiting" | "repairing" | "done": [การ์ด]} — บริษัทที่มีงานมากอยู่บน
 
     stmt = รายการงานตามตัวกรองของหน้า (join สถานะ/บริษัทแล้ว)
@@ -109,7 +109,7 @@ def company_board(stmt, stale_days: int) -> dict[str, list[dict]]:
              .correlate(Repair).scalar_subquery())
     rows = db.session.execute(stmt.with_only_columns(
         Repair.customer_id, Repair.status_id, Repair.qc_id, func.count(Repair.id),
-        func.sum(case((RepairStatus.is_closed.is_(False) & overdue_clause(stale_days), 1), else_=0)),
+        func.sum(case((RepairStatus.is_closed.is_(False) & overdue_clause(), 1), else_=0)),
         func.sum(func.coalesce(Repair.actual_price, Repair.estimated_price, items)),  # เหมือน export.final_price
         func.max(Repair.is_updated),
     ).order_by(None).group_by(Repair.customer_id, Repair.status_id, Repair.qc_id)).all()

@@ -38,7 +38,7 @@ class Repair(TimestampMixin, db.Model):
     accessories: Mapped[str | None] = mapped_column(String(500))
     condition_note: Mapped[str | None] = mapped_column(Text)
     battery_health: Mapped[int | None] = mapped_column(SmallInteger)  # SOH % ตอนรับเครื่อง
-    due_date: Mapped[date | None] = mapped_column(Date)  # กำหนดส่งที่ตั้งเอง (ว่าง = วันรับ + repair.stale_days)
+    due_date: Mapped[date | None] = mapped_column(Date)  # กำหนดส่งที่ตั้งเอง (ว่าง = ไม่กำหนด)
     parts_origin: Mapped[str | None] = mapped_column(String(3))  # ORI = อะไหล่แท้เดิม / NON = เคยเปลี่ยน/ไม่แท้
     conditions: Mapped[list | None] = mapped_column(JSON)  # สภาพที่ตรวจพบ (ชื่อ ณ วันรับ)
     received_by_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)

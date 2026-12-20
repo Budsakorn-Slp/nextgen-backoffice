@@ -252,7 +252,7 @@ def price_item(fault_id: int):
     brand_id = _brand(brands)
     company, companies = _price_company()
     customer_id = company.id if company else None
-    form = FlaskForm()
+    form, raw = FlaskForm(), {}
     if request.method == "POST":
         if not can("price_list", "edit"):
             abort(403)
@@ -272,6 +272,7 @@ def price_item(fault_id: int):
     models = list(reversed(services.models(brand_id, active_only=True))) if brand_id else []
     return render_template("master_data/price_item.html", fault=fault, brands=brands, brand_id=brand_id,
                            models=models, current=services.prices_for_fault(fault.id, customer_id), form=form,
+                           typed=raw,  # บันทึกไม่ผ่าน → คงค่าที่พิมพ์ไว้
                            history=services.price_history(fault.id), company=company, companies=companies)
 
 

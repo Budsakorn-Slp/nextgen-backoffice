@@ -113,7 +113,7 @@ def test_dd_01_due_date_and_parts_origin_via_edit(app, client, job):
     with app.app_context():
         rep = db.session.get(Repair, rid)
         assert rep.due_date is None and rep.parts_origin == "ORI"  # ไม่ส่งช่อง ORI/NON = คงค่าเดิม
-        assert rs.due_date(rep, 7) == to_local(rep.received_at).date() + timedelta(days=7)
+        assert rep.due_date is None  # ไม่มีค่าเริ่มต้น
     # ผู้ดูแล/ร้าน/QC ที่ถูกปิดใช้งาน ยังแสดงในหน้าแก้ไขของงานเดิม
     with app.app_context():
         shop = rep.repair_shop

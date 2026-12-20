@@ -125,7 +125,7 @@ def _data_priced(form: RepairForm, repair=None) -> RepairData:
 
 
 def _due_date(repair=None):
-    """ช่องกำหนดส่ง (YYYY-MM-DD) — ไม่ได้ส่งมา = คงค่าเดิม, ว่าง = ใช้ค่าเริ่มต้น (วันรับ + วันค้างนาน)"""
+    """ช่องกำหนดส่ง (YYYY-MM-DD) — ไม่ได้ส่งมา = คงค่าเดิม, ว่าง = ไม่กำหนด"""
     if "due_date" not in request.form:
         return repair.due_date if repair else None
     text = (request.form.get("due_date") or "").strip()
@@ -374,7 +374,7 @@ def _export_query():
     stmt = f.apply(base_stmt(), current_user.id, stale_days).where(Repair.is_active.is_(True))  # ไม่ส่งออกงานที่ลบ
     tab = request.args.get("tab")
     if tab in TABS:
-        stmt = apply_tab(stmt, tab, stale_days)
+        stmt = apply_tab(stmt, tab)
     stmt = f.order(stmt).limit(export.MAX_EXPORT_ROWS + 1)
     return f, list(db.session.execute(stmt).unique().scalars())
 
@@ -1076,7 +1076,7 @@ def detail(repair_id: int):
         doc_compare=pdf_import.compare(repair) if repair.source_doc else [], doc_labels=handover_pdf.LABELS,
         items_total=services.total_items(repair.items), final_price=export.final_price(repair), form=FlaskForm(),
         can_approve=can("repairs", "approve"), max_mb=current_app.config["UPLOAD_MAX_BYTES"] // (1024 * 1024),
-        due=services.due_date(repair, settings_services.get("repair.stale_days")), today=local_today(),
+        today=local_today(),
         close_media=services.media_count(repair.id, "CLOSE"), techs=_techs(repair),
         closer_people=master.named_list("closer", active_only=True),
         log_until=log_retention.expires_at(repair), now=utcnow(),
@@ -1118,7 +1118,6 @@ def edit(repair_id: int):
     ctx = _form_context(repair.device, repair)
     ctx["due_value"] = request.form.get("due_date", "") if request.method == "POST" else (
         repair.due_date.isoformat() if repair.due_date else "")
-    ctx["due_default"] = to_local(repair.received_at).date() + timedelta(days=settings_services.get("repair.stale_days"))
     return render_template("repairs/form.html", form=form, customer=repair.customer, devices=[repair.device],
                            device=repair.device, repair=repair, warning=None, accessories=accessories,
                            **_symptom_state(repair, repair.device, ctx["faults"]), **ctx), status

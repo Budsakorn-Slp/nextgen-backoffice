@@ -111,6 +111,7 @@ class BaseConfig:
 
 class DevelopmentConfig(BaseConfig):
     DEBUG = True
+    TEMPLATES_AUTO_RELOAD = True  # `flask run` ปิด debug ทิ้ง ทำให้หน้าเว็บที่แก้ไม่ขึ้นจนกว่าจะเปิดเซิร์ฟเวอร์ใหม่
     SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE", False)
 
 

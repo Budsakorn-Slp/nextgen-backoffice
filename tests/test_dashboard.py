@@ -46,6 +46,8 @@ def jobs(app, super_admin, staff):
                                  super_admin, None)
             ids.append(r.id)
             values = {"status_id": _status(code).id, "received_at": now - timedelta(days=age, minutes=5)}
+            if age >= 10:
+                values["due_date"] = (now - timedelta(days=2)).date()
             if closed_age is not None:
                 values["closed_at"] = now - timedelta(days=closed_age)
             db.session.execute(update(Repair).where(Repair.id == r.id).values(**values))
@@ -126,7 +128,7 @@ def test_overview_tabs_counts_and_search(client, jobs):
     assert ">MENU<" in html and ">ADMINISTRATION<" not in html and 'href="/users"' not in html  # เมนูตามสิทธิ์
     nums = re.findall(r'<div class="ov-stat-num">(\d+)</div>', html)
     assert nums == ["6", "3", "2", "1"]  # ทั้งหมด / รอดำเนินการ / ซ่อมเสร็จ / กำลังซ่อม
-    assert '<span class="ov-tab-count">2</span>' in html  # เกินกำหนด (ค้างเกิน 7 วัน) ในเมนูสถานะ
+    assert '<span class="ov-tab-count">2</span>' in html  # เกินกำหนดส่งที่ตั้งไว้ ในเมนูสถานะ
     codes = lambda h: set(re.findall(r'class="ov-code stretched-link"[^>]*>([^<]+)<', h))  # noqa: E731
     with client.application.app_context():
         code = {r.id: r.repair_code for r in db.session.execute(select(Repair)).scalars()}

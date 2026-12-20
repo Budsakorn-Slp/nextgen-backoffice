@@ -543,6 +543,10 @@
   "en": "Opening the Excel file…",
   "zh": "正在打开 Excel 文件…"
  },
+ "กำหนดวัน": {
+  "en": "Set date",
+  "zh": "设置日期"
+ },
  "กำหนดว่าแต่ละบทบาททำอะไรได้บ้างในแต่ละโมดูล": {
   "en": "Define what each role can do in each module",
   "zh": "设置每个角色在各模块中可执行的操作"
@@ -1919,6 +1923,10 @@
   "en": "Technician saved",
   "zh": "已保存接手技师"
  },
+ "บันทึกทั้งหมด": {
+  "en": "Save all",
+  "zh": "全部保存"
+ },
  "บันทึกบทบาทและสิทธิ์แล้ว": {
   "en": "Role and permissions saved",
   "zh": "角色与权限已保存"
@@ -2366,6 +2374,10 @@
  "พิมพ์ชื่อรุ่น": {
   "en": "Type model name",
   "zh": "输入型号名称"
+ },
+ "พิมพ์ราคาที่ต้องการแก้ให้ครบ แล้วกดบันทึกทั้งหมดครั้งเดียว · ช่องว่าง = ไม่มีราคา": {
+  "en": "Enter all the prices you want to change, then save once · Blank = no price",
+  "zh": "填写所有要修改的价格后一次保存 · 留空 = 无价格"
  },
  "พิมพ์แบบย่อได้ เช่น 15Pro Max, 16 PLUS — ต้องตรงกับรุ่นในข้อมูลหลัก": {
   "en": "Short forms OK, e.g. 15Pro Max, 16 PLUS — must match a model in master data",
@@ -3022,10 +3034,6 @@
  "ราคาตามรุ่น (บาท)": {
   "en": "Price per model (THB)",
   "zh": "按型号价格（泰铢）"
- },
- "ราคาตามรุ่น · แก้หรือลบได้ ระบบบันทึกประวัติทุกครั้ง": {
-  "en": "Price per model · editable or removable, every change is logged",
-  "zh": "按型号定价 · 可修改或删除，每次都有记录"
  },
  "ราคาตามใบราคาของรุ่นนี้": {
   "en": "Prices from this model's price list",
@@ -3706,10 +3714,6 @@
  "ว่าง": {
   "en": "Empty",
   "zh": "空"
- },
- "ว่าง = ตามค่าเริ่มต้น": {
-  "en": "Blank = default",
-  "zh": "留空 = 默认"
  },
  "ว่าง = เวลาที่กดนำเข้า": {
   "en": "Blank = time of import",
@@ -4519,6 +4523,10 @@
   "en": "e.g. the company's repair form, fault / damage photos, error screens — multiple allowed",
   "zh": "例如 公司送修单、故障 / 损坏照片、错误提示画面 — 可上传多张"
  },
+ "เดิม": {
+  "en": "Was",
+  "zh": "原价"
+ },
  "เติมจากหัวชีตให้แล้ว แก้ได้": {
   "en": "Filled in from the sheet title — you can edit it",
   "zh": "已根据表格标题填写，可修改"
@@ -5115,6 +5123,10 @@
   "en": "May be blank (with a warning) · put 2 IMEIs in one cell separated by /",
   "zh": "可留空（会有提醒）· 两个 IMEI 可放同一格，用 / 分隔"
  },
+ "เว้นว่างได้ = ไม่กำหนดวันส่ง": {
+  "en": "Leave blank for no due date",
+  "zh": "留空 = 不设交付日期"
+ },
  "เสร็จแล้ว": {
   "en": "Done",
   "zh": "已完成"
@@ -5154,6 +5166,10 @@
  "แก้": {
   "en": "Edit",
   "zh": "修改"
+ },
+ "แก้ {n} รุ่น ยังไม่บันทึก": {
+  "en": "{n} models changed, not saved",
+  "zh": "已修改 {n} 个型号，尚未保存"
  },
  "แก้/ลบได้เฉพาะหมายเหตุของตัวเอง": {
   "en": "You can only edit/delete your own notes",

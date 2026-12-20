@@ -11,7 +11,7 @@ import io
 import logging
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import Decimal
 
 from flask import current_app
@@ -74,7 +74,7 @@ class RepairData:
     battery_health: str | int | None = None
     conditions: list[str] | None = None
     parts_origin: str | None = None  # ORI / NON
-    due_date: date | None = None  # กำหนดส่ง (ว่าง = วันรับ + repair.stale_days)
+    due_date: date | None = None  # กำหนดส่ง (ว่าง = ไม่กำหนด)
     reported: str | None = None  # อาการที่บริษัทแจ้ง เก็บเป็นต้นฉบับตอนรับเครื่อง (None = ใช้ problem_description)
 
 
@@ -322,11 +322,6 @@ def notes(repair_id: int) -> list[RepairNote]:
         select(RepairNote).where(RepairNote.repair_id == repair_id, RepairNote.deleted_at.is_(None))
         .order_by(RepairNote.id.desc())
     ).unique().scalars())
-
-
-def due_date(repair: Repair, stale_days: int) -> date:
-    """กำหนดส่ง: ที่ตั้งไว้ในงาน หรือ วันรับเครื่อง + จำนวนวันค้างนาน (ตั้งค่าระบบ)"""
-    return repair.due_date or (to_local(repair.received_at).date() + timedelta(days=stale_days))
 
 
 def attachments(repair_id: int) -> list[RepairAttachment]:
