@@ -1,7 +1,7 @@
-"""ล็อตรับเข้า / ส่งคืน — ทำงานหลังบ้านทั้งหมด (ไม่แสดงบนหน้าจอ) ไว้สืบย้อนเอกสารกับพาร์ทเนอร์
+"""ล็อตรับเข้า / ส่งคืน — สืบย้อนเอกสารกับพาร์ทเนอร์ (ยอดของล็อตและหน้าจออยู่ใน stock.py)
 
-- รับเครื่อง (ทุกช่องทาง: ทีละเครื่อง / ชีต / PDF) → เข้าล็อต IN ของบริษัทนั้น ณ วันที่บันทึก
-- ปิดงาน (สถานะปิด) → เข้าล็อต OUT ของบริษัทนั้น ณ วันที่ปิด · เปิดงานอีกครั้งก่อนตัดล็อต → ถอนออก
+- รับเครื่องทีละเครื่อง / PDF → เข้าล็อต IN ของบริษัทนั้น ณ วันที่บันทึก · นำเข้าจากไฟล์ → ล็อต IN ของไฟล์นั้นเอง
+- กดส่งคืนบริษัท → เข้าล็อต OUT ของบริษัทนั้น ณ วันที่ส่ง · ยกเลิกการส่งคืนก่อนตัดล็อต → ถอนออก
 - ตัดล็อต (cut off) อัตโนมัติเมื่อพ้นวัน (เรียกตอนมีงานเข้าล็อต / ค้นหา / `flask lots close`)
   → จำนวนจริงถูกล็อก, ได้ lot_code = YYYYMMDD-จำนวน-ลำดับ(3 หลัก), case_code = lot_code-ลำดับเคส
   และ external_key = เลขเคสภายนอก (external_ref เช่น Service Number)-YYYYMMDD
@@ -29,22 +29,27 @@ def case_code(code: str, qty: int, case_no: int) -> str:
     return f"{code}-{case_no:0{width}d}"
 
 
-def _open_lot(direction: str, customer_id: int, day: date) -> Lot:
+def _open_lot(direction: str, customer_id: int, day: date, batch_id: int | None = None) -> Lot:
     lot = db.session.execute(
         select(Lot).where(Lot.direction == direction, Lot.customer_id == customer_id, Lot.lot_date == day,
-                          Lot.status == "OPEN").with_for_update()).scalar()
+                          Lot.status == "OPEN",
+                          Lot.import_batch_id == batch_id if batch_id else Lot.import_batch_id.is_(None))
+        .with_for_update(of=Lot)).scalar()
     if lot is None:
         seq = (db.session.execute(select(func.max(Lot.seq)).where(Lot.lot_date == day)).scalar() or 0) + 1
-        lot = Lot(direction=direction, customer_id=customer_id, lot_date=day, seq=seq, status="OPEN")
+        lot = Lot(direction=direction, customer_id=customer_id, lot_date=day, seq=seq, status="OPEN",
+                  import_batch_id=batch_id)
         db.session.add(lot)
         db.session.flush()
     return lot
 
 
-def add(repair: Repair, direction: str) -> None:
-    """ใส่งานเข้าล็อตที่เปิดอยู่ของวันนี้ (เรียกภายใน transaction ของการรับเครื่อง / ปิดงาน)"""
+def add(repair: Repair, direction: str, batch_id: int | None = None) -> None:
+    """ใส่งานเข้าล็อตที่เปิดอยู่ของวันนี้ (เรียกภายใน transaction ของการรับเครื่อง / ส่งคืน) · batch_id = ล็อตของไฟล์นำเข้า"""
     close_due()
-    lot = _open_lot(direction, repair.customer_id, local_today())
+    lot = _open_lot(direction, repair.customer_id, local_today(), batch_id)
+    if direction == IN:
+        repair.lot_id = lot.id
     exists = db.session.execute(select(LotItem.id).where(LotItem.lot_id == lot.id,
                                                          LotItem.repair_id == repair.id)).scalar()
     if not exists:
@@ -84,7 +89,7 @@ def close_due(include_today: bool = False) -> int:
     today = local_today()
     cond = Lot.lot_date <= today if include_today else Lot.lot_date < today
     lots = list(db.session.execute(select(Lot).where(Lot.status == "OPEN", cond)
-                                   .order_by(Lot.lot_date, Lot.seq).with_for_update()).scalars())
+                                   .order_by(Lot.lot_date, Lot.seq).with_for_update(of=Lot)).scalars())
     for lot in lots:
         close(lot)
     if lots:

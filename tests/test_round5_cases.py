@@ -10,6 +10,7 @@ FILE เปิดไฟล์ Excel / CSV / PDF จากหน้านำเ�
 from __future__ import annotations
 
 import io
+import re
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -20,11 +21,11 @@ from sqlalchemy import select
 from app.core.exceptions import NotFound, ValidationError
 from app.extensions import db
 from app.modules.master_data import services as ms
-from app.modules.repairs import import_files, import_lots, lots, sheet_import
+from app.modules.repairs import import_files, import_lots, lots, sheet_import, stock
 from app.modules.repairs import services as rs
 from app.modules.repairs.models import ImportBatch, Repair
 from app.modules.repairs.services import ItemData
-from tests.conftest import csrf_token, login, post
+from tests.conftest import csrf_token, login, make_closer, post
 from tests.test_round4 import IMEIS, _closed_status, two  # noqa: F401 — fixture
 
 HEADER = ["ลำดับ", "รุ่น", "ความจุ", "สี", "SN", "IMEI", "อาการ", "วันที่"]
@@ -61,7 +62,7 @@ def test_vpr_01_manual_item_price_not_in_page_source(app, client, two):  # noqa:
     login(client, "staff1")
     detail = client.get(f"/repairs/{rid}").get_data(as_text=True)
     assert "ค่าบริการพิเศษ" in detail
-    assert "457" not in detail
+    assert "457" not in re.sub(r"\?v=\d+", "", detail)  # ?v= = เวลาแก้ไฟล์ static
 
 
 def test_vpr_02_staff_page_has_no_company_price_anywhere(app, client, two):  # noqa: F811
@@ -169,6 +170,7 @@ def test_blk_01_bulk_close_puts_jobs_in_return_lot(app, two):  # noqa: F811
     with app.app_context():
         done, problems = rs.bulk_close(two["jobs"][:2], _closed_status().id, "คืนทั้งชุด", two["user"], True)
         assert len(done) == 2 and problems == []
+        stock.return_to_company(two["jobs"][:2], None, two["user"])
         for rid in two["jobs"][:2]:
             assert [t["direction"] for t in lots.trace(rid)] == [lots.IN, lots.OUT]
 
@@ -201,7 +203,7 @@ def test_blk_05_all_filtered_ignores_ticked_ids_outside_filter(app, client, two)
     login(client, "root")
     with app.app_context():
         closed = _closed_status().id
-    r = post(client, "/repairs/bulk-close?q=Beta", {"all_filtered": "1", "status_id": closed,
+    r = post(client, "/repairs/bulk-close?q=Beta", {"all_filtered": "1", "status_id": closed, "closer_id": make_closer(client.application),
                                                      "repair_ids": [str(two["jobs"][0])]}, token_page="/repairs")
     assert r.status_code == 302
     with app.app_context():
@@ -363,8 +365,8 @@ def test_file_05_upload_route_errors_are_json(app, client, super_admin):
     assert r.status_code in (400, 413)
     r = send("ok.csv", "ลำดับ,SN\n1,SN1\n".encode("utf-8"), with_token=False)
     assert r.status_code == 400  # CSRF ถูกตัดที่ระดับแอป (หน้า HTML) → JS แสดง "เปิดไฟล์ไม่ได้"
-    r = send("ok.csv", "ลำดับ,SN\n1,SNOK000001\n".encode("utf-8"))
-    assert r.status_code == 200 and r.get_json()["text"] == "ลำดับ\tSN\n1\tSNOK000001"
+    r = send("ok.csv", "รุ่น,อาการ,SN\n15 Plus,จอ,SNOK000001\n".encode("utf-8"))
+    assert r.status_code == 200 and r.get_json()["text"] == "รุ่น\tอาการ\tSN\n15 Plus\tจอ\tSNOK000001"
 
 
 def test_file_06_old_pdf_url_opens_combined_import_page(client, super_admin):

@@ -21,11 +21,11 @@ from sqlalchemy import update
 
 from app.core.exceptions import ServiceError
 from app.core.normalize import imei_problem, normalize_imei, normalize_serial
-from app.core.timeutil import utcnow
+from app.core.timeutil import format_thai_date, utcnow
 from app.extensions import db
 from app.modules.devices.services import DeviceData
 from app.modules.master_data import services as master
-from app.modules.repairs import intake, services
+from app.modules.repairs import claims, intake, services
 from app.modules.repairs.filters import local_today
 from app.modules.repairs.models import ImportBatch, Repair, RepairNote
 from app.modules.repairs.services import RepairData, parts_origin
@@ -99,6 +99,7 @@ class Row:
     note: str = ""
     shop_id: int | None = None
     shop_name: str = ""
+    claim_code: str = ""          # อยู่ในประกัน → บันทึกเป็นเคลมของงานนี้
     received: date | None = None
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -113,20 +114,20 @@ class Row:
         return not self.errors
 
 
+class WrongFormat(ServiceError):
+    """ไฟล์ไม่ตรงเทมเพลต — หน้าเว็บขึ้น modal ให้ใช้เทมเพลต และไม่ทำอะไรกับไฟล์นั้นเลย"""
+
+    def __init__(self):
+        super().__init__("รูปแบบไฟล์ไม่ตรงกับเทมเพลต")
+
+
 @dataclass
 class Notice:
     level: str     # danger = อ่านผิดช่อง / ขาดคอลัมน์จำเป็น · warning = ข้อมูลอาจผิด · info = ระบบจัดการให้แล้ว
     message: str
     line: int | None = None  # บรรทัดในไฟล์ (นับจาก 1)
     col: str = ""            # ตัวอักษรคอลัมน์แบบ Excel เช่น "C"
-
-
-@dataclass
-class ColumnCheck:
-    """คอลัมน์ของเทมเพลตเทียบกับไฟล์ที่ส่งมา"""
-    label: str
-    found: str       # ชื่อหัวตารางในไฟล์ ("" = ไม่พบ)
-    required: bool
+    layout: bool = False     # คอลัมน์ไม่ตรงเทมเพลต → ไม่รับไฟล์ (ต่างจากคำเตือนเรื่องข้อมูล)
 
 
 @dataclass
@@ -135,7 +136,6 @@ class Preview:
     header: bool
     too_many: bool = False
     notices: list[Notice] = field(default_factory=list)
-    columns: list[ColumnCheck] = field(default_factory=list)
 
     @property
     def row_problems(self) -> list[tuple[str, list[int]]]:
@@ -152,8 +152,8 @@ class Preview:
 
     @property
     def format_problem(self) -> bool:
-        """รูปแบบชีตไม่ตรงเทมเพลต → แสดงตัวอย่างเทมเพลตที่ถูกต้อง"""
-        return any(n.level in ("danger", "warning") for n in self.notices)
+        """หัวตาราง / คอลัมน์ไม่ตรงเทมเพลต → ไม่รับไฟล์นี้"""
+        return any(n.layout for n in self.notices)
 
     @property
     def signature(self) -> str:
@@ -177,6 +177,7 @@ class Result:
     batch_code: str = ""
     created: list[tuple[int, str]] = field(default_factory=list)  # (repair_id, repair_code)
     failed: list[tuple[int, str]] = field(default_factory=list)   # (line, message)
+    claimed: list[str] = field(default_factory=list)  # เลขงานเดิมที่กลายเป็นเคลม (รวมอยู่ใน created แล้ว)
 
 
 class _AckAll(set):
@@ -242,15 +243,14 @@ def _file_line(text: str, index: int) -> int:
 
 
 def _guess_column(name: str, cols: list[str | None]) -> str | None:
-    """หัวตารางสะกดใกล้เคียงกับคอลัมน์ที่ยังไม่มีในไฟล์ → ชื่อคอลัมน์ตามเทมเพลต"""
-    hit = difflib.get_close_matches(_key(name), [k for k, v in _HEADERS.items() if v not in cols and len(k) > 2], 1, 0.7)
+    """หัวตารางสะกดผิดเล็กน้อยจากคอลัมน์ที่ยังไม่มีในไฟล์ → ชื่อคอลัมน์ตามเทมเพลต
+
+    ต้องเป็นคำเดิมที่พิมพ์ผิดเท่านั้น (ยาวต่างกันไม่เกิน 1 ตัว) — คนละคำต้องไม่แนะนำ เช่น ราคาซ่อม ≠ ร้านซ่อม, วันที่คืน ≠ วันที่
+    """
+    key = _key(name)
+    near = [k for k, v in _HEADERS.items() if v not in cols and len(k) > 2 and abs(len(k) - len(key)) <= 1]
+    hit = difflib.get_close_matches(key, near, 1, 0.75 if key.isascii() else 0.85)
     return _EDIT_LABELS.get(_HEADERS[hit[0]]) if hit else None
-
-
-def _column_checks(header: list[str], cols: list[str | None]) -> list[ColumnCheck]:
-    required = {k for k, _ in _REQUIRED}
-    return [ColumnCheck(label, next((header[i] for i, c in enumerate(cols) if c == key), ""), key in required)
-            for key, label, _ in COLUMNS if key != "no"]
 
 
 def _format_notices(table: list[list[str]], start: int | None, cols: list[str | None],
@@ -260,13 +260,13 @@ def _format_notices(table: list[list[str]], start: int | None, cols: list[str | 
     head_line = _file_line(text, start or 0)
     if start is None:
         out.append(Notice("warning", "ไม่พบหัวตาราง — ระบบอ่านตามลำดับคอลัมน์ของเทมเพลต "
-                                     "ถ้าคอลัมน์ในชีตเรียงไม่ตรงตัวอย่าง ข้อมูลจะเข้าผิดช่อง ให้ใส่หัวตารางตามเทมเพลตไว้บรรทัดแรก", line=head_line))
+                                     "ถ้าคอลัมน์ในชีตเรียงไม่ตรงตัวอย่าง ข้อมูลจะเข้าผิดช่อง ให้ใส่หัวตารางตามเทมเพลตไว้บรรทัดแรก", line=head_line, layout=True))
         return out
     if start and all(_is_lot_row(r) for r in table[:start] if any(r)):  # แถว Lot / วันที่ ตามเทมเพลต
         out.append(Notice("info", "อ่านเลขล็อตและวันที่รับจากแถวบนสุดแล้ว (ตรวจได้ที่ช่องชื่อล็อตและวันที่รับ)"))
     elif start:
         title = " ".join(c for c in table[0] if c)[:80]
-        out.append(Notice("warning", f"บรรทัดแรกของชีตไม่ใช่หัวตาราง (\"{title}\") — ระบบข้าม {start} บรรทัดบนให้แล้ว "
+        out.append(Notice("info", f"บรรทัดแรกของชีตไม่ใช่หัวตาราง (\"{title}\") — ระบบข้าม {start} บรรทัดบนให้แล้ว "
                                      "ครั้งต่อไปให้หัวตารางอยู่บรรทัดแรก", line=_file_line(text, 0)))
         if "date" not in cols and default_date is None:
             for row in table[:start]:
@@ -280,7 +280,7 @@ def _format_notices(table: list[list[str]], start: int | None, cols: list[str | 
     for i in range(width):
         name = header[i] if i < len(header) else ""
         has_data = any(i < len(r) and r[i] for r in body)
-        at = {"line": head_line, "col": _col_letter(i)}
+        at = {"line": head_line, "col": _col_letter(i), "layout": True}
         if i < len(cols) and cols[i] and cols[i] in cols[:i] and has_data:
             out.append(Notice("warning", f"หัวตาราง \"{name}\" ซ้ำกับคอลัมน์ {_col_letter(cols.index(cols[i]))} — "
                                          "ระบบใช้คอลัมน์แรก คอลัมน์นี้ใช้เฉพาะแถวที่คอลัมน์แรกว่าง", **at))
@@ -299,7 +299,7 @@ def _format_notices(table: list[list[str]], start: int | None, cols: list[str | 
             out.append(Notice("warning", f"คอลัมน์ \"{name}\" ไม่ใช่คอลัมน์ของเทมเพลต — ไม่ได้นำเข้า", **at))
     for key, label in _REQUIRED:
         if key not in cols:
-            out.append(Notice("danger", f"ไม่มีคอลัมน์ \"{label}\" ซึ่งต้องมี — เพิ่มคอลัมน์ตามเทมเพลต", line=head_line))
+            out.append(Notice("danger", f"ไม่มีคอลัมน์ \"{label}\" ซึ่งต้องมี — เพิ่มคอลัมน์ตามเทมเพลต", line=head_line, layout=True))
     if "sn" not in cols and "imei" not in cols:
         out.append(Notice("warning", "ไม่มีคอลัมน์ SN และ IMEI — ระบบหาเครื่องเดิมไม่ได้", line=head_line))
     if "shop" not in cols:
@@ -413,8 +413,17 @@ def _received_at(day: date | None) -> datetime | None:
     return datetime.combine(day, time(9, 0), tzinfo=tz).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
 
 
+def check_format(text: str) -> None:
+    """หัวตารางและคอลัมน์ต้องตรงเทมเพลต (ลำดับสลับได้ มีชื่อล็อตเหนือหัวตารางได้) ไม่ตรง → WrongFormat"""
+    table = _cells(text)
+    start = _find_header(table)
+    if not table or start is None or any(
+            n.layout for n in _format_notices(table, start, _columns(table[start])[0], None, text)):
+        raise WrongFormat()
+
+
 # ---------------------------------------------------------------- ตรวจทั้งชุด
-def parse(text: str, default_date: date | None = None) -> Preview:
+def parse(text: str, default_date: date | None = None, customer_id: int | None = None) -> Preview:
     table = _cells(text)
     if not table:
         return Preview([], False)
@@ -530,11 +539,18 @@ def parse(text: str, default_date: date | None = None) -> Preview:
                 open_jobs = services.open_repairs_for_device(device.id)
                 if open_jobs:
                     r.fail("sn" if r.sn else "imei", f"เครื่องนี้มีงานค้างอยู่แล้ว {open_jobs[0].repair_code} (อาจนำเข้าซ้ำ)")
+                elif old := claims.not_returned(device.id, customer_id or device.customer_id):
+                    r.fail("sn" if r.sn else "imei", f"งาน {old.repair_code} ปิดแล้วแต่ยังไม่ได้ส่งคืนบริษัท (อาจนำเข้าซ้ำ) — "
+                                                     "ถ้าส่งคืนไปแล้ว ให้กดส่งคืนบริษัทที่งานนั้นก่อน")
+                elif old := claims.covered(device.id, customer_id or device.customer_id):
+                    r.claim_code = old.repair_code
+                    r.warnings.append(f"เครื่องนี้ยังอยู่ในประกันของงาน {old.repair_code} ถึง "
+                                      f"{format_thai_date(claims.warranty_end(old))} — จะบันทึกเป็นเคลมของงานเดิม")
                 else:
                     r.warnings.append(f"มีเครื่องนี้ในระบบแล้ว ({device.customer.full_name}) — จะเปิดงานใหม่ให้เครื่องเดิม")
     if start is None and rows and not any(r.model_id for r in rows):  # ไม่ใช่ตารางตามเทมเพลตเลย (ส่งผิดไฟล์)
         notices = [Notice("danger", "ไม่พบหัวตาราง และไม่มีแถวไหนที่อ่านรุ่นได้ — ไฟล์นี้น่าจะไม่ใช่ตารางตามเทมเพลต "
-                                    "ตรวจว่าเลือกไฟล์ถูก หรือดาวน์โหลดเทมเพลตแล้วย้ายข้อมูลไปใส่", line=_file_line(text, 0))]
+                                    "ตรวจว่าเลือกไฟล์ถูก หรือดาวน์โหลดเทมเพลตแล้วย้ายข้อมูลไปใส่", line=_file_line(text, 0), layout=True)]
     if skipped:
         sample = ", ".join(f"\"{v[:30]}\"" for v in skipped[:3])
         notices.append(Notice("info", f"ข้าม {len(skipped)} แถวที่ไม่ใช่ข้อมูลเครื่อง (ไม่มีรุ่น อาการ SN และ IMEI) เช่น {sample}"))
@@ -542,7 +558,7 @@ def parse(text: str, default_date: date | None = None) -> Preview:
         notices.append(Notice("warning", f"IMEI {zeroed} เครื่องลงท้ายด้วย 000000 — คอลัมน์ IMEI ในชีตถูกตั้งเป็นตัวเลข "
                                          "Excel จึงปัดเลขท้ายทิ้ง ให้ตั้งคอลัมน์เป็น \"ข้อความ\" แล้วใส่เลขใหม่"))
     notices.sort(key=lambda n: ("danger", "warning", "info").index(n.level))
-    return Preview(rows, header, too_many, notices, _column_checks(table[start], cols) if start is not None else [])
+    return Preview(rows, header, too_many, notices)
 
 
 def _device_data(r: Row) -> DeviceData:
@@ -573,22 +589,43 @@ def _start_batch(preview: Preview, source: str, source_name: str | None, custome
     return batch
 
 
+def _claim(r: Row, customer_id: int, actor_id: int, batch_id: int) -> Repair | None:
+    """เครื่องที่ยังอยู่ในประกัน → เคลมของงานเดิม (ไม่เปิดงานใหม่) คืนงานเดิม"""
+    device = intake.match_device(_device_data(r)) if r.sn or r.imei1 else None
+    old = claims.covered(device.id, customer_id) if device else None
+    if old:
+        symptom = f"{r.symptom} · {r.note}" if r.note else r.symptom
+        claims.open_claim(old.id, symptom[:1000], actor_id, batch_id=batch_id)
+    return old
+
+
 def run(text: str, customer_id: int | None, qc_id: int | None, default_date: date | None, actor_id: int,
         source: str = "PASTE", source_name: str | None = None) -> Result:
     if not customer_id:
         raise ServiceError("กรุณาเลือกบริษัทที่ส่งมาซ่อม", field="customer_id")
-    preview = parse(text, default_date)
+    check_format(text)
+    preview = parse(text, default_date, customer_id)
     if not preview.ready:
         raise ServiceError("ไม่มีแถวที่พร้อมนำเข้า")
     batch = _start_batch(preview, source, source_name, customer_id, qc_id, default_date, actor_id)
     result = Result(batch_code=batch.batch_code)
     skipped = [(r.line, "; ".join(r.errors)) for r in preview.rows if not r.ok]
     for r in preview.ready:
+        try:
+            claimed = _claim(r, customer_id, actor_id, batch.id)
+        except ServiceError as e:
+            result.failed.append((r.line, e.message))
+            continue
+        if claimed:
+            result.created.append((claimed.id, claimed.repair_code))
+            result.claimed.append(claimed.repair_code)
+            continue
         repair_data = RepairData(problem_description=r.symptom, received_at=_received_at(r.received),
                                  parts_origin=r.grade or None,
                                  repair_shop_id=r.shop_id, qc_id=qc_id)
         try:
-            out = intake.run(customer_id, None, _device_data(r), repair_data, actor_id, _AckAll())
+            out = intake.run(customer_id, None, _device_data(r), repair_data, actor_id, _AckAll(),
+                             batch_id=batch.id)
         except ServiceError as e:
             result.failed.append((r.line, e.message))
         else:

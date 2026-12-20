@@ -108,6 +108,19 @@ def login(client, username: str, password: str = PASSWORD, next_url: str | None 
     return client.post(url, data={"username": username, "password": password, "csrf_token": token})
 
 
+def make_closer(app, name: str = "คนปิดทดสอบ", active: bool = True) -> int:
+    """ช่าง / คนปิดงาน 1 คน (ปิดงานผ่านหน้าจอต้องเลือกเสมอ)"""
+    from app.modules.master_data import services as master
+    from app.modules.master_data.models import Closer
+
+    with app.app_context():
+        found = db.session.execute(select(Closer).where(Closer.name == name)).scalar_one_or_none()
+        cid = found.id if found else master.create_named("closer", name).id
+        if not active:
+            master.update_named("closer", cid, name, False)
+        return cid
+
+
 def post(client, path: str, data: dict | None = None, token_page: str = "/"):
     """POST พร้อม CSRF token (ดึง token จากหน้าที่ login แล้ว)"""
     payload = dict(data or {})

@@ -1,0 +1,79 @@
+{# กรอบของรอบเคลม (เหลืองอ่อน = กำลังทำ, เทา = ปิดแล้ว) — ไม่มีราคา · ใช้ claim และตัวแปรของ detail.html #}
+{% set active = not claim.outcome and can_act %}
+{% set found = (claim['items'] or []) | map(attribute='id') | list %}
+{% set files = attachments | selectattr('claim_id', 'equalto', claim.id) | list %}
+<section class="{{ 'old-block' if claim.outcome else 'claim-block' }}" {% if last_claim %}id="claim"{% endif %}>
+  <h2 class="job-h"><i class="bi bi-shield-exclamation"></i> {{ _('เคลมรอบ') }} {{ claim.round_no }}
+    <span class="badge {{ 'text-bg-success' if claim.in_warranty else 'text-bg-danger' }}">{{ _('อยู่ในประกัน') if claim.in_warranty else _('หมดประกัน') }}</span>
+    <span class="fw-normal small">{{ _('ไม่มีค่าใช้จ่าย') }}</span></h2>
+  <dl class="job-dl job-dl-wide mb-3">
+    <dt>{{ _('รับเข้าเคลม') }}</dt><dd>{{ claim.opened_at | thai_datetime }} · {{ claim.opened_by.full_name }}</dd>
+    <dt>{{ _('อาการที่แจ้ง') }}</dt><dd class="fw-semibold text-pre-line">{{ claim.symptom }}</dd>
+    {% if claim.outcome %}
+    <dt>{{ _('ผลการเคลม') }}</dt><dd class="fw-semibold">{{ _(outcomes[claim.outcome]) }}{% if claim.new_repair %} · <a href="{{ url_for('repairs.detail', repair_id=claim.new_repair_id) }}">{{ claim.new_repair.repair_code }}</a>{% endif %}</dd>
+    <dt>{{ _('ปิดเคลมเมื่อ') }}</dt><dd>{{ claim.closed_at | thai_datetime }}{% if claim.closer or claim.closed_by %} · {{ claim.closer.name if claim.closer else claim.closed_by.full_name }}{% endif %}</dd>
+    {% if claim.close_note %}<dt>{{ _('หมายเหตุปิดเคลม') }}</dt><dd class="text-pre-line">{{ claim.close_note }}</dd>{% endif %}
+    {% endif %}
+    {% if not active %}
+    <dt>{{ _('อาการที่พบ') }}</dt><dd>{% for i in claim['items'] or [] %}{{ _(i['name']) }}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</dd>
+    <dt>{{ _('หมายเหตุ') }}</dt><dd class="text-pre-line">{{ claim.note or '-' }}</dd>
+    {% endif %}
+  </dl>
+  {% if active %}
+  <form id="claim-form" method="post" enctype="multipart/form-data" action="{{ url_for('stock.save_claim', repair_id=repair.id, claim_id=claim.id) }}" data-media-form>
+    {{ form.hidden_tag() }}
+    <div class="form-label fw-semibold">{{ _('ติ๊กอาการที่พบ') }}</div>
+    <div class="check-grid mb-3">
+      {% for f in faults if f.is_active or f.id in found %}
+      <label class="check-tile" for="claim-fault-{{ f.id }}">
+        <input class="form-check-input" type="checkbox" name="claim_faults" value="{{ f.id }}" id="claim-fault-{{ f.id }}" {{ 'checked' if f.id in found }}>
+        <span class="tile-body"><span class="tile-name">{{ _(f.name) }}</span></span></label>
+      {% endfor %}
+    </div>
+    <div class="form-label fw-semibold mb-1">{{ _('รูปภาพและวิดีโอ') }}</div>
+    {{ media_buttons('claim_files', 'claim-prev') }}
+    <div class="form-text">{{ media_hint }}</div>
+    <div class="thumbs" id="claim-prev"></div>
+    <label class="form-label fw-semibold mt-3" for="claim_note">{{ _('หมายเหตุ') }}</label>
+    <textarea class="form-control" id="claim_note" name="claim_note" rows="2" maxlength="500">{{ claim.note or '' }}</textarea>
+    <div class="d-grid d-sm-flex justify-content-sm-end mt-3">
+      <button class="btn btn-primary px-sm-4" type="submit" formnovalidate><i class="bi bi-save"></i> {{ _('บันทึกเคลม') }}</button></div>
+  </form>
+  {% endif %}
+  {% if files %}
+  <div class="row g-2 mt-1">
+    {% for a in files %}
+    {% set src = url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id) %}
+    <div class="col-6 col-sm-4 col-md-3 col-xl-2">
+      {% if a.is_video %}<video class="thumb thumb-video" controls preload="metadata" playsinline src="{{ src }}" aria-label="{{ _('วิดีโองานซ่อม') }} {{ loop.index }}"></video>
+      {% else %}<a href="{{ src }}" target="_blank" rel="noopener"><img class="thumb" loading="lazy" alt="{{ _('รูปงานซ่อม') }} {{ loop.index }}" src="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id, thumb=1) }}"></a>{% endif %}
+      {% if active and can_remove %}
+      <form method="post" action="{{ url_for('repairs.delete_attachment', repair_id=repair.id, attachment_id=a.id) }}" data-confirm="{{ _('ลบไฟล์นี้?') }}">
+        {{ form.hidden_tag() }}<button class="btn btn-link btn-sm text-danger p-0" type="submit">{{ _('ลบ') }}</button></form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if active and not at_partner %}
+  <div class="job-panel claim-close mt-3 mb-0">
+    <div class="fw-semibold mb-2">{{ _('ปิดเคลม') }}</div>
+    <div class="d-flex flex-wrap gap-2 mb-2">
+      {% for key, icon, cls in [('FIXED', 'bi-check2-circle', 'success'), ('REJECTED', 'bi-x-circle', 'danger'), ('NEW_JOB', 'bi-plus-square', 'primary')] %}
+      <input class="btn-check" type="radio" name="outcome" form="claim-form" value="{{ key }}" id="outcome-{{ key }}" {{ 'checked' if loop.first }}>
+      <label class="btn btn-outline-{{ cls }}" for="outcome-{{ key }}"><i class="bi {{ icon }}"></i> {{ _(outcomes[key]) }}</label>
+      {% endfor %}
+    </div>
+    <div class="form-text mb-2">{{ _('เปิดงานซ่อมใหม่ = ได้เลขงานใหม่ คิดราคาตามใบราคาจากอาการที่ติ๊ก และโยงกับงานนี้') }}</div>
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3"><label class="form-label small fw-semibold" for="claim_closer">{{ _('คนปิดงาน') }} <span class="text-danger">*</span></label>
+        <select class="form-select" id="claim_closer" name="closer_id" form="claim-form" required><option value="">— {{ _('เลือกชื่อคนปิดงาน') }} —</option>
+          {% for p in closer_people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold" for="claim_close_note">{{ _('หมายเหตุปิดเคลม') }}</label>
+        <input class="form-control" id="claim_close_note" name="close_note" form="claim-form" maxlength="500"></div>
+      <div class="col-md-3 d-grid"><button class="btn btn-success" type="submit" form="claim-form" name="action" value="close"
+        data-confirm-submit="{{ _('ยืนยันปิดเคลมรอบนี้? ปิดแล้วแก้ไขไม่ได้') }}">{{ _('บันทึกและปิดเคลม') }}</button></div>
+    </div>
+  </div>
+  {% endif %}
+</section>

@@ -51,6 +51,9 @@ def init_template_helpers(app: Flask) -> None:
         """datetime UTC → date ตามเวลาไทย (ใช้คำนวณอายุงาน)"""
         return timeutil.to_local(value).date() if value else None
 
+    from app.core import audit_view
+    app.jinja_env.globals.update(audit_changes=audit_view.changes, audit_place=audit_view.place)
+
     @app.template_filter("audit_value")
     def _audit_value(value):
         if value is None or value == "":

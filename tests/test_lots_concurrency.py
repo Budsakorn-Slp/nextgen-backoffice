@@ -6,6 +6,7 @@ from sqlalchemy import event, select
 from app.extensions import db
 from app.modules.master_data.models import RepairStatus
 from app.modules.repairs import services as rs
+from app.modules.repairs import stock
 from app.modules.repairs.models import Lot
 from tests.test_lots import _receive, day, world  # noqa: F401
 
@@ -15,6 +16,8 @@ def test_two_companies_close_at_the_same_moment(app, world, day):  # noqa: F811
         ra, rb = _receive(world, "a", 1), _receive(world, "b", 1)
         jobs = [(ra.id, ra.version), (rb.id, rb.version)]
         closed = db.session.execute(select(RepairStatus).where(RepairStatus.is_closed.is_(True))).scalars().first().id
+        for rid, version in jobs:
+            rs.change_status(rid, closed, None, version, world["user"], True)
         db.session.remove()
 
     # บังคับจังหวะ: ทั้งสองคำขออ่านลำดับล็อตล่าสุดของวัน (max seq) ก่อน แล้วค่อยสร้างล็อตใหม่ — เหมือนกดพร้อมกัน
@@ -32,10 +35,10 @@ def test_two_companies_close_at_the_same_moment(app, world, day):  # noqa: F811
     event.listen(engine, "after_cursor_execute", after)
     errors = []
 
-    def close(rid, version):
+    def close(rid, _version):
         with app.app_context():
             try:
-                rs.change_status(rid, closed, None, version, world["user"], True)
+                stock.return_to_company([rid], None, world["user"])
             except Exception as e:  # noqa: BLE001
                 errors.append(type(e).__name__)
             finally:

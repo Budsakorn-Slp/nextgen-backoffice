@@ -29,7 +29,9 @@
       ('home.index', 'bi-grid', _('ภาพรวม'), None, None, {}),
       ('repairs.index', 'bi-clipboard-check', _('รายการงานซ่อม'), 'repairs', 'view', {}),
       ('repairs.create', 'bi-plus-square', _('รับเครื่องใหม่'), 'repairs', 'create', {}),
+      ('stock.index', 'bi-boxes', _('ล็อต / สต็อกเครื่อง'), 'repairs', 'view', {}),
       ('repairs.summary_page', 'bi-box-arrow-up', _('Export / ใบสรุปงานซ่อม'), 'repairs', 'export', {}),
+      ('wages.index', 'bi-wallet2', _('รายได้ช่าง'), 'wages', 'view', {}),
     ]),
     ('MASTER DATA', [
       ('master_data.index', 'bi-phone', _('ข้อมูลรุ่นเครื่อง'), 'master_data', 'view', {}),
@@ -37,6 +39,7 @@
       ('master_data.named_index', 'bi-person-badge', _('ผู้รับผิดชอบ / QC'), 'master_data', 'view', {'kind': 'qc'}),
       ('customers.companies', 'bi-building', _('ข้อมูลบริษัท'), 'customers', 'view', {}),
       ('master_data.price_list', 'bi-receipt', _('ราคาซ่อม'), 'price_list', 'view', {}),
+      ('wages.rates', 'bi-cash-coin', _('กำหนดค่าแรงช่าง'), 'wages', 'view', {}),
     ]),
     ('ADMINISTRATION', [
       ('users.index', 'bi-people', _('จัดการผู้ใช้งาน'), 'users', 'view', {}),
@@ -59,6 +62,8 @@
     {% elif endpoint == 'customers.companies' %}{% set active = request.endpoint == endpoint %}
     {% elif endpoint.startswith('home.') or endpoint.startswith('settings.') %}{% set active = request.endpoint == endpoint %}
     {% elif endpoint == 'master_data.price_list' %}{% set active = request.endpoint in ['master_data.price_list', 'master_data.price_item'] %}
+    {% elif endpoint == 'wages.rates' %}{% set active = request.endpoint == endpoint %}
+    {% elif endpoint == 'wages.index' %}{% set active = request.endpoint in ['wages.index', 'wages.person'] %}
     {% elif endpoint == 'repairs.create' %}{% set active = request.endpoint in intake_pages %}
     {% elif endpoint == 'repairs.summary_page' %}{% set active = request.endpoint in summary_pages %}
     {% else %}{% set active = section == endpoint.split('.')[0] and not own_page %}{% endif %}
@@ -104,6 +109,9 @@
         <button class="btn btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#drawer" aria-controls="drawer" aria-label="{{ _('เมนู') }}">
           <i class="bi bi-list"></i>
         </button>
+        {% if request.endpoint != 'home.index' %}
+        <a class="btn btn-icon app-back" href="{{ url_for('home.index') }}" data-back aria-label="{{ _('ย้อนกลับ') }}" title="{{ _('ย้อนกลับ') }}"><i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline">{{ _('ย้อนกลับ') }}</span></a>
+        {% endif %}
         <form class="header-search d-none d-md-flex" method="get" action="{{ url_for('home.search') }}" role="search">
           <i class="bi bi-search" aria-hidden="true"></i>
           <input type="search" name="q" placeholder="{{ _('ค้นหางาน / SN / IMEI / บริษัท') }}" aria-label="{{ _('ค้นหา') }}" value="{{ request.args.get('q', '') if request.endpoint == 'home.search' else '' }}">
@@ -153,6 +161,9 @@
     {% block bare_content %}{% endblock %}
   </main>
 {% endif %}
+<div class="page-loading" id="page-loading" role="status" aria-live="polite" hidden>
+  <div class="page-loading-box"><span class="spinner-border" aria-hidden="true"></span><span>{{ _('กำลังโหลด…') }}</span></div></div>
+<div class="ajax-loading" id="ajax-loading" aria-hidden="true" hidden></div>
 <script src="{{ url_for('i18n_js', l=current_lang()) }}"></script>
 <script src="{{ url_for('static', filename='vendor/jquery/jquery.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>

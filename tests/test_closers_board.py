@@ -114,8 +114,8 @@ def test_import_asks_in_modal(app, client, two):  # noqa: F811
 def test_board_for_super_admin(app, client, two):  # noqa: F811
     with app.app_context():
         r = db.session.get(Repair, two["jobs"][0])
-        rs.change_status(r.id, _status("CLOSED_PASS").id, None, r.version, two["user"], True)
-        rs.set_actual_price(r.id, "1500", db.session.get(Repair, r.id).version, two["user"], True)
+        rs.set_actual_price(r.id, "1500", r.version, two["user"], True)
+        rs.change_status(r.id, _status("CLOSED_PASS").id, None, db.session.get(Repair, r.id).version, two["user"], True)
     login(client, "root")
     page = _get(client, "/")
     assert "ov-table2" not in page and 'style="' not in page

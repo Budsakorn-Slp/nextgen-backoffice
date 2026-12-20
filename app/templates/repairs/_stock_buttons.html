@@ -1,0 +1,18 @@
+{# ปุ่มส่งต่อ / รับคืน / ส่งคืนบริษัท / เคลม ของงานนี้ (แผงอยู่ใน _stock_panels.html) #}
+{% if can_act %}
+  {% if at_partner %}
+  <button class="btn btn-primary" type="submit" form="stock-form" name="action" value="receive"><i class="bi bi-box-arrow-in-left"></i> {{ _('รับคืนจากร้าน') }}</button>
+  {% elif not repair.is_closed %}
+  <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#panel-partner" aria-expanded="false" aria-controls="panel-partner">
+    <i class="bi bi-shop"></i> {{ _('ส่งต่อร้านอื่น') }}</button>
+  {% elif not repair.returned_at %}
+  <button class="btn btn-success" type="button" data-bs-toggle="modal" data-bs-target="#return-modal"><i class="bi bi-truck"></i> {{ _('ส่งคืนบริษัท') }}</button>
+  {% endif %}
+  {% if repair.status.code == 'CLOSED_PASS' and (repair.returned_at or locked) %}
+  <button class="btn btn-warning" type="button" data-bs-toggle="collapse" data-bs-target="#panel-claim" aria-expanded="false" aria-controls="panel-claim">
+    <i class="bi bi-shield-exclamation"></i> {{ _('เปิดเคลม') }}</button>
+  {% endif %}
+  {% if repair.returned_at and can_approve %}
+  <button class="btn btn-outline-secondary" type="submit" form="undo-return"><i class="bi bi-arrow-counterclockwise"></i> {{ _('ยกเลิกการส่งคืน') }}</button>
+  {% endif %}
+{% endif %}

@@ -1,0 +1,16 @@
+{# อาการของแต่ละรอบ: รอบแรก + ทุกครั้งที่กลับมาเคลม (ล่าสุดอยู่ล่าง) #}
+<section class="job-section">
+  <h2 class="job-h">{{ _('อาการแต่ละรอบ') }}</h2>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 rounds-table">
+    <thead><tr><th>{{ _('รอบ') }}</th><th>{{ _('วันที่รับ') }}</th><th>{{ _('อาการที่แจ้ง') }}</th><th>{{ _('อาการที่พบ') }}</th><th>{{ _('ผล') }}</th></tr></thead>
+    <tbody>
+      <tr><td class="text-nowrap">{{ _('ซ่อมครั้งแรก') }}</td><td class="text-nowrap">{{ repair.received_at | thai_date }}</td><td class="text-pre-line">{{ told.symptom or repair.problem_description or '-' }}</td>
+        <td>{% for i in repair.items %}{{ _(i.description) }}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</td><td>{{ _('ซ่อมสำเร็จ / ปิดงาน') }} · {{ repair.closed_at | thai_date }}</td></tr>
+      {% for c in claims %}
+      <tr class="{{ 'fw-semibold' if loop.last }}"><td class="text-nowrap">{{ _('เคลมรอบ') }} {{ c.round_no }}</td><td class="text-nowrap">{{ c.opened_at | thai_date }}</td><td class="text-pre-line">{{ c.symptom }}</td>
+        <td>{% for i in c['items'] or [] %}{{ _(i['name']) }}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</td>
+        <td>{% if c.outcome %}{{ _(outcomes[c.outcome]) }} · {{ c.closed_at | thai_date }}{% else %}{{ _('กำลังเคลม') }}{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>

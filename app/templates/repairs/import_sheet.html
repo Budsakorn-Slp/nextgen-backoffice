@@ -55,6 +55,7 @@
 {% if done %}
 <section class="card mb-3 border-success-subtle"><div class="card-body">
   <h2 class="h6 fw-bold text-success mb-2"><i class="bi bi-check-circle-fill"></i> {{ _('นำเข้าแล้ว') }} {{ done.created|length }} {{ _('เครื่อง') }}</h2>
+  {% if done.claimed %}<div class="alert alert-warning py-2 mb-2"><i class="bi bi-shield-exclamation"></i> {{ _('เครื่องที่ยังอยู่ในประกัน บันทึกเป็นเคลมของงานเดิม') }} {{ done.claimed|length }} {{ _('เครื่อง') }}: {{ done.claimed | join(', ') }}</div>{% endif %}
   {% if done.batch_id %}
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
     <span><i class="bi bi-tags"></i> {{ _('ล็อต') }}: <b>{{ done.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }}</b> · {{ done.batch }}</span>
@@ -68,11 +69,11 @@
     <thead><tr><th>{{ _('เลขที่งาน') }}</th><th>{{ _('เครื่อง') }}</th><th>{{ _('อาการ') }}</th><th>{{ _('รูป / วิดีโอ') }}</th><th></th></tr></thead>
     <tbody>{% for j in done.jobs %}{% set r = j.repair %}
       <tr>
-        <td class="text-nowrap">{{ r.repair_code }}</td>
+        <td class="text-nowrap">{{ r.repair_code }}{% if r.open_claim %} <span class="badge text-bg-warning">{{ _('เคลม') }}</span>{% endif %}</td>
         <td>{{ r.device.title }}<div class="small text-secondary font-monospace">{{ r.device.serial_number or r.device.imei1 or '-' }}</div></td>
         <td>{% if r.items %}<span class="text-success"><i class="bi bi-check-circle"></i> {{ r.items|length }} {{ _('รายการ') }}</span>{% else %}<span class="text-warning-emphasis">{{ _('ยังไม่ติ๊ก') }}</span>{% endif %}</td>
         <td>{% if j.media %}<span class="text-success"><i class="bi bi-check-circle"></i> {{ j.media }} {{ _('ไฟล์') }}</span>{% else %}<span class="text-warning-emphasis">{{ _('ยังไม่แนบ') }}</span>{% endif %}</td>
-        <td class="text-end"><a class="btn btn-sm btn-primary text-nowrap" href="{{ url_for('repairs.detail', repair_id=r.id) }}#symptoms"><i class="bi bi-ui-checks-grid"></i> {{ _('ติ๊กอาการ / แนบรูป') }}</a></td>
+        <td class="text-end"><a class="btn btn-sm btn-primary text-nowrap" href="{{ url_for('repairs.detail', repair_id=r.id) }}{{ '#claim' if r.open_claim else '#symptoms' }}"><i class="bi bi-ui-checks-grid"></i> {{ _('ติ๊กอาการ / แนบรูป') }}</a></td>
       </tr>{% endfor %}</tbody>
   </table></div>
   {% if done.pages.pages > 1 %}<div class="mt-2">{{ pager(done.pages) }}</div>{% endif %}
@@ -97,7 +98,7 @@
 
 <form method="post" id="import-form" novalidate>
   <input type="hidden" name="csrf_token" value="{{ form.csrf_token.current_token }}">
-  {% if error %}<div class="alert alert-danger" role="alert"><i class="bi bi-x-circle"></i> {{ _(error.message) }}</div>{% endif %}
+  {% if error and not wrong_format %}<div class="alert alert-danger" role="alert"><i class="bi bi-x-circle"></i> {{ _(error.message) }}</div>{% endif %}
 
   {# ---------------- 1. ค่าที่ใช้ทั้งชุด ---------------- #}
   <section class="card mb-3"><div class="card-body">
@@ -191,29 +192,9 @@
         {% if preview.failed %}<span class="ov-chip import-chip-red">{{ _('ข้าม') }} {{ preview.failed }}</span>{% endif %}
       </div>
     </div>
-    {% if preview.format_problem %}
-    <div class="import-notices mb-3" role="alert">
-      <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill text-warning"></i> {{ _('รูปแบบชีตไม่ตรงกับเทมเพลต') }} — {{ preview.format_issues|length }} {{ _('จุด') }}</div>
-      <div class="table-responsive"><table class="table table-sm small mb-2 import-issues">
-        <thead><tr><th>{{ _('ตรงไหน') }}</th><th>{{ _('ผิดอย่างไร และแก้อย่างไร') }}</th></tr></thead>
-        <tbody>{% for n in preview.format_issues %}<tr>
-          <td class="text-nowrap fw-semibold">{% if n.line %}{{ _('บรรทัดที่') }} {{ n.line }}{% if n.col %} · {{ _('คอลัมน์') }} {{ n.col }}{% endif %}{% else %}{{ _('ทั้งไฟล์') }}{% endif %}</td>
-          <td class="import-notice-{{ n.level }}"><i class="bi {{ 'bi-x-circle-fill' if n.level == 'danger' else 'bi-exclamation-triangle-fill' }}"></i> {{ _(n.message) }}</td></tr>{% endfor %}</tbody>
-      </table></div>
-      {% if preview.columns %}
-      <div class="small mb-2"><span class="fw-semibold">{{ _('คอลัมน์ที่ระบบอ่านได้') }}:</span>
-        {% for c in preview.columns %}<span class="import-col {{ 'ok' if c.found else ('miss' if c.required else 'none') }}"><i class="bi {{ 'bi-check-lg' if c.found else 'bi-x-lg' }}"></i> {{ _(c.label) }}{% if not c.found %} ({{ _('ต้องมี') if c.required else _('ไม่พบ') }}){% endif %}</span>
-        {% endfor %}</div>
-      {% endif %}
-      <button class="btn btn-sm btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#template-hint" aria-expanded="false"
-              aria-controls="template-hint"><i class="bi bi-table"></i> {{ _('ดูตัวอย่างเทมเพลตที่ถูกต้อง') }}</button>
-      <a class="btn btn-sm btn-light" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
-      <div class="collapse mt-3" id="template-hint">
-        <div class="small fw-semibold mb-1">{{ _('ตัวอย่างเทมเพลตที่ถูกต้อง — หัวตารางอยู่บรรทัดแรก ชื่อคอลัมน์ตามนี้ (ลำดับสลับได้)') }}</div>
-        {{ template_table() }}
-        <div class="small text-secondary">{{ _('แถวบนสุดใส่ Lot และวันที่รับของทั้งล็อตได้ (Lot | 6 | วันที่ | 07-12-69) — ระบบเติมชื่อล็อตและวันที่รับให้') }}</div>
-      </div>
-    </div>
+    {% if preview.format_issues %}
+    <div class="import-notices small mb-3" role="alert">{% for n in preview.format_issues %}
+      <div class="import-notice-{{ n.level }}"><i class="bi bi-exclamation-triangle-fill"></i> {{ _(n.message) }}</div>{% endfor %}</div>
     {% endif %}
     {% set infos = preview.notices | selectattr('level', 'equalto', 'info') | list %}
     {% if infos %}
@@ -350,5 +331,27 @@
   {% endif %}
   {% endif %}
 </form>
+
+{# ไฟล์ไม่ตรงเทมเพลต: แจ้งอย่างเดียว ไม่มีอะไรถูกอ่าน / บันทึก #}
+<div class="modal fade" id="format-modal" tabindex="-1" aria-labelledby="format-modal-title" aria-hidden="true" {{ 'data-open' if wrong_format }}>
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header">
+      <h2 class="modal-title fs-5" id="format-modal-title"><i class="bi bi-exclamation-triangle-fill text-warning"></i> {{ _('รูปแบบไฟล์ไม่ตรงกับเทมเพลต') }}</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('ปิด') }}"></button>
+    </div>
+    <div class="modal-body">
+      <p class="mb-2">{{ _('ไฟล์นี้ยังไม่ถูกนำเข้า — ใช้ได้เฉพาะไฟล์ตามเทมเพลตเท่านั้น') }}</p>
+      <ol class="mb-0">
+        <li>{{ _('กดดาวน์โหลดเทมเพลต') }}</li>
+        <li>{{ _('คัดลอกข้อมูลไปวางให้ตรงช่อง (ไม่ต้องเพิ่มหรือเปลี่ยนชื่อคอลัมน์)') }}</li>
+        <li>{{ _('อัปโหลดไฟล์ใหม่') }}</li>
+      </ol>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ปิด') }}</button>
+      <a class="btn btn-primary" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
+    </div>
+  </div></div>
+</div>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/import_sheet.js') }}"></script>{% endblock %}

@@ -141,11 +141,90 @@
     });
   }
 
+  // ---------- หน้างาน: form[data-auto-upload] เลือก / ถ่าย / ลากมาวาง = อัปโหลดทันที ทีละไฟล์ หน้าไม่โหลดใหม่
+  var uploading = 0, uploadQueue = Promise.resolve();
+  function sendMedia(url, data) {
+    return fetch(url, { method: "POST", body: data, credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!d.ok) { throw new Error(d.error || t("อัปโหลดไม่สำเร็จ กรุณาลองใหม่")); }
+      }); }, function () { throw new Error(t("อัปโหลดไม่สำเร็จ กรุณาลองใหม่")); });
+  }
+  function refreshMedia() {  // ดึงเฉพาะรายการรูปใหม่ ที่พิมพ์ค้างไว้ช่องอื่นไม่หาย
+    return fetch(location.href, { credentials: "same-origin" }).then(function (r) { return r.text(); }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      ["work-media", "work-media-count"].forEach(function (id) {
+        var now = document.getElementById(id), fresh = doc.getElementById(id);
+        if (now && fresh) { now.innerHTML = fresh.innerHTML; }
+      });
+    });
+  }
+  function uploadError(problems) {
+    var box = document.querySelector("[data-upload-error]");
+    box.hidden = !problems.length;
+    box.textContent = problems.join(" · ");
+  }
+  function autoUpload(form, files) {
+    if (!files.length) { return; }
+    var box = form.querySelector(".thumbs"), problems = [], tiles = files.map(function (f) {
+      var wrap = document.createElement("div"), el = document.createElement(isVideo(f) ? "video" : "img"), spin = document.createElement("span");
+      wrap.className = "thumb-wrap is-uploading"; el.className = "thumb"; el.src = URL.createObjectURL(f);
+      if (el.tagName === "IMG") { el.alt = f.name; } else { el.muted = true; }
+      spin.className = "spinner-border spinner-border-sm"; spin.setAttribute("role", "status"); spin.setAttribute("aria-label", t("กำลังอัปโหลด"));
+      wrap.append(el, spin); box.append(wrap);
+      return wrap;
+    });
+    uploading++;
+    uploadError([]);
+    files.forEach(function (f) {
+      uploadQueue = uploadQueue.then(function () {
+        var data = new FormData();
+        data.append("csrf_token", form.elements.csrf_token.value);
+        data.append("files", f, f.name);
+        return sendMedia(form.action, data);
+      }).catch(function (e) { problems.push(f.name + ": " + e.message); });
+    });
+    uploadQueue = uploadQueue.then(refreshMedia).catch(function () { problems.push(t("โหลดรายการรูปไม่สำเร็จ กรุณารีเฟรชหน้า")); }).then(function () {
+      tiles.forEach(function (w) { URL.revokeObjectURL(w.firstChild.src); w.remove(); });
+      uploading--;
+      uploadError(problems);
+    });
+  }
+  window.addEventListener("beforeunload", function (e) {  // ยังอัปโหลดไม่เสร็จ → เบราว์เซอร์ถามก่อนออก
+    if (uploading) { e.preventDefault(); e.returnValue = ""; setTimeout(stopLoading, 500); }
+  });
+  // ลากไฟล์มาวาง: วางพลาดนอกกรอบต้องไม่เปิดไฟล์ทับหน้า
+  function hasFiles(e) { return document.querySelector("[data-drop-zone]") && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, "Files") >= 0; }
+  function dropZone(e) { return e.target.closest ? e.target.closest("[data-drop-zone]") : null; }
+  function markDrop(zone) { document.querySelectorAll("[data-drop-zone]").forEach(function (z) { z.classList.toggle("is-drop", z === zone); }); }
+  document.addEventListener("dragover", function (e) {
+    if (!hasFiles(e)) { return; }
+    e.preventDefault();
+    var zone = dropZone(e);
+    e.dataTransfer.dropEffect = zone ? "copy" : "none";
+    markDrop(zone);
+  });
+  document.addEventListener("dragleave", function (e) { if (!e.relatedTarget) { markDrop(null); } });
+  document.addEventListener("drop", function (e) {
+    if (!hasFiles(e)) { return; }
+    e.preventDefault();
+    markDrop(null);
+    var zone = dropZone(e);
+    if (zone) { takeFiles(document.getElementById(zone.getAttribute("data-drop-zone")), Array.prototype.slice.call(e.dataTransfer.files)); }
+  });
+  function takeFiles(form, files) {
+    mediaPending++;
+    checkMedia(files).then(function (ok) { autoUpload(form, ok); }).finally(function () { mediaPending--; });
+  }
+
   // เลือกไฟล์เพิ่ม → ต่อท้ายไฟล์เดิม (ไม่ทับ) เช่น ถ่ายรูปทีละรูปหลายครั้ง
   document.addEventListener("change", function (e) {
     var input = e.target;
     if (!input.matches || !input.matches("input[type=file][data-media]")) return;
     var fresh = Array.prototype.slice.call(input.files);
+    if (input.form && input.form.hasAttribute("data-auto-upload")) {
+      if (fresh.length) { takeFiles(input.form, fresh); input.value = ""; }
+      return;
+    }
     var before = input.hasAttribute("data-media-replace") ? [] : (input._kept || []);  // สติ๊กเกอร์: ใช้รูปล่าสุดรูปเดียว
     if (!window.DataTransfer) { renderPreview(input); return; }  // เบราว์เซอร์เก่า: ใช้ไฟล์ชุดล่าสุดอย่างเดียว
     if (!fresh.length) { setTimeout(function () { setFiles(input, before); }); return; }  // กดยกเลิก → คงไฟล์เดิม
@@ -171,6 +250,14 @@
   // <form data-confirm="..."> ถามยืนยันก่อนส่ง
   $(document).on("submit", "form[data-confirm]", function (e) {
     if (!window.confirm($(this).data("confirm"))) { e.preventDefault(); }
+  });
+  $(document).on("submit", "form[data-media-del]", function (e) {  // กากบาทบนรูป: ลบแล้วรายการอัปเดตเอง
+    if (e.isDefaultPrevented()) { return; }
+    e.preventDefault();
+    var btn = this.querySelector("button");
+    btn.disabled = true;
+    sendMedia(this.action, new FormData(this)).then(refreshMedia).then(function () { uploadError([]); })
+      .catch(function (err) { btn.disabled = false; uploadError([err.message]); });
   });
   // รายการงานซ่อม: ติ๊กหลายงาน / ทั้งหน้า / ทุกงานตามตัวกรอง → ปิดงานพร้อมกัน
   function bulkRefresh() {
@@ -202,15 +289,68 @@
   }
 
   $(document).on("click", "[data-confirm-submit]", function (e) {
+    if (this.form && !this.form.checkValidity()) { return; }  // ยังกรอกไม่ครบ → ให้เบราว์เซอร์บอกช่องที่ขาดก่อน
     if (!window.confirm($(this).data("confirm-submit"))) { e.preventDefault(); }
   });
 
   // กันกดส่งฟอร์มซ้ำ
   $(document).on("submit", "form", function (e) {
     if (e.isDefaultPrevented() || this.hasAttribute("data-keep-enabled")) { return; }  // ดาวน์โหลดไฟล์: หน้าไม่เปลี่ยน ปุ่มต้องกดต่อได้
-    var $btn = $(this).find('button[type="submit"]');
+    var $btn = $(this.elements).filter('button[type="submit"]');  // รวมปุ่มนอกฟอร์ม (form="...")
     setTimeout(function () { $btn.prop("disabled", true); }, 0);
   });
+
+  // ---------- หน้า Loading: เปลี่ยนหน้า / บันทึก = บังทั้งจอ · รอข้อมูลในหน้าเดิม (AJAX) = แถบบาง ๆ ด้านบน
+  var overlay = document.getElementById("page-loading"), bar = document.getElementById("ajax-loading");
+  var timer = null, giveUp = null, downloading = false;
+  var FILE = /\.(pdf|csv|xlsx)$|\/pdf$/i;  // ดาวน์โหลด: หน้าไม่เปลี่ยน ไม่ต้องขึ้น Loading
+  function stopLoading() { clearTimeout(timer); clearTimeout(giveUp); timer = null; overlay.hidden = true; }
+  function startLoading(fromLink) {
+    if (timer) { return; }
+    timer = setTimeout(function () { overlay.hidden = false; }, 150);  // หน้าที่มาทันทีไม่ต้องกระพริบ
+    if (fromLink) { giveUp = setTimeout(stopLoading, 60000); }
+  }
+  function skipOnce() { downloading = true; setTimeout(function () { downloading = false; }, 1500); }
+  $(document).on("click", "a[href]", function (e) {
+    if (e.isDefaultPrevented() || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; }
+    if (this.target && this.target !== "_self") { return; }
+    if (!/^https?:$/.test(this.protocol)) { skipOnce(); return; }
+    if (this.hasAttribute("download") || this.hasAttribute("data-open-after") || FILE.test(this.pathname)) { skipOnce(); return; }
+    if (this.getAttribute("href").charAt(0) === "#") { return; }
+    if (this.hash && this.href.split("#")[0] === location.href.split("#")[0]) { return; }
+    startLoading(true);
+  });
+  $(document).on("submit", "form", function (e) {
+    if (e.isDefaultPrevented()) { return; }
+    if (this.hasAttribute("data-keep-enabled")) { skipOnce(); return; }
+    if (!this.target || this.target === "_self") { startLoading(false); }
+  });
+  window.addEventListener("beforeunload", function () { if (!downloading) { startLoading(true); } });  // เปลี่ยนหน้าด้วย JS / ปุ่มของเบราว์เซอร์
+  window.addEventListener("pageshow", stopLoading);
+  var busy = 0;
+  function ajax(n) { busy = Math.max(0, busy + n); bar.hidden = !busy; }
+  $(document).ajaxSend(function () { ajax(1); }).ajaxComplete(function () { ajax(-1); });
+  if (window.fetch) {
+    var realFetch = window.fetch;
+    window.fetch = function () {
+      ajax(1);
+      return realFetch.apply(window, arguments).finally(function () { ajax(-1); });
+    };
+  }
+
+  // ---------- ปุ่มย้อนกลับ: ไปหน้าก่อนหน้าจริง (ข้ามหน้าเดิมที่เพิ่งกดบันทึก) ไม่มีหน้าก่อนหน้า = หน้าหลัก
+  try {
+    var trail = JSON.parse(sessionStorage.getItem("trail") || "[]");
+    if (!document.querySelector(".app-header")) { trail = []; }  // หน้าเข้าสู่ระบบ → เริ่มใหม่
+    else {
+      var seen = trail.map(function (u) { return u.split("?")[0]; }).lastIndexOf(location.pathname);
+      if (seen >= 0) { trail = trail.slice(0, seen); }  // กลับมาหน้าที่เคยผ่าน → ตัดทางเดินหลังจากนั้น
+      trail.push(location.pathname + location.search);
+    }
+    trail = trail.slice(-30);
+    sessionStorage.setItem("trail", JSON.stringify(trail));
+    if (trail.length > 1) { $("[data-back]").attr("href", trail[trail.length - 2]); }
+  } catch (err) { /* เบราว์เซอร์ปิด sessionStorage → ใช้ลิงก์หน้าหลัก */ }
 
   // Tooltip ของเมนูไอคอน
   document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (node) {
@@ -249,12 +389,11 @@
     var keys = (this.options[this.selectedIndex].getAttribute("data-perms") || "").split(" ");
     $('input[name="perm"]:not(:disabled)').each(function () { this.checked = keys.indexOf(this.value) >= 0; });
   });
-  // เพิ่มบทบาท: เลือกรหัส → เติมชื่อ/คำอธิบาย (ถ้ายังไม่ได้พิมพ์เอง) และแสดงว่าทำอะไรได้บ้าง
+  // เพิ่มบทบาท: เลือกสิทธิ์เริ่มต้น → เติมชื่อ/คำอธิบาย (ถ้ายังไม่ได้พิมพ์เอง) และแสดงว่าทำอะไรได้บ้าง
   $("[data-role-template]").each(function () {
     var select = this, form = select.form, filled = { name: "", description: "" };
     function sync() {
       var opt = select.options[select.selectedIndex];
-      form.querySelector("[data-role-custom]").hidden = !!select.value;
       document.querySelectorAll("[data-role-preview]").forEach(function (box) {
         box.hidden = box.getAttribute("data-role-preview") !== select.value;
       });

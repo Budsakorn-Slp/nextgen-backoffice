@@ -1,0 +1,23 @@
+{# ยืนยันก่อนส่งคืนบริษัท — กดยืนยันแล้วส่งฟอร์มเดิม (form_id) ด้วย action = value · เนื้อหาเพิ่มใส่ใน call #}
+{% macro return_modal(id, form_id, value, company) %}
+<div class="modal fade" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header">
+      <h2 class="modal-title fs-5" id="{{ id }}-title"><i class="bi bi-truck text-success"></i> {{ _('ยืนยันส่งคืนบริษัท?') }}</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('ปิด') }}"></button>
+    </div>
+    <div class="modal-body">
+      <div class="fs-5 fw-semibold">{{ company.full_name }}</div>
+      <div class="mb-3">{{ caller() }}</div>
+      <ul class="small text-secondary mb-0">
+        <li>{{ _('เริ่มนับประกันวันนี้ สำหรับเครื่องที่ซ่อมสำเร็จและยังไม่เคยเคลม') }} ({{ company.warranty_days }} {{ _('วัน') }})</li>
+        <li>{{ _('ถ้ากดผิด ผู้มีสิทธิ์อนุมัติยกเลิกการส่งคืนได้') }}</li>
+      </ul>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ยกเลิก') }}</button>
+      <button type="submit" class="btn btn-success" form="{{ form_id }}" name="action" value="{{ value }}"><i class="bi bi-truck"></i> {{ _('ยืนยันส่งคืน') }}</button>
+    </div>
+  </div></div>
+</div>
+{% endmacro %}

@@ -11,7 +11,7 @@ from app.modules.master_data.models import RepairStatus
 from app.modules.repairs import images, media
 from app.modules.repairs import services as rs
 from app.modules.repairs.models import Repair, RepairAttachment
-from tests.conftest import login, media_file, mp4_bytes, post
+from tests.conftest import login, make_closer, media_file, mp4_bytes, post
 from tests.test_repairs import _create, setup  # noqa: F401  (fixture)
 
 
@@ -70,7 +70,7 @@ def test_video_only_intake_and_close_with_media(app, client, setup):
     assert video.status_code == 200 and video.mimetype == "video/mp4" and video.accept_ranges == "bytes"
 
     # ปิดงานพร้อมแนบวิดีโอ (ไฟล์ตอนปิดงานไม่บังคับ แต่ถ้าแนบต้องเก็บเป็น CLOSE)
-    r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": 1,
+    r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "closer_id": make_closer(client.application), "version": 1,
                                                  "close_files": (io.BytesIO(mp4_bytes(8)), "done.mp4")},
              token_page=f"/repairs/{rid}")
     assert r.status_code == 302

@@ -14,7 +14,7 @@ from app.modules.devices.services import DeviceData
 from app.modules.repairs import services as rs
 from app.modules.repairs.models import Repair
 from app.modules.repairs.services import RepairData
-from tests.conftest import csrf_token, login, post
+from tests.conftest import csrf_token, login, make_closer, post
 from tests.test_round4 import two  # noqa: F401
 
 
@@ -72,12 +72,14 @@ def test_is_active_alone_hides_job_everywhere(app, client, two):  # noqa: F811
 
 # ================================================================ 3. ช่างที่รับงานต่อ
 def test_assign_technician_from_job_page(app, client, make_user, two):  # noqa: F811
-    tech = make_user("tech1", full_name="ช่างทดสอบ")
-    gone = make_user("tech2", full_name="ช่างลาออก", active=False)
+    tech = make_closer(app, "ช่างทดสอบ")
+    gone = make_closer(app, "ช่างลาออก", active=False)
     jid = two["jobs"][0]
     login(client, "staff1")
     page = _text(client, f"/repairs/{jid}")
     assert "ช่างที่รับงานต่อ" in page and "ช่างทดสอบ" in page and "ช่างลาออก" not in page
+    box = re.search(r'name="technician_id".*?</select>', page, re.S).group(0)
+    assert "Root" not in box and box.count("<option") == 2  # รายชื่อช่าง ไม่ใช่บัญชีเข้าระบบ
     url = f"/repairs/{jid}/technician"
     assert post(client, url, {"technician_id": tech, "version": 1}).status_code == 302
     with app.app_context():
@@ -88,7 +90,7 @@ def test_assign_technician_from_job_page(app, client, make_user, two):  # noqa: 
         assert "ยังไม่ระบุ → ช่างทดสอบ" in log.summary
     assert re.search(rf'<option value="{tech}" selected>ช่างทดสอบ', _text(client, f"/repairs/{jid}"))
     post(client, url, {"technician_id": "", "version": 1})  # version เก่า → ไม่ทับ
-    post(client, url, {"technician_id": gone, "version": 2})  # บัญชีปิดแล้ว → ไม่รับ
+    post(client, url, {"technician_id": gone, "version": 2})  # ปิดใช้งานแล้ว → ไม่รับ
     with app.app_context():
         assert db.session.get(Repair, jid).technician_id == tech
     post(client, url, {"technician_id": "", "version": 2})
@@ -254,22 +256,26 @@ def test_role_template_dropdown_creates_role_with_permissions(app, client, super
     login(client, "root")
     page = _text(client, "/roles/new")
     assert 'name="template"' in page and all(f'value="{c}"' in page for c in ROLE_TEMPLATES)
-    r = post(client, "/roles/new", {"template": "TECHNICIAN", "code": "", "name": "ช่างซ่อม", "description": ""})
+    assert 'name="code"' not in page and "รหัสบทบาท" not in page  # กรอกแค่ชื่อตำแหน่ง
+    r = post(client, "/roles/new", {"template": "TECHNICIAN", "name": "ช่างซ่อม", "description": ""})
     assert r.status_code == 302
     want = {f"{m}:{a}" for m, a in ROLE_TEMPLATES["TECHNICIAN"]["permissions"]}
     assert _keys(app, "TECHNICIAN") == want and "repairs:view_price" not in want
-    assert re.search(r'value="TECHNICIAN"[^>]*disabled', _text(client, "/roles/new"), re.S)  # มีแล้ว เลือกซ้ำไม่ได้
-    r = post(client, "/roles/new", {"template": "TECHNICIAN", "name": "ซ้ำ"})
-    assert r.status_code == 400 and "รหัสบทบาทนี้มีอยู่แล้ว" in r.get_data(as_text=True)
+    r = post(client, "/roles/new", {"template": "TECHNICIAN", "name": "ช่างซ่อม"})
+    assert r.status_code == 400 and "มีตำแหน่งชื่อนี้อยู่แล้ว" in r.get_data(as_text=True)
+    assert post(client, "/roles/new", {"template": "TECHNICIAN", "name": "ช่างฝึกหัด"}).status_code == 302
+    assert _keys(app, "ROLE01") == want  # รหัสแม่แบบถูกใช้แล้ว → เรียงเลขให้
     assert "data-perm-template" in _text(client, r"/roles/2")
 
 
-def test_role_custom_code_and_bad_template(app, client, super_admin):
+def test_role_code_is_automatic_and_bad_template(app, client, super_admin):
     login(client, "root")
-    assert post(client, "/roles/new", {"template": "", "code": "SALES_TEAM", "name": "ขาย"}).status_code == 302
-    assert _keys(app, "SALES_TEAM") == set()
-    assert post(client, "/roles/new", {"template": "", "code": "", "name": "ขาย"}).status_code == 400
-    assert post(client, "/roles/new", {"template": "HACK", "code": "", "name": "x"}).status_code == 400
+    assert post(client, "/roles/new", {"template": "", "code": "HACKED", "name": "ขาย"}).status_code == 302
+    assert _keys(app, "ROLE01") == set() and _keys(app, "HACKED") is None
+    assert post(client, "/roles/new", {"template": "", "name": "ขายส่ง"}).status_code == 302
+    assert _keys(app, "ROLE02") == set()
+    assert post(client, "/roles/new", {"template": "", "name": " "}).status_code == 400
+    assert post(client, "/roles/new", {"template": "HACK", "name": "x"}).status_code == 400
     assert _keys(app, "HACK") is None
 
 
@@ -300,7 +306,7 @@ def test_lists_show_ten_per_page(app, client, two):  # noqa: F811
     with app.app_context():
         _more_jobs(two, 12)  # รวม 15 งาน · บริษัท B 13 งาน
     login(client, "root")
-    for url, rest in (("/", 5), ("/repairs", 5), (f"/customers/{two['b']}", 3), ("/repairs/intake-history", 5),
+    for url, rest in (("/?view=list", 5), ("/repairs", 5), (f"/customers/{two['b']}", 3), ("/repairs/intake-history", 5),
                       (f"/repairs?customer_id={two['b']}", 3)):
         join = "&" if "?" in url else "?"
         assert _rows(_text(client, url)) == 10, url

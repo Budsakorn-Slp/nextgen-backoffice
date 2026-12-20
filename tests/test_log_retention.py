@@ -14,8 +14,9 @@ from app.extensions import db
 from app.modules.audit.models import AuditLog
 from app.modules.repairs import log_retention as lr
 from app.modules.repairs import services as rs
+from app.modules.master_data.models import RepairStatus
 from app.modules.repairs.models import Repair, RepairNote, RepairStatusHistory
-from tests.conftest import login
+from tests.conftest import login, make_closer
 from tests.test_round4 import _closed_status, two  # noqa: F401
 
 
@@ -37,7 +38,7 @@ def _logs(rid):
 
 
 def test_is_updated_follows_every_change(app, two):  # noqa: F811
-    rid, user = two["jobs"][0], two["user"]
+    rid, user, tech = two["jobs"][0], two["user"], make_closer(app)
     with app.app_context():
         def moved(action):
             _age(rid, 10)
@@ -52,7 +53,7 @@ def test_is_updated_follows_every_change(app, two):  # noqa: F811
         assert moved(lambda: rs.update_note(rid, note, "แก้", user, True))
         assert moved(lambda: rs.delete_note(rid, note, user, True))
         assert moved(lambda: rs.set_actual_price(rid, "500", ver(), user, True))
-        assert moved(lambda: rs.assign_technician(rid, user, ver(), user, True))
+        assert moved(lambda: rs.assign_technician(rid, tech, ver(), user, True))
         assert moved(lambda: _close(rid, user))
         assert moved(lambda: rs.delete_repair(rid, user))
 
@@ -61,9 +62,9 @@ def test_purges_only_successful_jobs_past_six_months(app, two):  # noqa: F811
     a, b, c = two["jobs"]
     user = two["user"]
     with app.app_context():
+        rs.add_note(a, "หมายเหตุยังอยู่", user)
         _close(a, user)
         _close(b, user, "CLOSED_FAIL")
-        rs.add_note(a, "หมายเหตุยังอยู่", user)
         for rid in (a, b, c):
             _age(rid, 200)
         others = db.session.execute(select(func.count()).select_from(AuditLog).where(
@@ -88,7 +89,9 @@ def test_update_after_closing_restarts_the_count(app, two):  # noqa: F811
         _age(rid, 170)
         assert lr.purge() == (0, 0)
         _age(rid, 200)
-        rs.add_note(rid, "ส่งเคลมร้าน", user)
+        reopen = db.session.execute(select(RepairStatus.id).where(RepairStatus.code == "REPAIRING")).scalar_one()
+        rs.change_status(rid, reopen, "แก้ซ้ำ", db.session.get(Repair, rid).version, user, True)
+        _close(rid, user)
         assert lr.purge() == (0, 0) and _logs(rid) > 0
 
 

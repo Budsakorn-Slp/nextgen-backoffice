@@ -9,5 +9,6 @@ from app.modules.repairs.models import Repair, RepairAttachment, RepairItem, Rep
 from app.modules.rbac.models import Permission, Role, RolePermission
 from app.modules.settings.models import SystemSetting
 from app.modules.users.models import User
+from app.modules.wages.models import CloserWage, RepairWage
 
-__all__ = ["FaultType", "ModelFaultPrice", "RepairShop", "RepairStatus", "Repair", "RepairAttachment", "RepairItem", "RepairNote", "RepairStatusHistory", "Brand", "Customer", "Device", "DeviceIdentifier", "DeviceModel", "DocumentSequence", "AuditLog", "LoginLog", "Permission", "Role", "RolePermission", "SystemSetting", "User"]
+__all__ = ["FaultType", "ModelFaultPrice", "RepairShop", "RepairStatus", "Repair", "RepairAttachment", "RepairItem", "RepairNote", "RepairStatusHistory", "Brand", "Customer", "Device", "DeviceIdentifier", "DeviceModel", "DocumentSequence", "AuditLog", "LoginLog", "Permission", "Role", "RolePermission", "SystemSetting", "User", "CloserWage", "RepairWage"]

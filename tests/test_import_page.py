@@ -39,11 +39,10 @@ def test_format_errors_say_where_and_how(ctx):
     assert "ซ้ำกับคอลัมน์ B" in at[(3, "C")]           # บรรทัดจริงในไฟล์ (นับบรรทัดว่างด้วย)
     assert 'ถ้าหมายถึง "อาการ"' in at[(3, "D")]        # สะกดผิด → บอกชื่อที่ถูก
     assert "ไม่ได้ใช้" in at[(3, "F")] and at[(3, "G")].endswith("ไม่ได้นำเข้า")
-    assert any(n.line == 1 and "ไม่ใช่หัวตาราง" in n.message for n in p.format_issues)
+    assert any(n.line == 1 and "ไม่ใช่หัวตาราง" in n.message for n in p.notices)
     missing = next(n for n in p.notices if n.level == "danger")
     assert 'ไม่มีคอลัมน์ "อาการ"' in missing.message and missing.line == 3
-    cols = {c.label: c for c in p.columns}
-    assert cols["รุ่น"].found == "รุ่น" and not cols["อาการ"].found and cols["อาการ"].required
+    assert p.format_problem
 
 
 def test_wrong_file_is_called_out(ctx):
@@ -114,3 +113,48 @@ def test_new_messages_are_translated(ctx):
     for m in msgs:
         for lang in ("en", "zh"):
             assert not re.search("ไม่|ระบบ|ให้", translate(m, lang)), m
+
+
+GOOD = f"{HEAD}\n1\t15 Plus\t\t\tSNOK001\t\tจอ\t\t\t"
+WRONG = {
+    "คนละไฟล์": "Task Name\tDuration\tStart Date\tStatus\tRemark\nTest\t0:10\t1\tDone\tx",
+    "ไม่มีหัวตาราง": "1\t15 Plus\t\t\tSNBAD01\t\tจอ\t\t\t",
+    "ขาดคอลัมน์อาการ": "รุ่น\tSN\n15 Plus\tSNBAD02",
+    "คอลัมน์เกิน": f"{HEAD}\tราคา\n1\t15 Plus\t\t\tSNBAD03\t\tจอ\t\t\t\t500",
+    "หัวตารางสะกดผิด": "รุ่น\tอาการ\tความจุุ\n15 Plus\tจอ\t128GB",
+    "คอลัมน์ไม่มีหัว": f"{HEAD}\n1\t15 Plus\t\t\tSNBAD04\t\tจอ\t\t\t\tLOUIN",
+}
+
+
+@pytest.mark.parametrize("text", WRONG.values(), ids=[str(i) for i in range(len(WRONG))])
+def test_wrong_format_only_opens_modal(app, client, two, text, monkeypatch):  # noqa: F811
+    """ไฟล์ไม่ตรงเทมเพลต → modal ให้ดาวน์โหลดเทมเพลตอย่างเดียว ทุกทางเข้า ไม่มีตัวอย่าง ไม่มีรายการ error ไม่บันทึก"""
+    login(client, "root")
+    token, before = csrf_token(client, "/repairs/import"), _count(app)
+    r = client.post("/repairs/import/file", data={"csrf_token": token, "import_file": (io.BytesIO(text.encode()), "a.tsv")})
+    assert r.status_code == 400 and r.json["kind"] == "format" and "text" not in r.json
+    monkeypatch.setattr("app.modules.repairs.routes.gsheet.fetch", lambda url: text)
+    for action in ("preview", "recheck", "import", "fetch"):
+        r = client.post("/repairs/import", data={"csrf_token": token, "sheet_text": text, "customer_id": two["a"],
+                                                 "action": action, "sheet_url": "https://docs.google.com/x"})
+        page = r.get_data(as_text=True)
+        assert r.status_code == 400 and re.search(r'id="format-modal"[^>]*data-open', page), action
+        for gone in ("import-preview", "alert-danger", "import-row-problems", "SNBAD"):
+            assert gone not in page, (action, gone)
+    assert _count(app) == before
+
+
+def test_wrong_link_keeps_open_file(client, two, monkeypatch):  # noqa: F811
+    login(client, "root")
+    monkeypatch.setattr("app.modules.repairs.routes.gsheet.fetch", lambda url: WRONG["คนละไฟล์"])
+    fields = _fields(_preview(client, GOOD, two["a"], source_file="ok.csv"))
+    page = _submit(client, fields, "fetch").get_data(as_text=True)
+    assert "data-open" in page and "SNOK001" in page and "data-file-name>ok.csv<" in page
+
+
+def test_template_file_is_accepted(client, two):  # noqa: F811
+    login(client, "root")
+    page = _text(client, "/repairs/import")
+    assert 'id="format-modal"' in page and "data-open" not in page
+    for text in (si.template_csv().decode("utf-8"), f"ส่งซ่อมYB ล็อต 70 26/11/69\n{GOOD}"):  # ชื่อล็อตเหนือหัวตารางได้
+        assert "import-preview" in _preview(client, text, two["a"])

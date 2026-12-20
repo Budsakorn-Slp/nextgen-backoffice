@@ -4,9 +4,17 @@
 {% block title %}{{ repair.repair_code }}{% endblock %}
 {% block content %}
 {# งานที่ลบแล้ว (ซ่อน) = อ่านอย่างเดียว #}
-{% set can_edit = can('repairs', 'edit') and not repair.is_deleted %}
-{% set can_del = can('repairs', 'delete') and not repair.is_deleted %}
-{% set editable = can_edit and not repair.is_closed %}
+{% set can_act = can('repairs', 'edit') and not repair.is_deleted %}
+{# เคยเคลม = ข้อมูลรอบแรกเป็นประวัติ อ่านอย่างเดียว (กรอบเทา) ของใหม่อยู่ในกรอบเคลมสีเหลืองต่อท้าย #}
+{% set locked = repair.claim_count > 0 %}
+{# ปิดงานแล้ว = ดูได้อย่างเดียวทั้งหน้า จนกว่าจะกดเปิดงานอีกครั้ง #}
+{% set frozen = repair.is_closed and not locked %}
+{% set can_edit = can_act and not locked and not repair.is_closed %}
+{% set can_remove = can('repairs', 'delete') and not repair.is_deleted %}
+{% set can_del = can_remove and can_edit %}
+{% set at_partner = state == 'partner' %}
+{% set old_files = attachments | rejectattr('claim_id') | list %}
+{% set editable = can_edit %}
 {% set closers = statuses | selectattr('is_closed') | list %}
 {% set others = statuses | rejectattr('is_closed') | list %}
 {% set media_hint = _('รูปไม่เกิน 6 MB (ใหญ่กว่านี้ระบบย่อให้อัตโนมัติ) · วิดีโอ MP4 / MOV ยาวไม่เกิน 1 นาที 30 วินาที ไม่เกิน 200 MB') %}
@@ -34,7 +42,7 @@
     </div>
     <div class="job-status">
       <div class="job-status-pill">{{ status_pill(repair.status) }}</div>
-      <div class="job-eyebrow">{% if repair.is_closed %}{{ _('ปิดงานแล้ว') }} · {{ repair.closed_at | thai_datetime }}{% if repair.closer %} · {{ _('โดย') }} {{ repair.closer.name }}{% endif %}{% elif status_history %}{{ _('เปลี่ยนสถานะเมื่อ') }} {{ (status_history | first).changed_at | thai_datetime }}{% endif %}</div>
+      <div class="job-eyebrow">{% if repair.is_closed %}{{ _('ปิดงานแล้ว') }} · {{ repair.closed_at | thai_datetime }}{% if repair.closer %} · {{ _('โดย') }} {{ repair.closer.name }}{% endif %}{% elif at_partner %}<i class="bi bi-shop"></i> {{ _('อยู่ที่ร้าน') }} {{ repair.partner_name }}{% elif status_history %}{{ _('เปลี่ยนสถานะเมื่อ') }} {{ (status_history | first).changed_at | thai_datetime }}{% endif %}</div>
     </div>
   </header>
   {# วันที่ของงาน: รับเครื่อง (ตามเอกสาร / ล็อต) · ที่อ่านได้จากต้นฉบับ · บันทึกเข้าระบบ · แก้ไขล่าสุด #}
@@ -44,27 +52,29 @@
     {% if repair.import_batch and repair.import_batch.sheet_title %}<div><dt>{{ _('หัวชีตของล็อต') }}</dt><dd>{{ repair.import_batch.sheet_title }}</dd></div>{% endif %}
     <div><dt>{{ _('บันทึกเข้าระบบ') }}</dt><dd>{{ repair.created_at | thai_datetime }}
       · {{ {'PDF': _('เพิ่มด้วย PDF'), 'SHEET': _('นำเข้าจากชีต'), 'FORM': _('รับทีละเครื่อง')}[repair.intake_channel] }}{% if repair.received_by %} · {{ repair.received_by.full_name }}{% endif %}</dd></div>
+    {% if repair.lot %}<div><dt>{{ _('ล็อตรับเข้า') }}</dt><dd><a href="{{ url_for('stock.lot', lot_id=repair.lot_id) }}">{{ repair.lot.no }}</a></dd></div>{% endif %}
+    {% if repair.returned_at %}<div><dt>{{ _('ส่งคืนบริษัทแล้ว') }}</dt><dd>{{ repair.returned_at | thai_datetime }}</dd></div>{% endif %}
+    {% if warranty_end and repair.status.code == 'CLOSED_PASS' %}<div><dt>{{ _('ประกันถึง') }}</dt><dd>{{ warranty_end | thai_date }}{% if warranty_end < today %} · {{ _('หมดประกันแล้ว') }}{% endif %}</dd></div>{% endif %}
+    {% if claim_source %}<div><dt>{{ _('เปิดต่อจากเคลมของงาน') }}</dt><dd><a href="{{ url_for('repairs.detail', repair_id=claim_source.repair_id) }}">{{ claim_source.repair.repair_code }}</a></dd></div>{% endif %}
     <div><dt>{{ _('แก้ไขล่าสุด') }}</dt><dd>{{ repair.is_updated | thai_datetime }}{% if repair.updated_by %} · {{ repair.updated_by.full_name }}{% endif %}</dd></div>
   </dl>
 
   {# ── ปุ่มทำงาน ── #}
   <div class="job-actions" id="job-actions">
-    {% if can_edit and (not repair.is_closed or can_approve) and others %}
+    {% if can_act and not locked and others and not at_partner and (not repair.is_closed or (can_approve and not repair.returned_at)) %}
     <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#panel-status" aria-expanded="false" aria-controls="panel-status">
       <i class="bi bi-arrow-repeat"></i> {{ _('เปิดงานอีกครั้ง') if repair.is_closed else _('เปลี่ยนสถานะ') }}</button>
     {% endif %}
-    {% if editable and closers %}
+    {% if editable and closers and not at_partner %}
     <button class="btn btn-success" type="button" data-bs-toggle="collapse" data-bs-target="#panel-close" aria-expanded="false" aria-controls="panel-close">
       <i class="bi bi-check2-circle"></i> {{ _('ปิดงาน') }}</button>
     {% endif %}
-    {% if can_edit and (not repair.is_closed or can_approve) %}
-    <a class="btn btn-outline-secondary" href="{{ url_for('repairs.edit', repair_id=repair.id) }}"><i class="bi bi-pencil"></i> {{ _('แก้ไขข้อมูลงาน') }}</a>
-    {% endif %}
+    {% include "repairs/_stock_buttons.html" %}
     {% if can('repairs', 'export') %}
     <a class="btn btn-outline-secondary" href="{{ url_for('repairs.export_job', repair_id=repair.id) }}"><i class="bi bi-filetype-pdf"></i> {{ _('ใบสรุปงาน PDF') }}</a>
     {% if not repair.is_deleted %}<a class="btn btn-outline-secondary" href="{{ url_for('repairs.intake_report_page', repair_id=repair.id) }}"><i class="bi bi-clipboard-check"></i> {{ _('ใบตรวจรับเครื่อง') }}</a>{% endif %}
     {% endif %}
-    {% if can_del %}
+    {% if can_remove %}
     <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#delete-modal"
             data-delete-url="{{ url_for('repairs.delete', repair_id=repair.id) }}" data-delete-code="{{ repair.repair_code }}"
             data-delete-device="{{ repair.device.model_name }}{% if repair.device.serial_number %} · {{ repair.device.serial_number }}{% endif %}"
@@ -72,9 +82,11 @@
     {% endif %}
   </div>
 
-  {# แผงเปลี่ยนสถานะ (ไม่รวมสถานะปิดงาน) #}
-  {% if can_edit and (not repair.is_closed or can_approve) and others %}
-  <div class="collapse" id="panel-status">
+  {# แผงของปุ่มด้านบน: เปิดได้ทีละแผง (data-bs-parent) #}
+  <div id="job-panels">
+  {% include "repairs/_stock_panels.html" %}
+  {% if can_act and not locked and others and not at_partner and (not repair.is_closed or (can_approve and not repair.returned_at)) %}
+  <div class="collapse" id="panel-status" data-bs-parent="#job-panels">
     <form class="job-panel" method="post" action="{{ url_for('repairs.change_status', repair_id=repair.id) }}">
       {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}">
       <div class="row g-2 align-items-end">
@@ -92,8 +104,8 @@
   {% endif %}
 
   {# แผงปิดงาน: เลือกผล + แนบรูป/วิดีโอ + หมายเหตุ #}
-  {% if editable and closers %}
-  <div class="collapse" id="panel-close">
+  {% if editable and closers and not at_partner %}
+  <div class="collapse" id="panel-close" data-bs-parent="#job-panels">
     <form class="job-panel job-panel-close" method="post" enctype="multipart/form-data" action="{{ url_for('repairs.change_status', repair_id=repair.id) }}"
           data-media-form>
       {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}">
@@ -110,8 +122,8 @@
       {{ media_buttons('close_files', 'close-prev') }}
       <div class="form-text">{{ media_hint }}</div>
       <div class="thumbs" id="close-prev"></div>
-      <label class="form-label small fw-semibold mt-3" for="closer_id"><i class="bi bi-person-check"></i> {{ _('คนปิดงาน') }}</label>
-      <select class="form-select" id="closer_id" name="closer_id">
+      <label class="form-label small fw-semibold mt-3" for="closer_id"><i class="bi bi-person-check"></i> {{ _('คนปิดงาน') }} <span class="text-danger">*</span></label>
+      <select class="form-select" id="closer_id" name="closer_id" required>
         <option value="">— {{ _('เลือกชื่อคนปิดงาน') }} —</option>
         {% for p in closer_people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
       </select>
@@ -127,9 +139,16 @@
   </div>
   {% endif %}
 
+  </div>
+
   {# ── ข้อมูลเครื่อง / รายละเอียดงาน ── #}
   {% set imported = repair.intake_channel != 'FORM' %}
   {% set told = repair.reported or {'symptom': repair.problem_description, 'note': None} %}
+  {% if locked %}{% include "repairs/_rounds.html" %}{% endif %}
+  {% if locked or frozen %}
+  <section class="old-block">
+  <h2 class="job-h"><i class="bi bi-lock-fill"></i> {{ _('ข้อมูลเดิมที่ปิดงานไปแล้ว') }} <span class="fw-normal small">{% if locked %}{{ _('ดูได้อย่างเดียว แก้ไขไม่ได้') }}{% elif repair.returned_at %}{{ _('ดูได้อย่างเดียว — ส่งคืนบริษัทแล้ว') }}{% elif can_approve %}{{ _('ดูได้อย่างเดียว — กดเปิดงานอีกครั้งถึงจะแก้ไขได้') }}{% else %}{{ _('ดูได้อย่างเดียว — ผู้มีสิทธิ์อนุมัติเปิดงานอีกครั้งได้') }}{% endif %}</span></h2>
+  {% endif %}
   <div class="row g-4 job-section">
     <div class="{{ 'col-12' if imported else 'col-md-6' }}">
       {# นำเข้าจากชีต / PDF: ทุกอย่างที่มาจากต้นฉบับอยู่กรอบฟ้ากรอบเดียว เต็มความกว้าง ที่เราเพิ่มเองอยู่ด้านล่าง #}
@@ -206,16 +225,16 @@
         {% endif %}
         <dt>{{ _('ผู้รับเครื่อง') }}</dt><dd>{{ repair.received_by.full_name }}</dd>
         <dt>{{ _('ช่างที่รับงานต่อ') }}</dt><dd id="technician">
-          {% if can_edit and (not repair.is_closed or can_approve) %}
+          {% if can_edit %}
           <form class="d-flex gap-2" method="post" action="{{ url_for('repairs.assign_technician', repair_id=repair.id) }}">
             {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}">
             <select class="form-select form-select-sm" name="technician_id" aria-label="{{ _('ช่างที่รับงานต่อ') }}">
               <option value="">— {{ _('ยังไม่ระบุช่าง') }} —</option>
-              {% for u in techs %}<option value="{{ u.id }}" {{ 'selected' if u.id == repair.technician_id }}>{{ u.full_name }}</option>{% endfor %}
+              {% for u in techs %}<option value="{{ u.id }}" {{ 'selected' if u.id == repair.technician_id }}>{{ u.name }}</option>{% endfor %}
             </select>
             <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">{{ _('บันทึก') }}</button>
           </form>
-          {% else %}{{ repair.technician.full_name if repair.technician else _('ยังไม่ระบุช่าง') }}{% endif %}</dd>
+          {% else %}{{ repair.technician.name if repair.technician else _('ยังไม่ระบุช่าง') }}{% endif %}</dd>
         <dt>{{ _('ร้านซ่อม') }}</dt><dd>{{ repair.repair_shop.name if repair.repair_shop else '-' }}</dd>
         <dt>QC</dt><dd>{{ repair.qc.name if repair.qc else '-' }}</dd>
         {% if repair.is_closed %}<dt>{{ _('คนปิดงาน') }}</dt><dd>{{ repair.closer.name if repair.closer else '-' }}</dd>{% endif %}
@@ -278,7 +297,7 @@
       </div>
       <div class="col-sm-6 col-lg-4">
         <div class="small text-secondary">{{ _('ราคาซ่อมจริง') }}</div>
-        {% if can_approve and not repair.is_deleted %}
+        {% if can_approve and can_edit %}
         <div class="input-group">
           <input class="form-control text-end" name="actual_price" form="actual-price-form" inputmode="decimal" aria-label="{{ _('ราคาซ่อมจริง') }}"
                  value="{{ repair.actual_price if repair.actual_price is not none else '' }}">
@@ -297,7 +316,7 @@
   </section>
   </div>
   {% if editable %}</form>{% endif %}
-  {% if can_approve and not repair.is_deleted %}
+  {% if can_approve and can_edit %}
   <form id="actual-price-form" method="post" action="{{ url_for('repairs.set_price', repair_id=repair.id) }}">
     {{ form.hidden_tag() }}<input type="hidden" name="version" value="{{ repair.version }}">
   </form>
@@ -305,22 +324,25 @@
 
   {# ── รูปภาพและวิดีโอ ── #}
   <div class="row g-4 job-section">
-  <section class="col-12">
-    <h2 class="job-h">{{ _('รูปภาพและวิดีโอ') }} <span class="text-secondary fw-normal">({{ attachments | length }})</span></h2>
+  <section class="col-12"{% if can_edit %} data-drop-zone="work-form"{% endif %}>
+    <h2 class="job-h">{{ _('รูปภาพและวิดีโอ') }} <span class="text-secondary fw-normal">(<span id="work-media-count">{{ old_files | length }}</span>)</span></h2>
     {% if can_edit %}
-    <form class="mb-3" method="post" enctype="multipart/form-data" action="{{ url_for('repairs.upload', repair_id=repair.id) }}">
+    {# เลือก / ถ่าย / ลากมาวาง = อัปโหลดทันที (app.js) #}
+    <form class="mb-3" id="work-form" method="post" enctype="multipart/form-data" action="{{ url_for('repairs.upload', repair_id=repair.id) }}" data-auto-upload>
       {{ form.hidden_tag() }}
-      <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="drop-box">
         {{ media_buttons('files', 'upload-prev') }}
-        <button class="btn btn-sm btn-outline-primary ms-auto" type="submit"><i class="bi bi-upload"></i> {{ _('อัปโหลด') }}</button>
+        <div class="small text-secondary"><i class="bi bi-cloud-arrow-up"></i> {{ _('ลากไฟล์มาวางตรงนี้ได้ — อัปโหลดให้ทันที') }}</div>
       </div>
       <div class="form-text">{{ media_hint }}</div>
       <div class="thumbs" id="upload-prev"></div>
+      <div class="small fw-semibold text-danger mt-2" data-upload-error role="alert" hidden></div>
     </form>
     {% endif %}
-    <div class="row g-2">
-      {% for a in attachments %}
-        <div class="col-6 col-sm-4 col-md-3 col-xl-2">
+    <div class="row g-2" id="work-media">
+      {% for a in old_files %}
+        {% set own = editable and a.uploaded_by_id == current_user.id and a.stage == 'WORK' and not a.is_doc %}
+        <div class="col-6 col-sm-4 col-md-3 col-xl-2 media-tile">
           {% if a.is_doc %}
           <a class="thumb thumb-doc" href="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=a.id) }}" target="_blank" rel="noopener"
              title="{{ a.original_name or '' }}">
@@ -337,9 +359,9 @@
           {% endif %}
           <div class="small text-secondary">{{ {'INTAKE': _('รับเครื่อง'), 'WORK': _('ระหว่างงาน'), 'CLOSE': _('ปิดงาน')}.get(a.stage, '') }}
             · {{ _('วิดีโอ') ~ ' ' ~ ((a.duration_ms or 0) // 1000) ~ ' ' ~ _('วิ') if a.is_video else {'STICKER': _('สติ๊กเกอร์'), 'PHOTO': _('สภาพเครื่อง'), 'REF': _('ภาพอ้างอิง'), 'DOC': _('เอกสารต้นทาง')}.get(a.kind, '') }}</div>
-          {% if can_del %}
-          <form method="post" action="{{ url_for('repairs.delete_attachment', repair_id=repair.id, attachment_id=a.id) }}" data-confirm="{{ _('ลบไฟล์นี้?') }}">
-            {{ form.hidden_tag() }}<button class="btn btn-link btn-sm text-danger p-0" type="submit">{{ _('ลบ') }}</button>
+          {% if can_del or own %}
+          <form method="post" action="{{ url_for('repairs.delete_attachment' if can_del else 'repairs.remove_attachment', repair_id=repair.id, attachment_id=a.id) }}" data-confirm="{{ _('ลบไฟล์นี้?') }}" data-media-del>
+            {{ form.hidden_tag() }}<button class="thumb-del" type="submit" title="{{ _('ลบไฟล์นี้') }}" aria-label="{{ _('ลบไฟล์นี้') }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
           </form>
           {% endif %}
         </div>
@@ -390,6 +412,8 @@
   </section>
   </div>
   {% if imported %}</div></div>{% endif %}
+  {% if locked or frozen %}</section>{% endif %}
+  {% for claim in claims %}{% set last_claim = loop.last %}{% include "repairs/_claim.html" %}{% endfor %}
  </div>
 </div>
 
@@ -419,6 +443,10 @@
   </div>
   <div class="col-lg-6">{% include "_history.html" %}</div>
 </div>
-{% if can_del %}{% include "repairs/_delete_modal.html" %}{% endif %}
+<div class="card mt-4">
+  <div class="card-header">{{ _('การรับ ส่งต่อ และส่งคืนของเครื่องนี้') }}</div>
+  {% with show_repair = false %}{% include "stock/_moves.html" %}{% endwith %}
+</div>
+{% if can_remove %}{% include "repairs/_delete_modal.html" %}{% endif %}
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/repair_form.js') }}"></script>{% endblock %}

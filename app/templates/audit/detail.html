@@ -9,11 +9,11 @@
   <div class="col-12 col-lg-4">
     <div class="card"><dl class="row card-body mb-0 small">
       <dt class="col-5">{{ _('เวลา') }}</dt><dd class="col-7">{{ log.created_at | thai_datetime(seconds=true) }}</dd>
-      <dt class="col-5">{{ _('ผู้ดำเนินการ') }}</dt><dd class="col-7">{{ log.actor.username if log.actor else 'system' }}</dd>
+      <dt class="col-5">{{ _('ผู้ดำเนินการ') }}</dt><dd class="col-7">{% if log.actor %}{{ log.actor.full_name }} ({{ log.actor.username }}){% else %}system{% endif %}</dd>
       <dt class="col-5">{{ _('การกระทำ') }}</dt><dd class="col-7">{{ log.action }}</dd>
       <dt class="col-5">{{ _('ประเภท') }}</dt><dd class="col-7">{{ log.entity_type }}</dd>
       <dt class="col-5">{{ _('รหัสรายการ') }}</dt><dd class="col-7">{{ log.entity_id or '-' }}</dd>
-      <dt class="col-5">IP</dt><dd class="col-7">{{ log.ip_address or '-' }}</dd>
+      <dt class="col-5">{{ _('ทำจาก') }}</dt><dd class="col-7">{{ audit_place(log) or '-' }}</dd>
       <dt class="col-5">Request ID</dt><dd class="col-7 text-break"><code>{{ log.request_id or '-' }}</code></dd>
     </dl></div>
   </div>

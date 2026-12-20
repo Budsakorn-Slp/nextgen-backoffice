@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 from sqlalchemy import func, select, update
 
-from app.core.exceptions import DuplicateError, NotFound, PermissionDenied, ValidationError
+from app.core.exceptions import DuplicateError, NotFound, ValidationError
 from app.core.timeutil import utcnow
 from app.extensions import db
 from app.modules.audit.models import AuditLog
@@ -28,7 +28,7 @@ from app.modules.repairs.models import Repair, RepairAttachment
 from app.modules.repairs.services import ItemData, RepairData
 from app.modules.users.models import User
 from app.services import ocr
-from tests.conftest import csrf_token, login, media_file, post
+from tests.conftest import csrf_token, login, make_closer, media_file, post
 
 IMEI_A = "490154203237518"
 IMEI_B = "352748300326061"
@@ -449,8 +449,10 @@ def test_rp_04_status_rules_more(ctx, world):
         rs.change_status(rid, _status("RECEIVED").id, None, 1, u, True)
     r = rs.change_status(rid, _status("CLOSED_PASS").id, "ok", 1, u, False)
     assert r.closed_at is not None
-    with pytest.raises(PermissionDenied):
-        rs.change_status(rid, _status("CLOSED_FAIL").id, None, r.version, u, False)
+    for approve in (False, True):  # เปลี่ยนผลของงานที่ปิดแล้วไม่ได้ → เปิดงานอีกครั้งก่อน
+        with pytest.raises(ValidationError):
+            rs.change_status(rid, _status("CLOSED_FAIL").id, None, r.version, u, approve)
+    r = rs.change_status(rid, _status("REPAIRING").id, "ผลผิด", r.version, u, True)
     r = rs.change_status(rid, _status("CLOSED_FAIL").id, None, r.version, u, True)
     with pytest.raises(NotFound):
         rs.change_status(999999, _status("RECEIVED").id, None, 1, u, True)
@@ -468,7 +470,7 @@ def test_rp_05_edit_routes(app, client, staff, world):
     assert "จอแตก" in page
     with app.app_context():
         screen = _fault().id
-        tech = staff
+    tech = make_closer(app)
     token = _page_token(client, f"/repairs/{rid}/edit")
     data = {"csrf_token": token, "version": "1", "problem_description": "จอแตก + แบต", "received_at": "2026-12-01T10:00",
             "item_fault": [str(screen), ""], "item_desc": ["", "ค่าแรง"], "item_price": ["2600", "200"],

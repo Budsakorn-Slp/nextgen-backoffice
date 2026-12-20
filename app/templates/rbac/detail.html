@@ -2,7 +2,7 @@
 {% from "_macros.html" import field, page_header, status_badge %}
 {% block title %}{{ _(role.name) }}{% endblock %}
 {% block content %}
-{% call page_header(_(role.name), role.code) %}
+{% call page_header(_(role.name)) %}
   <a class="btn btn-outline-secondary" href="{{ url_for('rbac.index') }}"><i class="bi bi-arrow-left"></i> {{ _('รายการ') }}</a>
 {% endcall %}
 
@@ -23,7 +23,7 @@
           {% if not is_super %}{{ field(form.is_active) }}{% endif %}
         {% else %}
           <dl class="mb-0">
-            <dt>{{ _('ชื่อบทบาท') }}</dt><dd>{{ _(role.name) }}</dd>
+            <dt>{{ _('ชื่อตำแหน่ง') }}</dt><dd>{{ _(role.name) }}</dd>
             <dt>{{ _('คำอธิบาย') }}</dt><dd>{{ role.description or '-' }}</dd>
             <dt>{{ _('สถานะ') }}</dt><dd>{{ status_badge(role.is_active) }}</dd>
           </dl>

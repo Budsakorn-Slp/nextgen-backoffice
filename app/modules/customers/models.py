@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import BigInteger, Boolean, ForeignKey, String, Text
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models.base import TimestampMixin
@@ -28,6 +28,8 @@ class Customer(TimestampMixin, db.Model):
     province: Mapped[str | None] = mapped_column(String(100))
     postal_code: Mapped[str | None] = mapped_column(String(10))
     note: Mapped[str | None] = mapped_column(Text)
+    return_full_lot: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")  # ต้องส่งคืนครบล็อต
+    warranty_days: Mapped[int] = mapped_column(Integer, nullable=False, default=90, server_default="90")  # ประกันงานซ่อมนับจากวันส่งคืน
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))

@@ -1,0 +1,7 @@
+{% macro baht(v) %}{{ ('{:,.2f}'.format(v)).replace('.00', '') }}{% endmacro %}
+{% macro works(p) %}
+{% for w in p.works.values() %}
+<li><span>{{ _(w.name) }} <small>× {{ w.count }}</small></span>
+  <span>{% if w.missing == w.count %}<small class="text-warning-emphasis">{{ _('ยังไม่มีค่าแรง') }}</small>{% else %}{{ baht(w.amount) }}{% endif %}</span></li>
+{% endfor %}
+{% endmacro %}

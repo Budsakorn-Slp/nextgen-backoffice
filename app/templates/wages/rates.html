@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% from "wages/_works.html" import baht with context %}
+{% block title %}{{ _('กำหนดค่าแรงช่าง') }}{% endblock %}
+{% block content %}
+{% set see_price = can('repairs', 'view_price') or can('price_list', 'view') %}
+{% call page_header(_('กำหนดค่าแรงช่าง'), _('เงินที่ช่างแต่ละคนได้ต่อการซ่อม 1 ครั้ง (บาท)')) %}
+  {% if can('master_data', 'view') %}<a class="btn btn-outline-secondary" href="{{ url_for('master_data.named_index', kind='closer') }}"><i class="bi bi-person-plus"></i> {{ _('รายชื่อช่าง (คนปิดงาน)') }}</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('wages.index') }}"><i class="bi bi-wallet2"></i> {{ _('ดูรายได้ช่าง') }}</a>
+{% endcall %}
+
+{% if not closers %}
+<div class="alert alert-warning">{{ _('ยังไม่มีรายชื่อช่าง') }}{% if can('master_data', 'view') %} · <a href="{{ url_for('master_data.named_index', kind='closer') }}">{{ _('เพิ่มที่รายชื่อคนปิดงาน') }}</a>{% endif %}</div>
+{% else %}
+{% set editable = faults and can('wages', 'edit') %}
+<form class="card" method="post" {% if editable %}data-price-table{% endif %}>
+  {% if editable %}
+  {{ form.hidden_tag() }}
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    <span class="me-auto small text-secondary"><i class="bi bi-pencil"></i> {{ _('พิมพ์ค่าแรงแต่ละช่อง แล้วกดบันทึกครั้งเดียว') }}</span>
+    <span class="small fw-semibold text-warning-emphasis" data-price-count aria-live="polite"></span>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-price-reset hidden>{{ _('ยกเลิกที่แก้') }}</button>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ _('บันทึกทั้งหมด') }}</button>
+  </div>
+  {% endif %}
+  <div class="table-responsive price-matrix-wrap {{ 'is-edit' if editable }}">
+    <table class="table table-hover align-middle mb-0 price-matrix wage-matrix">
+      <thead><tr><th class="pm-sticky">{{ _('รายการซ่อม') }}</th>
+        {% for c in closers %}<th class="text-end">{{ c.name }}</th>{% endfor %}<th class="wage-fill"></th></tr></thead>
+      <tbody>
+      {% for f in faults %}
+        <tr>
+          <th class="pm-sticky" scope="row"><span class="fw-medium">{{ _(f.name) }}</span>
+            {% if see_price and ranges.get(f.id) %}{% set lo, hi = ranges[f.id] %}<div class="small fw-normal text-secondary">{{ _('ค่าซ่อม') }} {{ baht(lo) }}{% if hi != lo %}–{{ baht(hi) }}{% endif %}</div>{% endif %}</th>
+          {% for c in closers %}
+            {% set v = table.get((f.id, c.id)) %}
+            {% set shown = baht(v) | string if v is not none else '' %}
+            {% if editable %}
+            <td class="pm-cell"><input class="pm-input" name="p_{{ f.id }}_{{ c.id }}" inputmode="decimal" autocomplete="off" placeholder="–"
+                value="{{ typed.get((f.id, c.id), shown) }}" data-saved="{{ shown | replace(',', '') }}" aria-label="{{ c.name }} {{ _(f.name) }}"></td>
+            {% else %}<td class="text-end pm-cell">{{ shown or '–' }}</td>{% endif %}
+          {% endfor %}
+          <td class="wage-fill"></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ closers | length + 2 }}" class="text-center text-secondary py-4">{{ _('ยังไม่มีรายการซ่อม') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer small text-secondary">{{ _('แก้ค่าแรงแล้วมีผลกับงานที่ปิดหลังจากนี้ · งานที่ปิดไปแล้วคงยอดเดิม · ปิดแบบซ่อมไม่สำเร็จไม่มีค่าแรง') }}</div>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/price_table.js') }}"></script>{% endblock %}

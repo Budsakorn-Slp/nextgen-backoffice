@@ -14,12 +14,12 @@ from app.core.i18n import translate
 from app.core.permissions_catalog import ROLE_TEMPLATES
 from app.extensions import db
 from app.modules.audit.models import AuditLog
-from app.modules.repairs import import_lots, sheet_import as si
+from app.modules.repairs import import_lots, sheet_import as si, stock
 from app.modules.repairs import services as rs
 from app.modules.repairs.models import ImportBatch, Repair, RepairAttachment, RepairNote
 from app.modules.users import services as us
 from app.modules.users.models import User
-from tests.conftest import csrf_token, login, media_file, post
+from tests.conftest import csrf_token, login, make_closer, media_file, post
 from tests.test_round4 import IMEIS, _closed_status, two  # noqa: F401
 from tests.test_round6 import SHEET, _count, _fields, _more_jobs, _submit, _text, preview  # noqa: F401
 
@@ -76,7 +76,7 @@ def test_del_01_every_action_on_deleted_job_is_refused(app, client, two):  # noq
     calls = [
         (f"{u}/status", {"status_id": closed, "version": v}),
         (f"{u}/status", {"status_id": closed, "version": v, "close_files": media_file()}),
-        (f"{u}/technician", {"technician_id": two["user"], "version": v}),
+        (f"{u}/technician", {"technician_id": make_closer(app), "version": v}),
         (f"{u}/items", {"fault_ids": str(two["screen"]), "version": v}),
         (f"{u}/price", {"actual_price": "999", "version": v}),
         (f"{u}/notes", {"body": "แอบเพิ่ม"}),
@@ -119,11 +119,12 @@ def test_del_17_deleted_job_page_has_no_price_box(app, client, two):  # noqa: F8
 def test_del_03_stale_form_loses_to_delete(app, two):  # noqa: F811
     """คนหนึ่งเปิดหน้างานค้างไว้ อีกคนลบ → บันทึกไม่ได้ งานไม่กลับมา"""
     jid = two["jobs"][0]
+    tech = make_closer(app)
     with app.app_context():
         version = db.session.get(Repair, jid).version
         rs.delete_repair(jid, two["user"])
         with pytest.raises(ServiceError):
-            rs.assign_technician(jid, two["user"], version, two["user"], True)
+            rs.assign_technician(jid, tech, version, two["user"], True)
         assert db.session.get(Repair, jid).is_active is False
 
 
@@ -253,9 +254,12 @@ def test_del_13_import_lot_progress_and_reimport(app, two):  # noqa: F811
         rs.delete_repair(ids[0], two["user"])
         _close(ids[1], two["user"])
         assert import_lots.progress(batch) == (2, 1)
+        assert [r.line for r in si.parse(text).ready] == [1]  # ปิดแล้วแต่ยังไม่ส่งคืน → ไม่ให้เข้าซ้ำ
+        stock.return_to_company([ids[1]], None, two["user"])
         assert [r.line for r in si.parse(text).ready] == [1, 2]
         again = si.run(text, two["a"], None, None, two["user"])
-        assert len(again.created) == 2 and import_lots.progress(batch) == (2, 1)
+        # งานที่ปิดแล้วยังอยู่ในประกัน → กลับมาเป็นเคลมของงานเดิม จึงนับเป็นงานเปิดอีกครั้ง
+        assert len(again.created) == 2 and len(again.claimed) == 1 and import_lots.progress(batch) == (2, 0)
 
 
 def test_del_14_import_result_page_pages_and_hides_deleted(app, client, two):  # noqa: F811
@@ -284,8 +288,8 @@ def test_del_15_search_by_original_document_ref_after_delete(app, client, two): 
 
 
 # ================================================================ TEC — ช่างที่รับงานต่อ
-def test_tec_01_closed_job_needs_approver(app, client, two, make_user):  # noqa: F811
-    tech = make_user("tech1", full_name="ช่างหนึ่ง")
+def test_tec_01_closed_job_is_locked_for_everyone(app, client, two):  # noqa: F811
+    tech = make_closer(app, "ช่างหนึ่ง")
     jid = two["jobs"][0]
     with app.app_context():
         _close(jid, two["user"])
@@ -296,44 +300,42 @@ def test_tec_01_closed_job_needs_approver(app, client, two, make_user):  # noqa:
     boss = app.test_client()
     login(boss, "root")
     post(boss, f"/repairs/{jid}/technician", {"technician_id": tech, "version": v})
-    assert _rep(app, jid)["tech"] == tech
+    assert _rep(app, jid)["tech"] is None
 
 
 def test_tec_02_same_value_is_a_no_op(app, two):  # noqa: F811
-    jid = two["jobs"][0]
+    jid, tech = two["jobs"][0], make_closer(app)
     with app.app_context():
-        rs.assign_technician(jid, two["user"], 1, two["user"], True)
+        rs.assign_technician(jid, tech, 1, two["user"], True)
         n = db.session.execute(select(func.count(AuditLog.id))).scalar_one()
-        rs.assign_technician(jid, two["user"], 2, two["user"], True)
+        rs.assign_technician(jid, tech, 2, two["user"], True)
         assert db.session.get(Repair, jid).version == 2
         assert db.session.execute(select(func.count(AuditLog.id))).scalar_one() == n
         with pytest.raises(ServiceError):
             rs.assign_technician(jid, 999999, 2, two["user"], True)
 
 
-def test_tec_03_filter_by_technician_and_mine(app, client, two, make_user):  # noqa: F811
-    tech = make_user("tech1", full_name="ช่างหนึ่ง")
+def test_tec_03_filter_by_technician(app, client, two):  # noqa: F811
+    tech = make_closer(app, "ช่างหนึ่ง")
     jid = two["jobs"][1]
     with app.app_context():
         rs.assign_technician(jid, tech, 1, two["user"], True)
-    login(client, "tech1")
-    for url in (f"/repairs?technician_id={tech}", "/repairs?mine=1"):
-        page = _text(client, url)
-        assert set(re.findall(r'href="/repairs/(\d+)"', page)) == {str(jid)}, url
-        assert "ช่างหนึ่ง" in page
+    login(client, "root")
+    page = _text(client, f"/repairs?technician_id={tech}")
+    assert set(re.findall(r'href="/repairs/(\d+)"', page)) == {str(jid)}
+    assert "ช่างหนึ่ง" in page
 
 
-def test_tec_04_name_survives_when_technician_account_is_deleted(app, client, two, make_user):  # noqa: F811
-    """ลบบัญชีช่าง → งานเดิมยังแสดงชื่อช่าง แต่เลือกช่างคนนี้ให้งานอื่นไม่ได้"""
-    tech = make_user("tech1", full_name="ช่างลาออก")
+def test_tec_04_name_survives_when_technician_is_turned_off(app, client, two):  # noqa: F811
+    """ปิดใช้งานช่าง → งานเดิมยังแสดงชื่อช่าง แต่เลือกช่างคนนี้ให้งานอื่นไม่ได้"""
+    tech = make_closer(app, "ช่างลาออก")
     a, b = two["jobs"][:2]
     with app.app_context():
         rs.assign_technician(a, tech, 1, two["user"], True)
-        _, hard = us.delete_user(tech, db.session.get(User, two["user"]))
-        assert hard is False  # มีงานอ้างอิง → เก็บแถวไว้
+    make_closer(app, "ช่างลาออก", active=False)
     login(client, "root")
     assert re.search(rf'<option value="{tech}" selected>ช่างลาออก', _text(client, f"/repairs/{a}"))
-    assert "ช่างลาออก" in _text(client, "/repairs") and "ช่างลาออก" not in _text(client, f"/repairs/{b}")
+    assert "ช่างลาออก" not in _text(client, f"/repairs/{b}")
 
 
 # ================================================================ PRV — ตารางแก้ไขก่อนนำเข้า
@@ -359,9 +361,9 @@ def test_prv_02_special_characters_survive_editing(app, client, two, preview, va
         assert db.session.execute(select(RepairNote.body)).scalar_one() == value
 
 
-def test_prv_03_comma_sheet_without_header_can_be_edited(app, client, two):  # noqa: F811
+def test_prv_03_comma_sheet_can_be_edited(app, client, two):  # noqa: F811
     login(client, "root")
-    page = _import(client, "1,Nokia,128GB,Black,SNCSV00001,,จอแตก,NON,YB,โน้ต", two["a"]).get_data(as_text=True)
+    page = _import(client, HEADER.replace("\t", ",") + "\n1,Nokia,128GB,Black,SNCSV00001,,จอแตก,NON,YB,โน้ต", two["a"]).get_data(as_text=True)
     page = _submit(client, _fields(page), "recheck", model={0: "15 Plus"}).get_data(as_text=True)
     assert "นำเข้า 1 เครื่อง" in page
     assert _submit(client, _fields(page), "import").status_code == 302
@@ -600,15 +602,15 @@ def test_rol_02_price_visibility_matches_description(app, two, as_template, code
 
 
 def test_rol_03_technician_template_can_do_its_job(app, two, as_template):  # noqa: F811
-    c, uid = as_template("TECHNICIAN")
-    jid = two["jobs"][0]
+    c, _ = as_template("TECHNICIAN")
+    jid, tech = two["jobs"][0], make_closer(app)
     with app.app_context():
         current = db.session.get(Repair, jid).status_id
         status = next(s.id for s, _ in rs.status_counts()[0] if not s.is_closed and s.id != current)
-    post(c, f"/repairs/{jid}/technician", {"technician_id": uid, "version": 1})
+    post(c, f"/repairs/{jid}/technician", {"technician_id": tech, "version": 1})
     post(c, f"/repairs/{jid}/status", {"status_id": status, "version": 2})
     got = _rep(app, jid)
-    assert got["tech"] == uid and got["status"] == status
+    assert got["tech"] == tech and got["status"] == status
     post(c, f"/repairs/{jid}/items", {"fault_ids": str(two["screen"]), "version": got["version"]})
     c.post(f"/repairs/{jid}/attachments", data={"csrf_token": csrf_token(c, "/"), "files": media_file(), "kind": "PHOTO"},
            content_type="multipart/form-data")
@@ -671,7 +673,7 @@ def test_pag_03_no_job_lost_or_repeated_between_pages(app, client, two):  # noqa
         db.session.execute(Repair.__table__.update().values(received_at=when, created_at=when))
         db.session.commit()
     login(client, "root")
-    for url in ("/repairs?state=all", "/repairs?sort=received_asc", "/?", "/repairs/intake-history?"):
+    for url in ("/repairs?state=all", "/repairs?sort=received_asc", "/?view=list", "/repairs/intake-history?"):
         seen = []
         for n in (1, 2, 3):
             seen += dict.fromkeys(re.findall(r'href="/repairs/(\d+)"', _text(client, f"{url}&page={n}")))
@@ -725,7 +727,7 @@ def test_usr_03_new_user_with_same_name_is_a_different_person(app, client, two, 
     stale = app.test_client()
     login(stale, "kaew")
     with app.app_context():
-        rs.assign_technician(two["jobs"][0], old, 1, two["user"], True)
+        rs.add_note(two["jobs"][0], "งานของคนเดิม", old)
     login(client, "root")
     post(client, f"/users/{old}/delete")
     new = make_user("kaew", full_name="แก้วคนใหม่")
@@ -733,7 +735,8 @@ def test_usr_03_new_user_with_same_name_is_a_different_person(app, client, two, 
     c = app.test_client()
     login(c, "kaew")
     assert c.get("/").status_code == 200
-    assert "แก้วคนเก่า" in _text(client, f"/repairs/{two['jobs'][0]}") and _rep(app, two["jobs"][0])["tech"] == old
+    page = _text(client, f"/repairs/{two['jobs'][0]}")
+    assert "แก้วคนเก่า" in page and "แก้วคนใหม่" not in page
 
 
 def test_usr_04_every_edit_on_deleted_account_is_refused(app, client, super_admin, make_user):

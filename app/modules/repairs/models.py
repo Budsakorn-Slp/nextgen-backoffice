@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, BigInteger, Boolean, Date, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, Date, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.models.base import TimestampMixin, UtcDateTime
@@ -26,6 +26,7 @@ class Repair(TimestampMixin, db.Model):
         Index("ix_repairs_active_status", "is_active", "status_id"),  # ตัวเลขบนแท็บสถานะ
         Index("ix_repairs_created_at", "created_at"),  # ประวัติการรับเครื่องรายวัน
         Index("ix_repairs_status_is_updated", "status_id", "is_updated"),  # หา log ที่พ้นกำหนดเก็บ
+        Index("ix_repairs_active_returned", "is_active", "returned_at"),  # เครื่องที่ยังไม่ส่งคืนบริษัท
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -43,7 +44,9 @@ class Repair(TimestampMixin, db.Model):
     conditions: Mapped[list | None] = mapped_column(JSON)  # สภาพที่ตรวจพบ (ชื่อ ณ วันรับ)
     received_by_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
     repair_shop_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("repair_shops.id"))
-    technician_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    # ช่างที่รับงานต่อ = รายชื่อเดียวกับคนปิดงาน (แท็บคนปิดงานในข้อมูลหลัก) ไม่ใช่บัญชีเข้าระบบ
+    technician_id: Mapped[int | None] = mapped_column("tech_id", BigInteger, ForeignKey("closers.id"), index=True)
+    technician_user_id: Mapped[int | None] = mapped_column("technician_id", BigInteger, ForeignKey("users.id"))  # แบบเดิม (เก็บไว้ดูย้อนหลัง)
     qc_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("qc_people.id"), index=True)
     status_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repair_statuses.id"), nullable=False)
     status_changed_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
@@ -58,6 +61,12 @@ class Repair(TimestampMixin, db.Model):
     # นำเข้ามาในชุดไหน (รับหลายเครื่องจาก Sheet / CSV) — ว่าง = รับทีละเครื่อง
     import_batch_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("import_batches.id"), index=True)
     import_batch: Mapped[ImportBatch | None] = relationship(lazy="select")
+    # ---- ล็อต / ส่งต่อ / ส่งคืน / เคลม (ดู stock.py, claims.py)
+    lot_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("lots.id"), index=True)  # ล็อตรับเข้าล่าสุด
+    returned_at: Mapped[datetime | None] = mapped_column(UtcDateTime)  # ส่งคืนบริษัทแล้ว (ว่าง = ยังอยู่กับเรา)
+    partner_name: Mapped[str | None] = mapped_column(String(100))  # ร้านที่ส่งต่ออยู่ตอนนี้
+    warranty_until: Mapped[date | None] = mapped_column(Date)  # ประกันงานซ่อมถึงวันที่ (ตั้งตอนส่งคืนครั้งแรก)
+    claim_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # > 0 = ข้อมูลเดิมล็อก
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     # เวลาอัปเดตล่าสุดของงาน (ข้อมูล สถานะ ราคา หมายเหตุ รูป) — ใช้นับอายุ log 6 เดือน ดู log_retention.py
     is_updated: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow, onupdate=utcnow)
@@ -74,15 +83,23 @@ class Repair(TimestampMixin, db.Model):
     device: Mapped[Device] = relationship(lazy="joined")
     status: Mapped[RepairStatus] = relationship(lazy="joined")
     repair_shop: Mapped[RepairShop | None] = relationship(lazy="joined")
-    technician: Mapped[User | None] = relationship(foreign_keys=[technician_id], lazy="joined")
+    technician: Mapped[Closer | None] = relationship(foreign_keys=[technician_id], lazy="joined")
     qc: Mapped[QcPerson | None] = relationship(lazy="joined")
-    closer: Mapped[Closer | None] = relationship(lazy="select")
+    closer: Mapped[Closer | None] = relationship(foreign_keys=[closer_id], lazy="select")
     received_by: Mapped[User] = relationship(foreign_keys=[received_by_id], lazy="select")
     updated_by: Mapped[User | None] = relationship(foreign_keys=[updated_by_id], lazy="select")
     deleted_by: Mapped[User | None] = relationship(foreign_keys=[deleted_by_id], lazy="select")
     items: Mapped[list[RepairItem]] = relationship(
         cascade="all, delete-orphan", order_by="RepairItem.sort_order", lazy="selectin"
     )
+    lot: Mapped[Lot | None] = relationship(lazy="select")
+    claims: Mapped[list[RepairClaim]] = relationship(
+        foreign_keys="RepairClaim.repair_id", order_by="RepairClaim.round_no", lazy="select", viewonly=True)
+
+    @property
+    def open_claim(self) -> RepairClaim | None:
+        """รอบเคลมที่กำลังทำอยู่"""
+        return next((c for c in self.claims if not c.outcome), None) if self.claim_count else None
 
     @property
     def doc_date(self) -> str | None:
@@ -197,6 +214,7 @@ class RepairAttachment(db.Model):
     repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id"), nullable=False, index=True)
     kind: Mapped[str] = mapped_column(String(10), nullable=False, default="PHOTO", server_default="PHOTO")  # STICKER / PHOTO / REF / VIDEO / DOC
     stage: Mapped[str] = mapped_column(String(10), nullable=False, default="WORK", server_default="INTAKE")  # INTAKE / WORK / CLOSE
+    claim_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("repair_claims.id"))  # รูปของรอบเคลม
     duration_ms: Mapped[int | None] = mapped_column(Integer)  # วิดีโอเท่านั้น
     storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
     thumb_key: Mapped[str | None] = mapped_column(String(255))
@@ -222,9 +240,10 @@ class RepairAttachment(db.Model):
 
 
 class Lot(db.Model):
-    """ล็อตรับเข้า (IN) / ส่งคืน (OUT) — เก็บหลังบ้านไว้สืบย้อน ไม่แสดงบนหน้าจอ
+    """ล็อตรับเข้า (IN) / ส่งคืน (OUT)
 
-    1 บริษัท × 1 วัน × 1 ทิศทาง = 1 ล็อต · ตัดล็อต (cut off) เมื่อพ้นวัน → ล็อกจำนวน แล้วออกรหัส
+    นำเข้าจากไฟล์ 1 ครั้ง = 1 ล็อต · รับทีละเครื่อง / ส่งคืน: 1 บริษัท × 1 วัน × 1 ทิศทาง = 1 ล็อต
+    หน้าจอแสดง no (เลขล็อตที่ไม่ซ้ำ) · lot_code ใช้หลังบ้าน ออกเมื่อตัดล็อต (พ้นวัน → ล็อกจำนวน)
     lot_code = {YYYYMMDD}-{จำนวน}-{ลำดับล็อตของวัน 3 หลัก} เช่น 20261215-37-001
     """
 
@@ -240,8 +259,22 @@ class Lot(db.Model):
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="OPEN")  # OPEN / CLOSED
     qty: Mapped[int | None] = mapped_column(Integer)
     lot_code: Mapped[str | None] = mapped_column(String(40), unique=True)
+    import_batch_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("import_batches.id"))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
     closed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+    customer: Mapped[Customer] = relationship(lazy="joined")
+    import_batch: Mapped[ImportBatch | None] = relationship(lazy="joined")
+
+    @property
+    def no(self) -> str:
+        """เลขล็อตที่แสดง เช่น L691220-001 (วันที่ พ.ศ. + ลำดับล็อตของวัน ไม่ซ้ำกัน)"""
+        return f"L{(self.lot_date.year + 543) % 100:02d}{self.lot_date:%m%d}-{self.seq:03d}"
+
+    @property
+    def name(self) -> str | None:
+        """ชื่อล็อตที่บริษัทตั้งมา (เฉพาะที่นำเข้าจากไฟล์)"""
+        return self.import_batch.lot_ref if self.import_batch else None
 
 
 class LotItem(db.Model):
@@ -262,6 +295,58 @@ class LotItem(db.Model):
     added_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
 
     lot: Mapped[Lot] = relationship(lazy="joined")
+
+
+class RepairClaim(db.Model):
+    """รอบเคลมของงาน — outcome ว่าง = กำลังเคลม (ดู claims.py)"""
+
+    __tablename__ = "repair_claims"
+    __table_args__ = (UniqueConstraint("repair_id", "round_no"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id"), nullable=False)
+    round_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    symptom: Mapped[str] = mapped_column(String(1000), nullable=False)  # อาการที่บริษัทแจ้งรอบนี้
+    items: Mapped[list | None] = mapped_column(JSON)  # อาการที่เราตรวจพบ [{"id", "name"}] ไม่มีราคา
+    note: Mapped[str | None] = mapped_column(String(500))
+    in_warranty: Mapped[bool] = mapped_column(Boolean, nullable=False)  # ยังอยู่ในประกันตอนรับเคลมไหม
+    import_batch_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("import_batches.id"))
+    lot_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("lots.id"))
+    opened_by_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
+    opened_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+    outcome: Mapped[str | None] = mapped_column(String(10))  # FIXED / REJECTED / NEW_JOB
+    close_note: Mapped[str | None] = mapped_column(String(500))
+    closer_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("closers.id"))
+    closed_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    closed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    new_repair_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("repairs.id"))  # งานใหม่เมื่อนอกเงื่อนไข
+
+    repair: Mapped[Repair] = relationship(foreign_keys=[repair_id])
+    new_repair: Mapped[Repair | None] = relationship(foreign_keys=[new_repair_id])
+    closer: Mapped[Closer | None] = relationship()
+    opened_by: Mapped[User] = relationship(foreign_keys=[opened_by_id])
+    closed_by: Mapped[User | None] = relationship(foreign_keys=[closed_by_id])
+
+
+class StockMove(db.Model):
+    """การเคลื่อนไหวของเครื่อง (append-only ที่ระดับฐานข้อมูล ไม่ถูกลบตามอายุ log)"""
+
+    __tablename__ = "stock_moves"
+    __table_args__ = (Index("ix_stock_moves_kind", "kind", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    repair_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("repairs.id"), nullable=False, index=True)
+    lot_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("lots.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(15), nullable=False)  # ดู stock.KINDS
+    doc_code: Mapped[str | None] = mapped_column(String(20), index=True)  # เลขใบส่งต่อ / ใบส่งคืน
+    partner_name: Mapped[str | None] = mapped_column(String(100))
+    note: Mapped[str | None] = mapped_column(String(500))
+    actor_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+
+    repair: Mapped[Repair] = relationship(lazy="joined")
+    lot: Mapped[Lot | None] = relationship(lazy="select")
+    actor: Mapped[User | None] = relationship(lazy="joined")
 
 
 class ShareLink(db.Model):

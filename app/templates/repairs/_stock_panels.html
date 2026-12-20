@@ -1,0 +1,37 @@
+{% from "repairs/_return_modal.html" import return_modal with context %}
+{% if can_act %}
+{% if repair.is_closed and not repair.returned_at and not at_partner %}
+{% call return_modal('return-modal', 'stock-form', 'return', repair.customer) %}{{ repair.repair_code }} · {{ repair.device.title }}{% endcall %}
+{% endif %}
+<form id="stock-form" method="post" action="{{ url_for('stock.action') }}">{{ form.hidden_tag() }}<input type="hidden" name="repair_id" value="{{ repair.id }}"></form>
+{% if repair.returned_at and can_approve %}
+<form id="undo-return" method="post" action="{{ url_for('stock.undo_return', repair_id=repair.id) }}" data-confirm="{{ _('ยกเลิกการส่งคืนของเครื่องนี้?') }}">{{ form.hidden_tag() }}</form>
+{% endif %}
+{% if not repair.is_closed and not at_partner %}
+<div class="collapse" id="panel-partner" data-bs-parent="#job-panels"><div class="job-panel">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label small fw-semibold" for="partner_name">{{ _('ชื่อร้านที่ส่งต่อ') }}</label>
+      <input class="form-control" id="partner_name" name="partner_name" form="stock-form" maxlength="100" list="partner-names" autocomplete="off">
+      <datalist id="partner-names">{% for p in partners %}<option value="{{ p }}"></option>{% endfor %}</datalist></div>
+    <div class="col-md-6"><label class="form-label small fw-semibold" for="partner_note">{{ _('หมายเหตุ') }}</label>
+      <input class="form-control" id="partner_note" name="note" form="stock-form" maxlength="500" placeholder="{{ _('หมายเหตุ (ถ้ามี)') }}"></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-primary" type="submit" form="stock-form" name="action" value="send">{{ _('ส่งต่อ') }}</button></div>
+  </div>
+  <div class="form-text">{{ _('งานที่ส่งให้ร้านอื่นซ่อม ไม่นับเป็นค่าแรงช่างของเรา') }}</div>
+</div></div>
+{% endif %}
+{% if repair.status.code == 'CLOSED_PASS' and (repair.returned_at or locked) %}
+<div class="collapse" id="panel-claim" data-bs-parent="#job-panels">
+  <form class="job-panel claim-panel" method="post" action="{{ url_for('stock.open_claim', repair_id=repair.id) }}">
+    {{ form.hidden_tag() }}
+    {% if warranty_end %}<div class="fw-semibold mb-2">{% if warranty_end >= today %}<i class="bi bi-shield-check text-success"></i> {{ _('ยังอยู่ในประกัน ถึง') }} {{ warranty_end | thai_date }}
+      {% else %}<i class="bi bi-shield-x text-danger"></i> {{ _('หมดประกันแล้วเมื่อ') }} {{ warranty_end | thai_date }}{% endif %}</div>{% endif %}
+    <label class="form-label small fw-semibold" for="claim_symptom">{{ _('อาการที่บริษัทแจ้งรอบนี้') }}</label>
+    <textarea class="form-control" id="claim_symptom" name="symptom" rows="2" maxlength="1000" required></textarea>
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+      <span class="form-text me-auto">{{ _('ใช้เลขงานเดิม ไม่มีค่าใช้จ่าย ข้อมูลเดิมจะล็อกไว้ดูอย่างเดียว') }}</span>
+      <button class="btn btn-warning" type="submit">{{ _('เปิดเคลม') }}</button></div>
+  </form>
+</div>
+{% endif %}
+{% endif %}

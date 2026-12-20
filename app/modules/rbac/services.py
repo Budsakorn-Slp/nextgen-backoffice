@@ -26,7 +26,6 @@ from app.extensions import db
 from app.modules.rbac.models import Permission, Role, RolePermission
 from app.modules.users.models import User
 
-CODE_RE = re.compile(r"^[A-Z][A-Z0-9_]{1,49}$")
 ROLE_AUDIT_FIELDS = ["code", "name", "description", "is_active"]
 
 
@@ -35,7 +34,7 @@ class RoleData:
     name: str
     description: str | None = None
     is_active: bool = True
-    code: str | None = None  # ใช้ตอนสร้างเท่านั้น
+    code: str | None = None  # รหัสแม่แบบที่เลือก (ใช้ตอนสร้างเท่านั้น) ว่าง/ซ้ำ = ระบบเรียงเลขให้
     template: str | None = None  # แม่แบบสิทธิ์เริ่มต้น (ROLE_TEMPLATES) ใช้ตอนสร้างเท่านั้น
 
 
@@ -104,29 +103,36 @@ def _assert_can_edit(role: Role, actor: User) -> None:
 
 # ---------- commands ----------
 
+def _new_code(wanted: str | None) -> str:
+    """รหัสภายในของบทบาท: ใช้รหัสแม่แบบถ้ายังว่าง ไม่งั้นเรียงเลข ROLE01, ROLE02, …"""
+    used = set(db.session.execute(select(Role.code)).scalars())
+    if wanted and wanted not in used:
+        return wanted
+    numbers = [int(m.group(1)) for c in used if (m := re.fullmatch(r"ROLE(\d+)", c))]
+    return f"ROLE{max(numbers, default=0) + 1:02d}"
+
+
 def create_role(data: RoleData, actor: User) -> Role:
-    code = (data.code or "").strip().upper()
-    name = (data.name or "").strip()
-    if not CODE_RE.match(code):
-        raise ValidationError("รหัสบทบาทต้องเป็น A-Z, 0-9, _ และขึ้นต้นด้วยตัวอักษร (2-50 ตัว)", field="code")
+    """เพิ่มบทบาทด้วยชื่อตำแหน่งอย่างเดียว — รหัสระบบตั้งให้ (data.code = รหัสแม่แบบที่เลือก)"""
+    name = " ".join((data.name or "").split())
     if not name:
-        raise ValidationError("กรุณากรอกชื่อบทบาท", field="name")
-    if data.template and data.template not in ROLE_TEMPLATES:
+        raise ValidationError("กรุณากรอกชื่อตำแหน่ง", field="name")
+    if (data.code and data.code not in ROLE_TEMPLATES) or (data.template and data.template not in ROLE_TEMPLATES):
         raise ValidationError("ไม่พบแม่แบบบทบาทที่เลือก", field="template")
-    if db.session.execute(select(Role.id).where(Role.code == code)).first():
-        raise DuplicateError("รหัสบทบาทนี้มีอยู่แล้ว", field="code")
+    if db.session.execute(select(Role.id).where(Role.name == name)).first():
+        raise DuplicateError("มีตำแหน่งชื่อนี้อยู่แล้ว", field="name")
     try:
         with transaction():
-            role = Role(code=code, name=name, description=(data.description or "").strip() or None,
+            role = Role(code=_new_code(data.code), name=name, description=(data.description or "").strip() or None,
                         is_active=True, is_system=False)
             db.session.add(role)
             db.session.flush()
             audit.log(AuditAction.CREATE, "role", role.id, after=audit.snapshot(role, ROLE_AUDIT_FIELDS),
-                      summary=f"สร้างบทบาท {code}", only_changes=False, actor_id=actor.id)
+                      summary=f"สร้างบทบาท {name}", only_changes=False, actor_id=actor.id)
             if data.template:
                 _replace_permissions(role, {f"{m}:{a}" for m, a in ROLE_TEMPLATES[data.template]["permissions"]}, actor)
-    except IntegrityError as e:
-        raise DuplicateError("รหัสบทบาทนี้มีอยู่แล้ว", field="code") from e
+    except IntegrityError as e:  # เพิ่มพร้อมกันสองคน
+        raise DuplicateError("มีคนเพิ่มบทบาทพร้อมกัน กรุณากดอีกครั้ง", field="name") from e
     return role
 
 

@@ -19,7 +19,7 @@ MAX_EXPORT_ROWS = 5000
 FONT_DIR = Path(__file__).resolve().parents[2] / "resources" / "fonts"
 
 def _owner(r: Repair) -> str:
-    return r.qc.name if r.qc else (r.technician.full_name if r.technician else "")
+    return r.qc.name if r.qc else (r.technician.name if r.technician else "")
 
 
 def _detail(r: Repair) -> str:

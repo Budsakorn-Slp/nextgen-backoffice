@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, pager %}
+{% block title %}{{ _('ล็อต / สต็อกเครื่อง') }}{% endblock %}
+{% block content %}
+{% call page_header(_('ล็อต / สต็อกเครื่อง'), _('รับมากี่เครื่อง ตอนนี้แต่ละเครื่องอยู่ที่ไหน')) %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('stock.log') }}"><i class="bi bi-clock-history"></i> {{ _('ประวัติรับ / ส่ง') }}</a>
+{% endcall %}
+<div class="stock-cards">
+  {% for n, label, icon, tone in [(totals.here, _('อยู่ที่เรา'), 'bi-box-seam', 'blue'), (totals.todo, _('ต้องซ่อมเอง'), 'bi-tools', 'amber'),
+      (totals.partner, _('ส่งต่อร้านอื่น'), 'bi-shop', 'violet'), (totals.fixed, _('เสร็จแล้ว รอส่งคืน'), 'bi-truck', 'green')] %}
+  <div class="stock-card tone-{{ tone }}"><i class="bi {{ icon }}"></i><div><div class="stock-n">{{ '{:,}'.format(n) }}</div><div class="small">{{ label }}</div></div></div>
+  {% endfor %}
+</div>
+<div class="card">
+  <div class="card-header"><form class="d-flex flex-wrap gap-2" method="get" data-autosubmit>
+    <select class="form-select form-select-sm w-auto" name="customer_id" aria-label="{{ _('บริษัท') }}">
+      <option value="">{{ _('ทุกบริษัท') }}</option>
+      {% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if c.id == customer_id }}>{{ c.full_name }}</option>{% endfor %}</select>
+    <select class="form-select form-select-sm w-auto" name="show" aria-label="{{ _('ล็อต') }}">
+      <option value="">{{ _('ล็อตที่ยังส่งคืนไม่หมด') }}</option>
+      <option value="all" {{ 'selected' if everything }}>{{ _('ทุกล็อต') }}</option></select>
+  </form></div>
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0 stock-table">
+    <thead><tr><th>{{ _('ล็อต') }}</th><th>{{ _('บริษัท') }}</th><th class="text-end">{{ _('รับมา') }}</th><th class="text-end">{{ _('ต้องซ่อมเอง') }}</th>
+      <th class="text-end">{{ _('ส่งต่อร้านอื่น') }}</th><th class="text-end">{{ _('รอส่งคืน') }}</th><th class="text-end">{{ _('ส่งคืนแล้ว') }}</th><th>{{ _('ส่งคืนได้ไหม') }}</th></tr></thead>
+    <tbody>
+    {% for lot in pagination.items %}{% set c = counts[lot.id] %}{% set waiting = c.todo + c.partner %}
+      <tr class="position-relative">
+        <td><a class="fw-semibold stretched-link text-nowrap" href="{{ url_for('stock.lot', lot_id=lot.id) }}">{{ lot.no }}</a>
+          <div class="small text-secondary">{{ lot.lot_date | thai_date }}{% if lot.name %} · {{ lot.name }}{% endif %}</div></td>
+        <td>{{ lot.customer.full_name }}</td>
+        <td class="text-end">{{ c.total }}</td><td class="text-end fw-bold">{{ c.todo }}</td><td class="text-end">{{ c.partner }}</td>
+        <td class="text-end">{{ c.fixed }}</td><td class="text-end">{{ c.returned }}</td>
+        <td>{% if not waiting and not c.fixed %}<span class="badge text-bg-secondary">{{ _('ส่งคืนครบแล้ว') }}</span>
+          {% elif lot.customer.return_full_lot and waiting %}<span class="badge text-bg-warning">{{ _('ต้องครบล็อต ยังขาด') }} {{ waiting }}</span>
+          {% elif c.fixed %}<span class="badge text-bg-success">{{ _('ส่งคืนได้') }} {{ c.fixed }}</span>
+          {% else %}<span class="small text-secondary">{{ _('ยังไม่มีเครื่องเสร็จ') }}</span>{% endif %}</td>
+      </tr>
+    {% else %}<tr><td colspan="8" class="text-center text-secondary py-4">{{ _('ไม่มีล็อต') }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <div class="card-footer">{{ pager(pagination) }}</div>
+</div>
+{% endblock %}

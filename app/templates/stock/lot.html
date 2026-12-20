@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, pager %}
+{% from "repairs/_status.html" import status_pill %}
+{% from "repairs/_return_modal.html" import return_modal with context %}
+{% block title %}{{ _('ล็อต') }} {{ lot.no }}{% endblock %}
+{% block content %}
+{% set c = counts %}
+{% set full = lot.customer.return_full_lot %}
+{% set edit = can('repairs', 'edit') %}
+{% call page_header(_('ล็อต') ~ ' ' ~ lot.no, lot.customer.full_name ~ ' · ' ~ (lot.lot_date | thai_date) ~ (' · ' ~ lot.name if lot.name else '')) %}
+  <span class="badge align-self-center {{ 'text-bg-warning' if full else 'text-bg-light border' }}">{{ _('ต้องส่งคืนครบล็อต') if full else _('ทยอยส่งคืนได้') }}</span>
+{% endcall %}
+{# กดที่ยอดเพื่อดูเฉพาะเครื่องกลุ่มนั้น #}
+{% set tones = {'wait': 'amber', 'working': 'amber', 'claim': 'yellow', 'partner': 'violet', 'fixed': 'green', 'returned': 'gray'} %}
+{% set icons = {'wait': 'bi-hourglass-split', 'working': 'bi-tools', 'claim': 'bi-shield-exclamation', 'partner': 'bi-shop', 'fixed': 'bi-truck', 'returned': 'bi-check2-all'} %}
+<nav class="stock-cards" aria-label="{{ _('กรองตามขั้นตอน') }}">
+  <a class="stock-card tone-blue {{ 'active' if not state }}" href="{{ url_for('stock.lot', lot_id=lot.id) }}"><i class="bi bi-box-seam"></i><div><div class="stock-n">{{ c.total }}</div><div class="small">{{ _('รับมา') }}</div></div></a>
+  {% for key, label in states.items() if c[key] %}
+  <a class="stock-card tone-{{ tones[key] }} {{ 'active' if state == key }}" href="{{ url_for('stock.lot', lot_id=lot.id, state=key) }}"><i class="bi {{ icons[key] }}"></i>
+    <div><div class="stock-n">{{ c[key] }}</div><div class="small">{{ _(label) }}</div></div></a>
+  {% endfor %}
+</nav>
+<p class="mb-3">{{ _('รับมา') }} <b>{{ c.total }}</b> · {{ _('ส่งต่อร้านอื่น') }} <b>{{ c.partner }}</b> · {{ _('เหลือต้องซ่อมเอง') }} <b>{{ c.todo }}</b> {{ _('เครื่อง') }}</p>
+
+{% if edit and (c.todo or c.partner or c.fixed) %}
+<form class="card mb-3" id="lot-form" method="post" action="{{ url_for('stock.action') }}" data-bulk>
+  {{ form.hidden_tag() }}<input type="hidden" name="lot_id" value="{{ lot.id }}">
+  <button type="submit" disabled hidden></button>{# กด Enter ในช่องหมายเหตุ ต้องไม่ส่งฟอร์มเอง #}
+  <div class="card-body d-flex flex-wrap align-items-center gap-2 py-2">
+    <span class="fw-semibold me-1"><i class="bi bi-check2-square"></i> {{ _('เลือกแล้ว') }} <span data-bulk-count>0</span> {{ _('เครื่อง') }}</span>
+    {% if c.todo %}
+    <input class="form-control form-control-sm w-auto" name="partner_name" maxlength="100" list="partner-names" autocomplete="off" placeholder="{{ _('ชื่อร้านที่ส่งต่อ') }}" aria-label="{{ _('ชื่อร้านที่ส่งต่อ') }}">
+    <datalist id="partner-names">{% for p in partners %}<option value="{{ p }}"></option>{% endfor %}</datalist>
+    {% endif %}
+    <input class="form-control form-control-sm bulk-note" name="note" maxlength="500" placeholder="{{ _('หมายเหตุ (ถ้ามี)') }}" aria-label="{{ _('หมายเหตุ') }}">
+    {% if c.todo %}<button class="btn btn-sm btn-primary" type="submit" name="action" value="send" disabled data-bulk-submit><i class="bi bi-shop"></i> {{ _('ส่งต่อร้านอื่น') }}</button>{% endif %}
+    {% if c.partner %}<button class="btn btn-sm btn-outline-primary" type="submit" name="action" value="receive" disabled data-bulk-submit><i class="bi bi-box-arrow-in-left"></i> {{ _('รับคืนจากร้าน') }}</button>{% endif %}
+    {% if c.fixed and not full %}<button class="btn btn-sm btn-outline-success" type="button" disabled data-bulk-submit data-bs-toggle="modal" data-bs-target="#return-picked"><i class="bi bi-truck"></i> {{ _('ส่งคืนที่เลือก') }}</button>{% endif %}
+    {% if c.fixed %}
+    <button class="btn btn-sm btn-success ms-lg-auto" type="button" {{ 'disabled' if full and missing }}
+            data-bs-toggle="modal" data-bs-target="#return-all"><i class="bi bi-truck"></i> {{ _('ส่งคืนทั้งล็อต') if full else _('ส่งคืนทุกเครื่องที่เสร็จ') }} ({{ c.fixed }})</button>{% endif %}
+  </div>
+</form>
+{% if c.fixed %}
+{% if not full %}{% call return_modal('return-picked', 'lot-form', 'return', lot.customer) %}{{ _('ล็อต') }} {{ lot.no }} · {{ _('เครื่องที่เลือก') }} <b data-bulk-count>0</b> {{ _('เครื่อง') }}{% endcall %}{% endif %}
+{% call return_modal('return-all', 'lot-form', 'return_lot', lot.customer) %}{{ _('ล็อต') }} {{ lot.no }} · {{ _('ส่งคืนทั้งล็อต') if full else _('ส่งคืนทุกเครื่องที่เสร็จ') }} <b>{{ c.fixed }}</b> {{ _('เครื่อง') }}{% endcall %}
+{% endif %}
+{% endif %}
+{% if full and missing %}
+<div class="alert alert-warning py-2"><i class="bi bi-exclamation-triangle"></i> {{ _('บริษัทนี้ต้องส่งคืนครบล็อต ยังส่งไม่ได้ — ยังขาด') }} <b>{{ missing | length }}</b> {{ _('เครื่อง') }}:
+  {% for r in missing[:30] %}<a href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>{{ ', ' if not loop.last }}{% endfor %}{% if missing | length > 30 %} …{% endif %}</div>
+{% endif %}
+
+<div class="card mb-4"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+  <thead><tr>{% if edit %}<th class="bulk-col"><input class="form-check-input" type="checkbox" data-bulk-page aria-label="{{ _('เลือกทั้งหมด') }}"></th>{% endif %}
+    <th>{{ _('เลขที่งาน / เครื่อง') }}</th><th>{{ _('อาการ') }}</th><th>{{ _('อยู่ที่ไหน') }}</th><th class="d-none d-md-table-cell">{{ _('สถานะ') }}</th></tr></thead>
+  <tbody>
+  {% for r, s in units %}
+    <tr>
+      {% if edit %}<td class="bulk-col">{% if s != 'returned' %}<input class="form-check-input bulk-check" type="checkbox" name="repair_ids" value="{{ r.id }}" form="lot-form" aria-label="{{ _('เลือก') }} {{ r.repair_code }}">{% endif %}</td>{% endif %}
+      <td><a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
+        <div class="small text-secondary">{{ r.device.title }} · <span class="font-monospace">{{ r.device.serial_number or r.device.imei1 or '-' }}</span></div></td>
+      <td class="small">{{ symptoms(r) | truncate(80) }}</td>
+      <td>{{ _(states[s]) }}{% if s == 'partner' %}<div class="small fw-semibold"><i class="bi bi-shop"></i> {{ r.partner_name }}</div>{% elif s == 'returned' and r.lot_id == lot.id and r.returned_at %}<div class="small text-secondary">{{ r.returned_at | thai_date }}</div>{% endif %}</td>
+      <td class="d-none d-md-table-cell">{{ status_pill(r.status) }}</td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="text-center text-secondary py-4">{{ _('ไม่มีเครื่องในกลุ่มนี้') }}</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+<div class="card" id="log"><div class="card-header">{{ _('ประวัติของล็อตนี้') }}</div>
+  {% set pages = moves %}{% with moves = pages.items, show_repair = true %}{% include "stock/_moves.html" %}{% endwith %}
+  <div class="card-footer">{{ pager(pages, anchor='#log') }}</div></div>
+{% endblock %}

@@ -159,3 +159,20 @@ def companies():
     open_counts = repair_services.open_count_by_customer([c.id for c in pagination.items])
     return render_template("customers/companies.html", pagination=pagination, filters=filters, form=form, warning=warning,
                            open_counts=open_counts), status
+
+
+@bp.post("/companies/<int:customer_id>/return-rules")
+@require_permission("customers", "edit")
+def return_rules(customer_id: int):
+    """ส่งคืนแบบทยอย / ต้องครบล็อต + จำนวนวันประกัน ของบริษัท"""
+    customer = _get_or_404(customer_id)
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+    else:
+        try:
+            services.set_return_rules(customer_id, request.form.get("full_lot") == "1",
+                                      request.form.get("warranty_days", type=int), current_user.id)
+            flash(f"บันทึกการส่งคืนและประกันของ {customer.full_name} แล้ว", "success")
+        except ServiceError as e:
+            flash(e.message, "danger")
+    return redirect(url_for("customers.companies"))

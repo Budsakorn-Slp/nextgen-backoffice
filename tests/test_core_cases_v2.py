@@ -19,13 +19,13 @@ from app.modules.devices import services as ds
 from app.modules.devices.services import DeviceData
 from app.modules.master_data import services as ms
 from app.modules.master_data.models import Brand, DeviceModel, FaultType, RepairStatus
-from app.modules.repairs import gsheet
+from app.modules.repairs import gsheet, stock
 from app.modules.repairs import services as rs
 from app.modules.repairs import sheet_import as si
 from app.modules.repairs.filters import local_today
 from app.modules.repairs.models import Repair, RepairNote
 from app.modules.repairs.services import ItemData, RepairData
-from tests.conftest import csrf_token, login, post
+from tests.conftest import csrf_token, login, make_closer, post
 
 IMEI_A = "490154203237518"
 
@@ -114,13 +114,14 @@ def test_dd_01_due_date_and_parts_origin_via_edit(app, client, job):
         rep = db.session.get(Repair, rid)
         assert rep.due_date is None and rep.parts_origin == "ORI"  # ไม่ส่งช่อง ORI/NON = คงค่าเดิม
         assert rep.due_date is None  # ไม่มีค่าเริ่มต้น
+    tech = make_closer(app)
     # ผู้ดูแล/ร้าน/QC ที่ถูกปิดใช้งาน ยังแสดงในหน้าแก้ไขของงานเดิม
     with app.app_context():
         shop = rep.repair_shop
         ms.update_named("shop", shop.id, shop.name, False)
         ms.update_named("qc", job["qc"], "พี่โป้ง", False)
         db.session.execute(db.update(Repair).where(Repair.id == rid).values(
-            technician_id=job["staff"], conditions=["อาการพิเศษ"]))
+            technician_id=tech, conditions=["อาการพิเศษ"]))
         from app.modules.users.models import User
         db.session.get(User, job["staff"]).is_active = False
         db.session.commit()
@@ -178,7 +179,13 @@ def test_im_01_parse_edge_cases(ctx, job):
     # เครื่องที่มีอยู่แล้วแต่ไม่มีงานค้าง → เตือนว่าจะเปิดงานใหม่ให้เครื่องเดิม
     closed = db.session.execute(select(RepairStatus).where(RepairStatus.code == "CLOSED_PASS")).scalar_one().id
     rs.change_status(job["repair"], closed, None, 1, job["root"], True)
-    p = si.parse(_sheet(["1", "15 Plus", "", "", "", IMEI_A, "จอ", "", "", "", "", ""]))
+    again = _sheet(["1", "15 Plus", "", "", "", IMEI_A, "จอ", "", "", "", "", ""])
+    assert "ยังไม่ได้ส่งคืนบริษัท" in si.parse(again).rows[0].errors[0]
+    stock.return_to_company([job["repair"]], None, job["root"])
+    assert "ยังอยู่ในประกัน" in si.parse(again).rows[0].warnings[0]
+    db.session.get(Repair, job["repair"]).warranty_until = today - timedelta(days=1)  # หมดประกัน
+    db.session.commit()
+    p = si.parse(again)
     assert p.rows[0].ok and "มีเครื่องนี้ในระบบแล้ว" in p.rows[0].warnings[0]
     # เกินจำนวนแถว
     big = _sheet(*[[str(i), "15 Plus", "", "", f"SNBIG{i:05d}", "", "จอ", "", "", "", "", ""] for i in range(1, 6)])
@@ -446,7 +453,7 @@ def test_im_04_sheet_layout_notices_and_template_hint(app, client, job):
 
     login(client, "staff1")
     token = csrf_token(client, "/repairs/import")
-    page = client.post("/repairs/import", data={"csrf_token": token, "sheet_text": text, "action": "preview",
-                                                "customer_id": job["co"]}).get_data(as_text=True)
-    assert "รูปแบบชีตไม่ตรงกับเทมเพลต" in page and "ตัวอย่างเทมเพลตที่ถูกต้อง" in page
-    assert "16 Pro Max" in page  # แถวตัวอย่างของเทมเพลต
+    r = client.post("/repairs/import", data={"csrf_token": token, "sheet_text": text, "action": "preview",
+                                             "customer_id": job["co"]})
+    page = r.get_data(as_text=True)  # คอลัมน์ไม่ตรงเทมเพลต → modal อย่างเดียว
+    assert r.status_code == 400 and "data-open" in page and "SNLAY00001" not in page

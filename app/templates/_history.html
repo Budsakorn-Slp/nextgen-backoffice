@@ -1,17 +1,26 @@
+{# ประวัติ: ใคร · ทำอะไร · จากอะไรเป็นอะไร · เมื่อไร · จากเครื่องไหน (IP เฉพาะผู้มีสิทธิ์ดูประวัติการใช้งาน) #}
+{% macro log_row(log) %}
+      <div class="feed-item">
+        <span class="feed-icon tone-blue"><i class="bi bi-clock-history"></i></span>
+        <div class="min-w-0">
+          <div class="feed-title">{{ _(log.summary or log.action) }}</div>
+          {% for c in audit_changes(log, show_prices | default(can('repairs', 'view_price'))) %}
+          <div class="small text-pre-line"><span class="text-secondary">{{ _(c.label) }}:</span> {% if c.before is not none %}<span class="log-old">{{ c.before }}</span> → {% endif %}{{ c.after }}</div>
+          {% endfor %}
+          <div class="feed-meta">{% if log.actor %}{{ log.actor.full_name }} ({{ log.actor.username }}){% else %}system{% endif %} · {{ log.created_at | thai_datetime(seconds=true) }}
+            {% if can('audit', 'view') %}{% set where = audit_place(log) %}{% if where %}· {{ where }} {% endif %}· <a href="{{ url_for('audit.detail', log_id=log.id) }}">{{ _('รายละเอียด') }}</a>{% endif %}</div>
+        </div>
+      </div>
+{% endmacro %}
 <div class="card">
   <div class="card-header">{{ _('ประวัติการเปลี่ยนแปลง') }}</div>
   <div class="card-body py-2">
-    {% for log in history %}
-      <div class="feed-item">
-        <span class="feed-icon tone-blue"><i class="bi bi-clock-history"></i></span>
-        <div>
-          <div class="feed-title">{{ _(log.summary or log.action) }}</div>
-          <div class="feed-meta">{{ log.actor.username if log.actor else 'system' }} · {{ log.created_at | thai_datetime }}
-            {% if can('audit', 'view') %}· <a href="{{ url_for('audit.detail', log_id=log.id) }}">{{ _('รายละเอียด') }}</a>{% endif %}</div>
-        </div>
-      </div>
-    {% else %}
+    {% for log in history[:10] %}{{ log_row(log) }}{% else %}
       <div class="text-secondary small py-2">{{ _('ยังไม่มีประวัติ') }}</div>
     {% endfor %}
+    {% if history | length > 10 %}
+    <details class="log-more"><summary class="small py-2">{{ _('ดูประวัติทั้งหมด') }} ({{ history | length }})</summary>
+      {% for log in history[10:] %}{{ log_row(log) }}{% endfor %}</details>
+    {% endif %}
   </div>
 </div>

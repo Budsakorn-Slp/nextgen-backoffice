@@ -31,6 +31,7 @@ MODULES: dict[str, tuple[str, list[str]]] = {
     "quotations": ("ใบเสนอราคา", ["view", "create", "edit", "delete", "export", "approve"]),
     "master_data": ("ข้อมูลตั้งต้น (ยี่ห้อ รุ่น ร้านซ่อม อาการ)", ["view", "create", "edit", "delete"]),
     "price_list": ("ใบราคาซ่อม (รายการซ่อม + ราคา)", ["view", "create", "edit"]),
+    "wages": ("ค่าแรงและรายได้ช่าง", ["view", "edit"]),
     "reports": ("รายงาน", ["view", "export"]),
     "users": ("บัญชีผู้ใช้", ["view", "create", "edit"]),
     "roles": ("บทบาทและสิทธิ์", ["view", "create", "edit"]),
@@ -92,7 +93,7 @@ ROLE_TEMPLATES: dict[str, dict] = {
         "name": "บัญชี / การเงิน",
         "description": "ดูงานและราคา พิมพ์ใบสรุป ส่งออกไฟล์ (แก้ไขงานไม่ได้)",
         "permissions": [("repairs", "view"), ("repairs", "view_price"), ("repairs", "export"), ("customers", "view"),
-                        ("customers", "export"), ("devices", "view"), ("price_list", "view"), ("reports", "view"),
+                        ("customers", "export"), ("devices", "view"), ("price_list", "view"), ("wages", "view"), ("reports", "view"),
                         ("reports", "export")],
     },
     "MANAGER": {

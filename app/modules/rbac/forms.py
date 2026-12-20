@@ -4,10 +4,9 @@ from wtforms.validators import DataRequired, Length, Optional
 
 
 class RoleCreateForm(FlaskForm):
-    # เลือกแม่แบบ → ใช้รหัสของแม่แบบ · ว่าง = กำหนดเอง (กรอกรหัสในช่อง code)
-    template = SelectField("รหัสบทบาท", choices=[], validate_choice=False, validators=[Optional()])
-    code = StringField("ตั้งรหัสเอง", validators=[Optional(), Length(max=50)])
-    name = StringField("ชื่อที่แสดง", validators=[DataRequired("กรุณากรอกชื่อบทบาท"), Length(max=100)])
+    # กรอกแค่ชื่อตำแหน่ง รหัสระบบตั้งให้เอง · template = สิทธิ์เริ่มต้น (ว่าง = เริ่มจากไม่มีสิทธิ์)
+    template = SelectField("สิทธิ์เริ่มต้น", choices=[], validate_choice=False, validators=[Optional()])
+    name = StringField("ชื่อตำแหน่ง", validators=[DataRequired("กรุณากรอกชื่อตำแหน่ง"), Length(max=100)])
     description = TextAreaField("บทบาทนี้ทำอะไร (ไม่บังคับ)", validators=[Optional(), Length(max=255)])
 
 

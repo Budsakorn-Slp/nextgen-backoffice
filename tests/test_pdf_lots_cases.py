@@ -18,11 +18,11 @@ from app.modules.customers import services as cs
 from app.modules.customers.services import CustomerData
 from app.modules.master_data.models import Brand, RepairStatus
 from app.modules.rbac.models import Permission, Role, RolePermission
-from app.modules.repairs import handover_pdf, lots, pdf_import
+from app.modules.repairs import handover_pdf, lots, pdf_import, stock
 from app.modules.repairs.export import FONT_DIR
 from app.modules.repairs.models import Lot, LotItem, Repair, RepairAttachment
 from app.services.storage import get_storage
-from tests.conftest import login
+from tests.conftest import login, make_closer
 from tests.test_pdf_import import LINES, _csrf, _jpeg, _read, handover_bytes, world  # noqa: F401
 
 DAY1, DAY2 = date(2026, 12, 15), date(2026, 12, 16)
@@ -287,7 +287,7 @@ def test_pdf_19_saved_document_opens_and_does_not_count_for_closing(app, client,
     assert "thumb-doc" in detail and f"/attachments/{aid}?thumb=1" not in detail  # ไม่แสดงเป็นรูป
     # ปิดงานโดยไม่แนบรูป/วิดีโอ → ปิดได้ (ไม่บังคับ) และ PDF ไม่ถูกนับเป็นไฟล์ปิดงาน
     from app.modules.repairs import services as rs
-    client.post(f"/repairs/{rid}/status", data={"csrf_token": _csrf(detail), "status_id": closed,
+    client.post(f"/repairs/{rid}/status", data={"csrf_token": _csrf(detail), "status_id": closed, "closer_id": make_closer(client.application),
                                                  "version": version}, content_type="multipart/form-data")
     with app.app_context():
         assert db.session.get(Repair, rid).closed_at is not None
@@ -377,6 +377,7 @@ def test_lot_03_seq_shared_by_companies_and_directions(app, world, day, super_ad
         closed = db.session.execute(select(RepairStatus).where(RepairStatus.is_closed.is_(True))).scalars().first()
         from app.modules.repairs import services as rs
         rs.change_status(a1.id, closed.id, None, a1.version, super_admin, True)
+        stock.return_to_company([a1.id], None, super_admin)
         day["today"] = DAY2
         with transaction():
             assert lots.close_due() == 3
@@ -386,7 +387,7 @@ def test_lot_03_seq_shared_by_companies_and_directions(app, world, day, super_ad
         assert _lot_items(b1.id) == [("IN", "20261215-1-002-01")]
 
 
-def test_lot_04_reopen_after_cut_off_keeps_history(app, world, day, super_admin):  # noqa: F811
+def test_lot_04_undo_return_after_cut_off_keeps_history(app, world, day, super_admin):  # noqa: F811
     from app.modules.repairs import services as rs
     from tests.test_lots import _receive
 
@@ -397,10 +398,13 @@ def test_lot_04_reopen_after_cut_off_keeps_history(app, world, day, super_admin)
         closed = db.session.execute(select(RepairStatus).where(RepairStatus.is_closed.is_(True))).scalars().first()
         initial = db.session.execute(select(RepairStatus).where(RepairStatus.is_initial.is_(True))).scalar_one()
         r = rs.change_status(r.id, closed.id, None, r.version, super_admin, True)
+        stock.return_to_company([r.id], None, super_admin)
         day["today"] = DAY2
-        r = rs.change_status(r.id, initial.id, "ลูกค้าส่งกลับมา", r.version, super_admin, True)  # ตัดล็อตแล้ว → ไม่ถอน
+        r = stock.undo_return(r.id, super_admin, True)  # ตัดล็อตแล้ว → ไม่ถอน
         assert _lot_items(r.id) == [("IN", "20261215-1-001-01"), ("OUT", "20261215-1-002-01")]
+        r = rs.change_status(r.id, initial.id, "ลูกค้าส่งกลับมา", r.version, super_admin, True)
         rs.change_status(r.id, closed.id, None, r.version, super_admin, True)
+        stock.return_to_company([r.id], None, super_admin)
         assert _lot_items(r.id)[-1] == ("OUT", None)  # ส่งคืนอีกรอบ → ล็อต OUT วันใหม่
 
 
@@ -415,6 +419,8 @@ def test_lot_05_all_withdrawn_lot_gets_no_code(app, world, day, super_admin):  #
         closed = db.session.execute(select(RepairStatus).where(RepairStatus.is_closed.is_(True))).scalars().first()
         initial = db.session.execute(select(RepairStatus).where(RepairStatus.is_initial.is_(True))).scalar_one()
         r = rs.change_status(r.id, closed.id, None, r.version, super_admin, True)
+        stock.return_to_company([r.id], None, super_admin)
+        r = stock.undo_return(r.id, super_admin, True)
         rs.change_status(r.id, initial.id, "เปิดใหม่", r.version, super_admin, True)
         day["today"] = DAY2
         with transaction():

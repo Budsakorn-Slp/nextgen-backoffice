@@ -21,7 +21,7 @@ from app.modules.master_data.models import Brand, DeviceModel, FaultType, Repair
 from app.modules.repairs import services as rs
 from app.modules.repairs.models import Repair, RepairAttachment, RepairNote, RepairStatusHistory
 from app.modules.repairs.services import ItemData, RepairData, StaleVersion
-from tests.conftest import login, media_file, post
+from tests.conftest import login, make_closer, media_file, post
 
 
 def _status(code):
@@ -79,8 +79,16 @@ def test_open_repair_on_same_device_needs_confirmation(ctx, setup):
     with pytest.raises(NeedsConfirmation) as exc:
         _create(setup)
     assert {w.key for w in exc.value.warnings} == {f"open:{first.id}"}
-    # ปิดงานแรกแล้ว ไม่ต้องยืนยัน
+    # ซ่อมสำเร็จแล้วแต่ยังอยู่ในประกัน → แนะนำให้เปิดเคลม
     rs.change_status(first.id, _status("CLOSED_PASS").id, None, first.version, setup["user"], False)
+    with pytest.raises(NeedsConfirmation) as exc:
+        _create(setup)
+    assert {w.key for w in exc.value.warnings} == {f"warranty:{first.id}"}
+
+
+def test_failed_repair_has_no_warranty_warning(ctx, setup):
+    first = _create(setup)
+    rs.change_status(first.id, _status("CLOSED_FAIL").id, "ซ่อมไม่ได้", first.version, setup["user"], False)
     _create(setup)
 
 
@@ -122,12 +130,14 @@ def test_status_change_close_and_reopen_rules(ctx, setup):
     assert codes[0] == ("CLOSED_FAIL", "REPAIRING") and len(codes) == 4
 
 
-def test_update_closed_repair_requires_approve(ctx, setup):
+def test_update_closed_repair_needs_reopen(ctx, setup):
     r = _create(setup)
     rs.change_status(r.id, _status("CLOSED_PASS").id, None, 1, setup["user"], False)
-    with pytest.raises(PermissionDenied):
-        rs.update_repair(r.id, RepairData(problem_description="แก้"), 2, setup["user"], False)
-    rs.update_repair(r.id, RepairData(problem_description="แก้"), 2, setup["user"], True)
+    for approve in (False, True):
+        with pytest.raises(ValidationError):
+            rs.update_repair(r.id, RepairData(problem_description="แก้"), 2, setup["user"], approve)
+    rs.change_status(r.id, _status("REPAIRING").id, "แก้ข้อมูล", 2, setup["user"], True)
+    rs.update_repair(r.id, RepairData(problem_description="แก้"), 3, setup["user"], False)
 
 
 def test_actual_price_requires_approve_and_is_audited(ctx, setup):
@@ -164,8 +174,8 @@ def test_notes_edit_delete_are_audited(ctx, setup, make_user):
     assert rs.notes(r.id) == []
     logs = db.session.execute(select(AuditLog).where(AuditLog.entity_type == "repair", AuditLog.entity_id == str(r.id),
                                                      AuditLog.summary.like("%หมายเหตุ%")).order_by(AuditLog.id)).scalars().all()
-    assert [l.summary for l in logs] == ["แก้หมายเหตุ: ลูกค้าขอรีบ ภายในศุกร์", "ลบหมายเหตุ: ลูกค้าขอรีบ ภายในศุกร์"]
-    assert logs[0].before_data == {"note": "ลูกค้าขอรีบ"} and logs[1].actor_user_id == other
+    assert [l.summary for l in logs] == ["เพิ่มหมายเหตุ: ลูกค้าขอรีบ", "แก้หมายเหตุ: ลูกค้าขอรีบ ภายในศุกร์", "ลบหมายเหตุ: ลูกค้าขอรีบ ภายในศุกร์"]
+    assert logs[1].before_data == {"note": "ลูกค้าขอรีบ"} and logs[2].actor_user_id == other
 
 
 def test_due_date(ctx, setup):
@@ -399,9 +409,10 @@ def test_edit_tick_faults_for_imported_job(app, client, setup):
 
 
 def test_edit_assignee_card_is_name_and_date_and_keeps_shop(app, client, setup):
+    tech = make_closer(app)
     with app.app_context():
         shop = db.session.execute(select(RepairShop)).scalars().first()
-        rid = _create(setup, repair_shop_id=shop.id, technician_id=setup["user"]).id
+        rid = _create(setup, repair_shop_id=shop.id, technician_id=tech).id
     login(client, "root")
     page = client.get(f"/repairs/{rid}/edit").get_data(as_text=True)
     assert 'name="qc_id"' in page and 'name="received_at"' in page
@@ -412,7 +423,7 @@ def test_edit_assignee_card_is_name_and_date_and_keeps_shop(app, client, setup):
     assert r.status_code == 302, r.get_data(as_text=True)[:800]
     with app.app_context():
         rep = db.session.get(Repair, rid)
-        assert rep.repair_shop_id == shop.id and rep.technician_id == setup["user"]
+        assert rep.repair_shop_id == shop.id and rep.technician_id == tech
 
 
 def test_parts_origin_field(ctx, setup):

@@ -264,7 +264,7 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .perm-matrix td { width: 4.5rem; }
 .perm-matrix .form-check-input { width: 1.25em; height: 1.25em; cursor: pointer; }
 
-.text-pre-line { white-space: pre-line; }
+.text-pre-line { white-space: pre-line; overflow-wrap: anywhere; }
 .picker-results { z-index: 1030; max-height: 260px; overflow-y: auto; }
 
 /* ---------- Login ---------- */
@@ -430,6 +430,24 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .pm-input.is-changed { background: #fff0dc; border-color: #e8a75a; font-weight: 600; }
 .pm-input.is-invalid { background: #fdecec; border-color: var(--bs-danger); }
 @media (max-width: 575.98px) { .price-matrix-wrap.is-edit { scroll-padding-left: 10rem; } .pm-input { font-size: 1rem; height: 2.4rem; min-width: 5rem; } }
+
+/* รายได้ช่าง */
+.wage-sum { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .75rem 2rem; padding: 1rem 1.25rem; }
+.wage-sum span { display: block; font-size: .8125rem; color: var(--bs-secondary-color); }
+.wage-sum b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.wage-sum > i { font-style: normal; font-size: 1.5rem; color: var(--bs-secondary-color); }
+.wage-main b, .wage-amount { color: var(--bs-primary); }
+.wage-amount { font-size: 1.5rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.wage-big { font-size: 2rem; }
+.wage-big small { font-size: 1rem; font-weight: 400; color: var(--bs-secondary-color); }
+.wage-card h2 a { color: inherit; text-decoration: none; }
+.wage-card:hover h2 a { color: var(--bs-primary); }
+.wage-works { list-style: none; margin: 1rem 0 0; padding: 0; font-size: .9rem; }
+.wage-works li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; font-variant-numeric: tabular-nums; }
+.wage-works small { color: var(--bs-secondary-color); }
+.wage-works .wage-line { margin-top: .5rem; padding-top: .7rem; border-top: 1px solid var(--app-border); }
+.wage-matrix .pm-input { min-width: 7rem; }
+.wage-matrix .wage-fill { width: 100%; }
 
 /* แก้ราคา: ทุกรุ่นอยู่ในจอเดียว เรียงลงทีละคอลัมน์ */
 .price-grid { list-style: none; margin: 0; padding: .5rem; columns: 14.5rem; column-gap: .5rem; }
@@ -836,16 +854,6 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .import-file-count { color: var(--upl); font-weight: 600; }
 .import-link { border-top: 1px solid #eceef6; }
 .import-row-problems { padding: .85rem 1rem; border-radius: .75rem; background: #fff5f4; border: 1px solid #f5c9c4; }
-.import-issues { --bs-table-bg: transparent; }
-.import-issues td, .import-issues th { border-color: #f3dfa6; }
-.import-col { display: inline-block; margin: .1rem .15rem; padding: .05rem .5rem; border-radius: 1rem; background: #fff; border: 1px solid #dfe2ef; }
-.import-col.ok i { color: #1a8754; }
-.import-col.miss { border-color: var(--bs-danger); color: var(--bs-danger); }
-.import-col.none { color: var(--app-muted); }
-@media (max-width: 767.98px) {
-  .import-issues td:first-child { width: 32%; white-space: normal !important; }
-  .import-issues > :not(caption) > * > * { padding-left: .35rem; padding-right: .35rem; }
-}
 
 /* ---------- สีฟ้าอ่อน = ข้อมูลที่นำเข้า (ชีต / PDF) หรืออ้างอิงจากข้อมูลเดิมในระบบ ---------- */
 .blue-block { background: #eaf4ff; border: 1px solid #c5e0fb; border-radius: 14px; padding: 1rem; color: var(--app-text); box-shadow: none; }
@@ -924,3 +932,65 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .rp-media .thumb { display: block; }
 .rp-link { flex: 1 1 18rem; min-width: 0; }
 @media (max-width: 575.98px) { .rp-dl { grid-template-columns: 1fr; gap: 0; } .rp-dl dd { margin-bottom: .4rem; } .rp-media { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- งานเคลม: เทาทึบ = ข้อมูลเดิม (อ่านอย่างเดียว) · เหลืองอ่อน = รอบเคลมที่กำลังทำ ---------- */
+.old-block, .claim-block { border-radius: 14px; padding: 1rem; margin-top: 1.25rem; }
+.old-block { background: #e6e8ec; border: 1px solid #c9cdd5; color: #474d59; }
+.old-block .blue-block, .old-block .own-block, .old-block .job-price, .old-block .job-quote { background: transparent; border-color: #c9cdd5; }
+.old-block .job-h, .old-block .blue-tag { color: #474d59; }
+.old-block .job-section { border-top-color: #c9cdd5; }
+.old-block .table { --bs-table-bg: transparent; --bs-table-color: inherit; }
+.old-block .text-secondary, .old-block .job-dl dt, .old-block .form-text, .old-block .form-hint { color: #565c69 !important; }
+.claim-block { background: #fffbe0; border: 1px solid #ecd96f; }
+.claim-block .job-h { color: #7a5b00; }
+.claim-block .job-dl dt, .claim-block .form-text { color: #665a2c; }
+.claim-panel { background: #fffbe0; border-color: #ecd96f; }
+.claim-close { background: #fff; border-color: #ecd96f; }
+
+/* ---------- ล็อต / สต็อกเครื่อง ---------- */
+.stock-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.stock-card { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border: 1px solid var(--app-border); border-radius: 14px; background: var(--app-surface); color: var(--app-text); text-decoration: none; }
+.stock-card > i { font-size: 1.35rem; color: var(--st); }
+.stock-card.active { border-color: var(--app-primary); box-shadow: inset 0 0 0 1px var(--app-primary); }
+.stock-n { font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+.tone-blue { --st: #257de0; } .tone-amber { --st: #b86a00; } .tone-violet { --st: #6d4fd1; }
+.tone-green { --st: #1a8754; } .tone-yellow { --st: #8a6a00; } .tone-gray { --st: #6b7085; }
+.stock-strip { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; padding: .7rem 1rem; margin-bottom: 1rem; border: 1px solid var(--app-border); border-radius: 14px; background: var(--app-surface); color: var(--app-text); text-decoration: none; font-size: .92rem; }
+.stock-strip:hover { border-color: var(--app-primary); }
+.stock-strip-go { margin-left: auto; color: var(--app-primary); }
+.move { display: inline-block; padding: .1rem .5rem; border-radius: 6px; font-size: .82rem; background: #eceef4; color: #444a5e; }
+.move-in { background: #e3f0ff; color: #0f4c8a; }
+.move-to-partner, .move-from-partner { background: #ece7fb; color: #4b32a3; }
+.move-return { background: #dff4e8; color: #11613b; }
+.move-claim-in { background: #fff3b8; color: #6b5000; }
+.stock-table th { white-space: nowrap; }
+.rounds-table { min-width: 36rem; }
+.return-rules { min-width: 19rem; }
+.return-rules .input-group { width: 7.5rem; flex-shrink: 0; }
+
+/* ---------- Loading + ปุ่มย้อนกลับ ---------- */
+.page-loading { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(245, 246, 250, .72); animation: fade-in .15s ease-out; }
+.page-loading[hidden], .ajax-loading[hidden] { display: none; }
+.page-loading-box { display: flex; align-items: center; gap: .8rem; padding: 1rem 1.5rem; border-radius: 14px; background: #fff; color: var(--app-primary); font-weight: 600; box-shadow: 0 8px 30px rgba(30, 34, 60, .18); }
+.ajax-loading { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 2001; overflow: hidden; }
+.ajax-loading::after { content: ""; display: block; width: 35%; height: 100%; background: var(--app-primary); animation: slide-bar 1s linear infinite; }
+.app-back { display: inline-flex; align-items: center; gap: .4rem; width: auto; padding-inline: .6rem; font-size: .9rem; white-space: nowrap; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes slide-bar { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) { .page-loading, .ajax-loading::after { animation: none; } .ajax-loading::after { width: 100%; } }
+@media print { .page-loading, .ajax-loading { display: none !important; } }
+
+/* ตัวอย่างใบตรวจรับ: แถบปุ่มติดด้านบน */
+.preview-bar { position: sticky; top: 4.25rem; z-index: 20; }
+.rp-preview { background: #fff; border: 1px solid var(--app-border); border-radius: 14px; }
+
+/* หน้างาน: ลากไฟล์มาวาง + กากบาทลบบนรูป */
+.drop-box { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem; border: 2px dashed var(--app-border); border-radius: 12px; background: #fff; }
+.is-drop .drop-box { border-color: var(--app-primary); background: #eef0ff; }
+.media-tile { position: relative; }
+.is-uploading .thumb { opacity: .45; }
+.is-uploading .spinner-border { position: absolute; inset: 0; margin: auto; color: var(--app-primary); }
+
+/* ประวัติ: ค่าเดิมก่อนแก้ */
+.log-old { color: var(--app-muted); text-decoration: line-through; }
+.log-more summary { cursor: pointer; color: var(--app-primary); }

@@ -1,7 +1,7 @@
 {# งานซ่อมแบบการ์ด (1 การ์ด = 1 งาน) #}
 <div class="kb-grid">
   {% for r, price in rows %}
-  {% set owner = r.qc.name if r.qc else (r.technician.full_name if r.technician else '') %}
+  {% set owner = r.qc.name if r.qc else (r.technician.name if r.technician else '') %}
   {% set n_files, n_notes = files.get(r.id, (0, 0)) %}
   <article class="kb-card">
     <div class="kb-card-top">

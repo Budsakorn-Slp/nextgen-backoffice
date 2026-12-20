@@ -101,7 +101,7 @@ class SummaryOptions:
             dates = {"closed_from": self.date_from, "closed_to": self.date_to}
         else:
             dates = {"date_from": self.date_from, "date_to": self.date_to}
-        return RepairFilter(q=self.q, state="closed" if self.closed_only else "all", status_id=self.status_id,
+        return RepairFilter(q=self.q, state="all", status_id=self.status_id,
                             qc_id=self.qc_id, shop_id=self.shop_id, batch_id=self.batch_id, **dates)
 
     def period(self) -> str:
@@ -155,6 +155,8 @@ def statuses() -> dict[int, RepairStatus]:
 
 def build(opts: SummaryOptions, vat_rate: Decimal) -> Summary:
     stmt = opts.filter().apply(base_stmt(), None, 0).where(Repair.is_active.is_(True))
+    if opts.closed_only:  # รวมงานที่กลับมาเคลมอยู่: รอบแรกปิดและคิดเงินแล้ว
+        stmt = stmt.where(Repair.closed_at.is_not(None))
     if opts.customer_id:
         stmt = stmt.where(Repair.customer_id == opts.customer_id)
     when = Repair.closed_at if opts.date_by == "closed" else Repair.received_at
@@ -212,7 +214,7 @@ def _detail(row: SummaryRow) -> str:
 
 
 def _owner(r: Repair) -> str:
-    return r.qc.name if r.qc else (r.technician.full_name if r.technician else "-")
+    return r.qc.name if r.qc else (r.technician.name if r.technician else "-")
 
 
 def columns(s: Summary) -> list[Col]:

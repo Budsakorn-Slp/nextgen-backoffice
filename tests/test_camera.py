@@ -17,7 +17,7 @@ from app.extensions import db
 from app.modules.master_data.models import RepairStatus
 from app.modules.repairs import media
 from app.modules.repairs.models import Repair, RepairAttachment
-from tests.conftest import login, media_file, post
+from tests.conftest import login, make_closer, media_file, post
 from tests.test_repairs import setup  # noqa: F401  (fixture)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -127,7 +127,7 @@ def test_cam_03b_webcam_files_through_intake_and_close(app, client, setup):
     with app.app_context():
         closed = db.session.execute(select(RepairStatus).where(RepairStatus.code == "CLOSED_PASS")).scalar_one().id
         version = db.session.get(Repair, rid).version
-    r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": version,
+    r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "closer_id": make_closer(client.application), "version": version,
                                                  "close_files": (io.BytesIO(webcam_mp4(2430)), "webcam-3.mp4")},
              token_page=f"/repairs/{rid}")
     assert r.status_code == 302

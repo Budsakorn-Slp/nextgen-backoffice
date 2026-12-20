@@ -45,18 +45,14 @@ def create():
     form = RoleCreateForm()
     grants = can("roles", "edit")  # ให้สิทธิ์ตามแม่แบบได้เฉพาะคนที่แก้สิทธิ์บทบาทได้อยู่แล้ว
     templates = services.templates()
-    if request.method == "GET":  # เปิดหน้ามา เลือกแม่แบบแรกที่ยังไม่ได้ใช้ให้ก่อน
-        form.template.data = next((t["code"] for t in templates if not t["used"]), "")
     if form.validate_on_submit():
         template = form.template.data or None
         try:
             role = services.create_role(
-                RoleData(code=template or form.code.data, name=form.name.data, description=form.description.data,
+                RoleData(code=template, name=form.name.data, description=form.description.data,
                          template=template if grants else None), _actor()
             )
         except ServiceError as e:
-            if template and e.field == "code":
-                e.field = "template"
             apply_service_error(form, e)
         else:
             if template and grants:

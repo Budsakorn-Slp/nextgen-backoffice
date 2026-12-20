@@ -29,6 +29,13 @@
   {% endfor %}
 </div>
 
+{# ---- เครื่องอยู่ที่ไหน ---- #}
+<a class="stock-strip" href="{{ url_for('stock.index', customer_id=f.customer_id) }}">
+  <span><i class="bi bi-tools"></i> {{ _('ต้องซ่อมเอง') }} <b>{{ '{:,}'.format(stock.todo) }}</b></span>
+  <span><i class="bi bi-shop"></i> {{ _('ส่งต่อร้านอื่น') }} <b>{{ '{:,}'.format(stock.partner) }}</b></span>
+  <span><i class="bi bi-truck"></i> {{ _('เสร็จแล้ว รอส่งคืน') }} <b>{{ '{:,}'.format(stock.fixed) }}</b></span>
+  <span class="stock-strip-go">{{ _('ดูล็อต') }} <i class="bi bi-chevron-right"></i></span></a>
+
 {# ---- แยกดูตามบริษัท (จำนวนในแท็บที่เปิดอยู่) ---- #}
 {% macro company_url(cid) %}{{ url_for('home.index', tab=None if tab == 'all' else tab, view=keep, **f.to_args(state=None, customer_id=cid)) }}{% endmacro %}
 {% if company_tabs and view != 'board' %}
@@ -131,7 +138,7 @@
       </tr></thead>
       <tbody>
       {% for r, price in rows %}
-        {% set owner = r.qc.name if r.qc else (r.technician.full_name if r.technician else '') %}
+        {% set owner = r.qc.name if r.qc else (r.technician.name if r.technician else '') %}
         <tr class="position-relative">
           <td><a class="ov-code stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
             <div class="ov-model">{{ r.device.model_name }}{% if r.device.capacity %} {{ r.device.capacity }}{% endif %}</div></td>

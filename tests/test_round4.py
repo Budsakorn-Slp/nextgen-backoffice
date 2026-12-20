@@ -18,7 +18,7 @@ from app.modules.master_data.models import Brand, DeviceModel, FaultType, ModelF
 from app.modules.repairs import services as rs
 from app.modules.repairs.models import Repair
 from app.modules.repairs.services import RepairData
-from tests.conftest import login, post
+from tests.conftest import login, make_closer, post
 
 IMEIS = ["490154203237518", "352748300326061", "350000000000014"]
 
@@ -224,7 +224,7 @@ def test_close_job_without_media(app, client, two):
         closed, version = _closed_status().id, db.session.get(Repair, rid).version
     html = client.get(f"/repairs/{rid}").get_data(as_text=True)
     assert "data-require-media" not in html
-    r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "version": version}, token_page=f"/repairs/{rid}")
+    r = post(client, f"/repairs/{rid}/status", {"status_id": closed, "closer_id": make_closer(client.application), "version": version}, token_page=f"/repairs/{rid}")
     assert r.status_code == 302
     with app.app_context():
         assert db.session.get(Repair, rid).is_closed and rs.media_count(rid, "CLOSE") == 0
@@ -237,7 +237,7 @@ def test_bulk_close_selected_jobs(app, client, two):
     with app.app_context():
         closed = _closed_status().id
     j1, j2, j3 = two["jobs"]
-    r = post(client, "/repairs/bulk-close?state=open", {"repair_ids": [str(j1), str(j2)], "status_id": closed,
+    r = post(client, "/repairs/bulk-close?state=open", {"repair_ids": [str(j1), str(j2)], "status_id": closed, "closer_id": make_closer(client.application),
                                                         "note": "ส่งคืนทั้งล็อต"}, token_page="/repairs")
     assert r.status_code == 302 and "state=open" in r.headers["Location"]
     with app.app_context():
@@ -246,14 +246,14 @@ def test_bulk_close_selected_jobs(app, client, two):
         hist = rs.status_history(j1)
         assert hist[0].note == "ส่งคืนทั้งล็อต" or hist[-1].note == "ส่งคืนทั้งล็อต"
     # ส่งซ้ำ → งานที่ปิดแล้วถูกข้าม แจ้งเตือน
-    post(client, "/repairs/bulk-close", {"repair_ids": [str(j1)], "status_id": closed}, token_page="/repairs")
+    post(client, "/repairs/bulk-close", {"repair_ids": [str(j1)], "status_id": closed, "closer_id": make_closer(client.application)}, token_page="/repairs")
     assert "ปิดงานอยู่แล้ว" in client.get("/repairs").get_data(as_text=True)
     # ต้องเลือกสถานะปิดงาน / ต้องเลือกงาน
     with app.app_context():
         initial = db.session.execute(select(RepairStatus).where(RepairStatus.is_initial.is_(True))).scalar_one().id
     post(client, "/repairs/bulk-close", {"repair_ids": [str(j3)], "status_id": initial}, token_page="/repairs")
     assert "กรุณาเลือกผลการปิดงาน" in client.get("/repairs").get_data(as_text=True)
-    post(client, "/repairs/bulk-close", {"status_id": closed}, token_page="/repairs")
+    post(client, "/repairs/bulk-close", {"status_id": closed, "closer_id": make_closer(client.application)}, token_page="/repairs")
     assert "ยังไม่ได้เลือกงาน" in client.get("/repairs").get_data(as_text=True)
     assert client.post("/repairs/bulk-close", data={"repair_ids": [str(j3)], "status_id": closed}).status_code == 400
 
@@ -263,7 +263,7 @@ def test_bulk_close_everything_matching_filter(app, client, two):
     with app.app_context():
         closed = _closed_status().id
     q = "Beta"
-    r = post(client, f"/repairs/bulk-close?q={q}", {"all_filtered": "1", "status_id": closed}, token_page="/repairs")
+    r = post(client, f"/repairs/bulk-close?q={q}", {"all_filtered": "1", "status_id": closed, "closer_id": make_closer(client.application)}, token_page="/repairs")
     assert r.status_code == 302
     with app.app_context():
         assert db.session.get(Repair, two["jobs"][2]).is_closed

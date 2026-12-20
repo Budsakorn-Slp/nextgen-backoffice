@@ -124,7 +124,7 @@ DATA_TABLES = [
 ]
 JOB_TABLES = ["devices", "repairs"]
 # ตารางที่เพิ่มทีหลัง: ไฟล์เก่าไม่มี → ข้าม (คงค่าที่ระบบสร้างไว้) แทนที่จะปฏิเสธทั้งไฟล์
-OPTIONAL_TABLES = ["issuer_companies", "closers"]
+OPTIONAL_TABLES = ["issuer_companies", "closers", "closer_wages"]
 
 
 def _encode(value):

@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from flask import current_app
 from sqlalchemy import Select, func, or_, select
-from sqlalchemy.orm import joinedload, lazyload
+from sqlalchemy.orm import lazyload
 
 from app.core.normalize import normalize_phone, normalize_serial
 from app.core.timeutil import parse_thai_date, to_local, utcnow
@@ -19,7 +19,6 @@ from app.modules.customers.models import Customer
 from app.modules.devices.models import Device, DeviceIdentifier
 from app.modules.master_data.models import DeviceModel, QcPerson, RepairStatus
 from app.modules.repairs.models import Repair
-from app.modules.users.models import User
 
 STATES = ("open", "closed", "all")
 SORTS = {
@@ -199,7 +198,7 @@ class RepairFilter:
             stmt = stmt.where(Repair.is_active.is_(True))
         if self.state == "open":
             stmt = stmt.where(RepairStatus.is_closed.is_(False))
-        elif self.state == "closed":
+        elif self.state == "closed" and not (self.closed_from or self.closed_to):  # มีช่วงวันที่ปิด → ดูวันที่ปิดด้านล่าง
             stmt = stmt.where(RepairStatus.is_closed.is_(True))
         if self.status_id:
             stmt = stmt.where(Repair.status_id == self.status_id)
@@ -228,11 +227,11 @@ class RepairFilter:
         if self.closed_from or self.closed_to:
             start = self.closed_from or (self.closed_to - timedelta(days=MAX_RANGE_DAYS))
             lo, hi = utc_bounds(start, self.closed_to or local_today())
-            stmt = stmt.where(RepairStatus.is_closed.is_(True), Repair.closed_at >= lo, Repair.closed_at < hi)
+            stmt = stmt.where(Repair.closed_at >= lo, Repair.closed_at < hi)
         if self.stale:
             stmt = stmt.where(RepairStatus.is_closed.is_(False), Repair.received_at < stale_cutoff(stale_days))
         if self.mine and user_id:
-            stmt = stmt.where(or_(Repair.technician_id == user_id, Repair.received_by_id == user_id))
+            stmt = stmt.where(or_(Repair.technician_user_id == user_id, Repair.received_by_id == user_id))
         return stmt
 
     def order(self, stmt: Select) -> Select:
@@ -241,7 +240,7 @@ class RepairFilter:
 
 def list_options() -> tuple:
     """หน้ารายการไม่แสดงอาการ/ราคารายข้อ และสิทธิ์ของผู้ใช้ → ไม่ต้องโหลด"""
-    return (lazyload(Repair.items), joinedload(Repair.technician).lazyload(User.role))
+    return (lazyload(Repair.items),)
 
 
 def base_stmt() -> Select:

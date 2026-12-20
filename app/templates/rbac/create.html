@@ -7,20 +7,17 @@
   {{ form.hidden_tag() }}
   <div class="row g-3">
     <div class="col-12 col-lg-6"><div class="card"><div class="card-body">
+      {{ field(form.name) }}
       <div class="mb-3">
-        <label class="form-label" for="template">{{ _('รหัสบทบาท') }} <span class="text-danger">*</span></label>
+        <label class="form-label" for="template">{{ _('สิทธิ์เริ่มต้น') }}</label>
         <select class="form-select {{ 'is-invalid' if form.template.errors }}" id="template" name="template" data-role-template>
-          {% for t in templates %}<option value="{{ t.code }}" data-name="{{ t.name }}" data-description="{{ t.description }}"
-                  {{ 'disabled' if t.used }} {{ 'selected' if form.template.data == t.code }}>{{ t.code }} — {{ _(t.name) }}{% if t.used %} ({{ _('มีแล้ว') }}){% endif %}</option>{% endfor %}
           <option value="" {{ 'selected' if not form.template.data }}>{{ _('กำหนดเอง (เริ่มจากไม่มีสิทธิ์)') }}</option>
+          {% for t in templates %}<option value="{{ t.code }}" data-name="{{ t.name }}" data-description="{{ t.description }}"
+                  {{ 'selected' if form.template.data == t.code }}>{{ _('เหมือน') }} {{ _(t.name) }}</option>{% endfor %}
         </select>
         {% for e in form.template.errors %}<div class="invalid-feedback d-block">{{ _(e) }}</div>{% endfor %}
-        <div class="form-text">{{ _('เลือกงานที่คนกลุ่มนี้ทำ ระบบจะเติมชื่อและสิทธิ์เริ่มต้นให้') }}</div>
+        <div class="form-text">{{ _('เลือกแล้วปรับเพิ่ม/ลดได้หลังกดสร้าง') }}</div>
       </div>
-      <div data-role-custom>
-        {{ field(form.code, help=_('ใช้ตัวอังกฤษใหญ่ ตัวเลข และ _ เช่น SALES_TEAM · ตั้งแล้วเปลี่ยนไม่ได้'), attrs={'autocapitalize': 'characters'}) }}
-      </div>
-      {{ field(form.name) }}
       {{ field(form.description, attrs={'rows': 2}) }}
       <div class="d-flex gap-2">
         <button class="btn btn-primary" type="submit">{{ _('สร้างบทบาท') }}</button>

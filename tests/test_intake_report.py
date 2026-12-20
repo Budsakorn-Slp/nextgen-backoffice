@@ -11,7 +11,7 @@ from app.modules.repairs import intake_report as ir
 from app.modules.repairs import services as rs
 from app.modules.repairs import sheet_import
 from app.modules.repairs.models import Repair, RepairItem, RepairNote, ShareLink
-from tests.conftest import login
+from tests.conftest import csrf_token, login, media_file
 from tests.test_round4 import post, two  # noqa: F401
 
 PAGE = "/repairs/intake-report"
@@ -140,3 +140,56 @@ def test_one_company_per_report(app, client, two):  # noqa: F811
 def test_login_required(client, two):  # noqa: F811
     assert client.get(PAGE).status_code == 302
     assert client.post(f"{PAGE}/link").status_code in (302, 400)
+
+
+def test_preview_before_link_or_pdf(app, client, two):  # noqa: F811
+    a, b, other = two["jobs"]
+    with app.app_context():
+        photo = _photo(a, two["user"])
+        db.session.get(Repair, a).estimated_price = 98765
+        db.session.commit()
+    login(client, "root")
+    page = client.get(f"{PAGE}?q=iPhone").get_data(as_text=True)
+    assert f'action="{PAGE}/preview"' in page and f"{PAGE}.pdf" not in page  # ต้องผ่านหน้าตัวอย่างก่อน
+    page = client.get(f"{PAGE}/preview?q=iPhone&ids={a}&ids={b}").get_data(as_text=True)
+    assert page.count('class="rp-device"') == 2 and f"/repairs/{a}/attachments/{photo}?thumb=1" in page
+    assert f'action="{PAGE}/link?q=iPhone"' in page and f'action="{PAGE}.pdf?q=iPhone"' in page
+    assert "98765" not in page and "98,765" not in page
+    with app.app_context():
+        assert db.session.query(ShareLink).count() == 0  # แค่ดูตัวอย่าง ยังไม่สร้างอะไร
+    back = client.get(f"{PAGE}?q=iPhone&ids={b}").get_data(as_text=True)
+    assert re.search(rf'value="{b}" checked', back) and not re.search(rf'value="{a}" checked', back)
+    for bad in ("", "ids=x", f"ids={a}&ids={other}"):
+        assert client.get(f"{PAGE}/preview?{bad}").status_code == 302
+
+
+def _send(client, url, data):
+    data["csrf_token"] = csrf_token(client, "/repairs")
+    return client.post(url, data=data, headers={"X-Requested-With": "XMLHttpRequest"}, content_type="multipart/form-data")
+
+
+def test_photo_uploads_at_once_and_x_removes_it(app, client, two):  # noqa: F811
+    """เลือก/ลากไฟล์ = อัปโหลดทันที (JSON) ขึ้นในใบตรวจรับ · กากบาท = ลบ"""
+    jid, other = two["jobs"][:2]
+    url = f"/repairs/{jid}"
+    login(client, "staff1")
+    page = client.get(url).get_data(as_text=True)
+    assert "data-auto-upload" in page and 'data-drop-zone="work-form"' in page and "bi-upload" not in page
+    assert _send(client, f"{url}/attachments", {"files": media_file()}).get_json() == {"ok": True}
+    bad = _send(client, f"{url}/attachments", {"files": (io.BytesIO(b"not an image"), "x.jpg")})
+    assert bad.status_code == 400 and bad.get_json()["error"]
+    with app.app_context():
+        mine = rs.attachments(jid)[-1].id
+        theirs = _photo(jid, two["user"])
+        uploader = rs.attachment_for(jid, mine).uploaded_by_id
+    assert uploader != two["user"]
+    page = client.get(url).get_data(as_text=True)
+    assert f"/attachments/{mine}/remove" in page or f"/attachments/{mine}/delete" in page
+    assert _send(client, f"{url}/attachments/{theirs}/remove", {}).status_code == 400  # ของคนอื่น
+    assert _send(client, f"/repairs/{other}/attachments/{mine}/remove", {}).status_code == 400
+    assert _send(client, f"{url}/attachments/{mine}/remove", {}).get_json() == {"ok": True}
+    with app.app_context():
+        assert [a.id for a in rs.attachments(jid)] == [theirs]
+    boss = app.test_client()
+    login(boss, "root")
+    assert f"attachments/{theirs}?thumb=1" in boss.get(f"{PAGE}/preview?ids={jid}").get_data(as_text=True)

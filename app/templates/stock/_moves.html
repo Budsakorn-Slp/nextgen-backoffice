@@ -1,0 +1,20 @@
+{# ตารางการเคลื่อนไหวของเครื่อง — ใช้ moves, kinds, show_repair #}
+<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+  <thead><tr><th>{{ _('วันเวลา') }}</th><th>{{ _('รายการ') }}</th>{% if show_repair %}<th>{{ _('เครื่อง') }}</th><th class="d-none d-md-table-cell">{{ _('บริษัท') }}</th>{% endif %}
+    <th>{{ _('ล็อต') }}</th><th>{{ _('รายละเอียด') }}</th><th>{{ _('โดย') }}</th></tr></thead>
+  <tbody>
+  {% for m in moves %}
+    <tr>
+      <td class="text-nowrap small">{{ m.created_at | thai_datetime }}</td>
+      <td class="text-nowrap"><span class="move move-{{ m.kind | lower | replace('_', '-') }}">{{ _(kinds.get(m.kind, m.kind)) }}</span></td>
+      {% if show_repair %}
+      <td><a href="{{ url_for('repairs.detail', repair_id=m.repair_id) }}">{{ m.repair.repair_code }}</a><div class="small text-secondary">{{ m.repair.device.model_name }} · {{ m.repair.device.serial_number or m.repair.device.imei1 or '-' }}</div></td>
+      <td class="d-none d-md-table-cell">{{ m.repair.customer.full_name }}</td>{% endif %}
+      <td class="text-nowrap">{% if m.lot %}<a href="{{ url_for('stock.lot', lot_id=m.lot_id) }}">{{ m.lot.no }}</a>{% else %}-{% endif %}</td>
+      <td>{% if m.partner_name %}<i class="bi bi-shop"></i> {{ m.partner_name }} {% endif %}{{ m.note or ('' if m.partner_name or m.doc_code else '-') }}
+        {% if m.doc_code %}<a class="small text-nowrap" href="{{ url_for('stock.document', code=m.doc_code) }}"><i class="bi bi-file-earmark-excel"></i> {{ m.doc_code }}</a>{% endif %}</td>
+      <td class="small">{{ m.actor.full_name if m.actor else 'system' }}</td>
+    </tr>
+  {% else %}<tr><td colspan="7" class="text-center text-secondary py-4">{{ _('ยังไม่มีรายการ') }}</td></tr>{% endfor %}
+  </tbody>
+</table></div>

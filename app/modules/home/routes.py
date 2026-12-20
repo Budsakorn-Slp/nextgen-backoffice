@@ -57,13 +57,11 @@ def _overview():
     counts = dict(zip(TABS, (int(v or 0) for v in row)))
 
     stmt = apply_tab(scoped, tab)
-    from sqlalchemy.orm import joinedload
-
     from app.modules.customers.services import companies
+    from app.modules.repairs import stock
     from app.modules.master_data.services import named_list
-    from app.modules.users.models import User
 
-    pagination = paginate(f.order(stmt).options(joinedload(Repair.technician).lazyload(User.role)))
+    pagination = paginate(f.order(stmt))
     sees_price = can("repairs", "view_price")  # คนรับงาน/QC ไม่เห็นราคาเลย
     rows = [(r, export.final_price(r) if sees_price else None) for r in pagination.items]
     # แถบบริษัท: จำนวนงานของแต่ละบริษัทในแท็บที่เปิดอยู่ (ตัวกรองอื่นคงเดิม ไม่รวมตัวกรองบริษัทเอง)
@@ -76,7 +74,7 @@ def _overview():
     company_tabs = sorted(((c, per.get(c.id, {}).get(tab, 0)) for c in company_list if c.id in per or c.id == f.customer_id),
                           key=lambda x: (-x[1], x[0].full_name))
     return render_template(
-        "home/overview.html", company_tabs=company_tabs, company_total=sum(v[tab] for v in per.values()), f=f, tab=tab,
+        "home/overview.html", stock=stock.totals(f.customer_id), company_tabs=company_tabs, company_total=sum(v[tab] for v in per.values()), f=f, tab=tab,
         boss=boss, view=view, keep=keep, board=board, files=files,
         idle=[c for c in company_list if c.id not in per and c.is_corporate] if board else [],
         counts=counts, rows=rows, pagination=pagination, sees_price=sees_price,

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, pager with context %}
+{% from "repairs/_report_device.html" import report_device %}
+{% block title %}{{ _('ดูตัวอย่างใบตรวจรับเครื่อง') }}{% endblock %}
+{% block content %}
+{% set owner = {} %}
+{% for d in devices %}{% for m in d.media %}{% set _x = owner.update({m.id: d.repair.id}) %}{% endfor %}{% endfor %}
+{% macro media_url(id, thumb) %}{{ url_for('repairs.attachment', repair_id=owner[id], attachment_id=id, thumb=1 if thumb else None) }}{% endmacro %}
+{{ page_header(_('ดูตัวอย่างใบตรวจรับเครื่อง'), _('ตรวจให้ครบก่อน — ยังไม่ได้ส่งอะไรให้บริษัท')) }}
+
+{# ---- ปุ่มอยู่บนสุดเสมอ: ตรวจแล้วค่อยสร้างลิงก์ / ดาวน์โหลด ---- #}
+<form class="card mb-3 preview-bar" method="post" action="{{ url_for('repairs.intake_report_link', **args) }}">
+  {{ form.hidden_tag() }}
+  {% for id in ids %}<input type="hidden" name="ids" value="{{ id }}">{% endfor %}
+  <div class="card-body d-flex flex-wrap align-items-center gap-2 py-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('repairs.intake_report_page', ids=ids, **args) }}"><i class="bi bi-pencil"></i> {{ _('กลับไปแก้รายการ') }}</a>
+    <span class="me-auto fw-semibold">{{ ids | length }} {{ _('เครื่อง') }}</span>
+    <button class="btn btn-outline-primary" type="submit" form="preview-pdf"><i class="bi bi-filetype-pdf"></i> {{ _('ดาวน์โหลด PDF') }}</button>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-link-45deg"></i> {{ _('สร้างลิงก์ส่งบริษัท') }}</button>
+  </div>
+</form>
+<form id="preview-pdf" method="post" action="{{ url_for('repairs.intake_report_pdf', **args) }}" data-keep-enabled>
+  {{ form.hidden_tag() }}
+  {% for id in ids %}<input type="hidden" name="ids" value="{{ id }}">{% endfor %}
+</form>
+
+<div class="rp-page rp-preview">
+  <header class="rp-top">
+    <div class="min-w-0"><div class="small text-secondary">{{ company.name }}</div>
+      <h2 class="rp-page-title">{{ _('ใบตรวจรับเครื่อง') }}{% if title %} · {{ title }}{% endif %}</h2>
+      <div>{{ customer.full_name }} · {{ ids | length }} {{ _('เครื่อง') }}</div></div>
+  </header>
+  {% for d in devices %}{{ report_device(first + loop.index0, d, media_url) }}{% endfor %}
+  {% if pagination.pages > 1 %}<div class="mt-3">{{ pager(pagination) }}</div>{% endif %}
+</div>
+{% endblock %}

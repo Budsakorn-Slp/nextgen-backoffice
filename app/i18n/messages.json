@@ -271,6 +271,10 @@
   "en": "Press \"Import\" — no repair job is saved before this step",
   "zh": "按\"导入\"——在此之前不会保存任何工单"
  },
+ "กดดาวน์โหลดเทมเพลต": {
+  "en": "Download the template",
+  "zh": "下载模板"
+ },
  "กดที่บทบาทเพื่อดูหรือปรับว่าคนกลุ่มนั้นทำอะไรได้บ้าง": {
   "en": "Click a role to see or change what those people can do",
   "zh": "点击角色可查看或调整其可执行的操作"
@@ -303,6 +307,10 @@
   "en": "Filter",
   "zh": "筛选"
  },
+ "กรองตามขั้นตอน": {
+  "en": "Filter by stage",
+  "zh": "按阶段筛选"
+ },
  "กรองตามสถานะ": {
   "en": "Filter by status",
   "zh": "按状态筛选"
@@ -318,6 +326,10 @@
  "กรุณากรอกชื่อ-นามสกุล": {
   "en": "Please enter the full name",
   "zh": "请输入姓名"
+ },
+ "กรุณากรอกชื่อตำแหน่ง": {
+  "en": "Please enter the position name",
+  "zh": "请输入职位名称"
  },
  "กรุณากรอกชื่อบทบาท": {
   "en": "Please enter a role name",
@@ -395,6 +407,10 @@
   "en": "Change your own password from the 'Change password' menu",
   "zh": "请在“修改密码”菜单中修改自己的密码"
  },
+ "กรุณาเลือกคนปิดงานก่อนปิดงาน": {
+  "en": "Please choose who closed the job before closing it",
+  "zh": "结单前请选择结单人"
+ },
  "กรุณาเลือกบทบาท": {
   "en": "Please choose a role",
   "zh": "请选择角色"
@@ -410,6 +426,10 @@
  "กรุณาเลือกผลการปิดงาน": {
   "en": "Please choose a closing result",
   "zh": "请选择结单结果"
+ },
+ "กรุณาเลือกผลการเคลม": {
+  "en": "Please choose the claim result",
+  "zh": "请选择保修结果"
  },
  "กรุณาเลือกยี่ห้อ": {
   "en": "Please choose a brand",
@@ -447,6 +467,14 @@
   "en": "Please attach at least 1 photo or video",
   "zh": "请至少附上 1 个照片或视频"
  },
+ "กรุณาใส่ชื่อร้านที่ส่งต่อ": {
+  "en": "Please enter the partner shop name",
+  "zh": "请填写转送店名"
+ },
+ "กรุณาใส่อาการที่แจ้งเคลม": {
+  "en": "Please enter the claim symptom",
+  "zh": "请填写保修症状"
+ },
  "กลับหน้าหลัก": {
   "en": "Back to home",
   "zh": "返回首页"
@@ -458,6 +486,10 @@
  "กลับไปหน้าบริษัททั้งหมด": {
   "en": "Back to all companies",
   "zh": "返回全部公司"
+ },
+ "กลับไปแก้รายการ": {
+  "en": "Back to edit the list",
+  "zh": "返回修改列表"
  },
  "กล่อง": {
   "en": "Box",
@@ -482,6 +514,18 @@
  "การกระทำ": {
   "en": "Action",
   "zh": "操作"
+ },
+ "การรับ ส่งต่อ และส่งคืนของเครื่องนี้": {
+  "en": "Receiving, forwarding and returns of this device",
+  "zh": "此设备的收货、转送与归还"
+ },
+ "การส่งคืน": {
+  "en": "Returns",
+  "zh": "归还方式"
+ },
+ "การส่งคืน / ประกัน": {
+  "en": "Returns / warranty",
+  "zh": "归还 / 保修"
  },
  "การเข้าถึงทั้งหมดถูกบันทึกไว้ตรวจสอบได้": {
   "en": "All access is logged for audit",
@@ -515,6 +559,10 @@
   "en": "Repairing",
   "zh": "维修中"
  },
+ "กำลังอัปโหลด": {
+  "en": "Uploading",
+  "zh": "正在上传"
+ },
  "กำลังอ่านรูป…": {
   "en": "Reading photo…",
   "zh": "正在识别照片…"
@@ -531,6 +579,10 @@
   "en": "Reading the file…",
   "zh": "正在读取文件…"
  },
+ "กำลังเคลม": {
+  "en": "Claim in progress",
+  "zh": "保修处理中"
+ },
  "กำลังเตรียมไฟล์ รอสักครู่แล้วกดอีกครั้ง": {
   "en": "Preparing files — wait a moment and try again",
   "zh": "正在准备文件，请稍候再试"
@@ -542,6 +594,14 @@
  "กำลังเปิดไฟล์ Excel…": {
   "en": "Opening the Excel file…",
   "zh": "正在打开 Excel 文件…"
+ },
+ "กำลังโหลด…": {
+  "en": "Loading…",
+  "zh": "加载中…"
+ },
+ "กำหนดค่าแรงช่าง": {
+  "en": "Technician wages",
+  "zh": "设置技师工钱"
  },
  "กำหนดวัน": {
   "en": "Set date",
@@ -586,6 +646,10 @@
  "ขั้นตอนงาน": {
   "en": "Job progress",
   "zh": "工单进度"
+ },
+ "ขั้นต่อไป: ตรวจตัวอย่าง แล้วค่อยสร้างลิงก์หรือ PDF": {
+  "en": "Next: check the preview, then create the link or PDF",
+  "zh": "下一步：查看预览，再创建链接或 PDF"
  },
  "ขั้นที่ 2 — เลือกเครื่องและกรอกอาการ": {
   "en": "Step 2 — choose the device and enter faults",
@@ -683,6 +747,10 @@
   "en": "Device details are complete — open each device to tick faults, set the price and attach photos / videos right away",
   "zh": "设备信息已齐全 — 点开每台设备即可勾选故障、填写价格并附上照片 / 视频"
  },
+ "ข้อมูลเดิมที่ปิดงานไปแล้ว": {
+  "en": "Original job (closed)",
+  "zh": "原工单（已结单）"
+ },
  "ข้อมูลเดิมในระบบ": {
   "en": "Existing data in the system",
   "zh": "系统中的原有数据"
@@ -779,10 +847,6 @@
   "en": "Columns read (in this order, or with the same header names)",
   "zh": "系统读取的列（按此顺序，或使用相同表头）"
  },
- "คอลัมน์ที่ระบบอ่านได้": {
-  "en": "Columns found",
-  "zh": "已识别的列"
- },
  "คอลัมน์ที่แสดง": {
   "en": "Columns shown",
   "zh": "显示的列"
@@ -794,6 +858,10 @@
  "คัดลอก": {
   "en": "Copy",
   "zh": "复制"
+ },
+ "คัดลอกข้อมูลไปวางให้ตรงช่อง (ไม่ต้องเพิ่มหรือเปลี่ยนชื่อคอลัมน์)": {
+  "en": "Paste your data into the matching columns (do not add or rename columns)",
+  "zh": "将数据粘贴到对应的列（请勿添加或重命名列）"
  },
  "คัดลอกมาแทน": {
   "en": "Copy and replace",
@@ -819,6 +887,10 @@
   "en": "Description",
   "zh": "说明"
  },
+ "คิดจากงานที่ช่างปิดในเดือนนั้น": {
+  "en": "Based on the jobs each technician closed that month",
+  "zh": "按技师当月结单的工单计算"
+ },
  "คุณไม่มีสิทธิ์กำหนดสิทธิ์บทบาท — บทบาทจะถูกสร้างโดยยังไม่มีสิทธิ์ ให้ผู้ดูแลระบบกำหนดต่อ": {
   "en": "You cannot set role permissions — the role is created without any; ask an administrator to set them",
   "zh": "您无权设置角色权限——角色将以无权限状态创建，请管理员继续设置"
@@ -831,9 +903,25 @@
   "en": "Repair cost",
   "zh": "维修费"
  },
+ "ค่าซ่อมรวม": {
+  "en": "Total repair price",
+  "zh": "维修费合计"
+ },
  "ค่าเริ่มต้น": {
   "en": "default",
   "zh": "默认"
+ },
+ "ค่าแรง": {
+  "en": "Wage",
+  "zh": "工钱"
+ },
+ "ค่าแรงช่างรวม": {
+  "en": "Total wages",
+  "zh": "技师工钱合计"
+ },
+ "ค่าแรงและรายได้ช่าง": {
+  "en": "Technician wages and income",
+  "zh": "技师工钱与收入"
  },
  "ค่าใช้จ่าย": {
   "en": "Pricing",
@@ -935,6 +1023,10 @@
   "en": "jobs",
   "zh": "单"
  },
+ "งาน {code} ปิดแล้วแต่ยังไม่ได้ส่งคืนบริษัท (อาจนำเข้าซ้ำ) — ถ้าส่งคืนไปแล้ว ให้กดส่งคืนบริษัทที่งานนั้นก่อน": {
+  "en": "Job {code} is closed but not returned yet (maybe a duplicate import) — if it was returned, press Return to company on that job first",
+  "zh": "工单 {code} 已结单但尚未归还公司（可能重复导入）— 如已归还，请先在该工单点“归还公司”"
+ },
  "งานของฉัน (รับเครื่อง / ดูแล)": {
   "en": "My jobs (received / assigned)",
   "zh": "我的工单（收机 / 负责）"
@@ -983,6 +1075,14 @@
   "en": "Open jobs",
   "zh": "未结工单"
  },
+ "งานที่ยังไม่ระบุรายการซ่อม: กดเลขที่งานแล้วติ๊กรายการซ่อม ระบบจะใส่ค่าแรงให้เอง": {
+  "en": "Jobs with no repair item: open the job and tick the repair items, the wage is then filled in automatically",
+  "zh": "未指定维修项目的工单：打开工单并勾选维修项目，系统会自动填入工钱"
+ },
+ "งานที่ส่งให้ร้านอื่นซ่อม ไม่นับเป็นค่าแรงช่างของเรา": {
+  "en": "Jobs repaired by another shop do not count toward our technicians' wages",
+  "zh": "转送其他店维修的工单不计入本店技师工钱"
+ },
  "งานนี้ถูกลบแล้ว (ไม่ใช้งาน)": {
   "en": "This job was deleted (inactive)",
   "zh": "此工单已删除（停用）"
@@ -999,6 +1099,22 @@
   "en": "Another user changed this job while you had it open — reload and try again",
   "zh": "在您打开页面期间，此工单已被其他用户修改，请刷新后重试"
  },
+ "งานนี้ปิดแล้ว ดูได้อย่างเดียว — กดเปิดงานอีกครั้งก่อนถึงจะแก้ไขได้": {
+  "en": "This job is closed and view only — reopen it before editing",
+  "zh": "该工单已关闭，仅可查看 — 重新打开后才能编辑"
+ },
+ "งานนี้มีเคลมที่ยังไม่ปิดอยู่แล้ว": {
+  "en": "This job already has an open claim",
+  "zh": "此工单已有未结束的保修"
+ },
+ "งานนี้ยังไม่ได้ส่งคืน": {
+  "en": "This job has not been returned",
+  "zh": "此工单尚未归还"
+ },
+ "งานนี้เปิดเคลมแล้ว ข้อมูลเดิมแก้ไขไม่ได้ — บันทึกในกรอบเคลมแทน": {
+  "en": "This job has a claim, so the original data is locked — use the claim section instead",
+  "zh": "此工单已开保修，原资料不能修改 — 请在保修栏记录"
+ },
  "งานปิดแล้ว — เปิดอีกครั้งได้เฉพาะผู้มีสิทธิ์อนุมัติ": {
   "en": "Job closed — only approvers can reopen it",
   "zh": "工单已结 — 仅审批权限者可重新打开"
@@ -1010,6 +1126,10 @@
  "งานเกิน {n} งาน แสดงเฉพาะ {n} งานแรก — กรุณาเลือกช่วงวันที่ให้แคบลง": {
   "en": "More than {n} jobs; showing the first {n} only — please narrow the date range",
   "zh": "超过 {n} 个工单，仅显示前 {n} 个 — 请缩小日期范围"
+ },
+ "งานเคลมเปิดและปิดได้ที่กรอบเคลมเท่านั้น": {
+  "en": "Claims are opened and closed only in the claim section",
+  "zh": "保修只能在保修栏中开始和结束"
  },
  "งานเปิด/ปิด": {
   "en": "Open/closed",
@@ -1071,6 +1191,10 @@
   "en": "Days before a job counts as overdue",
   "zh": "工单视为逾期的天数"
  },
+ "จำนวนวันประกันต้องเป็นตัวเลข 0–3650": {
+  "en": "Warranty days must be a number from 0 to 3650",
+  "zh": "保修天数须为 0–3650 的数字"
+ },
  "จำนวนเครื่อง": {
   "en": "Devices",
   "zh": "设备数量"
@@ -1082,6 +1206,10 @@
  "จำนวนเงินรวมทั้งสิ้น": {
   "en": "Grand total",
   "zh": "总计"
+ },
+ "จำนวนไฟล์": {
+  "en": "Files",
+  "zh": "文件数"
  },
  "จุด": {
   "en": "place(s)",
@@ -1106,6 +1234,10 @@
  "ชื่อ-นามสกุล / ชื่อบริษัท": {
   "en": "Full name / company name",
   "zh": "姓名 / 公司名称"
+ },
+ "ชื่อตำแหน่ง": {
+  "en": "Position name",
+  "zh": "职位名称"
  },
  "ชื่อที่แสดง": {
   "en": "Display name",
@@ -1171,6 +1303,14 @@
   "en": "Shop / company name",
   "zh": "店铺 / 公司名称"
  },
+ "ชื่อร้านที่ส่งต่อ": {
+  "en": "Partner shop name",
+  "zh": "转送店名"
+ },
+ "ชื่อร้านยาวเกิน 100 ตัวอักษร": {
+  "en": "Shop name is longer than 100 characters",
+  "zh": "店名超过 100 个字符"
+ },
  "ชื่อลูกค้า": {
   "en": "Customer name",
   "zh": "客户姓名"
@@ -1186,6 +1326,10 @@
  "ชื่อสถานะ": {
   "en": "Status name",
   "zh": "状态名称"
+ },
+ "ชื่อไฟล์": {
+  "en": "File name",
+  "zh": "文件名"
  },
  "ช่วงวันที่ตาม": {
   "en": "Date range by",
@@ -1219,6 +1363,10 @@
   "en": "Technician of {code}: {a} → {b}",
   "zh": "{code} 的接手技师：{a} → {b}"
  },
+ "ช่างทุกคน": {
+  "en": "All technicians",
+  "zh": "所有技师"
+ },
  "ซิมการ์ด": {
   "en": "SIM card",
   "zh": "SIM 卡"
@@ -1230,6 +1378,10 @@
  "ซ่อม {n} รายการ": {
   "en": "{n} repair items",
   "zh": "维修 {n} 项"
+ },
+ "ซ่อมครั้งแรก": {
+  "en": "First repair",
+  "zh": "首次维修"
  },
  "ซ่อมบอร์ด เสียหายน้อย (ไม่เปลี่ยนอะไหล่)": {
   "en": "Board repair, minor (no parts)",
@@ -1311,13 +1463,21 @@
   "en": "View jobs and prices, print summaries, export files (cannot edit jobs)",
   "zh": "查看工单和价格、打印汇总、导出文件（不能编辑工单）"
  },
- "ดูตัวอย่างเทมเพลตที่ถูกต้อง": {
-  "en": "Show the correct template example",
-  "zh": "查看正确模板示例"
+ "ดูตัวอย่าง": {
+  "en": "Preview",
+  "zh": "预览"
+ },
+ "ดูตัวอย่างใบตรวจรับเครื่อง": {
+  "en": "Inspection report preview",
+  "zh": "设备验收单预览"
  },
  "ดูทุกเครื่องในล็อตนี้": {
   "en": "View every device in this lot",
   "zh": "查看此批次所有设备"
+ },
+ "ดูประวัติทั้งหมด": {
+  "en": "Show full history",
+  "zh": "查看全部历史"
  },
  "ดูราคา": {
   "en": "View prices",
@@ -1335,6 +1495,14 @@
   "en": "View details",
   "zh": "查看详情"
  },
+ "ดูรายได้ช่าง": {
+  "en": "View income",
+  "zh": "查看收入"
+ },
+ "ดูล็อต": {
+  "en": "View lots",
+  "zh": "查看批次"
+ },
  "ดูอย่างเดียว": {
   "en": "View only",
   "zh": "仅查看"
@@ -1350,6 +1518,22 @@
  "ดูแถวสีแดง แก้ในตารางได้เลย หรือกดถังขยะเพื่อไม่นำเข้าแถวนั้น แล้วกด \"ตรวจสอบอีกครั้ง\"": {
   "en": "Look at the red rows: fix them in the table or press the bin to leave a row out, then press \"Check again\"",
   "zh": "查看红色行：直接在表格中修改，或按垃圾桶不导入该行，然后按\"再次检查\""
+ },
+ "ดูได้อย่างเดียว แก้ไขไม่ได้": {
+  "en": "View only, cannot be edited",
+  "zh": "仅可查看，不能修改"
+ },
+ "ดูได้อย่างเดียว — กดเปิดงานอีกครั้งถึงจะแก้ไขได้": {
+  "en": "View only — reopen the job to edit",
+  "zh": "仅可查看 — 重新打开工单后才能编辑"
+ },
+ "ดูได้อย่างเดียว — ผู้มีสิทธิ์อนุมัติเปิดงานอีกครั้งได้": {
+  "en": "View only — an approver can reopen the job",
+  "zh": "仅可查看 — 有审批权限的用户可重新打开"
+ },
+ "ดูได้อย่างเดียว — ส่งคืนบริษัทแล้ว": {
+  "en": "View only — already returned to the company",
+  "zh": "仅可查看 — 已归还公司"
  },
  "ต.ค.": {
   "en": "Oct",
@@ -1391,6 +1575,10 @@
   "en": "All checked",
   "zh": "检查完毕"
  },
+ "ตรวจให้ครบก่อน — ยังไม่ได้ส่งอะไรให้บริษัท": {
+  "en": "Check everything first — nothing has been sent to the company yet",
+  "zh": "请先核对 — 尚未向公司发送任何内容"
+ },
  "ตอนนำเข้า": {
   "en": "At import",
   "zh": "导入时"
@@ -1414,10 +1602,6 @@
  "ตัวอย่างก่อนนำเข้า": {
   "en": "Preview before import",
   "zh": "导入前预览"
- },
- "ตัวอย่างเทมเพลตที่ถูกต้อง — หัวตารางอยู่บรรทัดแรก ชื่อคอลัมน์ตามนี้ (ลำดับสลับได้)": {
-  "en": "Correct template example — header on the first line with these column names (any order)",
-  "zh": "正确模板示例 — 表头在第一行，列名如下（顺序可调）"
  },
  "ตัวอย่างเอกสาร PDF": {
   "en": "PDF document preview",
@@ -1450,6 +1634,10 @@
  "ตั้งคอลัมน์ SN และ IMEI เป็น \"ข้อความ\" ก่อนวางเลข เพื่อไม่ให้ Excel ปัดเลข": {
   "en": "Format the SN and IMEI columns as \"Text\" before entering numbers so Excel does not round them",
   "zh": "输入前把 SN 和 IMEI 列设为\"文本\"，避免 Excel 截断数字"
+ },
+ "ตั้งค่าการส่งคืนและประกัน {code}": {
+  "en": "Set returns and warranty for {code}",
+  "zh": "设置 {code} 的归还与保修"
  },
  "ตั้งค่าระบบ": {
   "en": "System settings",
@@ -1551,6 +1739,22 @@
   "en": "next",
   "zh": "继续"
  },
+ "ต้องครบล็อต": {
+  "en": "Full lot only",
+  "zh": "须整批归还"
+ },
+ "ต้องครบล็อต = ทุกเครื่องในล็อตต้องเสร็จก่อนจึงส่งคืนได้ · ประกันนับจากวันที่ส่งคืนบริษัท": {
+  "en": "Full lot only = every device in the lot must be finished before returning · Warranty starts on the return date",
+  "zh": "须整批归还 = 批次内所有设备完成后才能归还 · 保修从归还日起算"
+ },
+ "ต้องครบล็อต ยังขาด": {
+  "en": "Full lot required, still missing",
+  "zh": "须整批归还，还差"
+ },
+ "ต้องซ่อมเอง": {
+  "en": "To repair ourselves",
+  "zh": "需自行维修"
+ },
  "ต้องมี": {
   "en": "required",
   "zh": "必填"
@@ -1558,6 +1762,10 @@
  "ต้องมีผู้ดูแลระบบสูงสุดที่ใช้งานอยู่อย่างน้อย 1 คน": {
   "en": "There must be at least 1 active Super Admin",
   "zh": "至少需要 1 位启用中的超级管理员"
+ },
+ "ต้องส่งคืนครบล็อต": {
+  "en": "Must return the full lot",
+  "zh": "须整批归还"
  },
  "ต้องเปิดสถานะปิดงานไว้อย่างน้อย 1 สถานะ": {
   "en": "At least one closing status must stay on",
@@ -1619,9 +1827,17 @@
   "en": "Make model, colour, SOH, SN and IMEI clearly visible; the system reads them and fills the right side — check before saving",
   "zh": "请拍清型号、颜色、SOH、SN、IMEI，系统会识别并填入右侧，保存前请核对"
  },
+ "ถ้ากดผิด ผู้มีสิทธิ์อนุมัติยกเลิกการส่งคืนได้": {
+  "en": "If this was a mistake, a user with approval rights can undo the return",
+  "zh": "如误操作，有审批权限的用户可以撤销归还"
+ },
  "ถ้าแนบรูปไว้ กรุณาเลือกรูปอีกครั้งก่อนบันทึก": {
   "en": "If you attached photos, please choose them again before saving",
   "zh": "如已附加照片，保存前请重新选择"
+ },
+ "ทยอยส่งคืนได้": {
+  "en": "Partial returns allowed",
+  "zh": "可分批归还"
  },
  "ทั้งหมด": {
   "en": "All",
@@ -1630,6 +1846,10 @@
  "ทั้งไฟล์": {
   "en": "Whole file",
   "zh": "整个文件"
+ },
+ "ทำจาก": {
+  "en": "From",
+  "zh": "来源设备"
  },
  "ทำอะไรได้บ้าง": {
   "en": "can do",
@@ -1671,6 +1891,10 @@
   "en": "Everyone",
   "zh": "所有人"
  },
+ "ทุกครั้งที่เครื่องเข้า ออก ส่งต่อ หรือกลับมาเคลม — แก้หรือลบไม่ได้": {
+  "en": "Every time a device comes in, goes out, is forwarded or comes back for a claim — cannot be edited or deleted",
+  "zh": "设备每次收货、发出、转送或返回保修的记录 — 不可修改或删除"
+ },
  "ทุกงาน": {
   "en": "All jobs",
   "zh": "全部工单"
@@ -1699,6 +1923,10 @@
   "en": "All brands",
   "zh": "全部品牌"
  },
+ "ทุกรายการ": {
+  "en": "All entries",
+  "zh": "所有记录"
+ },
  "ทุกรุ่น": {
   "en": "All models",
   "zh": "全部型号"
@@ -1722,6 +1950,14 @@
  "ธ.ค.": {
   "en": "Dec",
   "zh": "12月"
+ },
+ "นอกเงื่อนไข ปิดเคส": {
+  "en": "Not covered, close the case",
+  "zh": "不在保修范围，结案"
+ },
+ "นอกเงื่อนไข เปิดงานซ่อมใหม่": {
+  "en": "Not covered, open a new repair",
+  "zh": "不在保修范围，新开维修"
  },
  "นอกใบราคา ไม่บังคับ": {
   "en": "not in price list, optional",
@@ -1827,6 +2063,18 @@
   "en": "Companies with no jobs for this filter",
   "zh": "此筛选下没有工单的公司"
  },
+ "บริษัทนี้ต้องส่งคืนครบล็อต ยังส่งไม่ได้ — ยังขาด": {
+  "en": "This company needs the full lot, cannot return yet — still missing",
+  "zh": "该公司须整批归还，暂不能归还 — 还差"
+ },
+ "บริษัทนี้ต้องส่งคืนครบล็อต — {lot} ยังขาด {n} เครื่อง: {codes}": {
+  "en": "This company needs the full lot — {lot} is missing {n} devices: {codes}",
+  "zh": "该公司须整批归还 — {lot} 还差 {n} 台：{codes}"
+ },
+ "บริษัทนี้ต้องส่งคืนครบล็อต — {lot} ยังไม่ได้เลือกอีก {n} เครื่อง": {
+  "en": "This company needs the full lot — {n} more devices in {lot} are not selected",
+  "zh": "该公司须整批归还 — {lot} 还有 {n} 台未选择"
+ },
  "บริษัทนี้ยังไม่มีราคา — ใส่ราคาเริ่มต้นก่อน แล้วค่อยแก้เฉพาะที่ต่าง": {
   "en": "This company has no prices yet — add the default prices, then change only what differs",
   "zh": "该公司尚无价格 — 先填入默认价格，再修改不同的部分"
@@ -1891,6 +2139,10 @@
   "en": "Price link saved",
   "zh": "价格关联已保存"
  },
+ "บันทึกการส่งคืนและประกันของ {name} แล้ว": {
+  "en": "Saved return and warranty settings for {name}",
+  "zh": "已保存 {name} 的归还与保修设置"
+ },
  "บันทึกการเปลี่ยนแปลงบทบาทและสิทธิ์? มีผลกับผู้ใช้ทุกคนในบทบาทนี้ทันที": {
   "en": "Save role and permission changes? This applies to all users in the role immediately.",
   "zh": "保存角色和权限的修改？将立即作用于该角色的所有用户。"
@@ -1910,6 +2162,10 @@
  "บันทึกข้อมูลอุปกรณ์แล้ว": {
   "en": "Device saved",
   "zh": "设备信息已保存"
+ },
+ "บันทึกค่าแรงแล้ว ({n} ช่องที่เปลี่ยน)": {
+  "en": "Wages saved ({n} changed)",
+  "zh": "工钱已保存（{n} 项更改）"
  },
  "บันทึกงานซ่อมแล้ว": {
   "en": "Repair job saved",
@@ -1975,6 +2231,10 @@
   "en": "Save symptoms",
   "zh": "保存故障"
  },
+ "บันทึกอาการเคลมรอบ {n} {code}": {
+  "en": "Saved claim round {n} symptoms {code}",
+  "zh": "保存第 {n} 轮保修症状 {code}"
+ },
  "บันทึกอาการและราคา": {
   "en": "Save faults and price",
   "zh": "保存故障和价格"
@@ -1987,6 +2247,14 @@
   "en": "Recorded",
   "zh": "录入系统"
  },
+ "บันทึกเคลม": {
+  "en": "Save claim",
+  "zh": "保存保修记录"
+ },
+ "บันทึกเคลมแล้ว": {
+  "en": "Claim saved",
+  "zh": "保修记录已保存"
+ },
  "บันทึกเมื่อ": {
   "en": "Created",
   "zh": "创建时间"
@@ -1994,6 +2262,10 @@
  "บันทึกแบบเพิ่มได้อย่างเดียว แก้ไขหรือลบย้อนหลังไม่ได้": {
   "en": "Append-only — entries cannot be edited or deleted",
   "zh": "仅可追加记录，不能修改或删除"
+ },
+ "บันทึกและปิดเคลม": {
+  "en": "Save and close claim",
+  "zh": "保存并结束保修"
  },
  "บันทึกแล้ว": {
   "en": "Saved",
@@ -2019,6 +2291,14 @@
   "en": "Individual",
   "zh": "个人"
  },
+ "ประกัน (วัน)": {
+  "en": "Warranty (days)",
+  "zh": "保修（天）"
+ },
+ "ประกันถึง": {
+  "en": "Warranty until",
+  "zh": "保修至"
+ },
  "ประวัติการรับเครื่อง": {
   "en": "Intake history",
   "zh": "收机记录"
@@ -2043,9 +2323,17 @@
   "en": "Activity log (Audit Log)",
   "zh": "操作记录（审计日志）"
  },
+ "ประวัติของล็อตนี้": {
+  "en": "History of this lot",
+  "zh": "此批次的记录"
+ },
  "ประวัติงานซ่อม (": {
   "en": "Repair history (",
   "zh": "维修记录（"
+ },
+ "ประวัติรับ / ส่ง": {
+  "en": "In / out history",
+  "zh": "收发记录"
  },
  "ประวัติว่าใครทำอะไร": {
   "en": "Who did what (audit log)",
@@ -2058,6 +2346,10 @@
  "ประเภท": {
   "en": "Type",
   "zh": "类型"
+ },
+ "ประเภทงาน": {
+  "en": "Type of work",
+  "zh": "工作类型"
  },
  "ประเภทรูปไม่ถูกต้อง": {
   "en": "Invalid photo type",
@@ -2175,6 +2467,30 @@
   "en": "{n} jobs closed",
   "zh": "已结单 {n} 个"
  },
+ "ปิดงานแล้ว ส่งต่อไม่ได้: {codes}": {
+  "en": "Closed, cannot forward: {codes}",
+  "zh": "已结单，不能转送：{codes}"
+ },
+ "ปิดเคลม": {
+  "en": "Close claim",
+  "zh": "结束保修"
+ },
+ "ปิดเคลมรอบ {n} {code}": {
+  "en": "Closed claim round {n} {code}",
+  "zh": "关闭第 {n} 次保修 {code}"
+ },
+ "ปิดเคลมเมื่อ": {
+  "en": "Claim closed on",
+  "zh": "保修结束时间"
+ },
+ "ปิดเคลมแล้ว": {
+  "en": "Claim closed",
+  "zh": "保修已结束"
+ },
+ "ปิดเคลมแล้ว และเปิดงานซ่อมใหม่ {code}": {
+  "en": "Claim closed and new job {code} opened",
+  "zh": "保修已结束，并新开工单 {code}"
+ },
  "ปิดเมนู": {
   "en": "Close menu",
   "zh": "关闭菜单"
@@ -2231,13 +2547,13 @@
   "en": "Closing result",
   "zh": "结单结果"
  },
+ "ผลการเคลม": {
+  "en": "Claim result",
+  "zh": "保修结果"
+ },
  "ผลตรวจ": {
   "en": "Check",
   "zh": "检查结果"
- },
- "ผิดอย่างไร และแก้อย่างไร": {
-  "en": "What is wrong and how to fix it",
-  "zh": "问题及修改方法"
  },
  "ผูกราคาอาการ {name}": {
   "en": "Linked price for condition {name}",
@@ -2379,6 +2695,10 @@
   "en": "Hide",
   "zh": "收起"
  },
+ "พิมพ์ค่าแรงแต่ละช่อง แล้วกดบันทึกครั้งเดียว": {
+  "en": "Type each wage, then save once",
+  "zh": "填写每格工钱，然后一次保存"
+ },
  "พิมพ์ชื่อ / เบอร์โทร / รหัสลูกค้า": {
   "en": "Type name / phone / customer code",
   "zh": "输入 姓名 / 电话 / 客户编号"
@@ -2451,9 +2771,17 @@
   "en": "Jun",
   "zh": "6月"
  },
+ "มี {n} งานที่ปิดแล้วแต่ไม่ได้เลือกคนปิดงาน จึงไม่นับเป็นรายได้ของช่างคนไหน": {
+  "en": "{n} jobs were closed without choosing who closed them, so they count for no technician",
+  "zh": "有 {n} 个工单结单时未选择结单人，因此不计入任何技师的收入"
+ },
  "มี {n} งานที่ยังไม่มีราคา (แสดงเป็น -) ไม่ถูกนับในยอดรวม": {
   "en": "{n} jobs have no price yet (shown as -) and are not counted in the total",
   "zh": "有 {n} 个工单尚无价格（显示为 -），未计入合计"
+ },
+ "มี {n} รายการที่ยังไม่มีค่าแรง จึงยังไม่รวมในรายได้": {
+  "en": "{n} repairs have no wage yet and are not included in the income",
+  "zh": "有 {n} 项尚未设置工钱，未计入收入"
  },
  "มี.ค.": {
   "en": "Mar",
@@ -2475,6 +2803,10 @@
   "en": "Data was edited and has been checked again — review the result below, then press import once more",
   "zh": "数据已修改并重新检查——请查看下方结果，然后再次按导入"
  },
+ "มีคนเพิ่มบทบาทพร้อมกัน กรุณากดอีกครั้ง": {
+  "en": "Someone added a role at the same time. Please try again",
+  "zh": "有人同时添加了角色，请重试"
+ },
  "มีคนเพิ่มสถานะพร้อมกัน กรุณาลองใหม่": {
   "en": "Someone added a status at the same time, please try again",
   "zh": "有人同时添加了状态，请重试"
@@ -2483,9 +2815,17 @@
   "en": "Warnings",
   "zh": "有提醒"
  },
+ "มีงานที่ถูกลบหรือไม่พบในรายการที่เลือก กรุณาเลือกใหม่": {
+  "en": "Some selected jobs were deleted or not found. Please select again",
+  "zh": "所选工单中有已删除或找不到的，请重新选择"
+ },
  "มีงานที่ยังไม่ปิด {code} ({status})": {
   "en": "Open job {code} ({status})",
   "zh": "有未结工单 {code}（{status}）"
+ },
+ "มีตำแหน่งชื่อนี้อยู่แล้ว": {
+  "en": "This position name already exists",
+  "zh": "该职位名称已存在"
  },
  "มีบริษัทชื่อนี้แล้ว": {
   "en": "A company with this name already exists",
@@ -2519,6 +2859,26 @@
   "en": "Clear lot filter",
   "zh": "取消批次筛选"
  },
+ "ยกเลิกการส่งคืน": {
+  "en": "Undo return",
+  "zh": "撤销归还"
+ },
+ "ยกเลิกการส่งคืน {code}": {
+  "en": "Undid the return of {code}",
+  "zh": "撤销归还 {code}"
+ },
+ "ยกเลิกการส่งคืนของเครื่องนี้?": {
+  "en": "Undo the return of this device?",
+  "zh": "撤销此设备的归还？"
+ },
+ "ยกเลิกการส่งคืนแล้ว": {
+  "en": "Return undone",
+  "zh": "已撤销归还"
+ },
+ "ยกเลิกการส่งคืนได้เฉพาะผู้มีสิทธิ์อนุมัติ": {
+  "en": "Only users with approval rights can undo a return",
+  "zh": "只有有审批权限的用户才能撤销归还"
+ },
  "ยกเลิกที่แก้": {
   "en": "Undo changes",
   "zh": "撤销修改"
@@ -2551,6 +2911,10 @@
   "en": "{in_use} users still have this role — move them before deactivating",
   "zh": "仍有 {in_use} 位用户使用此角色，请先转移用户再停用"
  },
+ "ยังอยู่ในประกัน ถึง": {
+  "en": "Under warranty until",
+  "zh": "保修期内，至"
+ },
  "ยังไม่ติ๊ก": {
   "en": "Not ticked",
   "zh": "未勾选"
@@ -2563,6 +2927,10 @@
   "en": "Open",
   "zh": "未结单"
  },
+ "ยังไม่ปิดงาน ส่งคืนไม่ได้: {codes}": {
+  "en": "Not closed yet, cannot return: {codes}",
+  "zh": "尚未结单，不能归还：{codes}"
+ },
  "ยังไม่มีการรับเครื่องในวันนี้": {
   "en": "No devices received on this day",
   "zh": "当天没有收机记录"
@@ -2571,9 +2939,17 @@
   "en": "No data yet",
   "zh": "暂无数据"
  },
+ "ยังไม่มีค่าแรง": {
+  "en": "No wage set",
+  "zh": "未设置工钱"
+ },
  "ยังไม่มีงานซ่อม": {
   "en": "No repair jobs yet",
   "zh": "暂无维修工单"
+ },
+ "ยังไม่มีงานที่ปิดในเดือนนี้": {
+  "en": "No jobs closed this month",
+  "zh": "本月没有结单的工单"
  },
  "ยังไม่มีบริษัท": {
   "en": "No companies yet",
@@ -2599,9 +2975,17 @@
   "en": "No price yet",
   "zh": "暂无价格"
  },
+ "ยังไม่มีรายการ": {
+  "en": "No entries yet",
+  "zh": "暂无记录"
+ },
  "ยังไม่มีรายการซ่อม": {
   "en": "No repair items yet",
   "zh": "暂无维修项目"
+ },
+ "ยังไม่มีรายชื่อช่าง": {
+  "en": "No technicians yet",
+  "zh": "还没有技师名单"
  },
  "ยังไม่มีรุ่น": {
   "en": "No models yet",
@@ -2623,6 +3007,10 @@
   "en": "No devices yet",
   "zh": "暂无设备"
  },
+ "ยังไม่มีเครื่องเสร็จ": {
+  "en": "No finished devices yet",
+  "zh": "暂无完成的设备"
+ },
  "ยังไม่ระบุ": {
   "en": "not set",
   "zh": "未指定"
@@ -2631,6 +3019,10 @@
   "en": "No technician yet",
   "zh": "尚未指定技师"
  },
+ "ยังไม่ระบุรายการซ่อม": {
+  "en": "No repair item selected",
+  "zh": "未指定维修项目"
+ },
  "ยังไม่แนบ": {
   "en": "None yet",
   "zh": "未附"
@@ -2638,6 +3030,10 @@
  "ยังไม่ได้ sync สิทธิ์ {list} (รัน flask rbac sync)": {
   "en": "Permissions {list} not synced yet (run flask rbac sync)",
   "zh": "权限 {list} 尚未同步（请运行 flask rbac sync）"
+ },
+ "ยังไม่ได้ตั้งค่าสถานะของระบบ (รัน flask rbac sync)": {
+  "en": "System statuses are missing (run flask rbac sync)",
+  "zh": "系统状态尚未设置（请运行 flask rbac sync）"
  },
  "ยังไม่ได้ตั้งค่าสถานะเริ่มต้น (รัน flask rbac sync)": {
   "en": "No initial status configured (run flask rbac sync)",
@@ -2703,6 +3099,10 @@
   "en": "Close the selected jobs? Each job gets its own closing history",
   "zh": "确认关闭所选工单？每个工单都会记录结单历史"
  },
+ "ยืนยันปิดเคลมรอบนี้? ปิดแล้วแก้ไขไม่ได้": {
+  "en": "Close this claim round? It cannot be edited afterwards",
+  "zh": "确认结束本轮保修？结束后不能修改"
+ },
  "ยืนยันย้ายเจ้าของเครื่อง?": {
   "en": "Confirm transferring the owner?",
   "zh": "确认转移设备所属？"
@@ -2727,6 +3127,14 @@
   "en": "Are you sure you want to delete this job?",
   "zh": "确定要删除此工单吗？"
  },
+ "ยืนยันส่งคืน": {
+  "en": "Confirm return",
+  "zh": "确认归还"
+ },
+ "ยืนยันส่งคืนบริษัท?": {
+  "en": "Confirm return to the company?",
+  "zh": "确认归还公司？"
+ },
  "ยืนยันแม้มีงานค้าง": {
   "en": "confirmed despite open job",
   "zh": "确认存在未结工单仍继续"
@@ -2734,6 +3142,10 @@
  "ย่อ / ขยายเมนู": {
   "en": "Collapse / expand menu",
   "zh": "收起 / 展开菜单"
+ },
+ "ย้อนกลับ": {
+  "en": "Back",
+  "zh": "返回"
  },
  "ย้ายอุปกรณ์ #{id} ไปยัง {customer_code}": {
   "en": "Moved device #{id} to {customer_code}",
@@ -2879,9 +3291,21 @@
   "en": "Supported: Excel (.xlsx, .xls), CSV up to 5 MB · PDF device handover form up to 15 MB",
   "zh": "支持：Excel (.xlsx, .xls)、CSV，不超过 5 MB · PDF 设备交接单，不超过 15 MB"
  },
+ "รอซ่อม": {
+  "en": "Waiting for repair",
+  "zh": "待维修"
+ },
  "รอดำเนินการ": {
   "en": "Pending",
   "zh": "待处理"
+ },
+ "รอบ": {
+  "en": "Round",
+  "zh": "轮次"
+ },
+ "รอส่งคืน": {
+  "en": "Ready to return",
+  "zh": "待归还"
  },
  "รออนุมัติราคา": {
   "en": "Awaiting price approval",
@@ -2931,6 +3355,14 @@
   "en": "During work",
   "zh": "维修中"
  },
+ "รับคืนจากร้าน": {
+  "en": "Receive back from shop",
+  "zh": "从合作店收回"
+ },
+ "รับคืนจากร้านแล้ว {n} เครื่อง": {
+  "en": "Received back {n} devices",
+  "zh": "已从合作店收回 {n} 台"
+ },
  "รับจากบริษัทนี้วันนี้": {
   "en": "Received from this company today:",
   "zh": "今日从该公司收机"
@@ -2943,6 +3375,14 @@
   "en": "Received one by one",
   "zh": "逐台接收"
  },
+ "รับมา": {
+  "en": "Received",
+  "zh": "已收"
+ },
+ "รับมากี่เครื่อง ตอนนี้แต่ละเครื่องอยู่ที่ไหน": {
+  "en": "How many devices came in, and where each one is now",
+  "zh": "收了多少台，每台现在在哪里"
+ },
  "รับล่าสุดก่อน": {
   "en": "Newest first",
   "zh": "最新收机优先"
@@ -2950,6 +3390,14 @@
  "รับเก่าสุดก่อน": {
   "en": "Oldest first",
   "zh": "最早收机优先"
+ },
+ "รับเข้า": {
+  "en": "Received",
+  "zh": "收货"
+ },
+ "รับเข้าเคลม": {
+  "en": "Claim received",
+  "zh": "保修收货"
  },
  "รับเครื่อง": {
   "en": "Intake",
@@ -3151,6 +3599,10 @@
   "en": "Reports",
   "zh": "报表"
  },
+ "รายชื่อช่าง (คนปิดงาน)": {
+  "en": "Technicians (closers)",
+  "zh": "技师名单（结单人）"
+ },
  "รายชื่อนี้คือตัวเลือกในช่อง": {
   "en": "This list is the choices for the",
   "zh": "此列表为以下字段的选项："
@@ -3170,6 +3622,14 @@
  "รายละเอียดอื่น ๆ": {
   "en": "Other details",
   "zh": "其他说明"
+ },
+ "รายได้ช่าง": {
+  "en": "Technician income",
+  "zh": "技师收入"
+ },
+ "รายได้รวม": {
+  "en": "Total income",
+  "zh": "总收入"
  },
  "รีเซ็ตรหัสผ่าน": {
   "en": "Reset password",
@@ -3267,10 +3727,6 @@
   "en": "Image resolution is too high",
   "zh": "图片分辨率过高"
  },
- "รูปแบบชีตไม่ตรงกับเทมเพลต": {
-  "en": "Sheet layout doesn't match the template",
-  "zh": "表格格式与模板不符"
- },
  "รูปแบบวันที่ไม่ถูกต้อง": {
   "en": "Invalid date format",
   "zh": "日期格式不正确"
@@ -3290,6 +3746,10 @@
  "รูปแบบเบอร์โทรศัพท์ไม่ถูกต้อง": {
   "en": "Invalid phone format",
   "zh": "电话格式不正确"
+ },
+ "รูปแบบไฟล์ไม่ตรงกับเทมเพลต": {
+  "en": "The file does not match the template",
+  "zh": "文件格式与模板不符"
  },
  "รูปและวิดีโอ": {
   "en": "Photos and videos",
@@ -3342,6 +3802,10 @@
  "ลบ log อัตโนมัติ {jobs} งาน ({n} รายการ) ที่พ้น {m} เดือนหลังซ่อมสำเร็จ": {
   "en": "Automatically deleted logs of {jobs} jobs ({n} entries) older than {m} months after a successful repair",
   "zh": "自动删除 {jobs} 个工单的日志（{n} 条），维修成功后已超过 {m} 个月"
+ },
+ "ลบงาน": {
+  "en": "Delete job",
+  "zh": "删除工单"
  },
  "ลบงาน {code} แล้ว (ยังค้นหาเจอ แต่กู้คืนไม่ได้)": {
   "en": "Job {code} deleted (still searchable, but cannot be restored)",
@@ -3475,6 +3939,10 @@
   "en": "You can delete at most {n} jobs at a time",
   "zh": "每次最多删除 {n} 个工单"
  },
+ "ลบได้เฉพาะไฟล์ที่ตัวเองอัปโหลด และงานยังไม่ปิด": {
+  "en": "You can only delete files you uploaded, while the job is still open",
+  "zh": "只能删除自己上传的文件，且工单未关闭"
+ },
  "ลบไฟล์นี้": {
   "en": "Remove this file",
   "zh": "删除此文件"
@@ -3490,6 +3958,10 @@
  "ลบไม่ได้ {n} งาน: {list}": {
   "en": "Could not delete {n} jobs: {list}",
   "zh": "{n} 个工单无法删除：{list}"
+ },
+ "ลากไฟล์มาวางตรงนี้ได้ — อัปโหลดให้ทันที": {
+  "en": "Drop files here — they upload right away",
+  "zh": "可将文件拖放到此处 — 立即上传"
  },
  "ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์": {
   "en": "Drop a file here, or click to choose one",
@@ -3563,13 +4035,25 @@
   "en": "Lot (bulk import)",
   "zh": "批次（批量导入）"
  },
+ "ล็อต / สต็อกเครื่อง": {
+  "en": "Lots / device stock",
+  "zh": "批次 / 设备库存"
+ },
  "ล็อต {ref}": {
   "en": "Lot {ref}",
   "zh": "批次 {ref}"
  },
+ "ล็อตที่ยังส่งคืนไม่หมด": {
+  "en": "Lots not fully returned",
+  "zh": "未全部归还的批次"
+ },
  "ล็อตนี้เคยนำเข้าแล้ว": {
   "en": "This lot was imported before",
   "zh": "此批次之前已导入"
+ },
+ "ล็อตรับเข้า": {
+  "en": "Received lot",
+  "zh": "收货批次"
  },
  "ล้าง": {
   "en": "Clear",
@@ -3670,6 +4154,10 @@
  "วันรับเครื่องต้องไม่เป็นวันในอนาคต": {
   "en": "Received date cannot be in the future",
   "zh": "收机日期不能是未来日期"
+ },
+ "วันเวลา": {
+  "en": "Date and time",
+  "zh": "日期时间"
  },
  "วันเวลารับเครื่อง": {
   "en": "Received at",
@@ -3774,6 +4262,10 @@
  "สถานะงานซ่อม": {
   "en": "Repair statuses",
   "zh": "维修状态"
+ },
+ "สถานะนี้ระบบตั้งให้เอง — ใช้ปุ่ม ส่งต่อร้านอื่น หรือ เปิดเคลม": {
+  "en": "This status is set by the system — use the Forward or Open claim button",
+  "zh": "此状态由系统设置 — 请使用“转送其他店”或“开保修”按钮"
  },
  "สถานะเริ่มต้นปิดไม่ได้ เพราะงานที่รับใหม่ต้องใช้": {
   "en": "The starting status cannot be turned off because new jobs need it",
@@ -3927,6 +4419,10 @@
   "en": "Access permissions",
   "zh": "访问权限"
  },
+ "สิทธิ์เริ่มต้น": {
+  "en": "Starting permissions",
+  "zh": "初始权限"
+ },
  "สี": {
   "en": "Colour",
   "zh": "颜色"
@@ -3935,9 +4431,81 @@
   "en": "Invalid colour",
   "zh": "颜色无效"
  },
+ "สุขภาพแบต": {
+  "en": "Battery health",
+  "zh": "电池健康度"
+ },
  "สแกน": {
   "en": "Scan",
   "zh": "扫描"
+ },
+ "ส่งคืนครบแล้ว": {
+  "en": "All returned",
+  "zh": "已全部归还"
+ },
+ "ส่งคืนทั้งล็อต": {
+  "en": "Return the whole lot",
+  "zh": "整批归还"
+ },
+ "ส่งคืนที่เลือก": {
+  "en": "Return selected",
+  "zh": "归还所选"
+ },
+ "ส่งคืนทุกเครื่องที่เสร็จ": {
+  "en": "Return all finished",
+  "zh": "归还所有已完成"
+ },
+ "ส่งคืนบริษัท": {
+  "en": "Return to company",
+  "zh": "归还公司"
+ },
+ "ส่งคืนบริษัท {code} ({doc})": {
+  "en": "Returned {code} to the company ({doc})",
+  "zh": "归还公司 {code} ({doc})"
+ },
+ "ส่งคืนบริษัทแล้ว": {
+  "en": "Returned to company",
+  "zh": "已归还公司"
+ },
+ "ส่งคืนบริษัทแล้ว {n} เครื่อง เลขใบส่งคืน {doc}": {
+  "en": "Returned {n} devices to the company, document {doc}",
+  "zh": "已归还公司 {n} 台，单号 {doc}"
+ },
+ "ส่งคืนแล้ว": {
+  "en": "Returned",
+  "zh": "已归还"
+ },
+ "ส่งคืนได้": {
+  "en": "Can return",
+  "zh": "可归还"
+ },
+ "ส่งคืนได้ครั้งละบริษัทเดียว": {
+  "en": "Only one company can be returned at a time",
+  "zh": "每次只能归还一家公司"
+ },
+ "ส่งคืนได้ไหม": {
+  "en": "Can it be returned?",
+  "zh": "能否归还"
+ },
+ "ส่งคืนไปแล้ว: {codes}": {
+  "en": "Already returned: {codes}",
+  "zh": "已归还：{codes}"
+ },
+ "ส่งต่อ": {
+  "en": "Forward",
+  "zh": "转送"
+ },
+ "ส่งต่อร้านอื่น": {
+  "en": "Sent to partner shop",
+  "zh": "转送其他店"
+ },
+ "ส่งต่อแล้ว {n} เครื่อง เลขใบส่ง {doc}": {
+  "en": "Forwarded {n} devices, document {doc}",
+  "zh": "已转送 {n} 台，单号 {doc}"
+ },
+ "ส่งต่อไปแล้ว: {codes}": {
+  "en": "Already forwarded: {codes}",
+  "zh": "已转送：{codes}"
  },
  "ส่งออก": {
   "en": "Export",
@@ -3983,6 +4551,18 @@
   "en": "Home",
   "zh": "首页"
  },
+ "หมดประกัน": {
+  "en": "Out of warranty",
+  "zh": "已过保修"
+ },
+ "หมดประกันแล้ว": {
+  "en": "Warranty expired",
+  "zh": "保修已过期"
+ },
+ "หมดประกันแล้วเมื่อ": {
+  "en": "Warranty expired on",
+  "zh": "保修过期于"
+ },
  "หมดอายุ": {
   "en": "Expires",
   "zh": "到期"
@@ -4010,6 +4590,10 @@
  "หมายเหตุปิดงาน (ถ้ามี)": {
   "en": "Closing note (optional)",
   "zh": "结单备注（可选）"
+ },
+ "หมายเหตุปิดเคลม": {
+  "en": "Claim closing note",
+  "zh": "保修结束备注"
  },
  "หมายเหตุภายใน": {
   "en": "Internal notes",
@@ -4091,6 +4675,22 @@
   "en": "Approve",
   "zh": "审批"
  },
+ "อยู่ที่ร้าน": {
+  "en": "At shop",
+  "zh": "所在店"
+ },
+ "อยู่ที่เรา": {
+  "en": "With us",
+  "zh": "在本店"
+ },
+ "อยู่ที่ไหน": {
+  "en": "Where is it",
+  "zh": "所在位置"
+ },
+ "อยู่ในประกัน": {
+  "en": "Under warranty",
+  "zh": "保修期内"
+ },
  "อย่างน้อย": {
   "en": "At least",
   "zh": "至少"
@@ -4151,6 +4751,14 @@
   "en": "Files uploaded",
   "zh": "文件已上传"
  },
+ "อัปโหลดไฟล์ใหม่": {
+  "en": "Upload the new file",
+  "zh": "重新上传文件"
+ },
+ "อัปโหลดไม่สำเร็จ กรุณาลองใหม่": {
+  "en": "Upload failed. Please try again",
+  "zh": "上传失败，请重试"
+ },
  "อาการ": {
   "en": "Fault",
   "zh": "故障"
@@ -4183,13 +4791,25 @@
   "en": "Fault reported by company",
   "zh": "公司报修故障"
  },
+ "อาการที่บริษัทแจ้งรอบนี้": {
+  "en": "Symptom reported this time",
+  "zh": "本次报修症状"
+ },
  "อาการที่ผูกกับรายการซ่อม เมื่อติ๊กตอนรับเครื่อง ระบบจะดึงราคาตามรุ่นจากใบราคามาคิดให้อัตโนมัติ · อาการที่ไม่ผูก (เช่น ติด iCloud) จะไม่มีราคา": {
   "en": "Conditions linked to a repair item get the model price from the price list automatically at intake · unlinked ones (e.g. iCloud locked) have no price",
   "zh": "已关联维修项目的状况，在收机勾选时会自动按型号带出价格 · 未关联的（如 iCloud 锁）无价格"
  },
+ "อาการที่พบ": {
+  "en": "Symptoms found",
+  "zh": "检查出的症状"
+ },
  "อาการที่พบ / รายการซ่อม": {
   "en": "Faults found / repair items",
   "zh": "发现的故障 / 维修项目"
+ },
+ "อาการที่แจ้ง": {
+  "en": "Reported symptom",
+  "zh": "报修症状"
  },
  "อาการยาวเกิน 1,000 ตัวอักษร": {
   "en": "Fault longer than 1,000 characters",
@@ -4202,6 +4822,10 @@
  "อาการเสีย / รายละเอียดปัญหา": {
   "en": "Fault / problem details",
   "zh": "故障 / 问题描述"
+ },
+ "อาการแต่ละรอบ": {
+  "en": "Symptoms by round",
+  "zh": "各轮症状"
  },
  "อาการและรายการซ่อม": {
   "en": "Faults & repair items",
@@ -4407,9 +5031,17 @@
   "en": "Devices entered each day — one by one, in bulk and by PDF",
   "zh": "每天录入系统的设备（逐台、批量及 PDF）"
  },
+ "เครื่องที่ยังอยู่ในประกัน บันทึกเป็นเคลมของงานเดิม": {
+  "en": "Devices still under warranty, saved as claims on the original job",
+  "zh": "仍在保修期的设备，已记为原工单的保修"
+ },
  "เครื่องที่รับซ่อม": {
   "en": "Device",
   "zh": "维修设备"
+ },
+ "เครื่องที่เลือก": {
+  "en": "Selected devices",
+  "zh": "所选设备"
  },
  "เครื่องที่เลือกมาจากหลายบริษัท — เลือกได้ครั้งละ 1 บริษัท": {
   "en": "The selected devices belong to several companies — choose one company at a time",
@@ -4435,6 +5067,30 @@
   "en": "This device has an open job {repair_code} ({name})",
   "zh": "此设备有未结工单 {repair_code}（{name}）"
  },
+ "เครื่องนี้ยังอยู่ในประกันของงาน {code} ถึง {date} — จะบันทึกเป็นเคลมของงานเดิม": {
+  "en": "This device is under warranty of job {code} until {date} — it will be saved as a claim on that job",
+  "zh": "此设备仍在工单 {code} 的保修期内，至 {date} — 将记为原工单的保修"
+ },
+ "เครื่องนี้ยังอยู่ในประกันของงาน {code} ถึง {date} — ถ้ากลับมาเคลม ให้เปิดงานเดิมแล้วกดเปิดเคลม": {
+  "en": "This device is under warranty of job {code} until {date} — for a claim, open that job and press Open claim",
+  "zh": "此设备仍在工单 {code} 的保修期内，至 {date} — 如为保修，请打开原工单并点“开保修”"
+ },
+ "เครื่องนี้เปิดเป็นงานซ่อมใหม่แล้ว ยกเลิกการส่งคืนไม่ได้": {
+  "en": "A new repair was opened for this device, so the return cannot be undone",
+  "zh": "此设备已新开维修，不能撤销归还"
+ },
+ "เครื่องยังอยู่ที่ร้านส่งต่อ กดรับคืนจากร้านก่อนปิดเคลม": {
+  "en": "The device is still at the partner shop. Receive it back before closing the claim",
+  "zh": "设备仍在合作店，请先收回再结束保修"
+ },
+ "เครื่องยังอยู่ที่ร้านส่งต่อ กดรับคืนจากร้านก่อนเปลี่ยนสถานะ": {
+  "en": "The device is still at the partner shop. Receive it back before changing the status",
+  "zh": "设备仍在合作店，请先收回再更改状态"
+ },
+ "เครื่องส่งคืนบริษัทแล้ว — ถ้ากลับมาอีกให้กดเปิดเคลม ถ้ากดส่งคืนผิดให้ยกเลิกการส่งคืน": {
+  "en": "The device was returned — open a claim if it came back, or undo the return if it was a mistake",
+  "zh": "设备已归还公司 — 如再次返回请开保修，如误操作请撤销归还"
+ },
  "เครื่องเดิม:": {
   "en": "Existing device:",
   "zh": "已有设备："
@@ -4455,9 +5111,29 @@
   "en": "New device — fill in the details below",
   "zh": "新设备 — 请在下方填写信息"
  },
+ "เคลม": {
+  "en": "Claim",
+  "zh": "保修"
+ },
+ "เคลมรอบ": {
+  "en": "Claim round",
+  "zh": "保修轮次"
+ },
+ "เคลมรอบนี้ปิดแล้ว แก้ไขไม่ได้": {
+  "en": "This claim round is closed and cannot be edited",
+  "zh": "本轮保修已结束，不能修改"
+ },
+ "เคลมสำเร็จ ไม่มีค่าใช้จ่าย": {
+  "en": "Claim fixed, no charge",
+  "zh": "保修完成，免费"
+ },
  "เคส": {
   "en": "Case",
   "zh": "手机壳"
+ },
+ "เงินที่ช่างแต่ละคนได้ต่อการซ่อม 1 ครั้ง (บาท)": {
+  "en": "What each technician earns per repair (baht)",
+  "zh": "每位技师每次维修所得（泰铢）"
  },
  "เจ้าของ": {
   "en": "Owner",
@@ -4522,6 +5198,10 @@
  "เดิม": {
   "en": "Was",
   "zh": "原价"
+ },
+ "เดือนที่ปิดงาน": {
+  "en": "Month closed",
+  "zh": "结单月份"
  },
  "เติมจากหัวชีตให้แล้ว แก้ได้": {
   "en": "Filled in from the sheet title — you can edit it",
@@ -4631,6 +5311,10 @@
   "en": "Replace screen",
   "zh": "更换屏幕"
  },
+ "เปลี่ยนเป็นงานซ่อมใหม่": {
+  "en": "Changed to a new repair",
+  "zh": "转为新维修"
+ },
  "เปลี่ยนแบตเตอรี่": {
   "en": "Replace battery",
   "zh": "更换电池"
@@ -4675,6 +5359,10 @@
   "en": "Activate this device?",
   "zh": "启用此设备？"
  },
+ "เปิดงานซ่อมใหม่ = ได้เลขงานใหม่ คิดราคาตามใบราคาจากอาการที่ติ๊ก และโยงกับงานนี้": {
+  "en": "Open a new repair = new job code, priced from the price list by the ticked symptoms, linked to this job",
+  "zh": "新开维修 = 新工单号，按勾选症状从价目表计价，并关联此工单"
+ },
  "เปิดงานที่ปิดแล้วได้เฉพาะผู้มีสิทธิ์อนุมัติ": {
   "en": "Only approvers can reopen closed jobs",
   "zh": "仅审批权限者可重新打开已结工单"
@@ -4703,9 +5391,25 @@
   "en": "Available until",
   "zh": "可查看至"
  },
+ "เปิดต่อจากเคลมของงาน": {
+  "en": "Opened from the claim of job",
+  "zh": "由以下工单的保修转来"
+ },
  "เปิดหรือปิดสถานะที่ให้เลือกใช้ในงานซ่อม · งานที่อยู่ในสถานะที่ปิดไปแล้วไม่เปลี่ยน": {
   "en": "Turn on or off the statuses available for repairs · Jobs already in a status you turn off stay as they are",
   "zh": "开启或关闭维修可选状态 · 已处于被关闭状态的工单保持不变"
+ },
+ "เปิดเคลม": {
+  "en": "Open claim",
+  "zh": "开保修"
+ },
+ "เปิดเคลมแล้ว": {
+  "en": "Claim opened",
+  "zh": "已开保修"
+ },
+ "เปิดเคลมได้เฉพาะงานที่ซ่อมสำเร็จและปิดงานแล้ว": {
+  "en": "Claims can only be opened on successfully repaired, closed jobs",
+  "zh": "只有维修成功并已结单的工单才能开保修"
  },
  "เปิดเอกสาร": {
   "en": "Open document",
@@ -4778,6 +5482,10 @@
  "เพิ่มทีละเครื่อง": {
   "en": "One device",
   "zh": "逐台添加"
+ },
+ "เพิ่มที่รายชื่อคนปิดงาน": {
+  "en": "Add them in the closers list",
+  "zh": "在结单人名单中添加"
  },
  "เพิ่มที่เมนู คนรับงาน / QC": {
   "en": "Add it under Intake staff / QC",
@@ -4855,6 +5563,10 @@
   "en": "Add a note (cannot be edited/deleted later)",
   "zh": "添加备注（之后不能修改/删除）"
  },
+ "เพิ่มหมายเหตุ: {text}": {
+  "en": "Added note: {text}",
+  "zh": "添加备注：{text}"
+ },
  "เพิ่มหมายเหตุแล้ว": {
   "en": "Note added",
   "zh": "备注已添加"
@@ -4907,6 +5619,10 @@
   "en": "Initial",
   "zh": "初始"
  },
+ "เริ่มนับประกันวันนี้ สำหรับเครื่องที่ซ่อมสำเร็จและยังไม่เคยเคลม": {
+  "en": "Warranty starts today for devices repaired successfully and never claimed",
+  "zh": "维修成功且未保修过的设备，保修从今天起算"
+ },
  "เริ่มอัดวิดีโอ": {
   "en": "Start recording",
   "zh": "开始录像"
@@ -4942,6 +5658,10 @@
  "เลขที่งาน / รุ่น / SN / IMEI": {
   "en": "Job no. / model / SN / IMEI",
   "zh": "工单号 / 型号 / SN / IMEI"
+ },
+ "เลขที่งาน / เครื่อง": {
+  "en": "Job code / device",
+  "zh": "工单号 / 设备"
  },
  "เลขที่สัญญาบริการ (Service Number)": {
   "en": "Service Number",
@@ -5091,6 +5811,10 @@
   "en": "Selected",
   "zh": "已选"
  },
+ "เลือกแล้วปรับเพิ่ม/ลดได้หลังกดสร้าง": {
+  "en": "You can add or remove permissions after creating",
+  "zh": "创建后可增减权限"
+ },
  "เลือกแล้วระบบติ๊กให้ด้านล่าง ปรับต่อได้ · ยังไม่บันทึกจนกว่าจะกดปุ่มบันทึก": {
   "en": "Choosing one ticks the boxes below; adjust as needed · nothing is saved until you press Save",
   "zh": "选择后会自动勾选下方选项，可继续调整 · 按保存前不会生效"
@@ -5135,6 +5859,10 @@
   "en": "Done",
   "zh": "已完成"
  },
+ "เสร็จแล้ว รอส่งคืน": {
+  "en": "Finished, ready to return",
+  "zh": "已完成，待归还"
+ },
  "เหตุการณ์": {
   "en": "Event",
   "zh": "事件"
@@ -5142,6 +5870,18 @@
  "เหตุผลที่เปิดงานอีกครั้ง (จำเป็น)": {
   "en": "Reason for reopening (required)",
   "zh": "重新打开的原因（必填）"
+ },
+ "เหมือน": {
+  "en": "Same as",
+  "zh": "同"
+ },
+ "เหลือต้องซ่อมเอง": {
+  "en": "Left to repair ourselves",
+  "zh": "剩余需自行维修"
+ },
+ "เหลือหลังหักค่าแรง": {
+  "en": "Left after wages",
+  "zh": "扣除工钱后剩余"
  },
  "เอกสาร {ref} รับเข้าระบบแล้ว": {
   "en": "Document {ref} is already in the system",
@@ -5178,6 +5918,14 @@
  "แก้/ลบได้เฉพาะหมายเหตุของตัวเอง": {
   "en": "You can only edit/delete your own notes",
   "zh": "只能修改/删除自己的备注"
+ },
+ "แก้ค่าแรงช่าง {n} ช่อง": {
+  "en": "Changed {n} technician wages",
+  "zh": "修改了 {n} 项技师工钱"
+ },
+ "แก้ค่าแรงแล้วมีผลกับงานที่ปิดหลังจากนี้ · งานที่ปิดไปแล้วคงยอดเดิม · ปิดแบบซ่อมไม่สำเร็จไม่มีค่าแรง": {
+  "en": "Changes apply to jobs closed from now on · Closed jobs keep their amount · No wage for unsuccessful repairs",
+  "zh": "修改仅对之后结单的工单生效 · 已结单的金额不变 · 维修失败不计工钱"
  },
  "แก้ราคา {name}: {text}": {
   "en": "Changed price {name}: {text}",
@@ -5327,10 +6075,6 @@
   "en": "Rows with warnings",
   "zh": "有警告的行"
  },
- "แถวบนสุดใส่ Lot และวันที่รับของทั้งล็อตได้ (Lot | 6 | วันที่ | 07-12-69) — ระบบเติมชื่อล็อตและวันที่รับให้": {
-  "en": "The top row can hold the lot and its receive date (Lot | 6 | วันที่ | 07-12-69) — the lot name and receive date are filled in for you",
-  "zh": "首行可填写批次和整批接收日期（Lot | 6 | วันที่ | 07-12-69）— 系统会自动填入批次名称和接收日期"
- },
  "แถวแรก": {
   "en": "rows",
   "zh": "行"
@@ -5451,6 +6195,10 @@
   "en": "Read-only mode",
   "zh": "只读模式"
  },
+ "โหลดรายการรูปไม่สำเร็จ กรุณารีเฟรชหน้า": {
+  "en": "Could not reload the file list. Please refresh the page",
+  "zh": "无法重新加载文件列表，请刷新页面"
+ },
  "ใช่": {
   "en": "Yes",
   "zh": "是"
@@ -5483,13 +6231,13 @@
   "en": "Use a permission template",
   "zh": "使用权限模板"
  },
+ "ใช้เลขงานเดิม ไม่มีค่าใช้จ่าย ข้อมูลเดิมจะล็อกไว้ดูอย่างเดียว": {
+  "en": "Same job code, no charge. The original data is locked as view only",
+  "zh": "沿用原工单号，免费；原资料锁定仅供查看"
+ },
  "ใช้ได้เฉพาะแบบฟอร์มส่งมอบอุปกรณ์ ทีละ 1 เครื่อง — ระบบเปิดหน้าตรวจทานให้แก้ก่อนบันทึก": {
   "en": "only works for the device handover form, 1 device at a time — a review page opens so you can edit before saving",
   "zh": "仅支持设备交接单，每次 1 台——系统会打开核对页，保存前可修改"
- },
- "ใช้ไฟล์ {name} ไม่ได้ — รองรับ Excel (.xlsx / .xls), CSV และ PDF เท่านั้น": {
-  "en": "{name} can't be used — only Excel (.xlsx / .xls), CSV and PDF are supported",
-  "zh": "无法使用 {name}——仅支持 Excel (.xlsx / .xls)、CSV 和 PDF"
  },
  "ในงานนี้": {
   "en": "In this job",
@@ -5631,6 +6379,10 @@
   "en": "Selected file",
   "zh": "所选文件"
  },
+ "ไฟล์นี้ยังไม่ถูกนำเข้า — ใช้ได้เฉพาะไฟล์ตามเทมเพลตเท่านั้น": {
+  "en": "This file was not imported — only files that follow the template are accepted",
+  "zh": "此文件未导入 — 仅接受符合模板的文件"
+ },
  "ไฟล์นี้ไม่ใช่ PDF": {
   "en": "This file is not a PDF",
   "zh": "此文件不是 PDF"
@@ -5742,6 +6494,14 @@
  "ไม่พบชื่อคนปิดงาน หรือถูกปิดใช้งานแล้ว": {
   "en": "Closer not found or disabled",
   "zh": "找不到该结案人，或已停用"
+ },
+ "ไม่พบช่าง": {
+  "en": "Technician not found",
+  "zh": "找不到技师"
+ },
+ "ไม่พบช่างที่เลือก หรือถูกปิดใช้งานแล้ว": {
+  "en": "Technician not found or turned off",
+  "zh": "找不到所选技师或已停用"
  },
  "ไม่พบช่างที่เลือก หรือบัญชีถูกปิดใช้งาน": {
   "en": "Technician not found or the account is disabled",
@@ -5859,9 +6619,17 @@
   "en": "No existing device — new device, fill in the model and details below",
   "zh": "未找到已有设备 — 新设备，请在下方填写型号和信息"
  },
+ "ไม่พบเคลม": {
+  "en": "Claim not found",
+  "zh": "找不到保修记录"
+ },
  "ไม่พบแม่แบบบทบาทที่เลือก": {
   "en": "The selected role template was not found",
   "zh": "找不到所选角色模板"
+ },
+ "ไม่พบใบส่งของ": {
+  "en": "Document not found",
+  "zh": "找不到送货单"
  },
  "ไม่พบไฟล์ PDF ที่อัปโหลดไว้ กรุณาอัปโหลดใหม่": {
   "en": "The uploaded PDF was not found. Please upload it again",
@@ -5886,6 +6654,14 @@
  "ไม่มีคอลัมน์ SN และ IMEI — ระบบหาเครื่องเดิมไม่ได้": {
   "en": "No SN or IMEI column — existing devices can't be matched",
   "zh": "没有 SN 和 IMEI 列 — 无法匹配已有设备"
+ },
+ "ไม่มีค่าแรงที่เปลี่ยน": {
+  "en": "No wages changed",
+  "zh": "工钱没有更改"
+ },
+ "ไม่มีค่าใช้จ่าย": {
+  "en": "No charge",
+  "zh": "免费"
  },
  "ไม่มีงานซ่อม": {
   "en": "No repair jobs",
@@ -5939,6 +6715,14 @@
   "en": "Model not listed",
   "zh": "列表中没有该型号"
  },
+ "ไม่มีล็อต": {
+  "en": "No lots",
+  "zh": "没有批次"
+ },
+ "ไม่มีเครื่องในกลุ่มนี้": {
+  "en": "No devices in this group",
+  "zh": "此分组没有设备"
+ },
  "ไม่มีแถวที่พร้อมนำเข้า": {
   "en": "No rows ready to import",
   "zh": "没有可导入的行"
@@ -5954,6 +6738,10 @@
  "ไม่ระบุ —": {
   "en": "Not specified —",
   "zh": "不指定 —"
+ },
+ "ไม่รู้จักรายการที่เลือก": {
+  "en": "Unknown action",
+  "zh": "未知操作"
  },
  "ไม่สามารถปิดการใช้งานบทบาทผู้ดูแลระบบสูงสุดได้": {
   "en": "The Super Admin role cannot be deactivated",
@@ -6006,6 +6794,10 @@
  "ไม่ได้ระบุอาการ": {
   "en": "No fault given",
   "zh": "未填写故障"
+ },
+ "ไม่ได้อยู่ที่ร้านส่งต่อ: {codes}": {
+  "en": "Not at a partner shop: {codes}",
+  "zh": "不在合作店：{codes}"
  },
  "— เลือกบทบาท —": {
   "en": "— Choose role —",

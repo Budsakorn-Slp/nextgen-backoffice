@@ -430,16 +430,19 @@ DEFAULT_STATUSES = [
     ("CLOSED_PASS", "ซ่อมสำเร็จ / ปิดงาน", "success", False, True),
     ("CLOSED_FAIL", "ซ่อมไม่สำเร็จ / ปิดงาน", "danger", False, True),
 ]
+# สถานะที่ระบบตั้งให้เองเท่านั้น (ปุ่มส่งต่อ / เปิดเคลม) — ไม่อยู่ในตัวเลือกเปลี่ยนสถานะ
+SYSTEM_STATUSES = [("PARTNER", "ส่งต่อร้านอื่น", "dark", False, False, 45), ("CLAIM", "เคลม", "warning", False, False, 46)]
 STATUS_FIELDS = ["code", "name", "color", "sort_order", "is_closed", "is_active"]
 
 
 def seed_statuses() -> int:
     added = 0
+    rows = [(*s, (i + 1) * 10) for i, s in enumerate(DEFAULT_STATUSES)] + SYSTEM_STATUSES
     with transaction():
         existing = set(db.session.execute(select(RepairStatus.code)).scalars())
-        for i, (code, name, color, initial, closed) in enumerate(DEFAULT_STATUSES):
+        for code, name, color, initial, closed, order in rows:
             if code not in existing:
-                db.session.add(RepairStatus(code=code, name=name, color=color, sort_order=(i + 1) * 10,
+                db.session.add(RepairStatus(code=code, name=name, color=color, sort_order=order,
                                             is_initial=initial, is_closed=closed, is_system=True))
                 added += 1
     return added

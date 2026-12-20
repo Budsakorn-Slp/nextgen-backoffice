@@ -27,7 +27,7 @@
       {% for log in pagination.items %}
         <tr>
           <td class="small text-nowrap">{{ log.created_at | thai_datetime(seconds=true) }}</td>
-          <td>{{ log.actor.username if log.actor else 'system' }}</td>
+          <td>{% if log.actor %}{{ log.actor.full_name }}<div class="small text-secondary">{{ log.actor.username }}</div>{% else %}system{% endif %}</td>
           <td><span class="badge text-bg-light border">{{ log.action }}</span></td>
           <td class="d-none d-md-table-cell small">{{ log.entity_type }}{% if log.entity_id %} #{{ log.entity_id }}{% endif %}</td>
           <td><a href="{{ url_for('audit.detail', log_id=log.id) }}">{{ _(log.summary) if log.summary else _('ดูรายละเอียด') }}</a></td>

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% from "wages/_works.html" import baht, works with context %}
+{% block title %}{{ _('รายได้ช่าง') }}{% endblock %}
+{% block content %}
+{% set see_price = can('repairs', 'view_price') %}
+{% call page_header(_('รายได้ช่าง'), _('คิดจากงานที่ช่างปิดในเดือนนั้น')) %}
+  {% include "wages/_month.html" %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('wages.rates') }}"><i class="bi bi-cash-coin"></i> {{ _('กำหนดค่าแรงช่าง') }}</a>
+{% endcall %}
+
+{% set total = people | sum(attribute='amount') %}{% set price = people | sum(attribute='price') %}
+<div class="wage-sum card mb-3">
+  {% if see_price %}
+  <div><span>{{ _('ค่าซ่อมรวม') }}</span><b>{{ baht(price) }}</b></div>
+  <i aria-hidden="true">−</i>
+  {% endif %}
+  <div class="wage-main"><span>{{ _('ค่าแรงช่างรวม') }}</span><b>{{ baht(total) }}</b></div>
+  {% if see_price %}
+  <i aria-hidden="true">=</i>
+  <div><span>{{ _('เหลือหลังหักค่าแรง') }}</span><b>{{ baht(price - total) }}</b></div>
+  {% endif %}
+</div>
+
+{% if unassigned %}
+<div class="alert alert-warning">{{ _('มี {n} งานที่ปิดแล้วแต่ไม่ได้เลือกคนปิดงาน จึงไม่นับเป็นรายได้ของช่างคนไหน').replace('{n}', unassigned | string) }}</div>
+{% endif %}
+
+<div class="row g-3">
+  {% for p in people %}
+  <div class="col-md-6 col-xl-4">
+    <article class="card h-100 wage-card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div><h2 class="h6 mb-0"><a class="stretched-link" href="{{ url_for('wages.person', closer_id=p.closer.id, month=month.strftime('%Y-%m')) }}">{{ p.closer.name }}</a></h2>
+            <div class="small text-secondary">{{ p.jobs | length }} {{ _('งาน') }}</div></div>
+          <div class="text-end"><div class="wage-amount">{{ baht(p.amount) }}</div><div class="small text-secondary">{{ _('บาท') }}</div></div>
+        </div>
+        {% if p.works %}<ul class="wage-works">{{ works(p) }}</ul>
+        {% else %}<p class="small text-secondary mt-3 mb-0">{{ _('ยังไม่มีงานที่ปิดในเดือนนี้') }}</p>{% endif %}
+      </div>
+      {% if see_price and p.jobs %}
+      <div class="card-footer small text-secondary d-flex flex-wrap justify-content-between gap-2">
+        <span>{{ _('ค่าซ่อม') }} {{ baht(p.price) }}</span><span>{{ _('เหลือหลังหักค่าแรง') }} {{ baht(p.rest) }}</span></div>
+      {% endif %}
+    </article>
+  </div>
+  {% else %}
+  <div class="col-12"><div class="card"><div class="card-body text-center text-secondary py-5">{{ _('ยังไม่มีรายชื่อช่าง') }}
+    {% if can('master_data', 'view') %}· <a href="{{ url_for('master_data.named_index', kind='closer') }}">{{ _('เพิ่มที่รายชื่อคนปิดงาน') }}</a>{% endif %}</div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

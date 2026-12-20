@@ -188,6 +188,25 @@ def update_customer(customer_id: int, data: CustomerData, actor_id: int, acked: 
     return customer
 
 
+RETURN_FIELDS = ["return_full_lot", "warranty_days"]
+
+
+def set_return_rules(customer_id: int, full_lot: bool, warranty_days: int | None, actor_id: int) -> Customer:
+    """บริษัทนี้ต้องส่งคืนครบล็อตไหม และรับประกันกี่วัน (ประกันใหม่ใช้กับเครื่องที่ส่งคืนหลังจากนี้)"""
+    if warranty_days is None or not 0 <= warranty_days <= 3650:
+        raise ValidationError("จำนวนวันประกันต้องเป็นตัวเลข 0–3650", field="warranty_days")
+    with transaction():
+        customer = _locked(customer_id)
+        before = audit.snapshot(customer, RETURN_FIELDS)
+        customer.return_full_lot, customer.warranty_days = full_lot, warranty_days
+        after = audit.snapshot(customer, RETURN_FIELDS)
+        if before != after:
+            customer.updated_by_id = actor_id
+            audit.log(AuditAction.UPDATE, "customer", customer.id, before=before, after=after, actor_id=actor_id,
+                      summary=f"ตั้งค่าการส่งคืนและประกัน {customer.customer_code}")
+    return customer
+
+
 def set_active(customer_id: int, active: bool, actor_id: int) -> Customer:
     with transaction():
         customer = _locked(customer_id)

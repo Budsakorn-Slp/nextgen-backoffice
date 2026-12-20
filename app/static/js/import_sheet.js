@@ -37,6 +37,26 @@
     status.textContent = msg || "";
     status.className = "mt-3 small " + (bad ? "alert alert-danger py-2 mb-0" : "text-secondary");
   }
+  // ไฟล์ไม่ตรงเทมเพลต → แจ้งเป็น modal อย่างเดียว หน้าจอและข้อมูลที่เปิดอยู่คงเดิม
+  var formatModal = document.getElementById("format-modal"), before = null;
+  function remember() {
+    before = { hidden: card.hidden, bad: card.classList.contains("is-bad"), parts: ["type", "name", "size", "state"].map(function (k) {
+      return card.querySelector("[data-file-" + k + "]").textContent;
+    }) };
+  }
+  function wrongFormat() {
+    if (before) {
+      card.hidden = counter.hidden = before.hidden;
+      card.classList.toggle("is-bad", before.bad);
+      ["type", "name", "size", "state"].forEach(function (k, i) {
+        card.querySelector("[data-file-" + k + "]").textContent = before.parts[i];
+      });
+    }
+    say("");
+    file.value = "";
+    bootstrap.Modal.getOrCreateInstance(formatModal).show();
+  }
+  if (formatModal.hasAttribute("data-open")) wrongFormat();
   function fail(msg, f) {
     if (f) showFile(f, t("อ่านไฟล์ไม่ได้"), true);
     say(msg, true);
@@ -72,10 +92,11 @@
     var f = file.files && file.files[0];
     if (!f) return;
     say("");
+    remember();
     showFile(f, t("กำลังอ่านไฟล์…"));
     if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") return openPdf();
     if (!/\.(csv|tsv|txt|xlsx?)$/i.test(f.name)) {
-      return fail(t("ใช้ไฟล์ {name} ไม่ได้ — รองรับ Excel (.xlsx / .xls), CSV และ PDF เท่านั้น", { name: f.name }), f);
+      return wrongFormat();
     }
     var body = new FormData();
     body.append("csrf_token", document.querySelector("#import-form [name=csrf_token]").value);
@@ -84,6 +105,7 @@
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         if (res.j.kind === "pdf") return openPdf();
+        if (res.j.kind === "format") return wrongFormat();
         if (!res.ok) return fail(f.name + ": " + (res.j.error || t("เปิดไฟล์ไม่ได้")), f);
         loaded(f, res.j.text);
       })

@@ -10,7 +10,8 @@ from app.modules.users.models import User
 from tests.conftest import ensure_admin_role, login, post
 
 PUBLIC_ENDPOINTS = {"auth.login", "static", "home.healthz",
-                    "set_language", "i18n_js"}  # เลือกภาษา / คำแปลใช้ได้ตั้งแต่หน้า login
+                    "set_language", "i18n_js",  # เลือกภาษา / คำแปลใช้ได้ตั้งแต่หน้า login
+                    "share.view", "share.media", "share.pdf"}  # ลิงก์ใบตรวจรับเครื่องของบริษัท — ใช้ token แทนการ login
 
 
 def _role_id(app, code):

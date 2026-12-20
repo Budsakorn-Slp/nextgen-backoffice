@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, pager %}
+{% block title %}{{ _('ประวัติรับ / ส่ง') }}{% endblock %}
+{% block content %}
+{{ page_header(_('ประวัติรับ / ส่ง'), _('ทุกครั้งที่เครื่องเข้า ออก ส่งต่อ หรือกลับมาเคลม — แก้หรือลบไม่ได้')) }}
+<div class="card">
+  <div class="card-header"><form class="d-flex flex-wrap gap-2" method="get" data-autosubmit>
+    <select class="form-select form-select-sm w-auto" name="customer_id" aria-label="{{ _('บริษัท') }}">
+      <option value="">{{ _('ทุกบริษัท') }}</option>
+      {% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if c.id == customer_id }}>{{ c.full_name }}</option>{% endfor %}</select>
+    <select class="form-select form-select-sm w-auto" name="kind" aria-label="{{ _('รายการ') }}">
+      <option value="">{{ _('ทุกรายการ') }}</option>
+      {% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if k == kind }}>{{ _(v) }}</option>{% endfor %}</select>
+  </form></div>
+  {% with moves = pagination.items, show_repair = true %}{% include "stock/_moves.html" %}{% endwith %}
+  <div class="card-footer">{{ pager(pagination) }}</div>
+</div>
+{% endblock %}

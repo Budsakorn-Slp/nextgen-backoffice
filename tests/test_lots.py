@@ -11,7 +11,7 @@ from app.modules.customers.services import CustomerData
 from app.modules.devices import services as ds
 from app.modules.devices.services import DeviceData
 from app.modules.master_data.models import Brand, DeviceModel, RepairStatus
-from app.modules.repairs import lots
+from app.modules.repairs import lots, stock
 from app.modules.repairs import services as rs
 from app.modules.repairs.models import Lot, LotItem, Repair
 from app.modules.repairs.services import RepairData
@@ -88,10 +88,14 @@ def test_return_lot_on_close_and_reopen(ctx, world, day):
     closed = db.session.execute(select(RepairStatus).where(RepairStatus.is_closed.is_(True))).scalars().first()
     received = db.session.execute(select(RepairStatus).where(RepairStatus.is_initial.is_(True))).scalar_one()
     r = rs.change_status(r.id, closed.id, None, r.version, world["user"], True)
+    assert [i.lot.direction for i in _items(r.id)] == ["IN"]  # ปิดงาน = ซ่อมเสร็จ ยังไม่ใช่ส่งคืน
+    stock.return_to_company([r.id], None, world["user"])
     assert [i.lot.direction for i in _items(r.id)] == ["IN", "OUT"]
+    r = stock.undo_return(r.id, world["user"], True)
+    assert [i.lot.direction for i in _items(r.id)] == ["IN"]  # ยกเลิกวันเดียวกัน → ถอนจากล็อตส่งคืน
     r = rs.change_status(r.id, received.id, "ลูกค้าแจ้งว่ายังเสีย", r.version, world["user"], True)
-    assert [i.lot.direction for i in _items(r.id)] == ["IN"]  # เปิดงานอีกครั้งวันเดียวกัน → ถอนจากล็อตส่งคืน
     r = rs.change_status(r.id, closed.id, None, r.version, world["user"], True)
+    stock.return_to_company([r.id], None, world["user"])
     day["today"] = DAY2
     with transaction():
         assert lots.close_due() == 2  # ล็อตรับเข้า + ล็อตส่งคืนของเมื่อวาน

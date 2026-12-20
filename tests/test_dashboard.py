@@ -42,10 +42,10 @@ def jobs(app, super_admin, staff):
         for i, (code, age, closed_age, tech) in enumerate(plan):
             d = ds.create_device(c.id, DeviceData(brand_id=brand.id, model_id=(m15 if i % 2 == 0 else m13).id,
                                                   serial_number=f"SN-DASH-{i}"), super_admin)
-            r = rs.create_repair(c.id, d.id, RepairData(problem_description="ทดสอบ", technician_id=tech),
+            r = rs.create_repair(c.id, d.id, RepairData(problem_description="ทดสอบ"),
                                  super_admin, None)
             ids.append(r.id)
-            values = {"status_id": _status(code).id, "received_at": now - timedelta(days=age, minutes=5)}
+            values = {"technician_user_id": tech, "status_id": _status(code).id, "received_at": now - timedelta(days=age, minutes=5)}
             if age >= 10:
                 values["due_date"] = (now - timedelta(days=2)).date()
             if closed_age is not None:
