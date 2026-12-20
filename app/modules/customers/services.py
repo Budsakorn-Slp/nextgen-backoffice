@@ -129,6 +129,13 @@ def search_stmt(q: str | None = None, status: str | None = None, customer_type: 
     return stmt.order_by(Customer.id.desc())
 
 
+def _default_prices(customer: Customer, actor_id: int) -> None:
+    """บริษัทใหม่ได้ใบราคาเริ่มต้นทันที แล้วค่อยไปแก้เอง"""
+    if customer.customer_type == "CORPORATE":
+        from app.modules.master_data.services import fill_default_prices
+        fill_default_prices(customer.id, actor_id)
+
+
 def create_customer(data: CustomerData, actor_id: int, acked: set[str] | None = None) -> Customer:
     values, normalized = _clean(data)
     with transaction():
@@ -143,6 +150,7 @@ def create_customer(data: CustomerData, actor_id: int, acked: set[str] | None = 
         note = " (ยืนยันแม้มีข้อมูลซ้ำ)" if any(w.key.startswith("dup:") for w in warnings) else ""
         audit.log(AuditAction.CREATE, "customer", customer.id, after=audit.snapshot(customer, AUDIT_FIELDS),
                   summary=f"สร้างลูกค้า {code} {customer.full_name}{note}", only_changes=False, actor_id=actor_id)
+        _default_prices(customer, actor_id)
     return customer
 
 
@@ -167,6 +175,7 @@ def update_customer(customer_id: int, data: CustomerData, actor_id: int, acked: 
         if phones_changed or customer.tax_id != values["tax_id"]:
             require_ack(_warnings(values, normalized, customer.id, lock=False), acked or set())
         before = audit.snapshot(customer, AUDIT_FIELDS)
+        became_company = customer.customer_type != "CORPORATE" and values["customer_type"] == "CORPORATE"
         for key, value in {**values, **normalized}.items():
             setattr(customer, key, value)
         customer.updated_by_id = actor_id
@@ -174,6 +183,8 @@ def update_customer(customer_id: int, data: CustomerData, actor_id: int, acked: 
         audit.log(AuditAction.UPDATE, "customer", customer.id, before=before,
                   after=audit.snapshot(customer, AUDIT_FIELDS),
                   summary=f"แก้ไขลูกค้า {customer.customer_code}", actor_id=actor_id)
+        if became_company:
+            _default_prices(customer, actor_id)
     return customer
 
 

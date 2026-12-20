@@ -5,6 +5,7 @@
   if (!form) { return; }
   var inputs = Array.prototype.slice.call(form.querySelectorAll(".price-edit"));
   var count = form.querySelector("[data-price-count]"), sending = false;
+  var badges = document.querySelectorAll("[data-price-badge]");
   if (!inputs.length) { return; }
 
   function clean(v) { return v.replace(/[,\s]/g, ""); }
@@ -20,8 +21,13 @@
       was.textContent = !on ? "" : t("เดิม") + " " + (saved || "–");
       row.querySelector("[data-price-clear]").disabled = !input.value;
     });
+    badges.forEach(function (b) { b.textContent = n ? " (" + n + ")" : ""; });
     count.textContent = n ? t("แก้ {n} รุ่น ยังไม่บันทึก", { n: n }) : "";
     return n;
+  }
+
+  function visibleSave() {  // จอใหญ่ = ปุ่มด้านบน, มือถือ = ปุ่มล่างจอ
+    return Array.prototype.filter.call(document.querySelectorAll("[data-price-save]"), function (b) { return b.offsetParent; })[0];
   }
 
   form.addEventListener("input", refresh);
@@ -30,7 +36,7 @@
     var i = inputs.indexOf(e.target);
     if (e.key !== "Enter" || i < 0) { return; }
     e.preventDefault();
-    (inputs[i + 1] || form.querySelector(".price-save [type=submit]:not([form])")).focus();
+    (inputs[i + 1] || visibleSave()).focus();
   });
   form.addEventListener("click", function (e) {  // ถังขยะ = ล้างช่อง (ลบจริงตอนกดบันทึก)
     var btn = e.target.closest("[data-price-clear]");

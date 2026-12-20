@@ -322,12 +322,12 @@ def test_master_data_pages(client, super_admin, app):
     login(client, "root")
     for path in ("/master-data/fault", "/master-data/shop", "/master-data/prices", "/master-data/statuses"):
         assert client.get(path).status_code == 200, path
-    assert post(client, "/master-data/statuses", {"code": "WAIT_PICKUP", "name": "รอลูกค้ารับ", "color": "info"},
+    assert post(client, "/master-data/statuses", {"name": "รอลูกค้ารับ"},
                 token_page="/master-data/statuses").status_code == 302
     with app.app_context():
         st = _status("RECEIVED")
         with pytest.raises(ValidationError):
-            ms.update_status(st.id, st.name, st.color, st.sort_order, False, super_admin)
+            ms.set_status_active(st.id, False, super_admin)
         assert db.session.execute(select(RepairShop)).scalars().first().name == "YB"
 
 

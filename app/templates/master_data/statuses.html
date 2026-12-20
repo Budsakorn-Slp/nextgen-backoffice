@@ -2,52 +2,53 @@
 {% from "_macros.html" import page_header %}
 {% block title %}{{ _('สถานะงานซ่อม') }}{% endblock %}
 {% block content %}
-{{ page_header(_('ข้อมูลหลัก'), _('สถานะของระบบ (มีไอคอนกุญแจ) เปลี่ยนชื่อ/สีได้ แต่ปิดใช้งานไม่ได้')) }}
+{{ page_header(_('ข้อมูลหลัก'), _('เปิดหรือปิดสถานะที่ให้เลือกใช้ในงานซ่อม · งานที่อยู่ในสถานะที่ปิดไปแล้วไม่เปลี่ยน')) }}
 {% include "master_data/_tabs.html" %}
 {% from "master_data/_macros.html" import edited %}
 {% set logs = last_edits('repair_status', statuses) %}
-<div class="card mb-4">
+{% set editable = can('master_data', 'edit') %}
+<div class="row g-3">
+<div class="col-lg-7">
+<div class="card">
   <div class="list-group list-group-flush">
     {% for s in statuses %}
-      <div class="list-group-item bg-transparent">
-        <form class="row g-2 align-items-center" method="post" action="{{ url_for('master_data.status_update', status_id=s.id) }}">
+      <div class="list-group-item bg-transparent d-flex align-items-center gap-3">
+        <div class="flex-grow-1">
+          <span class="badge status-{{ s.color }} {{ 'opacity-50' if not s.is_active }}">{{ _(s.name) }}</span>
+          <span class="small text-secondary ms-1">{{ s.code }}{% if s.is_closed %} · {{ _('ปิดงาน') }}{% endif %}{% if s.is_initial %} · {{ _('เริ่มต้น') }}{% endif %}</span>
+          {{ edited(logs.get(s.id)) }}
+        </div>
+        {% if s.is_initial %}
+        <span class="small text-secondary"><i class="bi bi-lock"></i> {{ _('ใช้งานเสมอ') }}</span>
+        {% else %}
+        <form method="post" action="{{ url_for('master_data.status_update', status_id=s.id) }}" data-autosubmit>
           {{ form.hidden_tag() }}
-          <div class="col-12 col-md-3">
-            <span class="badge status-{{ s.color }}">{{ _(s.name) }}</span>
-            <div class="small text-secondary font-monospace">{{ s.code }}{% if s.is_system %} <i class="bi bi-lock" title="{{ _('สถานะระบบ') }}"></i>{% endif %}{% if s.is_closed %} · {{ _('ปิดงาน') }}{% endif %}{% if s.is_initial %} · {{ _('เริ่มต้น') }}{% endif %}</div>
+          <div class="form-check form-switch form-check-reverse mb-0 text-nowrap">
+            <input class="form-check-input" type="checkbox" role="switch" id="st-{{ s.id }}" name="is_active" value="1" autocomplete="off"
+                   {{ 'checked' if s.is_active }} {{ 'disabled' if not editable }} aria-label="{{ _(s.name) }}">
+            <label class="form-check-label small {{ 'text-secondary' if not s.is_active }}" for="st-{{ s.id }}">{{ _('ใช้งาน') if s.is_active else _('ปิดใช้งาน') }}</label>
           </div>
-          {% set disabled = 'disabled' if not can('master_data', 'edit') %}
-          <div class="col-12 col-md-3"><input class="form-control form-control-sm" name="name" value="{{ _(s.name) }}" maxlength="100" required aria-label="{{ _('ชื่อสถานะ') }}" {{ disabled }}></div>
-          <div class="col-4 col-md-2">
-            <select class="form-select form-select-sm" name="color" aria-label="{{ _('สี') }}" {{ disabled }}>
-              {% for k, v in colors.items() %}<option value="{{ k }}" {% if s.color == k %}selected{% endif %}>{{ _(v) }}</option>{% endfor %}
-            </select>
-          </div>
-          <div class="col-3 col-md-1"><input class="form-control form-control-sm" name="sort_order" value="{{ s.sort_order }}" inputmode="numeric" aria-label="{{ _('ลำดับ') }}" {{ disabled }}></div>
-          <div class="col-5 col-md-2">
-            <select class="form-select form-select-sm" name="is_active" aria-label="{{ _('การใช้งาน') }}" {{ disabled }}>
-              <option value="1" {% if s.is_active %}selected{% endif %}>{{ _('ใช้งาน') }}</option>
-              {% if not s.is_system %}<option value="0" {% if not s.is_active %}selected{% endif %}>{{ _('ปิดใช้งาน') }}</option>{% endif %}
-            </select>
-          </div>
-          {% if can('master_data', 'edit') %}<div class="col-12 col-md-1 d-grid"><button class="btn btn-sm btn-outline-primary" type="submit">{{ _('บันทึก') }}</button></div>{% endif %}
         </form>
-        {{ edited(logs.get(s.id)) }}
+        {% endif %}
       </div>
     {% endfor %}
   </div>
 </div>
+</div>
 {% if can('master_data', 'create') %}
-<div class="card"><div class="card-header">{{ _('เพิ่มสถานะ') }}</div><div class="card-body">
-  <form class="row g-2 align-items-end" method="post" action="{{ url_for('master_data.status_create') }}">
+<div class="col-lg-5">
+<form class="card" method="post" action="{{ url_for('master_data.status_create') }}">
+  <div class="card-header">{{ _('เพิ่มสถานะ') }}</div>
+  <div class="card-body">
     {{ form.hidden_tag() }}
-    <div class="col-md-3"><label class="form-label" for="new-code">{{ _('รหัส') }}</label><input class="form-control" id="new-code" name="code" placeholder="WAIT_PICKUP" maxlength="30" required></div>
-    <div class="col-md-4"><label class="form-label" for="new-name">{{ _('ชื่อ') }}</label><input class="form-control" id="new-name" name="name" maxlength="100" required></div>
-    <div class="col-md-2"><label class="form-label" for="new-color">{{ _('สี') }}</label>
-      <select class="form-select" id="new-color" name="color">{% for k, v in colors.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
-    <div class="col-md-2"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="is_closed" value="1" id="new-closed"><label class="form-check-label" for="new-closed">{{ _('เป็นสถานะปิดงาน') }}</label></div></div>
-    <div class="col-md-1 d-grid"><button class="btn btn-primary" type="submit">{{ _('เพิ่ม') }}</button></div>
-  </form>
-</div></div>
+    <label class="form-label" for="new-name">{{ _('ชื่อสถานะ') }}</label>
+    <input class="form-control" id="new-name" name="name" maxlength="100" required placeholder="{{ _('เช่น รอลูกค้ารับเครื่อง') }}">
+    <div class="form-hint">{{ _('รหัส สี และลำดับ ระบบกำหนดให้อัตโนมัติ') }}</div>
+    <div class="form-check my-3"><input class="form-check-input" type="checkbox" name="is_closed" value="1" id="new-closed"><label class="form-check-label" for="new-closed">{{ _('เป็นสถานะปิดงาน') }}</label></div>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> {{ _('เพิ่มสถานะ') }}</button>
+  </div>
+</form>
+</div>
 {% endif %}
+</div>
 {% endblock %}

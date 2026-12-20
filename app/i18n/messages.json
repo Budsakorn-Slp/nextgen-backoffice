@@ -735,6 +735,14 @@
   "en": "max per import",
   "zh": "每次最多"
  },
+ "คลิกช่องราคาแล้วพิมพ์แก้ได้เลย หลายช่องก็ได้ แล้วกดบันทึกครั้งเดียว": {
+  "en": "Click any price to edit it, as many as you like, then save once",
+  "zh": "点击任意价格即可修改，可改多个，最后一次保存"
+ },
+ "คลิกช่องราคาแล้วพิมพ์แก้ได้เลย แก้ครบแล้วกดบันทึกทั้งหมดครั้งเดียว · ช่องว่าง = ไม่มีราคา": {
+  "en": "Click a price to edit it, then save everything once · Blank = no price",
+  "zh": "点击价格即可修改，改完后一次全部保存 · 留空 = 无价格"
+ },
  "คลิกเลือกไฟล์ หรือลากไฟล์มาวาง": {
   "en": "Click to choose a file, or drop it here",
   "zh": "点击选择文件，或将文件拖到此处"
@@ -798,10 +806,6 @@
  "คัดลอกใบราคาจาก {a} → {b} ({n} ราคา)": {
   "en": "Copied price list {a} → {b} ({n} prices)",
   "zh": "复制价目表 {a} → {b}（{n} 个价格）"
- },
- "คัดลอกใบราคาทั้งหมดจาก": {
-  "en": "Copy the whole price list from",
-  "zh": "复制全部价目表自"
  },
  "คัดลอกใบราคาแล้ว ({n} ราคา)": {
   "en": "Price list copied ({n} prices)",
@@ -1271,10 +1275,6 @@
   "en": "Download this job summary, or go to closed jobs to export many at once",
   "zh": "下载此工单汇总，或前往已结工单列表批量导出"
  },
- "ดำ": {
-  "en": "Black",
-  "zh": "黑色"
- },
  "ดึงข้อมูล": {
   "en": "Fetch data",
   "zh": "获取数据"
@@ -1559,6 +1559,10 @@
   "en": "There must be at least 1 active Super Admin",
   "zh": "至少需要 1 位启用中的超级管理员"
  },
+ "ต้องเปิดสถานะปิดงานไว้อย่างน้อย 1 สถานะ": {
+  "en": "At least one closing status must stay on",
+  "zh": "至少要保留一个结单状态"
+ },
  "ต้องแนบอย่างน้อย 1 ไฟล์": {
   "en": "At least 1 file required",
   "zh": "至少需附 1 个文件"
@@ -1767,10 +1771,6 @@
   "en": "This is your account — change your password on the Change password page",
   "zh": "这是您的账户 — 请在“修改密码”页面修改密码"
  },
- "น้ำเงิน": {
-  "en": "Blue",
-  "zh": "蓝色"
- },
  "บทบาท": {
   "en": "Role",
   "zh": "角色"
@@ -1826,6 +1826,10 @@
  "บริษัทที่ไม่มีงานตามตัวกรองนี้": {
   "en": "Companies with no jobs for this filter",
   "zh": "此筛选下没有工单的公司"
+ },
+ "บริษัทนี้ยังไม่มีราคา — ใส่ราคาเริ่มต้นก่อน แล้วค่อยแก้เฉพาะที่ต่าง": {
+  "en": "This company has no prices yet — add the default prices, then change only what differs",
+  "zh": "该公司尚无价格 — 先填入默认价格，再修改不同的部分"
  },
  "บริษัทผู้ออกเอกสาร": {
   "en": "Issuing companies",
@@ -1947,6 +1951,10 @@
   "en": "Actual price saved",
   "zh": "实际维修价已保存"
  },
+ "บันทึกราคาแล้ว ({n} ช่องที่เปลี่ยน)": {
+  "en": "Prices saved ({n} changed)",
+  "zh": "价格已保存（{n} 项更改）"
+ },
  "บันทึกราคาแล้ว ({n} รุ่นที่เปลี่ยน)": {
   "en": "Prices saved ({n} models changed)",
   "zh": "价格已保存（{n} 个型号有变更）"
@@ -1962,10 +1970,6 @@
  "บันทึกสถานะอุปกรณ์แล้ว": {
   "en": "Device status saved",
   "zh": "设备状态已保存"
- },
- "บันทึกสถานะแล้ว": {
-  "en": "Status saved",
-  "zh": "状态已保存"
  },
  "บันทึกอาการ": {
   "en": "Save symptoms",
@@ -2183,6 +2187,14 @@
   "en": "inactive)",
   "zh": "已停用）"
  },
+ "ปิดใช้งานสถานะ {code}": {
+  "en": "Turned off status {code}",
+  "zh": "关闭状态 {code}"
+ },
+ "ปิดใช้งานสถานะแล้ว": {
+  "en": "Status turned off",
+  "zh": "状态已关闭"
+ },
  "ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้": {
   "en": "Deactivate instead of deleting so history stays valid",
   "zh": "以停用代替删除，保留历史引用"
@@ -2375,10 +2387,6 @@
   "en": "Type model name",
   "zh": "输入型号名称"
  },
- "พิมพ์ราคาที่ต้องการแก้ให้ครบ แล้วกดบันทึกทั้งหมดครั้งเดียว · ช่องว่าง = ไม่มีราคา": {
-  "en": "Enter all the prices you want to change, then save once · Blank = no price",
-  "zh": "填写所有要修改的价格后一次保存 · 留空 = 无价格"
- },
  "พิมพ์แบบย่อได้ เช่น 15Pro Max, 16 PLUS — ต้องตรงกับรุ่นในข้อมูลหลัก": {
   "en": "Short forms OK, e.g. 15Pro Max, 16 PLUS — must match a model in master data",
   "zh": "可简写，例如 15Pro Max、16 PLUS — 须与基础资料中的型号一致"
@@ -2398,10 +2406,6 @@
  "ฟิล์ม/กระจกกันรอย": {
   "en": "Screen protector",
   "zh": "贴膜/钢化膜"
- },
- "ฟ้า": {
-  "en": "Light blue",
-  "zh": "浅蓝"
  },
  "ภาพรวม": {
   "en": "Overview",
@@ -2471,6 +2475,10 @@
   "en": "Data was edited and has been checked again — review the result below, then press import once more",
   "zh": "数据已修改并重新检查——请查看下方结果，然后再次按导入"
  },
+ "มีคนเพิ่มสถานะพร้อมกัน กรุณาลองใหม่": {
+  "en": "Someone added a status at the same time, please try again",
+  "zh": "有人同时添加了状态，请重试"
+ },
  "มีคำเตือน": {
   "en": "Warnings",
   "zh": "有提醒"
@@ -2487,9 +2495,9 @@
   "en": "Code {code} already exists",
   "zh": "编号 {code} 已存在"
  },
- "มีรหัสสถานะนี้อยู่แล้ว": {
-  "en": "This status code already exists",
-  "zh": "该状态编号已存在"
+ "มีสถานะชื่อนี้อยู่แล้ว": {
+  "en": "A status with this name already exists",
+  "zh": "已有同名状态"
  },
  "มีเครื่องนี้ในระบบแล้ว ({full_name}) — จะเปิดงานใหม่ให้เครื่องเดิม": {
   "en": "Device already exists ({full_name}) — a new job will be opened for it",
@@ -2510,6 +2518,10 @@
  "ยกเลิกกรองล็อต": {
   "en": "Clear lot filter",
   "zh": "取消批次筛选"
+ },
+ "ยกเลิกที่แก้": {
+  "en": "Undo changes",
+  "zh": "撤销修改"
  },
  "ยกเลิกลิงก์": {
   "en": "Cancel link",
@@ -2759,6 +2771,10 @@
   "en": "Code",
   "zh": "编号"
  },
+ "รหัส สี และลำดับ ระบบกำหนดให้อัตโนมัติ": {
+  "en": "Code, color and order are set automatically",
+  "zh": "编号、颜色和顺序由系统自动设置"
+ },
  "รหัสบทบาท": {
   "en": "Role code",
   "zh": "角色代码"
@@ -2842,10 +2858,6 @@
  "รหัสอ้างอิงใช้ได้เฉพาะ A-Z 0-9 และ - (ไม่เกิน 20 ตัว)": {
   "en": "Reference code may only use A-Z 0-9 and - (max 20)",
   "zh": "参考编号仅可使用 A-Z 0-9 和 -（最多 20 位）"
- },
- "รหัสใช้ A-Z, 0-9, _ (2–30 ตัว)": {
-  "en": "Code uses A-Z, 0-9, _ (2–30 chars)",
-  "zh": "编号使用 A-Z、0-9、_（2–30 位）"
  },
  "รหัสไปรษณีย์": {
   "en": "Postcode",
@@ -3491,10 +3503,6 @@
   "en": "No.\tModel\tCapacity\tColour\tSN\tIMEI\tFault\tORI/NON\tShop\tDate",
   "zh": "序号\t型号\t容量\t颜色\tSN\tIMEI\t故障\tORI/NON\t维修店\t日期"
  },
- "ลำดับต้องเป็นตัวเลข": {
-  "en": "Order must be a number",
-  "zh": "序号必须为数字"
- },
  "ลำโพง / ไมค์": {
   "en": "Speaker / mic",
   "zh": "扬声器 / 麦克风"
@@ -3759,14 +3767,6 @@
   "en": "Repair status",
   "zh": "维修状态"
  },
- "สถานะของระบบ (มีไอคอนกุญแจ) เปลี่ยนชื่อ/สีได้ แต่ปิดใช้งานไม่ได้": {
-  "en": "System statuses (lock icon) can be renamed/recoloured but not deactivated",
-  "zh": "系统状态（带锁图标）可改名/改色，但不能停用"
- },
- "สถานะของระบบปิดใช้งานไม่ได้": {
-  "en": "System statuses cannot be deactivated",
-  "zh": "系统状态不能停用"
- },
  "สถานะงาน": {
   "en": "Job status",
   "zh": "工单状态"
@@ -3775,9 +3775,9 @@
   "en": "Repair statuses",
   "zh": "维修状态"
  },
- "สถานะระบบ": {
-  "en": "System status",
-  "zh": "系统状态"
+ "สถานะเริ่มต้นปิดไม่ได้ เพราะงานที่รับใหม่ต้องใช้": {
+  "en": "The starting status cannot be turned off because new jobs need it",
+  "zh": "初始状态无法关闭，因为新工单需要使用"
  },
  "สถานะใหม่": {
   "en": "New status",
@@ -3954,10 +3954,6 @@
  "ส่งไป YB": {
   "en": "ส่งไป YB",
   "zh": "ส่งไป YB"
- },
- "ส้ม": {
-  "en": "Orange",
-  "zh": "橙色"
  },
  "หน้า": {
   "en": "Page",
@@ -4371,10 +4367,6 @@
   "en": "History of this job is kept until",
   "zh": "此工单的历史记录保留至"
  },
- "เขียว": {
-  "en": "Green",
-  "zh": "绿色"
- },
  "เข้าถึงได้ทุกส่วนของระบบ": {
   "en": "Full access to the whole system",
   "zh": "可访问系统所有部分"
@@ -4507,6 +4499,10 @@
   "en": "e.g. Top-right screen crack, dented frame, customer asks to keep data",
   "zh": "例如：屏幕右上角裂、边框凹痕、客户要求保留数据"
  },
+ "เช่น รอลูกค้ารับเครื่อง": {
+  "en": "e.g. Waiting for pickup",
+  "zh": "例如：等待客户取机"
+ },
  "เช่น ส่งซ่อมYB ล็อต 70": {
   "en": "e.g. YB repair lot 70",
   "zh": "例如 YB 送修 第70批"
@@ -4534,10 +4530,6 @@
  "เติมวันที่รับจากหัวชีตให้แล้ว": {
   "en": "Received date filled in from the sheet title",
   "zh": "已根据表格标题填写接收日期"
- },
- "เทา": {
-  "en": "Grey",
-  "zh": "灰色"
  },
  "เบราว์เซอร์นี้อัดวิดีโอ MP4 ไม่ได้ — ใช้ Chrome / Edge รุ่นล่าสุด หรือกด “เลือกไฟล์แทน”": {
   "en": "This browser cannot record MP4 — use the latest Chrome / Edge, or click \"Choose a file instead\"",
@@ -4711,6 +4703,10 @@
   "en": "Available until",
   "zh": "可查看至"
  },
+ "เปิดหรือปิดสถานะที่ให้เลือกใช้ในงานซ่อม · งานที่อยู่ในสถานะที่ปิดไปแล้วไม่เปลี่ยน": {
+  "en": "Turn on or off the statuses available for repairs · Jobs already in a status you turn off stay as they are",
+  "zh": "开启或关闭维修可选状态 · 已处于被关闭状态的工单保持不变"
+ },
  "เปิดเอกสาร": {
   "en": "Open document",
   "zh": "打开文件"
@@ -4722,6 +4718,14 @@
  "เปิดใช้งาน": {
   "en": "Active",
   "zh": "启用"
+ },
+ "เปิดใช้งานสถานะ {code}": {
+  "en": "Turned on status {code}",
+  "zh": "开启状态 {code}"
+ },
+ "เปิดใช้งานสถานะแล้ว": {
+  "en": "Status turned on",
+  "zh": "状态已开启"
  },
  "เปิดไฟล์ (CSV, Excel, PDF)": {
   "en": "Open file (CSV, Excel, PDF)",
@@ -5139,10 +5143,6 @@
   "en": "Reason for reopening (required)",
   "zh": "重新打开的原因（必填）"
  },
- "เหลือง": {
-  "en": "Yellow",
-  "zh": "黄色"
- },
  "เอกสาร {ref} รับเข้าระบบแล้ว": {
   "en": "Document {ref} is already in the system",
   "zh": "文档 {ref} 已录入系统"
@@ -5166,6 +5166,10 @@
  "แก้": {
   "en": "Edit",
   "zh": "修改"
+ },
+ "แก้ {n} ช่อง ยังไม่บันทึก": {
+  "en": "{n} prices changed, not saved",
+  "zh": "已修改 {n} 个价格，尚未保存"
  },
  "แก้ {n} รุ่น ยังไม่บันทึก": {
   "en": "{n} models changed, not saved",
@@ -5291,17 +5295,13 @@
   "en": "Reported",
   "zh": "所报故障"
  },
- "แดง": {
-  "en": "Red",
-  "zh": "红色"
- },
  "แดชบอร์ด": {
   "en": "Dashboard",
   "zh": "仪表板"
  },
- "แต่ละบริษัทมีใบราคาของตัวเอง · กดที่รายการเพื่อแก้หรือลบราคา": {
-  "en": "Each company has its own price list · click an item to edit or delete prices",
-  "zh": "每家公司都有自己的价目表 · 点击项目可修改或删除价格"
+ "แต่ละบริษัทมีใบราคาของตัวเอง": {
+  "en": "Each company has its own price list",
+  "zh": "每家公司都有自己的价目表"
  },
  "แถว": {
   "en": "row",
@@ -5338,10 +5338,6 @@
  "แทนที่ข้อมูลในช่องด้วยตัวอย่าง?": {
   "en": "Replace the box contents with the sample?",
   "zh": "用示例替换输入框内容？"
- },
- "แทนที่ใบราคาทั้งหมดของ": {
-  "en": "Replace the whole price list of",
-  "zh": "替换全部价目表："
  },
  "แนบ{what} ({stage}) {code}": {
   "en": "Attached {what} ({stage}) {code}",
@@ -5475,6 +5471,10 @@
   "en": "Active",
   "zh": "启用中"
  },
+ "ใช้งานเสมอ": {
+  "en": "Always on",
+  "zh": "始终启用"
+ },
  "ใช้ตัวอังกฤษใหญ่ ตัวเลข และ _ เช่น SALES_TEAM · ตั้งแล้วเปลี่ยนไม่ได้": {
   "en": "Use capital letters, digits and _ e.g. SALES_TEAM · cannot be changed later",
   "zh": "使用大写字母、数字和 _，例如 SALES_TEAM · 设置后不可更改"
@@ -5550,6 +5550,18 @@
  "ใส่รหัสผ่านผิดหลายครั้ง": {
   "en": "Too many wrong passwords",
   "zh": "多次输错密码"
+ },
+ "ใส่ราคาเริ่มต้น": {
+  "en": "Add default prices",
+  "zh": "填入默认价格"
+ },
+ "ใส่ราคาเริ่มต้นแล้ว {n} ราคา — แก้ราคาของบริษัทนี้ได้เลย": {
+  "en": "{n} default prices added — you can now edit this company's prices",
+  "zh": "已填入 {n} 个默认价格 — 现在可以修改该公司的价格"
+ },
+ "ใส่ราคาเริ่มต้นให้ {a} ({n} ราคา)": {
+  "en": "Default prices added for {a} ({n} prices)",
+  "zh": "已为 {a} 填入默认价格（{n} 个价格）"
  },
  "ให้ผู้ดูแลเพิ่มที่เมนู คนรับงาน / QC": {
   "en": "Ask an admin to add it under Intake staff / QC",
@@ -5739,6 +5751,10 @@
   "en": "Role not found",
   "zh": "未找到角色"
  },
+ "ไม่พบบริษัท": {
+  "en": "Company not found",
+  "zh": "找不到公司"
+ },
  "ไม่พบบริษัท?": {
   "en": "Company not found?",
   "zh": "找不到公司？"
@@ -5898,6 +5914,10 @@
  "ไม่มีราคาสำหรับรุ่นนี้": {
   "en": "No price for this model",
   "zh": "该型号无价格"
+ },
+ "ไม่มีราคาเริ่มต้นให้ใส่": {
+  "en": "No default prices to add",
+  "zh": "没有可填入的默认价格"
  },
  "ไม่มีราคาให้ลบ": {
   "en": "No prices to delete",

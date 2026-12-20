@@ -3,19 +3,25 @@
 {% block title %}{{ _(fault.name) }} · {{ _('ใบราคาซ่อม') }}{% endblock %}
 {% block content %}
 {% set editable = can('price_list', 'edit') %}
-{% call page_header(_(fault.name), (_('ใบราคาของ') ~ ' ' ~ company.full_name ~ ' · ' if company else '') ~ _('พิมพ์ราคาที่ต้องการแก้ให้ครบ แล้วกดบันทึกทั้งหมดครั้งเดียว · ช่องว่าง = ไม่มีราคา')) %}
+{% call page_header(_(fault.name), (_('ใบราคาของ') ~ ' ' ~ company.full_name ~ ' · ' if company else '') ~ _('คลิกช่องราคาแล้วพิมพ์แก้ได้เลย แก้ครบแล้วกดบันทึกทั้งหมดครั้งเดียว · ช่องว่าง = ไม่มีราคา')) %}
   <a class="btn btn-outline-secondary" href="{{ url_for('master_data.price_list', brand_id=brand_id, customer_id=company.id if company else None) }}"><i class="bi bi-arrow-left"></i> {{ _('ใบราคาทั้งหมด') }}</a>
+  {% if editable and models %}<button class="btn btn-primary d-none d-lg-inline-block" type="submit" form="price-form" data-price-save><i class="bi bi-check-lg"></i> {{ _('บันทึกทั้งหมด') }}<span data-price-badge></span></button>{% endif %}
 {% endcall %}
 
 <div class="row g-3">
-  <div class="col-lg-7">
+  <div class="col-lg-8 col-xl-9">
     <form method="post" id="price-form" data-price-form>
       {{ form.hidden_tag() }}
       <input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
       <input type="hidden" name="customer_id" value="{{ company.id if company else '' }}">
       <div class="card">
         <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
-          <span>{{ _('ราคาตามรุ่น (บาท)') }}</span>
+          <span class="me-auto">{{ _('ราคาตามรุ่น (บาท)') }}</span>
+          <span class="small text-warning-emphasis" data-price-count aria-live="polite"></span>
+          {% if editable and current %}
+          <button class="btn btn-sm btn-link text-danger px-0" type="submit" form="del-form" name="all" value="1"
+                  data-confirm-submit="{{ _('ลบราคาทุกรุ่นของ') }} {{ _(fault.name) }}? {{ _('ระบบจะบันทึกว่าใครเป็นคนลบ') }}"><i class="bi bi-trash"></i> {{ _('ลบราคาทุกรุ่น') }}</button>
+          {% endif %}
           <select class="form-select form-select-sm w-auto" name="customer_id" form="brand-form" aria-label="{{ _('บริษัท') }}" data-autosubmit>
             {% for c in companies %}<option value="{{ c.id }}" {% if company and c.id == company.id %}selected{% endif %}>{{ c.full_name }}</option>{% endfor %}
           </select>
@@ -25,34 +31,28 @@
           </select>
           {% endif %}
         </div>
-        <ul class="list-group list-group-flush">
+        <ul class="price-grid">
           {% for m in models %}
             {% set price = current.get(m.id) %}
             {% set shown = ('%.2f' | format(price)).replace('.00', '') if price is not none else '' %}
-            <li class="list-group-item price-row">
-              <label class="price-model" for="price_{{ m.id }}">{{ m.name }}</label>
+            <li class="price-row">
+              <label class="price-model" for="price_{{ m.id }}">{{ m.name }}<span class="price-was" data-price-was hidden></span></label>
               {% if editable %}
                 <input class="form-control text-end price-edit" id="price_{{ m.id }}" name="price_{{ m.id }}" inputmode="decimal"
                        value="{{ typed.get(m.id | string, shown) }}" data-saved="{{ shown }}" autocomplete="off" placeholder="{{ _('ไม่มีราคา') }}">
                 <button class="btn btn-sm btn-outline-danger price-del" type="button" data-price-clear title="{{ _('ลบราคา') }}"
                         aria-label="{{ _('ลบราคา') }} {{ m.name }}"><i class="bi bi-trash"></i></button>
-                <span class="small price-was" data-price-was hidden></span>
               {% else %}
                 <span>{{ '{:,.0f}'.format(price) if price is not none else '–' }}</span>
               {% endif %}
             </li>
           {% else %}
-            <li class="list-group-item text-secondary">{{ _('ไม่มีรุ่นในยี่ห้อนี้') }}</li>
+            <li class="text-secondary p-2">{{ _('ไม่มีรุ่นในยี่ห้อนี้') }}</li>
           {% endfor %}
         </ul>
         {% if editable and models %}
-        <div class="card-footer price-save d-flex flex-wrap gap-2 align-items-center">
-          {% if current %}
-          <button class="btn btn-link text-danger px-0" type="submit" form="del-form" name="all" value="1"
-                  data-confirm-submit="{{ _('ลบราคาทุกรุ่นของ') }} {{ _(fault.name) }}? {{ _('ระบบจะบันทึกว่าใครเป็นคนลบ') }}"><i class="bi bi-trash"></i> {{ _('ลบราคาทุกรุ่น') }}</button>
-          {% endif %}
-          <span class="small fw-semibold ms-auto" data-price-count aria-live="polite"></span>
-          <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ _('บันทึกทั้งหมด') }}</button>
+        <div class="card-footer price-save d-lg-none">
+          <button class="btn btn-primary w-100" type="submit" data-price-save><i class="bi bi-check-lg"></i> {{ _('บันทึกทั้งหมด') }}<span data-price-badge></span></button>
         </div>
         {% endif %}
       </div>
@@ -64,10 +64,10 @@
     <form method="get" id="brand-form">{% if brands | length <= 1 %}<input type="hidden" name="brand_id" value="{{ brand_id or '' }}">{% endif %}</form>
   </div>
 
-  <div class="col-lg-4 ms-auto">
+  <div class="col-lg-4 col-xl-3">
     <div class="card">
       <div class="card-header">{{ _('ประวัติการแก้ / ลบราคา') }}</div>
-      <ul class="list-group list-group-flush">
+      <ul class="list-group list-group-flush price-history">
         {% for log, who in history %}
           <li class="list-group-item">
             <div class="d-flex justify-content-between gap-2 small">

@@ -455,8 +455,8 @@ def test_rp_04_status_rules_more(ctx, world):
     with pytest.raises(NotFound):
         rs.change_status(999999, _status("RECEIVED").id, None, 1, u, True)
     # สถานะที่ปิดใช้งาน
-    custom = ms.create_status("QA_HOLD", "รอตรวจ", "dark", False, u)
-    ms.update_status(custom.id, "รอตรวจ", "dark", "99", False, u)
+    custom = ms.create_status("รอตรวจ", False, u)
+    ms.set_status_active(custom.id, False, u)
     with pytest.raises(ValidationError):
         rs.change_status(rid, custom.id, "x", r.version, u, True)
 
@@ -686,29 +686,36 @@ def test_pr_07b_prices_page_needs_edit(client, make_user, app):
 
 
 def test_pr_08_status_master(app, client, super_admin):
+    """เพิ่มสถานะด้วยชื่ออย่างเดียว (รหัส/สี/ลำดับอัตโนมัติ) และเปิด/ปิดใช้งาน"""
     login(client, "root")
-    assert client.get("/master-data/statuses").status_code == 200
-    assert post(client, "/master-data/statuses", {"code": "QA_HOLD", "name": "รอตรวจ", "color": "dark"}).status_code == 302
-    post(client, "/master-data/statuses", {"code": "QA_HOLD", "name": "ซ้ำ", "color": "dark"})
-    client.post("/master-data/statuses", data={"code": "X1"})
+    url = "/master-data/statuses"
+    assert client.get(url).status_code == 200
+    assert post(client, url, {"name": "รอตรวจ"}).status_code == 302
+    post(client, url, {"name": "รอตรวจ"})  # ชื่อซ้ำ
+    post(client, url, {"name": " "})
+    client.post(url, data={"name": "ไม่มี CSRF"})
+    post(client, url, {"name": "คืนเครื่องไม่ซ่อม", "is_closed": "1"})
     with app.app_context():
-        st = db.session.execute(select(RepairStatus).where(RepairStatus.code == "QA_HOLD")).scalar_one()
-        sid, sys_id = st.id, _status("RECEIVED").id
-        for bad in (("bad code", "n", "dark"), ("OK_CODE", "n", "pink")):
-            with pytest.raises(ValidationError):
-                ms.create_status(*bad, False, super_admin)
-        with pytest.raises(DuplicateError):
-            ms.create_status("QA_HOLD", "ซ้ำ", "dark", False, super_admin)
+        added = list(db.session.execute(select(RepairStatus).where(RepairStatus.is_system.is_(False))
+                                        .order_by(RepairStatus.id)).scalars())
+        assert [(s.code, s.is_closed, s.is_active) for s in added] == [("ST01", False, True), ("ST02", True, True)]
+        assert added[0].sort_order < _status("CLOSED_PASS").sort_order < added[1].sort_order
+        sid, extra, first = added[0].id, added[1].id, _status("RECEIVED").id
+        passed, failed = _status("CLOSED_PASS").id, _status("CLOSED_FAIL").id
         with pytest.raises(ValidationError):
-            ms.update_status(sid, "n", "dark", "abc", True, super_admin)
-        with pytest.raises(ValidationError):
-            ms.update_status(sys_id, "รับเครื่องแล้ว", "info", "10", False, super_admin)
+            ms.set_status_active(first, False, super_admin)  # สถานะเริ่มต้น
         with pytest.raises(NotFound):
-            ms.update_status(999999, "n", "dark", "1", True, super_admin)
-    assert post(client, f"/master-data/statuses/{sid}", {"name": "รอตรวจ QA", "color": "warning", "sort_order": "5",
-                                                         "is_active": "1"}).status_code == 302
+            ms.set_status_active(999999, True, super_admin)
+        ms.set_status_active(passed, False, super_admin)
+        ms.set_status_active(failed, False, super_admin)
+        with pytest.raises(ValidationError):
+            ms.set_status_active(extra, False, super_admin)  # ต้องเหลือสถานะปิดงานอย่างน้อย 1
+    assert post(client, f"{url}/{sid}", {}).status_code == 302
     with app.app_context():
-        assert db.session.get(RepairStatus, sid).name == "รอตรวจ QA"
+        assert db.session.get(RepairStatus, sid).is_active is False
+    post(client, f"{url}/{sid}", {"is_active": "1"})
+    with app.app_context():
+        assert db.session.get(RepairStatus, sid).is_active is True
 
 
 # ================================================================ DASHBOARD / SEARCH

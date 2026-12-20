@@ -63,7 +63,7 @@ def test_select_options_follow_language(client, super_admin):
     page = client.get("/users/new").get_data(as_text=True)
     assert translate("— เลือกบทบาท —", "en") in page and "เลือกบทบาท" not in page
     page = client.get("/master-data/statuses").get_data(as_text=True)
-    assert ">Grey</option>" in page and ">เทา<" not in page
+    assert "Always on" in page and "ใช้งานเสมอ" not in page
 
 
 def test_composed_messages_and_price_history():

@@ -87,7 +87,7 @@ class ModelFaultPrice(TimestampMixin, db.Model):
 
 
 class RepairStatus(TimestampMixin, db.Model):
-    """สถานะงานซ่อม — สถานะระบบ (is_system) แก้ชื่อ/สีได้ แต่ห้ามเปลี่ยน code หรือปิดใช้งาน"""
+    """สถานะงานซ่อม — เปิด/ปิดใช้งานได้ ยกเว้นสถานะเริ่มต้น (รหัสของสถานะระบบถูกอ้างในโค้ด ห้ามเปลี่ยน)"""
 
     __tablename__ = "repair_statuses"
 

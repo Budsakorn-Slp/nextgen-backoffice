@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core import audit
 from app.core.audit import AuditAction
-from app.core.db import transaction
+from app.core.db import atomic, transaction
 from app.core.exceptions import DuplicateError, NotFound, ValidationError
 from app.extensions import db
 from app.modules.master_data.models import (Closer, Brand, ConditionCheck, DeviceModel, FaultType, ModelFaultPrice,
@@ -359,6 +359,15 @@ def save_prices(fault_type_id: int, raw: dict[int, str], actor_id: int | None, c
     return len(after)
 
 
+def save_price_table(raw: dict[tuple[int, int], str], actor_id: int | None, customer_id: int) -> int:
+    """บันทึกราคาหลายรายการ × หลายรุ่นทีเดียวจากตารางใบราคา {(fault_id, model_id): ราคา} — ผิดช่องเดียว = ไม่บันทึกเลย"""
+    rows: dict[int, dict[int, str]] = {}
+    for (fault_id, model_id), value in raw.items():
+        rows.setdefault(fault_id, {})[model_id] = value
+    with atomic():
+        return sum(save_prices(fault_id, rows[fault_id], actor_id, customer_id) for fault_id in sorted(rows))
+
+
 def copy_prices(from_customer_id: int, to_customer_id: int, actor_id: int | None) -> int:
     """แทนที่ใบราคาของบริษัทปลายทางด้วยใบราคาของอีกบริษัท → จำนวนราคาที่คัดลอก"""
     src, dst = _company(from_customer_id), _company(to_customer_id)
@@ -382,11 +391,36 @@ def copy_prices(from_customer_id: int, to_customer_id: int, actor_id: int | None
     return len(rows)
 
 
+def fill_default_prices(customer_id: int, actor_id: int | None) -> int:
+    """บริษัทที่ยังไม่มีราคาเลย → ใส่ราคาเริ่มต้นจากใบราคาเดิมในระบบ (บริษัทแรกสุดที่มีราคา) คืนจำนวนราคา
+
+    ไม่บันทึก/ไม่แสดงว่ามาจากบริษัทไหน — จากนั้นแต่ละบริษัทแก้ราคาของตัวเอง ไม่ผูกกัน
+    """
+    from app.modules.customers.models import Customer
+
+    company = _company(customer_id)
+    with transaction():
+        has = select(ModelFaultPrice.id).where(ModelFaultPrice.customer_id == company.id).limit(1)
+        if company.customer_type != "CORPORATE" or db.session.execute(has).first():
+            return 0
+        source = db.session.execute(
+            select(Customer.id).where(Customer.customer_type == "CORPORATE", Customer.id != company.id,
+                                      select(ModelFaultPrice.id).where(ModelFaultPrice.customer_id == Customer.id).exists())
+            .order_by(Customer.is_active.desc(), Customer.id).limit(1)).scalar_one_or_none()
+        if source is None:
+            return 0
+        rows = db.session.execute(
+            select(ModelFaultPrice.model_id, ModelFaultPrice.fault_type_id, ModelFaultPrice.price)
+            .where(ModelFaultPrice.customer_id == source)).all()
+        db.session.add_all(ModelFaultPrice(customer_id=company.id, model_id=m, fault_type_id=f, price=p,
+                                           updated_by_id=actor_id) for m, f, p in rows)
+        audit.log(AuditAction.CREATE, "price_list", company.id, after={"prices": len(rows)}, actor_id=actor_id,
+                  only_changes=False, summary=f"ใส่ราคาเริ่มต้นให้ {company.full_name} ({len(rows)} ราคา)"[:255])
+    return len(rows)
+
+
 # ---------------------------------------------------------------- สถานะงานซ่อม
-STATUS_COLORS = {
-    "secondary": "เทา", "primary": "น้ำเงิน", "info": "ฟ้า", "warning": "เหลือง",
-    "orange": "ส้ม", "success": "เขียว", "danger": "แดง", "dark": "ดำ",
-}
+STATUS_COLORS = ("secondary", "dark", "orange", "info", "warning", "primary")  # สีของสถานะที่เพิ่มเอง: ระบบเลือกสีที่ใช้น้อยสุด
 DEFAULT_STATUSES = [
     # code, name, color, initial, closed
     ("RECEIVED", "รับเครื่องแล้ว", "info", True, False),
@@ -425,48 +459,46 @@ def initial_status() -> RepairStatus:
     return status
 
 
-def _status_values(name: str, color: str, sort_order) -> dict:
-    if color not in STATUS_COLORS:
-        raise ValidationError("สีไม่ถูกต้อง", field="color")
-    try:
-        order = int(sort_order)
-    except (TypeError, ValueError) as e:
-        raise ValidationError("ลำดับต้องเป็นตัวเลข", field="sort_order") from e
-    return {"name": _name(name), "color": color, "sort_order": order}
-
-
-def create_status(code: str, name: str, color: str, is_closed: bool, actor_id: int) -> RepairStatus:
-    code = (code or "").strip().upper()
-    if not re.fullmatch(r"[A-Z][A-Z0-9_]{1,29}", code):
-        raise ValidationError("รหัสใช้ A-Z, 0-9, _ (2–30 ตัว)", field="code")
-    values = _status_values(name, color, _next_order(RepairStatus.sort_order))
+def create_status(name: str, is_closed: bool, actor_id: int) -> RepairStatus:
+    """เพิ่มสถานะด้วยชื่ออย่างเดียว — รหัส (ST01, ST02…) สี และลำดับ ระบบกำหนดให้"""
+    name = _name(name)
     try:
         with transaction():
-            status = RepairStatus(code=code, is_closed=is_closed, **values)
+            rows = statuses()
+            if any(r.name == name for r in rows):
+                raise DuplicateError("มีสถานะชื่อนี้อยู่แล้ว", field="name")
+            used = [int(m.group(1)) for r in rows if (m := re.fullmatch(r"ST(\d+)", r.code))]
+            colors = [r.color for r in rows]
+            # งานที่ยังไม่ปิดต่อท้ายกลุ่มเดียวกัน (ก่อนสถานะปิดงาน)
+            order = max((r.sort_order for r in rows if r.is_closed == is_closed), default=0) + 1
+            status = RepairStatus(code=f"ST{max(used, default=0) + 1:02d}", name=name, is_closed=is_closed,
+                                  color=min(STATUS_COLORS, key=colors.count), sort_order=order, is_active=True)
             db.session.add(status)
             db.session.flush()
             audit.log(AuditAction.CREATE, "repair_status", status.id, after=audit.snapshot(status, STATUS_FIELDS),
-                      summary=f"เพิ่มสถานะ {code}", only_changes=False, actor_id=actor_id)
-    except IntegrityError as e:
-        raise DuplicateError("มีรหัสสถานะนี้อยู่แล้ว", field="code") from e
+                      summary=f"เพิ่มสถานะ {status.code}", only_changes=False, actor_id=actor_id)
+    except IntegrityError as e:  # เพิ่มพร้อมกันสองคน
+        raise DuplicateError("มีคนเพิ่มสถานะพร้อมกัน กรุณาลองใหม่") from e
     return status
 
 
-def update_status(status_id: int, name: str, color: str, sort_order, is_active: bool, actor_id: int) -> RepairStatus:
-    values = _status_values(name, color, sort_order)
+def set_status_active(status_id: int, active: bool, actor_id: int) -> RepairStatus:
+    """เปิด/ปิดสถานะให้เลือกใช้ — งานที่อยู่ในสถานะนั้นอยู่แล้วไม่เปลี่ยน"""
     with transaction():
-        status = db.session.get(RepairStatus, status_id)
+        rows = list(db.session.execute(select(RepairStatus).with_for_update()).scalars())
+        status = next((r for r in rows if r.id == status_id), None)
         if status is None:
             raise NotFound("ไม่พบสถานะ")
-        if status.is_system and not is_active:
-            raise ValidationError("สถานะของระบบปิดใช้งานไม่ได้")
-        before = audit.snapshot(status, STATUS_FIELDS)
-        for k, v in values.items():
-            setattr(status, k, v)
-        status.is_active = is_active
-        db.session.flush()
-        audit.log(AuditAction.UPDATE, "repair_status", status.id, before=before,
-                  after=audit.snapshot(status, STATUS_FIELDS), summary=f"แก้ไขสถานะ {status.code}", actor_id=actor_id)
+        if status.is_active == active:
+            return status
+        if not active and status.is_initial:
+            raise ValidationError("สถานะเริ่มต้นปิดไม่ได้ เพราะงานที่รับใหม่ต้องใช้")
+        if not active and not any(r.is_active and r.id != status.id for r in rows if r.is_closed == status.is_closed):
+            raise ValidationError("ต้องเปิดสถานะปิดงานไว้อย่างน้อย 1 สถานะ")
+        status.is_active = active
+        audit.log(AuditAction.ACTIVATE if active else AuditAction.DEACTIVATE, "repair_status", status.id,
+                  before={"is_active": not active}, after={"is_active": active}, actor_id=actor_id,
+                  summary=f"เปิดใช้งานสถานะ {status.code}" if active else f"ปิดใช้งานสถานะ {status.code}")
     return status
 
 

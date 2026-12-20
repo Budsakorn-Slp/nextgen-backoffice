@@ -166,8 +166,7 @@ def prices():
 @bp.get("/statuses")
 @require_permission("master_data", "view")
 def statuses():
-    return render_template("master_data/statuses.html", statuses=services.statuses(),
-                           colors=services.STATUS_COLORS, form=FlaskForm())
+    return render_template("master_data/statuses.html", statuses=services.statuses(), form=FlaskForm())
 
 
 def _run_status(action, success: str):
@@ -186,17 +185,16 @@ def _run_status(action, success: str):
 @require_permission("master_data", "create")
 def status_create():
     f = request.form
-    return _run_status(lambda: services.create_status(f.get("code", ""), f.get("name", ""), f.get("color", ""),
-                                                      f.get("is_closed") == "1", current_user.id), "เพิ่มสถานะแล้ว")
+    return _run_status(lambda: services.create_status(f.get("name", ""), f.get("is_closed") == "1", current_user.id),
+                       "เพิ่มสถานะแล้ว")
 
 
 @bp.post("/statuses/<int:status_id>")
 @require_permission("master_data", "edit")
 def status_update(status_id: int):
-    f = request.form
-    return _run_status(lambda: services.update_status(status_id, f.get("name", ""), f.get("color", ""),
-                                                      f.get("sort_order", ""), f.get("is_active") == "1",
-                                                      current_user.id), "บันทึกสถานะแล้ว")
+    active = request.form.get("is_active") == "1"
+    return _run_status(lambda: services.set_status_active(status_id, active, current_user.id),
+                       "เปิดใช้งานสถานะแล้ว" if active else "ปิดใช้งานสถานะแล้ว")
 
 
 # ---------------------------------------------------------------- ใบราคาซ่อม (QC เพิ่มรายการ/ราคาได้)
@@ -209,18 +207,55 @@ def _price_company():
     return services.price_company(request.values.get("customer_id", type=int)), services.price_companies()
 
 
-@bp.get("/price-list")
+@bp.route("/price-list", methods=["GET", "POST"])
 @require_permission("price_list", "view")
 def price_list():
-    """ภาพรวมใบราคาของบริษัท (อ่านอย่างเดียว): แถว = รายการซ่อม, คอลัมน์ = รุ่น — กดแถวเพื่อแก้/ลบราคา"""
+    """ใบราคาของบริษัท: แถว = รายการซ่อม, คอลัมน์ = รุ่น — พิมพ์แก้ในตารางได้หลายช่องแล้วบันทึกทีเดียว"""
     brands = services.brands()
     brand_id = _brand(brands)
     company, companies = _price_company()
+    form, typed = FlaskForm(), {}
+    if request.method == "POST":
+        if not can("price_list", "edit"):
+            abort(403)
+        for key, value in request.form.items():  # ช่องราคา = p_<รายการ>_<รุ่น>
+            part = key.split("_")
+            if len(part) == 3 and part[0] == "p" and part[1].isdigit() and part[2].isdigit():
+                typed[int(part[1]), int(part[2])] = value
+        if not company or company.id != request.form.get("customer_id", type=int):
+            flash("ไม่พบบริษัท", "danger")  # ห้ามบันทึกลงใบราคาของบริษัทอื่นแทน
+        elif form.validate_on_submit():
+            try:
+                n = services.save_price_table(typed, current_user.id, company.id)
+                flash(f"บันทึกราคาแล้ว ({n} ช่องที่เปลี่ยน)" if n else "ไม่มีราคาที่เปลี่ยน", "success")
+                return redirect(url_for("master_data.price_list", customer_id=company.id, brand_id=brand_id))
+            except ServiceError as e:
+                flash(e.message, "danger")
+        else:
+            flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
     models = list(reversed(services.models(brand_id, active_only=True))) if brand_id else []
     return render_template("master_data/price_list.html", brands=brands, brand_id=brand_id, models=models,
                            faults=services.named_list("fault", active_only=True),
-                           matrix=services.price_matrix(company.id if company else None),
-                           company=company, companies=companies, form=FlaskForm())
+                           matrix=services.price_matrix(company.id if company else None), typed=typed,
+                           company=company, companies=companies, form=form)
+
+
+@bp.post("/price-list/defaults")
+@require_permission("price_list", "edit")
+def price_defaults():
+    """บริษัทที่ยังไม่มีราคา (สร้างไว้ก่อนมีราคาเริ่มต้น) → ใส่ราคาเริ่มต้นให้"""
+    customer_id = request.form.get("customer_id", type=int)
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+    else:
+        try:
+            n = services.fill_default_prices(customer_id or 0, current_user.id)
+            flash(f"ใส่ราคาเริ่มต้นแล้ว {n} ราคา — แก้ราคาของบริษัทนี้ได้เลย" if n else "ไม่มีราคาเริ่มต้นให้ใส่",
+                  "success" if n else "warning")
+        except ServiceError as e:
+            flash(e.message, "danger")
+    return redirect(url_for("master_data.price_list", customer_id=customer_id,
+                            brand_id=request.form.get("brand_id", type=int)))
 
 
 @bp.post("/price-list/copy")

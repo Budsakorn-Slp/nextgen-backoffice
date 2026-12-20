@@ -419,15 +419,32 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .pm-item:hover .pm-name { color: var(--tone-blue); text-decoration: underline; }
 @media (max-width: 575.98px) { .price-matrix .pm-sticky { min-width: 9.5rem; max-width: 11rem; font-size: .85rem; } }
 
-/* แก้ราคาทีละรายการ */
-.price-row { display: flex; align-items: center; gap: .75rem; }
-.price-model { flex: 0 0 11rem; margin: 0; }
-.price-edit { width: 8rem; flex: 0 0 8rem; }
-.price-del { width: 2.25rem; flex: 0 0 2.25rem; }
-.price-row.is-changed { background: #fff7ed; }
-.price-was { color: #9a4a06; }
+/* พิมพ์แก้ราคาในตาราง */
+.price-matrix-wrap.is-edit { max-height: max(20rem, calc(100vh - 22rem)); scroll-padding: 3rem .5rem 1rem 15rem; }
+.is-edit .price-matrix > :not(caption) > * > .pm-cell { padding: .2rem .2rem; }
+.pm-input { display: block; width: 100%; min-width: 4.4rem; height: 2rem; padding: 0 .5rem; text-align: right; font: inherit; color: inherit;
+  font-variant-numeric: tabular-nums; background: #fff; border: 1px solid #e3e5f3; border-radius: .45rem; }
+.pm-input::placeholder { color: #c3c7d9; }
+.pm-input:hover { border-color: #b9bcf5; }
+.pm-input:focus { outline: 2px solid var(--bs-primary); outline-offset: -1px; border-color: transparent; }
+.pm-input.is-changed { background: #fff0dc; border-color: #e8a75a; font-weight: 600; }
+.pm-input.is-invalid { background: #fdecec; border-color: var(--bs-danger); }
+@media (max-width: 575.98px) { .price-matrix-wrap.is-edit { scroll-padding-left: 10rem; } .pm-input { font-size: 1rem; height: 2.4rem; min-width: 5rem; } }
+
+/* แก้ราคา: ทุกรุ่นอยู่ในจอเดียว เรียงลงทีละคอลัมน์ */
+.price-grid { list-style: none; margin: 0; padding: .5rem; columns: 14.5rem; column-gap: .5rem; }
+.price-row { display: flex; align-items: center; gap: .4rem; height: 2.6rem; padding: 0 .25rem; break-inside: avoid; border-radius: .6rem; }
+.price-row:hover { background: #f7f7fe; }
+.price-model { flex: 1 1 auto; min-width: 0; margin: 0; font-size: .85rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.price-edit { width: 5.5rem; flex: 0 0 5.5rem; min-height: 0; height: 2.1rem; padding: .2rem .6rem; cursor: text; border-color: #b9bcf5;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%235b5bf0'%3E%3Cpath d='M12.15.15a.5.5 0 0 1 .7 0l3 3a.5.5 0 0 1 0 .7l-10 10a.5.5 0 0 1-.17.11l-5 2a.5.5 0 0 1-.64-.65l2-5a.5.5 0 0 1 .1-.16zM11.2 2.5 13.5 4.8l1.3-1.3-2.3-2.3zM12.8 5.5 10.5 3.2 4 9.7V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.3zM3 10.7l-.1.1-1.5 3.8 3.8-1.5.1-.1A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.5-.3'/%3E%3C/svg%3E") no-repeat .55rem center / .75rem; }
+.price-del { width: 1.9rem; height: 1.9rem; flex: 0 0 1.9rem; padding: 0; border-color: transparent; }
+.price-row.is-changed, .price-row.is-changed:hover { background: #fff0dc; }
+.price-was { display: block; font-size: .72rem; color: #9a4a06; }
+.price-was[hidden] { display: none; }
 .price-save { position: sticky; bottom: 0; z-index: 5; background: var(--app-surface); border-radius: 0 0 var(--bs-card-border-radius) var(--bs-card-border-radius); }
-@media (max-width: 575.98px) { .price-model { flex: 1 1 auto; } .price-edit { width: 7rem; flex-basis: 7rem; } .price-row { flex-wrap: wrap; } .price-was { flex: 0 0 100%; text-align: right; } }
+@media (min-width: 992px) { .price-history { max-height: calc(100vh - 14rem); overflow-y: auto; } }
+@media (max-width: 991.98px) { .price-row { height: 3rem; } .price-model { font-size: .95rem; } .price-edit { width: 7.5rem; flex-basis: 7.5rem; height: 2.5rem; font-size: 1rem; } .price-del { width: 2.5rem; height: 2.5rem; flex-basis: 2.5rem; } }
 .history-text { overflow-wrap: anywhere; }
 
 /* ตารางที่กลายเป็นการ์ดบนมือถือ (ใส่ data-label ที่ <td>) */

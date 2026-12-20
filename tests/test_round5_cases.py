@@ -114,6 +114,7 @@ def test_prc_01_copy_from_empty_company_does_not_wipe(app, two):  # noqa: F811
     with app.app_context():
         empty = cs.create_customer(CustomerData(full_name="Gamma Co", customer_type="CORPORATE",
                                                 phone="023333333"), two["user"])
+        ms.delete_prices(two["screen"], None, two["user"], empty.id)  # บริษัทใหม่ได้ราคาเริ่มต้นมาแล้ว → ลบให้ว่าง
         with pytest.raises(ValidationError):
             ms.copy_prices(empty.id, two["a"], two["user"])
         assert ms.price_map(two["m15"], two["a"])[two["screen"]] == "2600.00"

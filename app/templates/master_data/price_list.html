@@ -2,7 +2,7 @@
 {% from "_macros.html" import page_header %}
 {% block title %}{{ _('ใบราคาซ่อม') }}{% endblock %}
 {% block content %}
-{% call page_header(_('ใบราคาซ่อม'), _('แต่ละบริษัทมีใบราคาของตัวเอง · กดที่รายการเพื่อแก้หรือลบราคา')) %}
+{% call page_header(_('ใบราคาซ่อม'), _('แต่ละบริษัทมีใบราคาของตัวเอง')) %}
   {% if can('price_list', 'create') %}
   <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#add-item" aria-expanded="false" aria-controls="add-item">
     <i class="bi bi-plus-lg"></i> {{ _('เพิ่มรายการซ่อม') }}</button>
@@ -40,21 +40,28 @@
   </select>
   {% else %}<input type="hidden" name="brand_id" value="{{ brand_id or '' }}">{% endif %}
 </form>
-{% if company and companies | length > 1 and can('price_list', 'edit') %}
-<form class="d-flex flex-wrap align-items-center gap-2 mb-3 small" method="post" action="{{ url_for('master_data.price_copy') }}">
+{% if company and not matrix and companies | length > 1 and can('price_list', 'edit') %}
+<form class="alert alert-info d-flex flex-wrap align-items-center gap-2" method="post" action="{{ url_for('master_data.price_defaults') }}">
   {{ form.hidden_tag() }}
   <input type="hidden" name="customer_id" value="{{ company.id }}"><input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
-  <label class="text-secondary" for="from_customer_id">{{ _('คัดลอกใบราคาทั้งหมดจาก') }}</label>
-  <select class="form-select form-select-sm w-auto" id="from_customer_id" name="from_customer_id">
-    {% for c in companies if c.id != company.id %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}
-  </select>
-  <button class="btn btn-sm btn-outline-secondary" type="submit"
-          data-confirm-submit="{{ _('แทนที่ใบราคาทั้งหมดของ') }} {{ company.full_name }}? {{ _('ราคาเดิมของบริษัทนี้จะถูกแทนที่') }}">{{ _('คัดลอกมาแทน') }}</button>
+  <span class="me-auto">{{ _('บริษัทนี้ยังไม่มีราคา — ใส่ราคาเริ่มต้นก่อน แล้วค่อยแก้เฉพาะที่ต่าง') }}</span>
+  <button class="btn btn-sm btn-primary" type="submit">{{ _('ใส่ราคาเริ่มต้น') }}</button>
 </form>
 {% endif %}
 
-<div class="card">
-  <div class="table-responsive price-matrix-wrap">
+{% set editable = company and models and faults and can('price_list', 'edit') %}
+<form class="card" method="post" {% if editable %}data-price-table{% endif %}>
+  {% if editable %}
+  {{ form.hidden_tag() }}
+  <input type="hidden" name="customer_id" value="{{ company.id }}"><input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    <span class="me-auto small text-secondary"><i class="bi bi-pencil"></i> {{ _('คลิกช่องราคาแล้วพิมพ์แก้ได้เลย หลายช่องก็ได้ แล้วกดบันทึกครั้งเดียว') }}</span>
+    <span class="small fw-semibold text-warning-emphasis" data-price-count aria-live="polite"></span>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-price-reset hidden>{{ _('ยกเลิกที่แก้') }}</button>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ _('บันทึกทั้งหมด') }}</button>
+  </div>
+  {% endif %}
+  <div class="table-responsive price-matrix-wrap {{ 'is-edit' if editable }}">
     <table class="table table-hover align-middle mb-0 price-matrix">
       <thead><tr>
         <th class="pm-sticky">{{ _('รายการซ่อม') }}</th>
@@ -70,7 +77,12 @@
           </th>
           {% for m in models %}
             {% set price = matrix.get(m.id, {}).get(f.id, '') %}
+            {% if editable %}
+            <td class="pm-cell"><input class="pm-input" name="p_{{ f.id }}_{{ m.id }}" inputmode="decimal" autocomplete="off" placeholder="–"
+                value="{{ typed.get((f.id, m.id), ('{:,.2f}'.format(price | float)).replace('.00', '') if price else '') }}" data-saved="{{ price }}" aria-label="{{ _(f.name) }} {{ m.name }}"></td>
+            {% else %}
             <td class="text-end pm-cell {{ 'pm-empty' if not price }}">{{ '{:,.0f}'.format(price | float) if price else '–' }}</td>
+            {% endif %}
           {% endfor %}
         </tr>
       {% else %}
@@ -80,5 +92,6 @@
     </table>
   </div>
   <div class="card-footer small text-secondary">{{ _('ราคาเป็นบาท · – = ไม่มีราคาสำหรับรุ่นนั้น · ราคาที่แก้มีผลกับงานที่รับใหม่เท่านั้น') }}</div>
-</div>
+</form>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/price_table.js') }}"></script>{% endblock %}

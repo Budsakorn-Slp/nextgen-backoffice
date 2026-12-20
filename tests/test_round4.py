@@ -85,6 +85,68 @@ def test_copy_prices_between_companies(app, client, two):
             ms.copy_prices(two["a"], two["a"], None)
 
 
+def test_edit_many_prices_in_the_table(app, client, two, staff):
+    login(client, "root")
+    url = "/master-data/price-list"
+    with app.app_context():
+        battery = db.session.execute(select(FaultType).where(FaultType.name == "เปลี่ยนแบตเตอรี่")).scalar_one().id
+    screen, m15 = f"p_{two['screen']}_{two['m15']}", two["m15"]
+    page = client.get(f"{url}?customer_id={two['a']}").get_data(as_text=True)
+    assert f'name="{screen}"' in page and 'value="2,600"' in page
+    base = {"customer_id": two["a"], "brand_id": two["brand"]}
+    r = post(client, url, {**base, screen: "2,700", f"p_{battery}_{m15}": "950.50"}, token_page=url)
+    assert r.status_code == 302
+    with app.app_context():
+        assert ms.price_map(m15, two["a"]) == {two["screen"]: "2700.00", battery: "950.50"}
+        assert ms.price_map(m15, two["b"]) == {two["screen"]: "3100.00"}
+    # ช่องเดียวผิด = ไม่บันทึกเลย และคงค่าที่พิมพ์ไว้
+    r = post(client, url, {**base, screen: "1111", f"p_{battery}_{m15}": "abc"}, token_page=url)
+    assert r.status_code == 200 and 'value="1111"' in r.get_data(as_text=True)
+    # บริษัทไม่มีจริง = ไม่บันทึกลงบริษัทอื่น
+    post(client, url, {**base, "customer_id": 999999, screen: "1"}, token_page=url)
+    post(client, url, {**base, f"p_{battery}_{m15}": ""}, token_page=url)  # ช่องว่าง = ลบราคา
+    with app.app_context():
+        assert ms.price_map(m15, two["a"]) == {two["screen"]: "2700.00"}
+        assert ms.price_map(m15, two["b"]) == {two["screen"]: "3100.00"}
+
+
+def test_price_table_is_read_only_without_edit_right(app, client, two, make_user):
+    from tests.test_core_cases import _role
+    with app.app_context():
+        _role("PRICEVIEW", ("price_list", "view"))
+    make_user("viewer1", "PRICEVIEW")
+    login(client, "viewer1")
+    url = "/master-data/price-list"
+    assert "pm-input" not in client.get(url).get_data(as_text=True)
+    r = post(client, url, {"customer_id": two["a"], f"p_{two['screen']}_{two['m15']}": "1"}, token_page=url)
+    assert r.status_code in (400, 403)
+    with app.app_context():
+        assert ms.price_map(two["m15"], two["a"])[two["screen"]] == "2600.00"
+
+
+def test_new_company_starts_with_default_prices(app, client, two):
+    """บริษัทใหม่ได้ราคาจากใบราคาเดิมทันที แก้แล้วไม่กระทบใบเดิม และไม่บอกว่ามาจากบริษัทไหน"""
+    from app.modules.audit.models import AuditLog
+    with app.app_context():
+        new = cs.create_customer(CustomerData(full_name="Gamma Co", customer_type="CORPORATE", phone=""), two["user"]).id
+        assert ms.price_map(two["m15"], new) == {two["screen"]: "2600.00"}
+        log = db.session.execute(select(AuditLog).where(AuditLog.entity_type == "price_list",
+                                                        AuditLog.entity_id == str(new))).scalar_one()
+        assert "Alpha" not in log.summary and log.after_data == {"prices": 1}
+        ms.save_prices(two["screen"], {two["m15"]: "2900"}, two["user"], new)
+        assert ms.price_map(two["m15"], two["a"])[two["screen"]] == "2600.00"
+        assert ms.fill_default_prices(new, two["user"]) == 0  # มีราคาแล้ว ไม่ทับ
+        person = cs.create_customer(CustomerData(full_name="คุณเอ", phone="0899999999"), two["user"])
+        assert ms.price_map(two["m15"], person.id) == {}
+        ms.delete_prices(two["screen"], None, two["user"], new)
+    login(client, "root")
+    page = client.get(f"/master-data/price-list?customer_id={new}").get_data(as_text=True)
+    assert "/price-list/defaults" in page and "from_customer_id" not in page
+    post(client, "/master-data/price-list/defaults", {"customer_id": new}, token_page="/master-data/price-list")
+    page = client.get(f"/master-data/price-list?customer_id={new}").get_data(as_text=True)
+    assert "2,600" in page and "/price-list/defaults" not in page
+
+
 def test_restore_old_seed_copies_prices_to_every_company():
     """ไฟล์ข้อมูลตั้งต้นจากก่อนมีใบราคาแยกบริษัท → ราคาเดิมให้ทุกบริษัทในไฟล์"""
     from app.cli import _company_prices
