@@ -340,9 +340,9 @@ def test_intake_history_filters(app, client, two):  # noqa: F811
 
 def test_master_data_and_companies_filter_and_page(client, super_admin, two):  # noqa: F811
     login(client, "root")
-    page = _text(client, f"/master-data?brand_id={two['brand']}")
-    assert page.count("/master-data/models/") == 10 and "page=2" in page
-    assert _text(client, f"/master-data?brand_id={two['brand']}&q=15plus").count("/master-data/models/") == 1
+    page = _text(client, f"/master-data?brand_id={two['brand']}&per_page=10&edit=1")
+    assert page.count('name="name_') == 10 and "page=2" in page
+    assert _text(client, f"/master-data?brand_id={two['brand']}&q=15plus&edit=1").count('name="name_') == 1
     page = _text(client, "/companies?q=Alpha")
     assert "Alpha Co" in page and "Beta Co" not in page
     assert "Alpha Co" not in _text(client, "/companies?status=inactive")

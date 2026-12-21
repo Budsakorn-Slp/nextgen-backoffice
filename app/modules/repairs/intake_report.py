@@ -6,9 +6,10 @@
 """
 from __future__ import annotations
 
+import re
 import secrets
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import date, timedelta
 
 from flask import current_app
 from itsdangerous import BadSignature, URLSafeSerializer
@@ -18,7 +19,7 @@ from app.core import audit
 from app.core.audit import AuditAction
 from app.core.db import transaction
 from app.core.exceptions import NotFound, ValidationError
-from app.core.timeutil import utcnow
+from app.core.timeutil import to_local, utcnow
 from app.extensions import db
 from app.modules.repairs import import_lots
 from app.modules.repairs.filters import RepairFilter, base_stmt
@@ -137,6 +138,24 @@ def lot_title(repairs: list[Repair]) -> str | None:
     """ชื่อล็อตของบริษัท (ถ้าทุกเครื่องมาจากล็อตเดียวกัน) — ไม่แสดงรหัสล็อตภายใน"""
     refs = {r.import_batch.lot_ref if r.import_batch else None for r in repairs}
     return refs.pop() if len(refs) == 1 else None
+
+
+@dataclass
+class DocInfo:
+    """หัวเอกสาร: ล็อตของผู้ส่ง วันที่รับเครื่อง จำนวนเครื่อง"""
+    lot_ref: str | None
+    lot_no: str | None  # เลขท้ายชื่อล็อต เช่น "ส่งซ่อม YB ล็อต 70" → "70"
+    first: date | None
+    last: date | None
+    total: int
+
+
+def doc_info(repairs: list[Repair]) -> DocInfo:
+    ref = lot_title(repairs)
+    hit = re.search(r"(\d+)\D*$", ref or "")
+    days = sorted({to_local(r.received_at).date() for r in repairs if r.received_at})
+    return DocInfo(lot_ref=ref, lot_no=hit.group(1) if hit else None, first=days[0] if days else None,
+                   last=days[-1] if days else None, total=len(repairs))
 
 
 # ---------------------------------------------------------------- ลิงก์

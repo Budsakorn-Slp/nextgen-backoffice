@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header %}
+{% from "_macros.html" import page_header, pager %}
 {% block title %}{{ _('ใบราคาซ่อม') }}{% endblock %}
 {% block content %}
 {% call page_header(_('ใบราคาซ่อม'), _('แต่ละบริษัทมีใบราคาของตัวเอง')) %}
@@ -49,18 +49,25 @@
 </form>
 {% endif %}
 
-{% set editable = company and models and faults and can('price_list', 'edit') %}
-<form class="card" method="post" {% if editable %}data-price-table{% endif %}>
+{% set can_edit = company and models and faults and can('price_list', 'edit') %}
+{% set editable = can_edit and editing %}
+<form class="card md-card" method="post" {% if editable %}data-price-table{% endif %}>
   {% if editable %}
   {{ form.hidden_tag() }}
   <input type="hidden" name="customer_id" value="{{ company.id }}"><input type="hidden" name="brand_id" value="{{ brand_id or '' }}">
-  <div class="card-header d-flex flex-wrap align-items-center gap-2">
-    <span class="me-auto small text-secondary"><i class="bi bi-pencil"></i> {{ _('คลิกช่องราคาแล้วพิมพ์แก้ได้เลย หลายช่องก็ได้ แล้วกดบันทึกครั้งเดียว') }}</span>
-    <span class="small fw-semibold text-warning-emphasis" data-price-count aria-live="polite"></span>
-    <button class="btn btn-sm btn-outline-secondary" type="button" data-price-reset hidden>{{ _('ยกเลิกที่แก้') }}</button>
-    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ _('บันทึกทั้งหมด') }}</button>
-  </div>
   {% endif %}
+  <div class="md-bar">
+    <h2 class="md-bar-title">{{ _('ราคาซ่อม') }}{% if company %} <span>· {{ company.full_name }}</span>{% endif %}</h2>
+    {% if editable %}
+    <span class="md-dirty" data-price-count aria-live="polite"></span>
+    <button class="btn btn-outline-secondary" type="button" data-price-reset hidden>{{ _('ล้างที่แก้') }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_with(edit=None) }}">{{ _('ยกเลิก') }}</a>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ _('บันทึกทั้งหมด') }}</button>
+    {% elif can_edit %}
+    <a class="btn btn-outline-primary" href="{{ url_with(edit=1) }}"><i class="bi bi-pencil"></i> {{ _('แก้ไขราคา') }}</a>
+    {% endif %}
+  </div>
+  {% if editable %}<div class="md-hint"><i class="bi bi-info-circle"></i> {{ _('พิมพ์ราคาได้หลายช่อง แล้วกดบันทึกทั้งหมดครั้งเดียว · Enter / ลูกศร = เลื่อนขึ้นลง') }}</div>{% endif %}
   <div class="table-responsive price-matrix-wrap {{ 'is-edit' if editable }}">
     <table class="table table-hover align-middle mb-0 price-matrix">
       <thead><tr>
@@ -91,7 +98,10 @@
       </tbody>
     </table>
   </div>
-  <div class="card-footer small text-secondary">{{ _('ราคาเป็นบาท · – = ไม่มีราคาสำหรับรุ่นนั้น · ราคาที่แก้มีผลกับงานที่รับใหม่เท่านั้น') }}</div>
+  <div class="card-footer d-grid gap-2">
+    {{ pager(pagination) }}
+    <span class="small text-secondary">{{ _('ราคาเป็นบาท · – = ไม่มีราคาสำหรับรุ่นนั้น · ราคาที่แก้มีผลกับงานที่รับใหม่เท่านั้น') }}</span>
+  </div>
 </form>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/price_table.js') }}"></script>{% endblock %}

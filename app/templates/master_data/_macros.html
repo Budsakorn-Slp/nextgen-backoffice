@@ -1,33 +1,60 @@
-{% macro row_form(form, action, name, active, label) %}
-  <form class="d-flex flex-wrap align-items-center gap-2" method="post" action="{{ action }}">
-    {{ form.hidden_tag() }}
-    <input class="form-control form-control-sm flex-grow-1 w-auto" name="name" value="{{ name }}" maxlength="100" required aria-label="{{ label }}">
-    <select class="form-select form-select-sm w-auto" name="is_active" aria-label="{{ _('สถานะ') }}">
-      <option value="1" {% if active %}selected{% endif %}>{{ _('ใช้งาน') }}</option>
-      <option value="0" {% if not active %}selected{% endif %}>{{ _('ปิดใช้งาน') }}</option>
-    </select>
-    <button class="btn btn-sm btn-outline-primary" type="submit">{{ _('บันทึก') }}</button>
-  </form>
-{% endmacro %}
-{% macro add_form(form, action, placeholder) %}
-  <form class="d-flex gap-2" method="post" action="{{ action }}">
-    {{ form.hidden_tag() }}
-    <input class="form-control form-control-sm" name="name" maxlength="100" required placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
-    <button class="btn btn-sm btn-primary text-nowrap" type="submit"><i class="bi bi-plus-lg"></i> {{ _('เพิ่ม') }}</button>
-  </form>
-{% endmacro %}
+{# ข้อมูลหลัก: ตารางเต็มจอ ดูอย่างเดียวก่อน → กดดินสอ "แก้ไข" ทั้งหน้า → แก้หลายแถว → บันทึกทีเดียว (?edit=1) #}
+
 {% macro edited(log) %}
-  {% if log %}<div class="md-edited"><i class="bi bi-pencil-square"></i> {{ _('แก้ล่าสุด') }}: {{ log.actor.full_name or log.actor.username if log.actor else 'system' }} · {{ log.created_at | thai_datetime }}</div>{% endif %}
+  {% if log %}<span class="md-edited">{{ log.actor.full_name or log.actor.username if log.actor else 'system' }} · {{ log.created_at | thai_datetime }}</span>{% else %}<span class="md-edited">-</span>{% endif %}
 {% endmacro %}
+
 {% macro list_filter(filters, placeholder, hidden={}) %}
-  <form class="d-flex flex-wrap gap-2 mb-3" method="get" data-autosubmit>
+  <form class="md-filter" method="get" data-autosubmit>
     {% for k, v in hidden.items() if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-    <input class="form-control flex-grow-1 w-auto" type="search" name="q" value="{{ filters.q }}" maxlength="100" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
-    <select class="form-select w-auto" name="status" aria-label="{{ _('สถานะ') }}">
+    {% if request.args.get('edit') %}<input type="hidden" name="edit" value="1">{% endif %}
+    <input class="form-control" type="search" name="q" value="{{ filters.q }}" maxlength="100" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
+    <select class="form-select" name="status" aria-label="{{ _('สถานะ') }}">
       <option value="">{{ _('ทุกสถานะ') }}</option>
       <option value="active" {{ 'selected' if filters.status == 'active' }}>{{ _('ใช้งาน') }}</option>
       <option value="inactive" {{ 'selected' if filters.status == 'inactive' }}>{{ _('ปิดใช้งาน') }}</option>
     </select>
     <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> {{ _('ค้นหา') }}</button>
+  </form>
+{% endmacro %}
+
+{# หัวตาราง: ชื่อ + จำนวน · ปุ่มดินสอ หรือ ยกเลิก/บันทึกทั้งหมด (ปุ่ม submit ของฟอร์มแก้ไข) #}
+{% macro edit_bar(editing, can_edit, title, count=None, add_target=None, add_label=None, cancel_url=None) %}
+<div class="md-bar">
+  <h2 class="md-bar-title">{{ title }}{% if count is not none %} <span>({{ "{:,}".format(count) }})</span>{% endif %}</h2>
+  {% if editing %}
+    <span class="md-dirty" data-md-count aria-live="polite"></span>
+    <a class="btn btn-outline-secondary" href="{{ cancel_url or url_with(edit=None) }}" data-md-cancel>{{ _('ยกเลิก') }}</a>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ _('บันทึกทั้งหมด') }}</button>
+  {% else %}
+    {% if add_target %}<button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#{{ add_target }}" aria-expanded="false" aria-controls="{{ add_target }}"><i class="bi bi-plus-lg"></i> {{ add_label or _('เพิ่ม') }}</button>{% endif %}
+    {% if can_edit %}<a class="btn btn-outline-primary" href="{{ url_with(edit=1) }}"><i class="bi bi-pencil"></i> {{ _('แก้ไข') }}</a>{% endif %}
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# ช่องชื่อ + สถานะของแถวในโหมดแก้ไข — prefix แยกตารางในหน้าเดียวกัน (เช่น b_ = ยี่ห้อ) #}
+{% macro name_input(prefix, item, typed, label) %}
+  {% set t = typed.get(item.id, {}) %}
+  <input class="form-control form-control-sm md-input" name="{{ prefix }}name_{{ item.id }}" value="{{ t.get('name', item.name) }}" data-saved="{{ item.name }}"
+         maxlength="100" required aria-label="{{ label }}">
+{% endmacro %}
+{% macro active_input(prefix, item, typed) %}
+  {% set t = typed.get(item.id, {}) %}{% set on = t.get('active', '1' if item.is_active else '0') == '1' %}
+  <select class="form-select form-select-sm md-input" name="{{ prefix }}active_{{ item.id }}" data-saved="{{ '1' if item.is_active else '0' }}" aria-label="{{ _('สถานะ') }} {{ item.name }}">
+    <option value="1" {{ 'selected' if on }}>{{ _('ใช้งาน') }}</option>
+    <option value="0" {{ 'selected' if not on }}>{{ _('ปิดใช้งาน') }}</option>
+  </select>
+{% endmacro %}
+{% macro active_badge(active) %}
+  {% if active %}<span class="md-state is-on">{{ _('ใช้งาน') }}</span>{% else %}<span class="md-state">{{ _('ปิดใช้งาน') }}</span>{% endif %}
+{% endmacro %}
+
+{# ฟอร์มเพิ่ม (พับไว้ กดปุ่ม "เพิ่ม" ที่หัวตารางถึงเปิด) #}
+{% macro add_form(form, action, placeholder, id) %}
+  <form class="collapse md-add" id="{{ id }}" method="post" action="{{ action }}">
+    {{ form.hidden_tag() }}
+    <input class="form-control" name="name" maxlength="100" required placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
+    <button class="btn btn-primary text-nowrap" type="submit"><i class="bi bi-plus-lg"></i> {{ _('เพิ่ม') }}</button>
   </form>
 {% endmacro %}

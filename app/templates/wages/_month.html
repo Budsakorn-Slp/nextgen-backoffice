@@ -1,6 +1,0 @@
-<form method="get" class="d-flex align-items-center gap-2">
-  <label class="small text-secondary text-nowrap" for="month">{{ _('เดือนที่ปิดงาน') }}</label>
-  <select class="form-select w-auto" id="month" name="month" data-autosubmit>
-    {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {% if m == month %}selected{% endif %}>{{ (m | thai_date)[3:] }}</option>{% endfor %}
-  </select>
-</form>

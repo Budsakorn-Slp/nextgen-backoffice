@@ -1,49 +1,80 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header, pager %}
+{% from "master_data/_macros.html" import edited, list_filter, edit_bar, name_input, active_input, active_badge, add_form %}
 {% block title %}{{ _('ข้อมูลหลัก') }}{% endblock %}
-{% from "master_data/_macros.html" import row_form, add_form, edited, list_filter %}
 {% block content %}
 {{ page_header(_('ข้อมูลหลัก'), _('ปิดใช้งานแทนการลบ เพื่อให้ประวัติเดิมยังอ้างอิงได้')) }}
 {% set brand_logs = last_edits('brand', brands) %}{% set models = pagination.items %}{% set model_logs = last_edits('device_model', models) %}
+{% set can_edit, can_add = can('master_data', 'edit'), can('master_data', 'create') %}
 {% include "master_data/_tabs.html" %}
-<div class="row g-4">
-  <div class="col-lg-5">
-    <div class="card">
-      <div class="card-header">{{ _('ยี่ห้อ') }}</div>
-      <div class="list-group list-group-flush">
-        {% for b in brands %}
-          <div class="list-group-item bg-transparent">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <a class="fw-semibold text-decoration-none" href="{{ url_for('master_data.index', brand_id=b.id) }}">
-                {% if b.id == brand_id %}<i class="bi bi-chevron-right"></i>{% endif %} {{ b.name }}</a>
-              {% if not b.is_active %}<span class="badge text-bg-secondary">{{ _('ปิดใช้งาน') }}</span>{% endif %}
-            </div>
-            {% if can('master_data', 'edit') %}{{ row_form(form, url_for('master_data.update_brand', brand_id=b.id), b.name, b.is_active, _('ชื่อยี่ห้อ')) }}{% endif %}
-            {{ edited(brand_logs.get(b.id)) }}
-          </div>
-        {% endfor %}
-      </div>
-      {% if can('master_data', 'create') %}<div class="card-footer">{{ add_form(form, url_for('master_data.create_brand'), _('ชื่อยี่ห้อใหม่')) }}</div>{% endif %}
-    </div>
-  </div>
-  <div class="col-lg-7">
-    {{ list_filter(filters, _('ค้นหาชื่อรุ่น'), {'brand_id': brand_id}) }}
-    <div class="card">
-      <div class="card-header">{{ _('รุ่น (') }}{{ pagination.total }})</div>
-      <div class="list-group list-group-flush">
+
+{# ยี่ห้อ: เลือกยี่ห้อเพื่อดูรุ่น #}
+<nav class="md-brands" aria-label="{{ _('ยี่ห้อ') }}">
+  {% for b in brands %}
+  <a class="md-brand {{ 'active' if b.id == brand_id }} {{ 'is-off' if not b.is_active }}" href="{{ url_for('master_data.index', brand_id=b.id, edit=request.args.get('edit')) }}"
+     {% if b.id == brand_id %}aria-current="page"{% endif %}>{{ b.name }}</a>
+  {% endfor %}
+</nav>
+{% if can_add and not editing %}
+{{ add_form(form, url_for('master_data.create_brand'), _('ชื่อยี่ห้อใหม่'), 'md-add-brand') }}
+{% if brand_id %}{{ add_form(form, url_for('master_data.create_model', brand_id=brand_id), _('ชื่อรุ่นใหม่'), 'md-add-model') }}{% endif %}
+{% endif %}
+{{ list_filter(filters, _('ค้นหาชื่อรุ่น'), {'brand_id': brand_id}) }}
+
+<form method="post" action="{{ save_url }}" {% if editing %}data-md-edit{% endif %}>
+  {% if editing %}{{ form.hidden_tag() }}{% endif %}
+  {# รุ่น + ยี่ห้ออยู่ในฟอร์มเดียวกัน → บันทึกที่แก้พร้อมกันได้ #}
+  <div class="card md-card mb-3" id="models">
+    {{ edit_bar(editing, can_edit, _('รุ่น') ~ (' · ' ~ brand_name if brand_name else ''), pagination.total, 'md-add-model' if can_add and brand_id else None, _('เพิ่มรุ่น'), cancel_url=view_url) }}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 md-table">
+        <thead><tr><th class="md-no">#</th><th>{{ _('ชื่อรุ่น') }}</th><th class="md-col-state">{{ _('สถานะ') }}</th><th class="md-col-log">{{ _('แก้ล่าสุด') }}</th></tr></thead>
+        <tbody>
         {% for m in models %}
-          <div class="list-group-item bg-transparent">
-            {% if can('master_data', 'edit') %}{{ row_form(form, url_for('master_data.update_model', model_id=m.id), m.name, m.is_active, _('ชื่อรุ่น')) }}
-            {% else %}{{ m.name }}{% endif %}
-            {{ edited(model_logs.get(m.id)) }}
-          </div>
+          <tr data-md-row>
+            <td class="md-no">{{ (pagination.page - 1) * pagination.per_page + loop.index }}</td>
+            {% if editing %}
+            <td>{{ name_input('', m, typed, _('ชื่อรุ่น')) }}</td>
+            <td class="md-col-state">{{ active_input('', m, typed) }}</td>
+            {% else %}
+            <td class="md-name {{ 'text-secondary' if not m.is_active }}">{{ m.name }}</td>
+            <td class="md-col-state">{{ active_badge(m.is_active) }}</td>
+            {% endif %}
+            <td class="md-col-log">{{ edited(model_logs.get(m.id)) }}</td>
+          </tr>
         {% else %}
-          <div class="list-group-item bg-transparent text-secondary">{{ _('ยังไม่มีรุ่น') }}</div>
+          <tr><td colspan="4" class="text-center text-secondary py-4">{{ _('ยังไม่มีรุ่น') }}</td></tr>
         {% endfor %}
-      </div>
-      <div class="card-footer">{{ pager(pagination) }}</div>
-      {% if brand_id and can('master_data', 'create') %}<div class="card-footer">{{ add_form(form, url_for('master_data.create_model', brand_id=brand_id), _('ชื่อรุ่นใหม่')) }}</div>{% endif %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer">{{ pager(pagination, anchor='#models') }}</div>
+  </div>
+  <div class="card md-card">
+    {{ edit_bar(editing, can_edit, _('ยี่ห้อ'), brands | length, 'md-add-brand' if can_add else None, _('เพิ่มยี่ห้อ'), cancel_url=view_url) }}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 md-table">
+        <thead><tr><th class="md-no">#</th><th>{{ _('ชื่อยี่ห้อ') }}</th><th class="md-col-state">{{ _('สถานะ') }}</th><th class="md-col-log">{{ _('แก้ล่าสุด') }}</th></tr></thead>
+        <tbody>
+        {% for b in brands %}
+          <tr data-md-row>
+            <td class="md-no">{{ loop.index }}</td>
+            {% if editing %}
+            <td>{{ name_input('b_', b, typed_brands, _('ชื่อยี่ห้อ')) }}</td>
+            <td class="md-col-state">{{ active_input('b_', b, typed_brands) }}</td>
+            {% else %}
+            <td class="md-name"><a href="{{ url_for('master_data.index', brand_id=b.id) }}">{{ b.name }}</a></td>
+            <td class="md-col-state">{{ active_badge(b.is_active) }}</td>
+            {% endif %}
+            <td class="md-col-log">{{ edited(brand_logs.get(b.id)) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="text-center text-secondary py-4">{{ _('ยังไม่มียี่ห้อ') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
     </div>
   </div>
-</div>
+</form>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/md_edit.js') }}"></script>{% endblock %}

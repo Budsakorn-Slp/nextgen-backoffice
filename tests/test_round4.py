@@ -91,7 +91,9 @@ def test_edit_many_prices_in_the_table(app, client, two, staff):
     with app.app_context():
         battery = db.session.execute(select(FaultType).where(FaultType.name == "เปลี่ยนแบตเตอรี่")).scalar_one().id
     screen, m15 = f"p_{two['screen']}_{two['m15']}", two["m15"]
-    page = client.get(f"{url}?customer_id={two['a']}").get_data(as_text=True)
+    page = client.get(f"{url}?customer_id={two['a']}").get_data(as_text=True)  # เปิดมา = ดูอย่างเดียว ต้องกดดินสอก่อน
+    assert f'name="{screen}"' not in page and "edit=1" in page and "bi-pencil" in page
+    page = client.get(f"{url}?customer_id={two['a']}&edit=1").get_data(as_text=True)
     assert f'name="{screen}"' in page and 'value="2,600"' in page
     base = {"customer_id": two["a"], "brand_id": two["brand"]}
     r = post(client, url, {**base, screen: "2,700", f"p_{battery}_{m15}": "950.50"}, token_page=url)

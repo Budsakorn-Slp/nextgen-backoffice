@@ -699,6 +699,10 @@
   "en": "Applies to every device in this batch",
   "zh": "适用于本批所有设备"
  },
+ "ข้อมูลที่ได้รับแจ้งจากผู้ส่ง": {
+  "en": "Information from the sender",
+  "zh": "送件方提供的信息"
+ },
  "ข้อมูลบริษัท": {
   "en": "Companies",
   "zh": "公司资料"
@@ -887,9 +891,9 @@
   "en": "Description",
   "zh": "说明"
  },
- "คิดจากงานที่ช่างปิดในเดือนนั้น": {
-  "en": "Based on the jobs each technician closed that month",
-  "zh": "按技师当月结单的工单计算"
+ "คิดจากงานที่ช่างปิดในช่วงวันที่เลือก": {
+  "en": "Based on jobs each technician closed in the selected dates",
+  "zh": "按技师在所选日期内结案的工单计算"
  },
  "คุณไม่มีสิทธิ์กำหนดสิทธิ์บทบาท — บทบาทจะถูกสร้างโดยยังไม่มีสิทธิ์ ให้ผู้ดูแลระบบกำหนดต่อ": {
   "en": "You cannot set role permissions — the role is created without any; ask an administrator to set them",
@@ -1199,6 +1203,10 @@
   "en": "Devices",
   "zh": "设备数量"
  },
+ "จำนวนเครื่องที่รับ": {
+  "en": "Devices received",
+  "zh": "收到设备数量"
+ },
  "จำนวนเงิน (ตัวอักษร)": {
   "en": "Amount in words",
   "zh": "金额（大写）"
@@ -1327,6 +1335,14 @@
   "en": "Status name",
   "zh": "状态名称"
  },
+ "ชื่อสถานะ เช่น รอลูกค้ารับเครื่อง": {
+  "en": "Status name, e.g. Waiting for pickup",
+  "zh": "状态名称，例如 等待取机"
+ },
+ "ชื่อใหม่": {
+  "en": "New name",
+  "zh": "新名称"
+ },
  "ชื่อไฟล์": {
   "en": "File name",
   "zh": "文件名"
@@ -1342,6 +1358,10 @@
  "ช่วงวันที่รับเครื่อง": {
   "en": "Received period",
   "zh": "收机日期范围"
+ },
+ "ช่วงเวลา": {
+  "en": "Period",
+  "zh": "期间"
  },
  "ช่องทาง": {
   "en": "Channel",
@@ -2539,6 +2559,10 @@
   "en": "Repair result",
   "zh": "维修结果"
  },
+ "ผลการตรวจสอบจากร้าน": {
+  "en": "Shop inspection result",
+  "zh": "维修店检验结果"
+ },
  "ผลการตรวจสอบอาการจริง": {
   "en": "Actual fault check",
   "zh": "实际故障检测"
@@ -2595,6 +2619,10 @@
   "en": "inspector)",
   "zh": "检验员）"
  },
+ "ผู้ตรวจรับ": {
+  "en": "Received and inspected by",
+  "zh": "接收检验人"
+ },
  "ผู้ตรวจสอบ": {
   "en": "Checked by",
   "zh": "审核人"
@@ -2606,6 +2634,10 @@
  "ผู้รับงาน": {
   "en": "Intake staff",
   "zh": "收机员"
+ },
+ "ผู้รับทราบ": {
+  "en": "Acknowledged by",
+  "zh": "确认人"
  },
  "ผู้รับผิดชอบ": {
   "en": "Assignee",
@@ -2626,6 +2658,10 @@
  "ผู้รับเครื่อง": {
   "en": "Received by",
   "zh": "收机人"
+ },
+ "ผู้ส่ง": {
+  "en": "Sender",
+  "zh": "送件方"
  },
  "ผู้ส่งมอบ": {
   "en": "Delivered by",
@@ -2695,6 +2731,10 @@
   "en": "Hide",
   "zh": "收起"
  },
+ "พิมพ์": {
+  "en": "Print",
+  "zh": "打印"
+ },
  "พิมพ์ค่าแรงแต่ละช่อง แล้วกดบันทึกครั้งเดียว": {
   "en": "Type each wage, then save once",
   "zh": "填写每格工钱，然后一次保存"
@@ -2706,6 +2746,10 @@
  "พิมพ์ชื่อรุ่น": {
   "en": "Type model name",
   "zh": "输入型号名称"
+ },
+ "พิมพ์ราคาได้หลายช่อง แล้วกดบันทึกทั้งหมดครั้งเดียว · Enter / ลูกศร = เลื่อนขึ้นลง": {
+  "en": "Type in as many cells as you like, then press Save all once · Enter / arrows move up and down",
+  "zh": "可在多个单元格输入价格，然后一次点击全部保存 · Enter / 方向键 上下移动"
  },
  "พิมพ์แบบย่อได้ เช่น 15Pro Max, 16 PLUS — ต้องตรงกับรุ่นในข้อมูลหลัก": {
   "en": "Short forms OK, e.g. 15Pro Max, 16 PLUS — must match a model in master data",
@@ -2726,6 +2770,14 @@
  "ฟิล์ม/กระจกกันรอย": {
   "en": "Screen protector",
   "zh": "贴膜/钢化膜"
+ },
+ "ภาพถ่ายประกอบการตรวจรับ": {
+  "en": "Inspection photos",
+  "zh": "检验照片"
+ },
+ "ภาพที่": {
+  "en": "Photo",
+  "zh": "照片"
  },
  "ภาพรวม": {
   "en": "Overview",
@@ -2947,9 +2999,9 @@
   "en": "No repair jobs yet",
   "zh": "暂无维修工单"
  },
- "ยังไม่มีงานที่ปิดในเดือนนี้": {
-  "en": "No jobs closed this month",
-  "zh": "本月没有结单的工单"
+ "ยังไม่มีงานที่ปิดในช่วงนี้": {
+  "en": "No jobs closed in this period yet",
+  "zh": "此期间尚无结案的工单"
  },
  "ยังไม่มีบริษัท": {
   "en": "No companies yet",
@@ -2970,6 +3022,10 @@
  "ยังไม่มีประวัติ": {
   "en": "No history yet",
   "zh": "暂无记录"
+ },
+ "ยังไม่มียี่ห้อ": {
+  "en": "No brands yet",
+  "zh": "暂无品牌"
  },
  "ยังไม่มีราคา": {
   "en": "No price yet",
@@ -3266,6 +3322,10 @@
  "รหัสอ้างอิง:": {
   "en": "Reference:",
   "zh": "参考编号："
+ },
+ "รหัสอ้างอิงเครื่อง": {
+  "en": "Device reference",
+  "zh": "设备参考编号"
  },
  "รหัสอ้างอิงใช้ได้เฉพาะ A-Z 0-9 และ - (ไม่เกิน 20 ตัว)": {
   "en": "Reference code may only use A-Z 0-9 and - (max 20)",
@@ -3587,9 +3647,21 @@
   "en": "Invalid repair item",
   "zh": "维修项目无效"
  },
+ "รายการที่": {
+  "en": "Item",
+  "zh": "项目"
+ },
  "รายการรับเครื่องซ่อม": {
   "en": "Repair intake list",
   "zh": "收机列表"
+ },
+ "รายการอ้างอิง": {
+  "en": "Reference",
+  "zh": "参考"
+ },
+ "รายการเครื่อง": {
+  "en": "Devices",
+  "zh": "设备列表"
  },
  "รายการเพิ่มเติม": {
   "en": "Extra items",
@@ -3622,6 +3694,14 @@
  "รายละเอียดอื่น ๆ": {
   "en": "Other details",
   "zh": "其他说明"
+ },
+ "รายวัน": {
+  "en": "Daily",
+  "zh": "按日"
+ },
+ "รายเดือน": {
+  "en": "Monthly",
+  "zh": "按月"
  },
  "รายได้ช่าง": {
   "en": "Technician income",
@@ -3790,10 +3870,6 @@
  "ร้านตรวจพบ": {
   "en": "Shop found",
   "zh": "维修店检查结果"
- },
- "ร้านตรวจเช็กอีกครั้ง": {
-  "en": "Shop inspection",
-  "zh": "维修店复检"
  },
  "ลบ": {
   "en": "Delete",
@@ -4043,6 +4119,10 @@
   "en": "Lot {ref}",
   "zh": "批次 {ref}"
  },
+ "ล็อตที่": {
+  "en": "Lot no.",
+  "zh": "批次号"
+ },
  "ล็อตที่ยังส่งคืนไม่หมด": {
   "en": "Lots not fully returned",
   "zh": "未全部归还的批次"
@@ -4062,6 +4142,10 @@
  "ล้างตัวกรอง": {
   "en": "Clear filters",
   "zh": "清除筛选"
+ },
+ "ล้างที่แก้": {
+  "en": "Undo changes",
+  "zh": "撤销修改"
  },
  "ล้างเงื่อนไข": {
   "en": "Reset conditions",
@@ -4606,6 +4690,10 @@
  "หมายเหตุเพิ่มเติม": {
   "en": "Additional notes",
   "zh": "补充备注"
+ },
+ "หมายเหตุเพิ่มเติมจากผู้ตรวจสอบ": {
+  "en": "Inspector's notes",
+  "zh": "检验员备注"
  },
  "หมายเหตุในเอกสาร": {
   "en": "Note on document",
@@ -5199,6 +5287,14 @@
   "en": "Was",
   "zh": "原价"
  },
+ "เดือนก่อนหน้า": {
+  "en": "Previous month",
+  "zh": "上个月"
+ },
+ "เดือนถัดไป": {
+  "en": "Next month",
+  "zh": "下个月"
+ },
  "เดือนที่ปิดงาน": {
   "en": "Month closed",
   "zh": "结单月份"
@@ -5515,6 +5611,10 @@
   "en": "Add user",
   "zh": "添加用户"
  },
+ "เพิ่มยี่ห้อ": {
+  "en": "Add brand",
+  "zh": "添加品牌"
+ },
  "เพิ่มยี่ห้อแล้ว": {
   "en": "Brand added",
   "zh": "品牌已添加"
@@ -5534,6 +5634,10 @@
  "เพิ่มรายชื่อคนปิดงาน": {
   "en": "Add a name to the closer list",
   "zh": "添加结案人"
+ },
+ "เพิ่มรุ่น": {
+  "en": "Add model",
+  "zh": "添加型号"
  },
  "เพิ่มรุ่นแล้ว": {
   "en": "Model added",
@@ -5787,6 +5891,10 @@
   "en": "Choose a lot or search for a device",
   "zh": "请选择批次或搜索设备"
  },
+ "เลือกวันเอง": {
+  "en": "Custom dates",
+  "zh": "自选日期"
+ },
  "เลือกวิดีโอ": {
   "en": "Choose video",
   "zh": "选择视频"
@@ -5891,6 +5999,10 @@
   "en": "Document {ref} is already in the system (job {code}) — search for {ref2} in the repairs list",
   "zh": "文档 {ref} 已录入系统（工单 {code}）——可在维修列表中搜索 {ref2}"
  },
+ "เอกสารตรวจรับเครื่อง": {
+  "en": "Device receiving document",
+  "zh": "设备接收文件"
+ },
  "เอกสารต้นทาง": {
   "en": "Source document",
   "zh": "源文件"
@@ -5910,6 +6022,10 @@
  "แก้ {n} ช่อง ยังไม่บันทึก": {
   "en": "{n} prices changed, not saved",
   "zh": "已修改 {n} 个价格，尚未保存"
+ },
+ "แก้ {n} รายการ ยังไม่บันทึก": {
+  "en": "{n} rows changed, not saved yet",
+  "zh": "已修改 {n} 行，尚未保存"
  },
  "แก้ {n} รุ่น ยังไม่บันทึก": {
   "en": "{n} models changed, not saved",
@@ -6002,6 +6118,10 @@
  "แก้ไขผู้ใช้:": {
   "en": "Edit user:",
   "zh": "编辑用户："
+ },
+ "แก้ไขราคา": {
+  "en": "Edit prices",
+  "zh": "编辑价格"
  },
  "แก้ไขลูกค้า": {
   "en": "Edit customer",
@@ -6254,6 +6374,10 @@
  "ใบตรวจรับเครื่อง": {
   "en": "Device inspection report",
   "zh": "设备验收单"
+ },
+ "ใบตรวจรับและบันทึกสภาพเครื่อง": {
+  "en": "Device Receiving & Inspection Report",
+  "zh": "设备接收与检验报告"
  },
  "ใบราคาของ": {
   "en": "Price list of",
@@ -6543,6 +6667,10 @@
   "en": "Repair item not found",
   "zh": "未找到维修项目"
  },
+ "ไม่พบรายการเพิ่มเติม": {
+  "en": "Nothing further found",
+  "zh": "未发现其他问题"
+ },
  "ไม่พบรายชื่อ QC": {
   "en": "QC not found",
   "zh": "未找到 QC"
@@ -6674,6 +6802,10 @@
  "ไม่มีงานที่ปิดแล้วตามเงื่อนไขนี้": {
   "en": "No closed jobs match these conditions",
   "zh": "没有符合条件的已结案工单"
+ },
+ "ไม่มีภาพถ่าย": {
+  "en": "No photos",
+  "zh": "无照片"
  },
  "ไม่มีราคา": {
   "en": "No price",

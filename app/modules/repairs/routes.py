@@ -557,7 +557,8 @@ def intake_report_preview():
     page = paginate_list(repairs)
     return render_template("repairs/intake_report_preview.html", ids=[r.id for r in repairs], pagination=page,
                            first=(page.page - 1) * page.per_page + 1, devices=intake_report.devices(page.items),
-                           customer=repairs[0].customer, title=intake_report.lot_title(repairs),
+                           customer=repairs[0].customer, info=intake_report.doc_info(repairs), repairs=repairs,
+                           order={r.id: i for i, r in enumerate(repairs, 1)},
                            company=issuers.for_document(None), form=FlaskForm(),
                            args=intake_report.Selection.from_args(request.args).to_args())
 

@@ -1,16 +1,75 @@
 from __future__ import annotations
 
+import re
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from flask_wtf import FlaskForm
 
-from app.core.exceptions import ServiceError
+from app.core.db import atomic
+from app.core.exceptions import ServiceError, ValidationError
 from app.core.pagination import paginate_list
 from app.core.rbac import can, require_permission
 from app.modules.master_data import services
 
 bp = Blueprint("master_data", __name__, url_prefix="/master-data", template_folder="templates")
+
+
+PER_PAGE = 25  # ข้อมูลหลัก: เห็นได้เยอะต่อหน้า
+
+
+def _editing() -> bool:
+    """โหมดแก้ไขทั้งหน้า (?edit=1) — เฉพาะคนที่มีสิทธิ์แก้"""
+    return request.args.get("edit") == "1" and can("master_data", "edit")
+
+
+def _typed(prefix: str = "") -> dict[int, dict[str, str]]:
+    """ช่องในฟอร์มแก้ไขทั้งหน้า: <prefix>name_<id> / active_<id> / fault_<id> → {id: {name, active, fault}}"""
+    out: dict[int, dict[str, str]] = {}
+    for key, value in request.form.items():
+        hit = re.fullmatch(re.escape(prefix) + r"(name|active|fault)_(\d{1,18})", key)
+        if hit:
+            out.setdefault(int(hit[2]), {})[hit[1]] = value
+    return out
+
+
+def _save_rows(items: list, typed: dict, update) -> int:
+    """บันทึกแถวที่เปลี่ยน (ชื่อ / ใช้งาน) — ผิดแถวเดียว = ไม่บันทึกเลย (เรียกภายใน atomic)"""
+    n = 0
+    for item in items:
+        row = typed.get(item.id)
+        if not row:
+            continue
+        label = item.name  # อ่านไว้ก่อน — บันทึกพังแล้ว object หมดอายุ อ่านซ้ำไม่ได้
+        name = row.get("name", label)
+        active = row.get("active", "1" if item.is_active else "0") == "1"
+        if " ".join(name.split()) == label and active == item.is_active:
+            continue
+        try:
+            update(item.id, name, active)
+        except ServiceError as e:
+            raise ValidationError(f"{label}: {e.message}") from e
+        n += 1
+    return n
+
+
+def _view_url(**extra) -> str:
+    """หน้าเดิม (ตัวกรอง / เลขหน้าเดิม) แบบดูอย่างเดียว"""
+    args = {k: v for k, v in request.args.items() if k != "edit"} | extra
+    return url_for(request.endpoint.removesuffix("_save"), **(request.view_args or {}), **args)
+
+
+def _save_url() -> str:
+    """ปุ่มบันทึกทั้งหมด → /save ของหน้านี้ (ตัวกรอง / เลขหน้าเดิมไปด้วย)"""
+    return url_for(request.endpoint.removesuffix("_save") + "_save", **(request.view_args or {}), **request.args)
+
+
+def _saved(n: int) -> None:
+    flash(f"บันทึกแล้ว {n} รายการ" if n else "ไม่มีรายการที่เปลี่ยน", "success")
+
+
+def _bad_form() -> None:
+    flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
 
 
 def _list_filters() -> dict:
@@ -26,14 +85,37 @@ def _filtered(items: list, filters: dict) -> list:
 
 
 @bp.get("")
+@bp.route("/save", methods=["GET", "POST"], endpoint="index_save")
 @require_permission("master_data", "view")
 def index():
+    """ยี่ห้อ + รุ่น: ตารางดูอย่างเดียว → ดินสอแก้ไขทั้งหน้า → บันทึกทีเดียว"""
+    if request.method == "GET" and request.endpoint.endswith("_save"):  # ลิงก์ในหน้าที่บันทึกไม่ผ่าน
+        return redirect(_view_url(edit=1))
     brands = services.brands()
     brand_id = request.args.get("brand_id", type=int) or (brands[0].id if brands else None)
     filters = _list_filters()
-    pagination = paginate_list(_filtered(services.models(brand_id) if brand_id else [], filters))
+    pagination = paginate_list(_filtered(services.models(brand_id) if brand_id else [], filters), per_page=PER_PAGE)
+    form, typed, typed_brands = FlaskForm(), {}, {}
+    if request.method == "POST":
+        if not can("master_data", "edit"):
+            abort(403)
+        typed, typed_brands = _typed(), _typed("b_")
+        if form.validate_on_submit():
+            try:
+                with atomic():
+                    n = _save_rows(brands, typed_brands, services.update_brand)
+                    n += _save_rows(pagination.items, typed, services.update_model)
+                _saved(n)
+                return redirect(_view_url())
+            except ServiceError as e:
+                flash(e.message, "danger")
+        else:
+            _bad_form()
+    brand = next((b for b in brands if b.id == brand_id), None)
     return render_template("master_data/index.html", brands=brands, pagination=pagination, brand_id=brand_id,
-                           filters=filters, form=FlaskForm())
+                           brand_name=brand.name if brand else None, filters=filters, form=form,
+                           editing=_editing() or bool(typed or typed_brands), typed=typed,
+                           typed_brands=typed_brands, save_url=_save_url(), view_url=_view_url())
 
 
 def _run(action, success: str, brand_id: int | None = None):
@@ -86,12 +168,52 @@ NAMED_TITLES = {"shop": "ร้านซ่อม", "fault": "รายการ
 
 
 @bp.get("/<any(shop, fault, condition, qc, closer):kind>")
+@bp.route("/<any(shop, fault, condition, qc, closer):kind>/save", methods=["GET", "POST"], endpoint="named_index_save")
 @require_permission("master_data", "view")
 def named_index(kind: str):
+    if request.method == "GET" and request.endpoint.endswith("_save"):  # ลิงก์ในหน้าที่บันทึกไม่ผ่าน
+        return redirect(_view_url(edit=1))
     faults = services.named_list("fault", active_only=True) if kind == "condition" else []
     filters = _list_filters()
+    pagination = paginate_list(_filtered(services.named_list(kind), filters), per_page=PER_PAGE)
+    form, typed = FlaskForm(), {}
+    if request.method == "POST":
+        if not can("master_data", "edit"):
+            abort(403)
+        typed = _typed()
+        if form.validate_on_submit():
+            try:
+                with atomic():
+                    n = _save_rows(pagination.items, typed,
+                                   lambda i, name, active: services.update_named(kind, i, name, active))
+                    if kind == "condition":
+                        n += _save_faults(pagination.items, typed)
+                _saved(n)
+                return redirect(_view_url())
+            except ServiceError as e:
+                flash(e.message, "danger")
+        else:
+            _bad_form()
     return render_template("master_data/named.html", kind=kind, title=NAMED_TITLES[kind], filters=filters,
-                           pagination=paginate_list(_filtered(services.named_list(kind), filters)), form=FlaskForm(), faults=faults)
+                           pagination=pagination, form=form, faults=faults, editing=_editing() or bool(typed), typed=typed,
+                           save_url=_save_url(), view_url=_view_url())
+
+
+def _save_faults(items: list, typed: dict) -> int:
+    """อาการ → รายการซ่อมที่ใช้คิดราคา (เฉพาะแถวที่เปลี่ยน)"""
+    n = 0
+    for item in items:
+        raw = typed.get(item.id, {}).get("fault")
+        if raw is None:
+            continue
+        fault_id, label = (int(raw) if raw.isdigit() else None), item.name
+        if fault_id != item.fault_type_id:
+            try:
+                services.set_condition_fault(item.id, fault_id)
+            except ServiceError as e:
+                raise ValidationError(f"{label}: {e.message}") from e
+            n += 1
+    return n
 
 
 def _run_named(action, success: str, kind: str):
@@ -164,9 +286,34 @@ def prices():
 
 # ---------------------------------------------------------------- สถานะงานซ่อม
 @bp.get("/statuses")
+@bp.route("/statuses/save", methods=["GET", "POST"], endpoint="statuses_save")
 @require_permission("master_data", "view")
 def statuses():
-    return render_template("master_data/statuses.html", statuses=services.statuses(), form=FlaskForm())
+    """เปิด/ปิดสถานะหลายรายการแล้วบันทึกทีเดียว (เปิดก่อน แล้วค่อยปิด — กันกฎ "ต้องเหลือสถานะปิดงานอย่างน้อย 1")"""
+    if request.method == "GET" and request.endpoint.endswith("_save"):  # ลิงก์ในหน้าที่บันทึกไม่ผ่าน
+        return redirect(_view_url(edit=1))
+    rows = services.statuses()
+    pagination = paginate_list(rows, per_page=PER_PAGE)
+    form, typed = FlaskForm(), {}
+    if request.method == "POST":
+        if not can("master_data", "edit"):
+            abort(403)
+        typed = _typed()
+        if form.validate_on_submit():
+            wanted = {s.id: typed[s.id]["active"] == "1" for s in pagination.items
+                      if "active" in typed.get(s.id, {}) and (typed[s.id]["active"] == "1") != s.is_active}
+            try:
+                with atomic():
+                    for sid in sorted(wanted, key=lambda k: not wanted[k]):
+                        services.set_status_active(sid, wanted[sid], current_user.id)
+                _saved(len(wanted))
+                return redirect(_view_url())
+            except ServiceError as e:
+                flash(e.message, "danger")
+        else:
+            _bad_form()
+    return render_template("master_data/statuses.html", statuses=rows, pagination=pagination, form=form,
+                           editing=_editing() or bool(typed), typed=typed, save_url=_save_url(), view_url=_view_url())
 
 
 def _run_status(action, success: str):
@@ -228,14 +375,17 @@ def price_list():
             try:
                 n = services.save_price_table(typed, current_user.id, company.id)
                 flash(f"บันทึกราคาแล้ว ({n} ช่องที่เปลี่ยน)" if n else "ไม่มีราคาที่เปลี่ยน", "success")
-                return redirect(url_for("master_data.price_list", customer_id=company.id, brand_id=brand_id))
+                return redirect(url_for("master_data.price_list", customer_id=company.id, brand_id=brand_id,
+                                        page=request.args.get("page", type=int)))
             except ServiceError as e:
                 flash(e.message, "danger")
         else:
             flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
     models = list(reversed(services.models(brand_id, active_only=True))) if brand_id else []
+    faults = paginate_list(services.named_list("fault", active_only=True), per_page=PER_PAGE)
+    editing = (request.args.get("edit") == "1" or bool(typed)) and can("price_list", "edit")
     return render_template("master_data/price_list.html", brands=brands, brand_id=brand_id, models=models,
-                           faults=services.named_list("fault", active_only=True),
+                           faults=faults.items, pagination=faults, editing=editing,
                            matrix=services.price_matrix(company.id if company else None), typed=typed,
                            company=company, companies=companies, form=form)
 

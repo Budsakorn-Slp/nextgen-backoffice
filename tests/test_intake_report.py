@@ -152,7 +152,7 @@ def test_preview_before_link_or_pdf(app, client, two):  # noqa: F811
     page = client.get(f"{PAGE}?q=iPhone").get_data(as_text=True)
     assert f'action="{PAGE}/preview"' in page and f"{PAGE}.pdf" not in page  # ต้องผ่านหน้าตัวอย่างก่อน
     page = client.get(f"{PAGE}/preview?q=iPhone&ids={a}&ids={b}").get_data(as_text=True)
-    assert page.count('class="rp-device"') == 2 and f"/repairs/{a}/attachments/{photo}?thumb=1" in page
+    assert page.count('class="rp-device rd-device"') == 2 and f"/repairs/{a}/attachments/{photo}?thumb=1" in page
     assert f'action="{PAGE}/link?q=iPhone"' in page and f'action="{PAGE}.pdf?q=iPhone"' in page
     assert "98765" not in page and "98,765" not in page
     with app.app_context():
@@ -193,3 +193,34 @@ def test_photo_uploads_at_once_and_x_removes_it(app, client, two):  # noqa: F811
     boss = app.test_client()
     login(boss, "root")
     assert f"attachments/{theirs}?thumb=1" in boss.get(f"{PAGE}/preview?ids={jid}").get_data(as_text=True)
+
+
+def test_doc_info_lot_number():
+    from types import SimpleNamespace as NS
+    from unittest.mock import patch
+    for ref, no in (("ส่งซ่อม YB ล็อต 70", "70"), ("Lot 12/", "12"), ("ล็อตพิเศษ", None), (None, None)):
+        with patch.object(ir, "lot_title", return_value=ref):
+            info = ir.doc_info([NS(received_at=None)])
+        assert (info.lot_ref, info.lot_no, info.first, info.total) == (ref, no, None, 1)
+
+
+def test_report_looks_like_a_document(app, client, two):  # noqa: F811
+    with app.app_context():
+        mine = db.session.get(Repair, two["jobs"][0]).customer_id
+        jobs = [j for j in two["jobs"] if db.session.get(Repair, j).customer_id == mine]
+        assert len(jobs) >= 2
+        link = ir.create_link(jobs, two["user"])
+        url = f"/s/{ir.token(link)}"
+        codes = [db.session.get(Repair, x).repair_code for x in jobs]
+    n = len(jobs)
+    page = client.get(url).get_data(as_text=True)
+    for text in ("ใบตรวจรับและบันทึกสภาพเครื่อง", "DEVICE RECEIVING", "ผู้ส่ง", "วันที่รับเครื่อง", "จำนวนเครื่องที่รับ",
+                 "ข้อมูลที่ได้รับแจ้งจากผู้ส่ง", "ผลการตรวจสอบจากร้าน", "ภาพถ่ายประกอบการตรวจรับ", "ผู้ตรวจรับ", "ผู้รับทราบ",
+                 "data-rd-print", "js/report_view.js", f"รายการเครื่อง ({n})"):
+        assert text in page, text
+    assert page.count('class="rp-device rd-device"') == n and f'id="d-{n}"' in page and f"01 / {n:02d}" in page
+    assert all(c in page for c in codes) and 'style="' not in page
+    found = client.get(f"{url}?q={codes[-1]}").get_data(as_text=True)  # ค้นหาแล้วเลขลำดับยังเป็นของเอกสารเดิม
+    assert f'id="d-{n}"' in found and f"{n:02d} / {n:02d}" in found and 'id="d-1"' not in found
+    pdf = client.get(f"{url}/pdf")
+    assert pdf.status_code == 200 and pdf.data.startswith(b"%PDF")

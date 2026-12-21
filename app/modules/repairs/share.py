@@ -34,10 +34,11 @@ def view(token: str):
         return _gone()
     everyone = intake_report.link_repairs(link)
     q = request.args.get("q", "")[:100]
-    page = paginate_list(intake_report.search(everyone, q))
+    found = intake_report.search(everyone, q)
+    page = paginate_list(found)
     html = render_template("repairs/share.html", link=link, token=token, q=q, total=len(everyone), pagination=page,
                            first=(page.page - 1) * page.per_page + 1, devices=intake_report.devices(page.items),
-                           company=issuers.for_document(None))
+                           found=found, order={r.id: i for i, r in enumerate(everyone, 1)}, info=intake_report.doc_info(everyone), company=issuers.for_document(None))
     if not current_user.is_authenticated and "page" not in request.args and not q:  # นับเฉพาะคนนอกที่เปิดลิงก์
         intake_report.viewed(link)
     return html

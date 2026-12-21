@@ -1,54 +1,51 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header %}
+{% from "_macros.html" import page_header, pager %}
+{% from "master_data/_macros.html" import edited, edit_bar, active_badge %}
 {% block title %}{{ _('สถานะงานซ่อม') }}{% endblock %}
 {% block content %}
 {{ page_header(_('ข้อมูลหลัก'), _('เปิดหรือปิดสถานะที่ให้เลือกใช้ในงานซ่อม · งานที่อยู่ในสถานะที่ปิดไปแล้วไม่เปลี่ยน')) }}
 {% include "master_data/_tabs.html" %}
-{% from "master_data/_macros.html" import edited %}
-{% set logs = last_edits('repair_status', statuses) %}
-{% set editable = can('master_data', 'edit') %}
-<div class="row g-3">
-<div class="col-lg-7">
-<div class="card">
-  <div class="list-group list-group-flush">
-    {% for s in statuses %}
-      <div class="list-group-item bg-transparent d-flex align-items-center gap-3">
-        <div class="flex-grow-1">
-          <span class="badge status-{{ s.color }} {{ 'opacity-50' if not s.is_active }}">{{ _(s.name) }}</span>
-          <span class="small text-secondary ms-1">{{ s.code }}{% if s.is_closed %} · {{ _('ปิดงาน') }}{% endif %}{% if s.is_initial %} · {{ _('เริ่มต้น') }}{% endif %}</span>
-          {{ edited(logs.get(s.id)) }}
-        </div>
-        {% if s.is_initial %}
-        <span class="small text-secondary"><i class="bi bi-lock"></i> {{ _('ใช้งานเสมอ') }}</span>
-        {% else %}
-        <form method="post" action="{{ url_for('master_data.status_update', status_id=s.id) }}" data-autosubmit>
-          {{ form.hidden_tag() }}
-          <div class="form-check form-switch form-check-reverse mb-0 text-nowrap">
-            <input class="form-check-input" type="checkbox" role="switch" id="st-{{ s.id }}" name="is_active" value="1" autocomplete="off"
-                   {{ 'checked' if s.is_active }} {{ 'disabled' if not editable }} aria-label="{{ _(s.name) }}">
-            <label class="form-check-label small {{ 'text-secondary' if not s.is_active }}" for="st-{{ s.id }}">{{ _('ใช้งาน') if s.is_active else _('ปิดใช้งาน') }}</label>
-          </div>
-        </form>
-        {% endif %}
-      </div>
-    {% endfor %}
-  </div>
-</div>
-</div>
-{% if can('master_data', 'create') %}
-<div class="col-lg-5">
-<form class="card" method="post" action="{{ url_for('master_data.status_create') }}">
-  <div class="card-header">{{ _('เพิ่มสถานะ') }}</div>
-  <div class="card-body">
-    {{ form.hidden_tag() }}
-    <label class="form-label" for="new-name">{{ _('ชื่อสถานะ') }}</label>
-    <input class="form-control" id="new-name" name="name" maxlength="100" required placeholder="{{ _('เช่น รอลูกค้ารับเครื่อง') }}">
-    <div class="form-hint">{{ _('รหัส สี และลำดับ ระบบกำหนดให้อัตโนมัติ') }}</div>
-    <div class="form-check my-3"><input class="form-check-input" type="checkbox" name="is_closed" value="1" id="new-closed"><label class="form-check-label" for="new-closed">{{ _('เป็นสถานะปิดงาน') }}</label></div>
-    <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> {{ _('เพิ่มสถานะ') }}</button>
-  </div>
+{% set rows = pagination.items %}{% set logs = last_edits('repair_status', rows) %}
+
+{% if can('master_data', 'create') and not editing %}
+<form class="collapse md-add md-add-status" id="md-add" method="post" action="{{ url_for('master_data.status_create') }}">
+  {{ form.hidden_tag() }}
+  <input class="form-control" id="new-name" name="name" maxlength="100" required placeholder="{{ _('ชื่อสถานะ เช่น รอลูกค้ารับเครื่อง') }}" aria-label="{{ _('ชื่อสถานะ') }}">
+  <div class="form-check text-nowrap"><input class="form-check-input" type="checkbox" name="is_closed" value="1" id="new-closed"><label class="form-check-label" for="new-closed">{{ _('เป็นสถานะปิดงาน') }}</label></div>
+  <button class="btn btn-primary text-nowrap" type="submit"><i class="bi bi-plus-lg"></i> {{ _('เพิ่มสถานะ') }}</button>
+  <div class="form-hint w-100">{{ _('รหัส สี และลำดับ ระบบกำหนดให้อัตโนมัติ') }}</div>
 </form>
-</div>
 {% endif %}
-</div>
+
+<form class="card md-card" method="post" action="{{ save_url }}" {% if editing %}data-md-edit{% endif %}>
+  {% if editing %}{{ form.hidden_tag() }}{% endif %}
+  {{ edit_bar(editing, can('master_data', 'edit'), _('สถานะงานซ่อม'), pagination.total, 'md-add' if can('master_data', 'create') else None, _('เพิ่มสถานะ'), cancel_url=view_url) }}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 md-table">
+      <thead><tr><th class="md-no">#</th><th>{{ _('สถานะ') }}</th><th>{{ _('รหัส') }}</th><th>{{ _('ประเภท') }}</th>
+        <th class="md-col-state">{{ _('การใช้งาน') }}</th><th class="md-col-log">{{ _('แก้ล่าสุด') }}</th></tr></thead>
+      <tbody>
+      {% for s in rows %}
+        <tr data-md-row>
+          <td class="md-no">{{ (pagination.page - 1) * pagination.per_page + loop.index }}</td>
+          <td><span class="badge status-{{ s.color }} {{ 'opacity-50' if not s.is_active }}">{{ _(s.name) }}</span></td>
+          <td class="small text-secondary">{{ s.code }}</td>
+          <td class="small">{{ _('ปิดงาน') if s.is_closed else _('ระหว่างงาน') }}{% if s.is_initial %} · {{ _('เริ่มต้น') }}{% endif %}</td>
+          <td class="md-col-state">
+            {% if s.is_initial %}<span class="small text-secondary"><i class="bi bi-lock"></i> {{ _('ใช้งานเสมอ') }}</span>
+            {% elif editing %}{% set on = typed.get(s.id, {}).get('active', '1' if s.is_active else '0') == '1' %}
+            <select class="form-select form-select-sm md-input" name="active_{{ s.id }}" data-saved="{{ '1' if s.is_active else '0' }}" aria-label="{{ _(s.name) }}">
+              <option value="1" {{ 'selected' if on }}>{{ _('ใช้งาน') }}</option><option value="0" {{ 'selected' if not on }}>{{ _('ปิดใช้งาน') }}</option>
+            </select>
+            {% else %}{{ active_badge(s.is_active) }}{% endif %}
+          </td>
+          <td class="md-col-log">{{ edited(logs.get(s.id)) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer">{{ pager(pagination) }}</div>
+</form>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/md_edit.js') }}"></script>{% endblock %}

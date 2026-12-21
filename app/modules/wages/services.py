@@ -181,19 +181,84 @@ def months(today: date, count: int = 24) -> list[date]:
     return out
 
 
-def _closed_in(month: date) -> list:
+def month_end(month: date) -> date:
+    return (month + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+
+
+DAY, MONTH, RANGE = "day", "month", "range"
+MAX_DAYS = 366  # เลือกวันเองได้ไม่เกิน 1 ปี
+
+
+@dataclass
+class Period:
+    """ช่วงวันที่ปิดงานที่ใช้คิดรายได้: รายวัน / รายเดือน / เลือกวันเอง"""
+    kind: str
+    start: date
+    end: date
+
+    @property
+    def args(self) -> dict[str, str]:
+        """query string ของช่วงนี้ (ใช้ต่อท้ายลิงก์ไปหน้าช่างแต่ละคน)"""
+        if self.kind == DAY:
+            return {"period": DAY, "day": self.start.isoformat()}
+        if self.kind == RANGE:
+            return {"period": RANGE, "date_from": self.start.isoformat(), "date_to": self.end.isoformat()}
+        return {"month": self.start.strftime("%Y-%m")}
+
+    def shift(self, step: int, today: date) -> dict[str, str] | None:
+        """ลิงก์ วัน/เดือน ก่อนหน้า (-1) หรือถัดไป (+1) — ไม่ไปอนาคต และไม่เกินรายการเดือนที่เลือกได้"""
+        if self.kind == DAY:
+            day = self.start + timedelta(days=step)
+            return None if day > today or day < months(today)[-1] else Period(DAY, day, day).args
+        if self.kind == MONTH:
+            month = (self.start - timedelta(days=1)).replace(day=1) if step < 0 else month_end(self.start) + timedelta(days=1)
+            return None if month > today or month < months(today)[-1] else Period(MONTH, month, month_end(month)).args
+        return None
+
+
+def _day(text: str | None) -> date | None:
+    try:
+        return date.fromisoformat((text or "").strip())
+    except ValueError:
+        return None
+
+
+def parse_period(args, today: date) -> Period:
+    """อ่านช่วงจาก query string — ค่าผิดรูปแบบ / อนาคต ถอยกลับเป็นค่าที่ใช้ได้ (ไม่ขึ้นเออเร่อ)
+
+    period=day&day=2026-12-21 · month=2026-12 (ค่าเริ่มต้น) · period=range&date_from=…&date_to=…
+    """
+    kind = args.get("period")
+    oldest = months(today)[-1]
+    if kind == DAY:
+        day = _day(args.get("day"))
+        day = day if day and oldest <= day <= today else today
+        return Period(DAY, day, day)
+    if kind == RANGE:
+        lo, hi = _day(args.get("date_from")), _day(args.get("date_to"))
+        hi = min(hi or today, today)
+        lo = lo or hi.replace(day=1)
+        if lo > hi:
+            lo, hi = hi, lo
+        lo = max(lo, oldest, hi - timedelta(days=MAX_DAYS - 1))
+        return Period(RANGE, lo, hi)
+    month = parse_month(args.get("month"), today)
+    return Period(MONTH, month, month_end(month))
+
+
+def _closed_in(start: date, end: date | None = None) -> list:
     from app.modules.repairs.filters import utc_bounds
 
-    end = (month + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-    lo, hi = utc_bounds(month, end)
+    lo, hi = utc_bounds(start, end or month_end(start))
     return [Repair.is_active.is_(True), Repair.closed_at >= lo, Repair.closed_at < hi]
 
 
-def income(month: date, closer_id: int | None = None) -> list[Person]:
-    """รายได้ของช่างในเดือน (นับจากวันที่ปิดงาน) รายได้มากก่อน — รวมช่างที่ใช้งานอยู่แต่ยังไม่มีงาน"""
+def income(start: date, closer_id: int | None = None, end: date | None = None) -> list[Person]:
+    """รายได้ของช่างที่ปิดงานในช่วง start–end (ไม่ใส่ end = ทั้งเดือนของ start) รายได้มากก่อน
+    — รวมช่างที่ใช้งานอยู่แต่ยังไม่มีงาน"""
     from app.modules.repairs.export import final_price
 
-    stmt = (select(RepairWage, Repair).join(Repair, Repair.id == RepairWage.repair_id).where(*_closed_in(month))
+    stmt = (select(RepairWage, Repair).join(Repair, Repair.id == RepairWage.repair_id).where(*_closed_in(start, end))
             .order_by(Repair.closed_at.desc(), Repair.id.desc(), RepairWage.id))
     if closer_id is None:
         people = {c.id: Person(c) for c in named_list("closer", active_only=True)}
@@ -217,8 +282,8 @@ def income(month: date, closer_id: int | None = None) -> list[Person]:
     return sorted(people.values(), key=lambda p: (-p.amount, -len(p.jobs), p.closer.sort_order))
 
 
-def unassigned(month: date) -> int:
-    """งานที่ปิดสำเร็จในเดือนแต่ไม่ได้เลือกคนปิดงาน → ไม่มีใครได้ค่าแรง"""
+def unassigned(start: date, end: date | None = None) -> int:
+    """งานที่ปิดสำเร็จในช่วงแต่ไม่ได้เลือกคนปิดงาน → ไม่มีใครได้ค่าแรง"""
     return db.session.execute(
         select(func.count(Repair.id)).join(RepairStatus, RepairStatus.id == Repair.status_id)
-        .where(*_closed_in(month), Repair.closer_id.is_(None), RepairStatus.code != UNPAID_STATUS)).scalar() or 0
+        .where(*_closed_in(start, end), Repair.closer_id.is_(None), RepairStatus.code != UNPAID_STATUS)).scalar() or 0

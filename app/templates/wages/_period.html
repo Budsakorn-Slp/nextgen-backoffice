@@ -1,0 +1,36 @@
+{% macro step(url, side, label) %}{% if url %}<a class="btn btn-outline-secondary" href="{{ url }}" aria-label="{{ label }}" title="{{ label }}"><i class="bi bi-chevron-{{ side }}"></i></a>{% else %}<span class="btn btn-outline-secondary disabled" aria-hidden="true"><i class="bi bi-chevron-{{ side }}"></i></span>{% endif %}{% endmacro %}
+{# ตัวกรองช่วงวันที่ปิดงาน: รายวัน / รายเดือน / เลือกวันเอง — สลับแบบแล้วส่งฟอร์มทันที (ค่าของแบบอื่นซ่อนไว้ ใช้เป็นค่าเริ่มต้นตอนสลับ) #}
+{% set last = [period.end, today] | min %}
+<form method="get" class="card wage-period mb-3">
+  <div class="btn-group" role="group" aria-label="{{ _('ช่วงเวลา') }}">
+    {% for key, label in [('day', 'รายวัน'), ('month', 'รายเดือน'), ('range', 'เลือกวันเอง')] %}
+    <input type="radio" class="btn-check" name="period" id="period-{{ key }}" value="{{ key }}" autocomplete="off" data-autosubmit {{ 'checked' if period.kind == key }}>
+    <label class="btn btn-outline-primary" for="period-{{ key }}">{{ _(label) }}</label>
+    {% endfor %}
+  </div>
+
+  <div class="wage-pick" {{ 'hidden' if period.kind != 'day' }}>
+    {{ step(prev_url, 'left', _('วันก่อนหน้า')) if period.kind == 'day' }}
+    <input class="form-control" type="date" name="day" value="{{ last.isoformat() }}" min="{{ oldest.isoformat() }}" max="{{ today.isoformat() }}"
+           aria-label="{{ _('วันที่ปิดงาน') }}" data-autosubmit>
+    {{ step(next_url, 'right', _('วันถัดไป')) if period.kind == 'day' }}
+  </div>
+
+  <div class="wage-pick" {{ 'hidden' if period.kind != 'month' }}>
+    {{ step(prev_url, 'left', _('เดือนก่อนหน้า')) if period.kind == 'month' }}
+    <select class="form-select" name="month" aria-label="{{ _('เดือนที่ปิดงาน') }}" data-autosubmit>
+      {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {% if m == period.start.replace(day=1) %}selected{% endif %}>{{ (m | thai_date)[3:] }}</option>{% endfor %}
+    </select>
+    {{ step(next_url, 'right', _('เดือนถัดไป')) if period.kind == 'month' }}
+  </div>
+
+  <div class="wage-pick" {{ 'hidden' if period.kind != 'range' }}>
+    <input class="form-control" type="date" name="date_from" value="{{ period.start.isoformat() }}" min="{{ oldest.isoformat() }}" max="{{ today.isoformat() }}" aria-label="{{ _('ตั้งแต่') }}">
+    <span class="text-secondary">{{ _('ถึง') }}</span>
+    <input class="form-control" type="date" name="date_to" value="{{ last.isoformat() }}" min="{{ oldest.isoformat() }}" max="{{ today.isoformat() }}" aria-label="{{ _('ถึง') }}">
+    <button class="btn btn-primary" type="submit">{{ _('ใช้') }}</button>
+  </div>
+
+  <div class="wage-span small text-secondary">{{ _('ปิดงาน') }}
+    <b>{% if period.start == last %}{{ period.start | thai_date }}{% else %}{{ period.start | thai_date }} – {{ last | thai_date }}{% endif %}</b></div>
+</form>

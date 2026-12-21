@@ -1,30 +1,88 @@
-{# 1 เครื่องในใบตรวจรับ: กรอบฟ้า = ที่บริษัทแจ้ง · กรอบล่าง = ที่ร้านตรวจ (ไม่มีข้อมูล = -) · media_url(attachment_id, thumb) #}
-{% macro report_device(n, d, media_url) %}
+{# ใบตรวจรับและบันทึกสภาพเครื่อง (หน้าเว็บ + พิมพ์ A4) — ข้อมูลต้นฉบับจากผู้ส่ง แยกจากที่ร้านตรวจพบ · ไม่มีข้อมูล = - #}
+
+{# หัวเอกสาร: บริษัท ชื่อเอกสาร เลขล็อต · ผู้ส่ง วันที่รับ รายการอ้างอิง จำนวนเครื่อง #}
+{% macro report_head(company, customer, info) %}
+<header class="rd-head">
+  <div class="rd-head-top">
+    <div class="min-w-0">
+      <div class="rd-company">{{ company.name }}</div>
+      <h1 class="rd-title">{{ _('ใบตรวจรับและบันทึกสภาพเครื่อง') }}</h1>
+      <div class="rd-title-en">DEVICE RECEIVING &amp; INSPECTION REPORT</div>
+    </div>
+    {% if info.lot_no %}<div class="rd-lot"><span>{{ _('ล็อตที่') }}</span><b>{{ info.lot_no }}</b></div>{% endif %}
+  </div>
+  <dl class="rd-meta">
+    <div><dt>{{ _('ผู้ส่ง') }} / Supplier</dt><dd>{{ customer.full_name }}</dd></div>
+    <div><dt>{{ _('วันที่รับเครื่อง') }}</dt><dd>{% if not info.first %}-{% elif info.first == info.last %}{{ info.first | thai_date }}{% else %}{{ info.first | thai_date }} – {{ info.last | thai_date }}{% endif %}</dd></div>
+    <div><dt>{{ _('รายการอ้างอิง') }}</dt><dd>{{ info.lot_ref or '-' }}</dd></div>
+    <div><dt>{{ _('จำนวนเครื่องที่รับ') }}</dt><dd>{{ info.total }} {{ _('เครื่อง') }}</dd></div>
+  </dl>
+</header>
+{% endmacro %}
+
+{% macro _name(dev) %}{{ [dev.model_name, dev.capacity, dev.color] | select | join(' ') }}{% endmacro %}
+
+{# รายการเครื่องด้านซ้าย — order = {repair_id: ลำดับในเอกสาร} · page_url(เลขหน้า) พาไปหน้าที่มีเครื่องนั้น #}
+{% macro report_index(repairs, order, per_page, page, page_url) %}
+<nav class="rd-index" aria-label="{{ _('รายการเครื่อง') }}">
+  <div class="rd-index-h">{{ _('รายการเครื่อง') }} ({{ repairs | length }})</div>
+  <ol>
+    {% for r in repairs %}{% set p = (loop.index0 // per_page) + 1 %}{% set n = order[r.id] %}
+    <li><a href="{{ '' if p == page else page_url(p) }}#d-{{ n }}" data-rd-link="d-{{ n }}">
+      <b>{{ '%02d' % n }} {{ r.device.model_name }}</b><span>{{ r.repair_code }}</span></a></li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endmacro %}
+
+{# 1 เครื่อง: n = ลำดับในเอกสาร, total = จำนวนเครื่องทั้งหมด · media_url(attachment_id, thumb) #}
+{% macro report_device(n, total, d, media_url) %}
 {% set dev = d.repair.device %}
-<article class="rp-device">
-  <header class="rp-head">
-    <span class="rp-no">{{ n }}</span>
-    <div class="min-w-0"><h2 class="rp-title">{{ dev.model_name }} <span class="fw-normal text-secondary">{{ [dev.capacity, dev.color] | select | join(' · ') }}</span></h2>
-      <div class="small text-secondary rp-ids">{% if dev.serial_number %}SN {{ dev.serial_number }} · {% endif %}{% if dev.imei1 %}IMEI {{ dev.imei1 }} · {% endif %}{{ d.repair.repair_code }}</div></div>
-  </header>
-  <section class="blue-block rp-box">
-    <h3 class="rp-h">{{ _('ข้อมูลที่แจ้งมา') }}<span>{{ _('รับเครื่อง') }} {{ d.repair.received_at | thai_date }}</span></h3>
-    <dl class="rp-dl"><dt>{{ _('อาการ') }}</dt><dd>{{ d.symptom or '-' }}</dd>
-      <dt>{{ _('หมายเหตุ') }}</dt><dd>{{ d.told_note or '-' }}</dd></dl>
+<article class="rp-device rd-device" id="d-{{ n }}">
+  <div class="rd-bar"><h2>{{ _('รายการที่') }} {{ '%02d' % n }} — {{ _name(dev) }}</h2><span>{{ '%02d' % n }} / {{ '%02d' % total }}</span></div>
+  <dl class="rd-ids">
+    <div><dt>{{ _('รหัสอ้างอิงเครื่อง') }}</dt><dd>{{ d.repair.repair_code }}</dd></div>
+    {% if dev.serial_number %}<div><dt>SN</dt><dd>{{ dev.serial_number }}</dd></div>{% endif %}
+    {% if dev.imei1 %}<div><dt>IMEI</dt><dd>{{ dev.imei1 }}</dd></div>{% endif %}
+  </dl>
+
+  <section class="rd-sec">
+    <h3 class="rd-h"><span>01</span> {{ _('ข้อมูลที่ได้รับแจ้งจากผู้ส่ง') }}</h3>
+    <dl class="rd-rows">
+      <div><dt>{{ _('อาการที่แจ้ง') }}</dt><dd>{{ d.symptom or '-' }}</dd></div>
+      <div><dt>{{ _('หมายเหตุ') }}</dt><dd>{{ d.told_note or '-' }}</dd></div>
+    </dl>
   </section>
-  <section class="rp-box rp-found">
-    <h3 class="rp-h">{{ _('ร้านตรวจเช็กอีกครั้ง') }}</h3>
-    <dl class="rp-dl"><dt>{{ _('อาการที่ตรวจพบ') }}</dt><dd>{% for x in d.found %}{{ _(x) }}{{ '\n' if not loop.last }}{% else %}-{% endfor %}</dd>
-      <dt>{{ _('หมายเหตุ') }}</dt><dd>{{ d.notes | join('\n') or '-' }}</dd>
-      <dt>{{ _('รูปภาพและวิดีโอ') }}</dt><dd>{% if d.media %}{{ d.media | length }} {{ _('ไฟล์') }}{% else %}-{% endif %}</dd></dl>
+
+  <section class="rd-sec">
+    <h3 class="rd-h"><span>02</span> {{ _('ผลการตรวจสอบจากร้าน') }}</h3>
+    {% if d.found %}
+    <ol class="rd-found">{% for x in d.found %}<li><span>{{ '%02d' % loop.index }}</span>{{ _(x) }}</li>{% endfor %}</ol>
+    {% else %}<p class="rd-none">{{ _('ไม่พบรายการเพิ่มเติม') }}</p>{% endif %}
+    <div class="rd-note"><div>{{ _('หมายเหตุเพิ่มเติมจากผู้ตรวจสอบ') }}</div><p>{{ d.notes | join('\n') or '-' }}</p></div>
+  </section>
+
+  <section class="rd-sec">
+    <h3 class="rd-h"><span>03</span> {{ _('ภาพถ่ายประกอบการตรวจรับ') }}<small>{{ d.media | length }} {{ _('ไฟล์') }}</small></h3>
     {% if d.media %}
-    <div class="rp-media">
+    <div class="rd-photos">
       {% for m in d.media %}
-      {% if m.is_video %}<video class="thumb thumb-video" controls preload="none" playsinline src="{{ media_url(m.id, False) }}" aria-label="{{ _('วิดีโองานซ่อม') }} {{ loop.index }}"></video>
-      {% else %}<a href="{{ media_url(m.id, False) }}" target="_blank" rel="noopener"><img class="thumb" loading="lazy" src="{{ media_url(m.id, True) }}" alt="{{ _('รูปงานซ่อม') }} {{ loop.index }}"></a>{% endif %}
+      <figure>
+        {% if m.is_video %}<video controls preload="none" playsinline src="{{ media_url(m.id, False) }}" aria-label="{{ _('วิดีโอ') }} {{ loop.index }}"></video>
+        {% else %}<a href="{{ media_url(m.id, False) }}" target="_blank" rel="noopener"><img loading="lazy" src="{{ media_url(m.id, True) }}" alt="{{ _('ภาพที่') }} {{ loop.index }}"></a>{% endif %}
+        <figcaption>{{ _('วิดีโอ') if m.is_video else _('ภาพที่') }} {{ loop.index }}</figcaption>
+      </figure>
       {% endfor %}
     </div>
-    {% endif %}
+    {% else %}<p class="rd-none">{{ _('ไม่มีภาพถ่าย') }}</p>{% endif %}
   </section>
 </article>
+{% endmacro %}
+
+{% macro report_signs() %}
+<footer class="rd-signs">
+  {% for label in ['ผู้ตรวจรับ', 'ผู้รับทราบ'] %}
+  <div><div class="rd-sign-line"></div>{{ _(label) }}<div class="rd-sign-date">{{ _('วันที่') }} ......../......../........</div></div>
+  {% endfor %}
+</footer>
 {% endmacro %}

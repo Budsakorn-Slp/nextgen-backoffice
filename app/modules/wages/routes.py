@@ -13,29 +13,37 @@ from app.modules.wages import services
 bp = Blueprint("wages", __name__, url_prefix="/wages")
 
 
-def _month():
-    return services.parse_month(request.args.get("month"), local_today())
+def _period():
+    return services.parse_period(request.args, local_today())
+
+
+def _view(period) -> dict:
+    today, here = local_today(), dict(request.view_args or {})
+    prev, nxt = period.shift(-1, today), period.shift(1, today)
+    return {"period": period, "months": services.months(today), "today": today, "oldest": services.months(today)[-1],
+            "prev_url": prev and url_for(request.endpoint, **here, **prev),
+            "next_url": nxt and url_for(request.endpoint, **here, **nxt)}
 
 
 @bp.get("")
 @require_permission("wages", "view")
 def index():
     """รายได้ช่างแต่ละคนในเดือน: ประเภทงานที่ทำ รายได้รวม และค่าซ่อมหลังหักค่าแรง"""
-    month = _month()
-    return render_template("wages/index.html", month=month, months=services.months(local_today()),
-                           people=services.income(month), unassigned=services.unassigned(month))
+    period = _period()
+    return render_template("wages/index.html", **_view(period), people=services.income(period.start, end=period.end),
+                           unassigned=services.unassigned(period.start, period.end))
 
 
 @bp.get("/<int:closer_id>")
 @require_permission("wages", "view")
 def person(closer_id: int):
     """รายได้ของช่างคนเดียว ทีละงาน"""
-    month = _month()
+    period = _period()
     try:
-        row = services.income(month, closer_id)[0]
+        row = services.income(period.start, closer_id, period.end)[0]
     except ServiceError:
         abort(404)
-    return render_template("wages/person.html", month=month, months=services.months(local_today()), p=row)
+    return render_template("wages/person.html", **_view(period), p=row)
 
 
 @bp.route("/rates", methods=["GET", "POST"])

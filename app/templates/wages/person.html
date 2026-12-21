@@ -5,9 +5,9 @@
 {% block content %}
 {% set see_price = can('repairs', 'view_price') %}
 {% call page_header(p.closer.name, _('รายได้ช่าง')) %}
-  {% include "wages/_month.html" %}
-  <a class="btn btn-outline-secondary" href="{{ url_for('wages.index', month=month.strftime('%Y-%m')) }}"><i class="bi bi-arrow-left"></i> {{ _('ช่างทุกคน') }}</a>
+  <a class="btn btn-outline-secondary" href="{{ url_for('wages.index', **period.args) }}"><i class="bi bi-arrow-left"></i> {{ _('ช่างทุกคน') }}</a>
 {% endcall %}
+{% include "wages/_period.html" %}
 
 {% if p.missing %}
 <div class="alert alert-warning">{{ _('มี {n} รายการที่ยังไม่มีค่าแรง จึงยังไม่รวมในรายได้').replace('{n}', p.missing | string) }} ·
@@ -45,7 +45,7 @@
             <td class="text-end fw-semibold" data-label="{{ _('ค่าแรง') }}">{{ baht(j.amount) }}</td>
           </tr>
         {% else %}
-          <tr><td colspan="5" class="text-center text-secondary py-5">{{ _('ยังไม่มีงานที่ปิดในเดือนนี้') }}</td></tr>
+          <tr><td colspan="5" class="text-center text-secondary py-5">{{ _('ยังไม่มีงานที่ปิดในช่วงนี้') }}</td></tr>
         {% endfor %}
         </tbody>
       </table>

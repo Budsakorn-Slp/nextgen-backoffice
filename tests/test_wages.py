@@ -176,3 +176,63 @@ def test_pages_and_rights(app, client, shop, make_user):
     login(other, "qc9")
     assert other.get("/wages").status_code == 403 and other.get("/wages/rates").status_code == 403
     assert 'href="/wages' not in other.get("/repairs").get_data(as_text=True)
+
+
+def test_parse_period():
+    from datetime import date, timedelta
+    today = date(2026, 12, 21)
+    p = ws.parse_period({}, today)
+    assert (p.kind, p.start, p.end, p.args) == ("month", date(2026, 12, 1), date(2026, 12, 31), {"month": "2026-12"})
+    p = ws.parse_period({"month": "2026-02"}, today)
+    assert (p.start, p.end) == (date(2026, 2, 1), date(2026, 2, 28))
+    p = ws.parse_period({"period": "day", "day": "2026-12-05"}, today)
+    assert (p.kind, p.start, p.end) == ("day", date(2026, 12, 5), date(2026, 12, 5))
+    assert p.args == {"period": "day", "day": "2026-12-05"}
+    for bad in ("", "x", "2026-12-22", "1999-01-01"):  # ผิดรูปแบบ / อนาคต / เก่าเกินรายการ → วันนี้
+        assert ws.parse_period({"period": "day", "day": bad}, today).start == today
+    p = ws.parse_period({"period": "range", "date_from": "2026-12-10", "date_to": "2026-12-01"}, today)
+    assert (p.kind, p.start, p.end) == ("range", date(2026, 12, 1), date(2026, 12, 10))  # สลับให้
+    p = ws.parse_period({"period": "range", "date_from": "2026-11-15", "date_to": "2027-05-01"}, today)
+    assert (p.start, p.end) == (date(2026, 11, 15), today)  # ไม่ไปอนาคต
+    p = ws.parse_period({"period": "range"}, today)
+    assert (p.start, p.end) == (date(2026, 12, 1), today)  # ไม่ใส่วัน = ต้นเดือนถึงวันนี้
+    p = ws.parse_period({"period": "range", "date_from": "2000-01-01", "date_to": "2026-12-21"}, today)
+    assert (p.start, p.end) == (today - timedelta(days=365), today)  # เลือกได้ไม่เกิน 1 ปี
+    assert ws.parse_period({"period": "zzz", "month": "2026-11"}, today).kind == "month"
+    # เลื่อนวัน / เดือน
+    day = ws.parse_period({"period": "day", "day": "2026-12-21"}, today)
+    assert day.shift(-1, today) == {"period": "day", "day": "2026-12-20"} and day.shift(1, today) is None
+    month = ws.parse_period({"month": "2026-11"}, today)
+    assert month.shift(-1, today) == {"month": "2026-10"} and month.shift(1, today) == {"month": "2026-12"}
+    assert ws.parse_period({}, today).shift(1, today) is None
+    assert ws.parse_period({"period": "range"}, today).shift(1, today) is None
+
+
+def test_income_by_day_and_range(app, client, shop):
+    from datetime import timedelta
+    today = local_today()
+    with app.app_context():
+        _close(shop["jobs"][0], shop["ca"], shop["user"])
+        _close(shop["jobs"][1], shop["ca"], shop["user"])
+        old = db.session.get(Repair, shop["jobs"][1])
+        old.closed_at -= timedelta(days=3)  # ปิดเมื่อ 3 วันก่อน
+        db.session.commit()
+        three = today - timedelta(days=3)
+        assert ws.income(today, shop["ca"], today)[0].amount == 1000
+        assert ws.income(three, shop["ca"], three)[0].amount == 1000
+        assert ws.income(three, shop["ca"], today)[0].amount == 2000
+        assert ws.income(today - timedelta(days=2), shop["ca"], today - timedelta(days=1))[0].amount == 0
+    login(client, "root")
+    page = client.get(f"/wages?period=day&day={today.isoformat()}").get_data(as_text=True)
+    assert "ค่าแรงช่างรวม</span><b>1,000</b>" in page and 'value="day" autocomplete="off" data-autosubmit checked' in page
+    assert f'/wages/{shop["ca"]}?period=day&amp;day={today.isoformat()}' in page
+    assert "วันก่อนหน้า" in page
+    rng = f"period=range&date_from={three.isoformat()}&date_to={today.isoformat()}"
+    page = client.get(f"/wages?{rng}").get_data(as_text=True)
+    assert "ค่าแรงช่างรวม</span><b>2,000</b>" in page and f'/wages/{shop["ca"]}?period=range&amp;date_from={three.isoformat()}' in page
+    person = client.get(f"/wages/{shop['ca']}?{rng}").get_data(as_text=True)
+    assert "2,000" in person and f'href="/wages?period=range&amp;date_from={three.isoformat()}' in person
+    empty = client.get(f"/wages/{shop['ca']}?period=day&day={(today - timedelta(days=1)).isoformat()}")
+    assert empty.status_code == 200 and "ยังไม่มีงานที่ปิดในช่วงนี้" in empty.get_data(as_text=True)
+    for url in ("/wages?period=day&day=bad", "/wages?period=range&date_from=x&date_to=y", "/wages?period=weird"):
+        assert client.get(url).status_code == 200, url

@@ -71,5 +71,8 @@
 /* เปลี่ยนตัวเลือกแล้วส่งฟอร์ม GET ทันที */
 (function ($) {
   "use strict";
-  $(document).on("change", "select[data-autosubmit]", function () { this.form.submit(); });
+  $(document).on("change", "select[data-autosubmit], input[data-autosubmit]", function () {
+    if (this.type === "date" && !this.value) { return; }  // ล้างวันที่กลางคัน → ยังไม่ส่ง
+    this.form.submit();
+  });
 })(jQuery);

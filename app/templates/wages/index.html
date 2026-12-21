@@ -4,10 +4,10 @@
 {% block title %}{{ _('รายได้ช่าง') }}{% endblock %}
 {% block content %}
 {% set see_price = can('repairs', 'view_price') %}
-{% call page_header(_('รายได้ช่าง'), _('คิดจากงานที่ช่างปิดในเดือนนั้น')) %}
-  {% include "wages/_month.html" %}
+{% call page_header(_('รายได้ช่าง'), _('คิดจากงานที่ช่างปิดในช่วงวันที่เลือก')) %}
   <a class="btn btn-outline-secondary" href="{{ url_for('wages.rates') }}"><i class="bi bi-cash-coin"></i> {{ _('กำหนดค่าแรงช่าง') }}</a>
 {% endcall %}
+{% include "wages/_period.html" %}
 
 {% set total = people | sum(attribute='amount') %}{% set price = people | sum(attribute='price') %}
 <div class="wage-sum card mb-3">
@@ -32,12 +32,12 @@
     <article class="card h-100 wage-card">
       <div class="card-body">
         <div class="d-flex justify-content-between align-items-start gap-2">
-          <div><h2 class="h6 mb-0"><a class="stretched-link" href="{{ url_for('wages.person', closer_id=p.closer.id, month=month.strftime('%Y-%m')) }}">{{ p.closer.name }}</a></h2>
+          <div><h2 class="h6 mb-0"><a class="stretched-link" href="{{ url_for('wages.person', closer_id=p.closer.id, **period.args) }}">{{ p.closer.name }}</a></h2>
             <div class="small text-secondary">{{ p.jobs | length }} {{ _('งาน') }}</div></div>
           <div class="text-end"><div class="wage-amount">{{ baht(p.amount) }}</div><div class="small text-secondary">{{ _('บาท') }}</div></div>
         </div>
         {% if p.works %}<ul class="wage-works">{{ works(p) }}</ul>
-        {% else %}<p class="small text-secondary mt-3 mb-0">{{ _('ยังไม่มีงานที่ปิดในเดือนนี้') }}</p>{% endif %}
+        {% else %}<p class="small text-secondary mt-3 mb-0">{{ _('ยังไม่มีงานที่ปิดในช่วงนี้') }}</p>{% endif %}
       </div>
       {% if see_price and p.jobs %}
       <div class="card-footer small text-secondary d-flex flex-wrap justify-content-between gap-2">

@@ -13,8 +13,8 @@ from app.extensions import db
 PAGE_MAX = 1_000_000  # เลขหน้าใน URL ใหญ่เกิน BIGINT ทำให้ฐานข้อมูล error
 
 
-def get_page_args(param: str = "page") -> tuple[int, int]:
-    default = current_app.config["PER_PAGE_DEFAULT"]
+def get_page_args(param: str = "page", default: int | None = None) -> tuple[int, int]:
+    default = default or current_app.config["PER_PAGE_DEFAULT"]
     maximum = current_app.config["PER_PAGE_MAX"]
     page = request.args.get(param, 1, type=int) or 1
     per_page = request.args.get("per_page", default, type=int) or default
@@ -40,7 +40,8 @@ class ListPagination(Pagination):
         return len(self._query_args["rows"])
 
 
-def paginate_list(rows: list, param: str = "page") -> ListPagination:
-    page, per_page = get_page_args(param)
+def paginate_list(rows: list, param: str = "page", per_page: int | None = None) -> ListPagination:
+    """per_page = ค่าเริ่มต้นของหน้านี้ (?per_page= ใน URL ยังใช้แทนได้)"""
+    page, per_page = get_page_args(param, per_page)
     last = max((len(rows) + per_page - 1) // per_page, 1)
     return ListPagination(page=min(page, last), per_page=per_page, error_out=False, rows=rows)
