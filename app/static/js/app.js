@@ -310,7 +310,8 @@
     if (going) { going.classList.remove("is-going"); going = null; }
   }
   function startLoading(fromLink, link) {
-    if (link && link.closest(".sb-link")) {  // เมนูที่กด: ไฮไลต์ + หมุนทันที
+    if (link && link.closest(".sb-link")) {  // เมนูที่กด: ไฮไลต์ + หมุนทันที (กดเมนูอื่นซ้ำ = ย้ายไฮไลต์ ไม่ขึ้นสองอัน)
+      if (going && going !== link) { going.classList.remove("is-going"); }
       going = link;
       link.classList.add("is-going");
     }

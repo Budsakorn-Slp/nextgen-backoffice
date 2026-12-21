@@ -95,9 +95,8 @@ def init_i18n(app: Flask) -> None:
 
     @app.get("/lang/<code>")
     def set_language(code: str):
-        nxt = request.args.get("next") or ""
-        if not nxt.startswith("/") or nxt.startswith("//"):
-            nxt = url_for("home.index")
+        from app.core.security import safe_next  # /\\evil.com เคยหลุดไปเว็บอื่นได้
+        nxt = safe_next(request.args.get("next")) or url_for("home.index")
         resp = redirect(nxt)
         if code in LANGS:
             resp.set_cookie(COOKIE, code, max_age=365 * 24 * 3600, samesite="Lax", httponly=True)

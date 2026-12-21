@@ -14,7 +14,7 @@ import logging
 from datetime import date, datetime
 
 from flask import Flask, request
-from sqlalchemy import String, and_, cast, delete, exists, func, or_, select, text
+from sqlalchemy import and_, delete, exists, func, or_, select, text
 
 from app.core.audit import AuditAction
 from app.core.db import transaction
@@ -44,7 +44,9 @@ def _due_stmt():
     has_log = or_(
         exists().where(RepairStatusHistory.repair_id == Repair.id),
         exists().where(AuditLog.entity_type.in_(("repair", "repair_attachment")),
-                       AuditLog.entity_id == cast(Repair.id, String(64))))
+                       # CONCAT(เลข) แทน CAST: ใช้ collation ของคอลัมน์ ไม่ชนเมื่อฐานข้อมูลไม่ใช่ collation ตั้งต้นของการเชื่อมต่อ
+                       # (เช่น MariaDB ของ Render ฟรีที่ตั้ง utf8mb4_unicode_ci) และยังใช้ index ของ entity_id ได้
+                       AuditLog.entity_id == func.concat(Repair.id)))
     return (select(Repair.id, Repair.repair_code).join(RepairStatus, RepairStatus.id == Repair.status_id)
             .where(RepairStatus.code == SUCCESS,
                    Repair.is_updated < func.date_sub(func.utc_timestamp(text("6")), text(f"INTERVAL {KEEP_MONTHS} MONTH")),

@@ -312,11 +312,11 @@ _DIGITS = ["", "หนึ่ง", "สอง", "สาม", "สี่", "ห้
 _PLACES = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน"]
 
 
-def _read_int(n: int) -> str:
+def _read_int(n: int, after_million: bool = False) -> str:
     if n == 0:
         return ""
-    if n >= 1_000_000:
-        return _read_int(n // 1_000_000) + "ล้าน" + _read_int(n % 1_000_000)
+    if n >= 1_000_000:  # 1,000,001 = หนึ่งล้านเอ็ด (ไม่ใช่ หนึ่งล้านหนึ่ง)
+        return _read_int(n // 1_000_000) + "ล้าน" + _read_int(n % 1_000_000, True)
     out, s = "", str(n)
     for i, ch in enumerate(s):
         d, place = int(ch), len(s) - i - 1
@@ -326,7 +326,7 @@ def _read_int(n: int) -> str:
             out += "สิบ"
         elif place == 1 and d == 2:
             out += "ยี่สิบ"
-        elif place == 0 and d == 1 and len(s) > 1:
+        elif place == 0 and d == 1 and (len(s) > 1 or after_million):
             out += "เอ็ด"
         else:
             out += _DIGITS[d] + _PLACES[place]

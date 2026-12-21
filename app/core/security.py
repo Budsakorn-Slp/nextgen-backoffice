@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from urllib.parse import urlsplit
 
 from flask import Flask, g, redirect, request, session, url_for
 from flask_login import current_user
@@ -24,6 +25,21 @@ CSP = "; ".join(
         "object-src 'none'",
     ]
 )
+
+
+def safe_next(target: str | None) -> str | None:
+    """ปลายทางหลัง login / เปลี่ยนภาษา: อนุญาตเฉพาะ path ภายในระบบ (กัน open redirect)
+
+    เบราว์เซอร์มอง /\\evil.com และ /<Tab>/evil.com เป็น //evil.com → ตัดทิ้งทั้ง backslash และอักขระควบคุม
+    """
+    if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:
+        return None
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in target):
+        return None
+    parts = urlsplit(target)
+    if parts.scheme or parts.netloc:
+        return None
+    return target
 
 
 def init_security(app: Flask) -> None:

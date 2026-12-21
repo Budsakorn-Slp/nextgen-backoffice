@@ -25,6 +25,16 @@ PASSWORD = "Passw0rd-Test-1"
 CSRF_RE = re.compile(r'<meta name="csrf-token" content="([^"]+)"')
 
 
+_FOLDER_MARK = {"unit": "unit", "security": "security", "perf": "perf", "e2e": "e2e"}
+
+
+def pytest_collection_modifyitems(items):
+    """ติดป้ายตามโฟลเดอร์: tests/unit → unit, tests/perf → perf ... ที่เหลือ = integration"""
+    for item in items:
+        folder = Path(str(item.fspath)).parent.name
+        item.add_marker(getattr(pytest.mark, _FOLDER_MARK.get(folder, "integration")))
+
+
 def _drop_all_tables():
     db.session.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     for table in inspect(db.engine).get_table_names():
@@ -48,9 +58,8 @@ def app(tmp_path_factory):
         db.engine.dispose()
 
 
-@pytest.fixture(autouse=True)
-def clean_db(app):
-    """ล้างข้อมูลทุกตารางก่อนแต่ละ test (TRUNCATE ไม่ trigger BEFORE DELETE)"""
+def reset_db(app) -> None:
+    """ล้างข้อมูลทุกตาราง แล้วใส่ค่าเริ่มต้น (สิทธิ์ / ตั้งค่า / ข้อมูลหลัก) ใหม่"""
     with app.app_context():
         db.session.execute(text("SET FOREIGN_KEY_CHECKS=0"))
         for table in inspect(db.engine).get_table_names():
@@ -62,7 +71,28 @@ def clean_db(app):
         sync_defaults()
         seed_defaults()
         db.session.remove()
+
+
+@pytest.fixture(autouse=True)
+def clean_db(app):
+    """ล้างข้อมูลทุกตารางก่อนแต่ละ test (TRUNCATE ไม่ trigger BEFORE DELETE)"""
+    reset_db(app)
     yield
+
+
+@pytest.fixture
+def live_server(app):
+    """เซิร์ฟเวอร์จริง (หลายเธรด) บนพอร์ตว่าง ใช้ฐานข้อมูลทดสอบเดียวกัน — สำหรับ perf / e2e"""
+    import threading
+
+    from werkzeug.serving import make_server
+
+    server = make_server("127.0.0.1", 0, app, threaded=True)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+    thread.join(5)
 
 
 @pytest.fixture

@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from urllib.parse import urlsplit
-
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app.core.exceptions import ServiceError
+from app.core.security import safe_next
 from app.extensions import limiter, login_manager
 from app.modules.auth import services
 from app.modules.auth.forms import ChangePasswordForm, LoginForm
@@ -28,16 +27,6 @@ def _unauthorized():
     return redirect(url_for("auth.login", next=next_path))
 
 
-def _safe_next(target: str | None) -> str | None:
-    """อนุญาตเฉพาะ path ภายในระบบ (กัน open redirect)"""
-    if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:
-        return None
-    parts = urlsplit(target)
-    if parts.scheme or parts.netloc:
-        return None
-    return target
-
-
 def _client() -> tuple[str | None, str | None]:
     return request.remote_addr, request.user_agent.string
 
@@ -56,7 +45,7 @@ def login():
             flash(services.GENERIC_LOGIN_ERROR, "danger")
             return render_template("auth/login.html", form=form), 401
 
-        next_url = _safe_next(request.args.get("next"))
+        next_url = safe_next(request.args.get("next"))
         session.clear()  # เริ่ม session ใหม่หลัง login
         login_user(user)
         if user.must_change_password:

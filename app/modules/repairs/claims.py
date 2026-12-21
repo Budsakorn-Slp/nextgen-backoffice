@@ -75,12 +75,14 @@ def open_claim(repair_id: int, symptom: str | None, actor_id: int, note: str | N
             raise ValidationError("เปิดเคลมได้เฉพาะงานที่ซ่อมสำเร็จและปิดงานแล้ว")
         repair.warranty_until = warranty_end(repair)
         repair.claim_count += 1
+        came_back = repair.returned_at is not None  # ยังไม่ส่งคืน = เครื่องยังอยู่ที่ร้าน ไม่ใช่รับเข้ามาใหม่
         repair.returned_at = None
         claim = RepairClaim(repair_id=repair.id, round_no=repair.claim_count, symptom=symptom,
                             in_warranty=local_today() <= repair.warranty_until,
                             note=stock._note(note), import_batch_id=batch_id, opened_by_id=actor_id)
         db.session.add(claim)
-        lots.add(repair, lots.IN, batch_id)
+        if came_back:  # ส่งคืนไปแล้วกลับมา = ล็อตรับเข้าใหม่ · ยังไม่ส่งคืน = อยู่ล็อตเดิม (ล็อตเดิมไม่ขึ้นว่าส่งคืนแล้ว)
+            lots.add(repair, lots.IN, batch_id)
         stock.set_status(repair, stock.special_status(stock.CLAIM), f"เคลมรอบ {claim.round_no}: {symptom}", actor_id)
         db.session.flush()
         claim.lot_id = repair.lot_id

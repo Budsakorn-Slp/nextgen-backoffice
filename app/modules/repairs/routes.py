@@ -423,13 +423,16 @@ def export_list(fmt: str):
         flash(f"ข้อมูลเกิน {export.MAX_EXPORT_ROWS:,} งาน กรุณากรองให้แคบลงก่อน Export", "warning")
         return redirect(url_for("repairs.index", **f.to_args()))
     gsheet = fmt == "csv" and request.args.get("to") == "gsheet"
-    _log_export("google-sheet" if gsheet else fmt, len(rows), f)
     stale_days = settings_services.get("repair.stale_days")
     if fmt == "csv":
-        return _download(export.to_csv(rows, stale_days, bom=not gsheet), "text/csv",
-                         export.filename("repairs-google-sheet" if gsheet else "repairs", "csv"))
-    return _download(export.list_pdf(rows, _describe(f, len(rows)), stale_days), "application/pdf",
-                     export.filename("repairs", "pdf"))
+        data, mime = export.to_csv(rows, stale_days, bom=not gsheet), "text/csv"
+        name = export.filename("repairs-google-sheet" if gsheet else "repairs", "csv")
+    else:
+        data, mime = export.list_pdf(rows, _describe(f, len(rows)), stale_days), "application/pdf"
+        name = export.filename("repairs", "pdf")
+    # บันทึก log หลังสร้างไฟล์: commit ทำให้งานที่โหลดไว้หมดอายุ ถ้าสร้างทีหลังจะโหลดใหม่ทีละงาน (2,000 งาน = 4,000 query)
+    _log_export("google-sheet" if gsheet else fmt, len(rows), f)
+    return _download(data, mime, name)
 
 
 # ---------------------------------------------------------------- ใบสรุปรายการซ่อม (เมนู Export)
@@ -487,8 +490,9 @@ def summary_page():
 def summary_print():
     """ดาวน์โหลด PDF: หน้าแผ่น A4 template เดียวกับตัวอย่าง แล้วเปิดหน้าต่างบันทึกเป็น PDF ของเบราว์เซอร์"""
     ctx = _summary_context()
-    _log_summary("pdf", ctx["s"])
-    return render_template("repairs/summary_print.html", **ctx)
+    html = render_template("repairs/summary_print.html", **ctx)
+    _log_summary("pdf", ctx["s"])  # หลังสร้างหน้า (ดู export_list)
+    return html
 
 
 @bp.get("/repairs/summary.xlsx")
@@ -497,11 +501,11 @@ def summary_xlsx():
     """Excel จัดหน้าแบบแผ่น A4 เดียวกับตัวอย่าง (หัวกระดาษ ตาราง ยอดรวม ช่องลงชื่อ ตั้งค่าพิมพ์ A4)"""
     from app.modules.repairs import summary_xlsx as xlsx
     s, _statuses, company, status_text = _summary()
-    _log_summary("xlsx", s)
     from app.modules.settings.companies import logo_bytes
-    return _download(xlsx.build(s, company, status_text, local_today(), logo=logo_bytes(company.logo_key)),
-                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                     export.filename(_doc_slug(s), "xlsx"))
+    data = xlsx.build(s, company, status_text, local_today(), logo=logo_bytes(company.logo_key))
+    name = export.filename(_doc_slug(s), "xlsx")
+    _log_summary("xlsx", s)  # หลังสร้างไฟล์ (ดู export_list)
+    return _download(data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name)
 
 
 @bp.get("/repairs/summary.csv")
@@ -509,10 +513,10 @@ def summary_xlsx():
 def summary_csv():
     s, _statuses, company, status_text = _summary()
     gsheet_target = request.args.get("to") == "gsheet"
-    _log_summary("gsheet" if gsheet_target else "csv", s)
     name = export.filename(_doc_slug(s) + ("-google-sheet" if gsheet_target else ""), "csv")
-    return _download(repair_summary.to_csv(s, company, status_text, local_today(), bom=not gsheet_target),
-                     "text/csv", name)
+    data = repair_summary.to_csv(s, company, status_text, local_today(), bom=not gsheet_target)
+    _log_summary("gsheet" if gsheet_target else "csv", s)  # หลังสร้างไฟล์ (ดู export_list)
+    return _download(data, "text/csv", name)
 
 
 # ---------------------------------------------------------------- ใบตรวจรับเครื่อง (ที่แจ้งมา ↔ ที่ร้านตรวจ)
@@ -611,8 +615,9 @@ def intake_report_pdf():
 @require_permission("repairs", "export")
 def export_job(repair_id: int):
     repair = _get_or_404(repair_id)
+    data, name = export.job_pdf(repair), f"{repair.repair_code}.pdf"
     _log_export("pdf", 1, repair=repair)
-    return _download(export.job_pdf(repair), "application/pdf", f"{repair.repair_code}.pdf")
+    return _download(data, "application/pdf", name)
 
 
 # ---------------------------------------------------------------- intake (หน้าเดียว)

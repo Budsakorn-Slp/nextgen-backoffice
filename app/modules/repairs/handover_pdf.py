@@ -157,7 +157,7 @@ def _photos(pages) -> list[tuple[str, bytes]]:
             data = img.data
             if not data.startswith(b"\xff\xd8") or len(data) < 2048:
                 continue
-            digest = hashlib.sha1(data).hexdigest()
+            digest = hashlib.sha1(data, usedforsecurity=False).hexdigest()  # ใช้ตัดรูปซ้ำเท่านั้น
             if digest in seen:
                 continue
             seen.add(digest)
