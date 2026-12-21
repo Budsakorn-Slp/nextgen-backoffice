@@ -152,11 +152,13 @@
   {% if imported %}
   {% set dev = repair.device %}
   {% set doc_att = attachments | selectattr('is_doc') | rejectattr('claim_id') | list %}
+  {% set old_claim = repair.old_claim %}{# นำเข้าแบบเคลม แต่ไม่มีงานเดิมในระบบ #}
   {# ── กรอบบน: ข้อมูลต้นฉบับจากบริษัท (ชีต / PDF) — ดูได้อย่างเดียว ไม่มีช่องแก้ ── #}
   <section class="job-section src-block" aria-labelledby="src-h">
     <div class="block-band">
       <h2 class="job-h" id="src-h"><i class="bi bi-lock-fill" aria-hidden="true"></i> {{ _('ข้อมูลต้นฉบับ') }}</h2>
       <span class="blue-tag"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> {{ _('เพิ่มด้วย PDF') if repair.intake_channel == 'PDF' else _('นำเข้าจากชีต') }}</span>
+      {% if old_claim is not none %}<span class="badge text-bg-warning"><i class="bi bi-shield-plus" aria-hidden="true"></i> {{ _('เคลมจากล็อตเก่า · ไม่มีประวัติในระบบ') }}</span>{% endif %}
       <span class="band-note">{{ _('มาจากบริษัท · ดูได้อย่างเดียว แก้ไขไม่ได้') }}</span>
     </div>
     {% for d in doc_att %}
@@ -176,6 +178,14 @@
       <dt>{{ _('อาการ') }}</dt><dd class="text-pre-line fw-semibold">{{ told.symptom or '-' }}</dd>
       <dt>{{ _('หมายเหตุ') }}</dt><dd class="text-pre-line">{{ told.note or '-' }}</dd>
     </dl>
+    {% if old_claim is not none %}
+    <h3 class="src-sub">{{ _('งานครั้งก่อนตามที่บริษัทแจ้ง') }}</h3>
+    <dl class="job-dl job-dl-wide">
+      <dt>{{ _('ล็อตเดิม') }}</dt><dd>{{ old_claim.lot or '-' }}</dd>
+      <dt>{{ _('วันที่ซ่อมครั้งก่อน') }}</dt><dd>{{ old_claim.date | thai_date if old_claim.date else '-' }}</dd>
+      <dt>{{ _('อาการครั้งก่อน') }}</dt><dd class="text-pre-line">{{ old_claim.symptom or '-' }}</dd>
+    </dl>
+    {% endif %}
     {# เอกสารต้นทาง (PDF): ข้อมูลที่อ่านได้ + เทียบกับข้อมูลเครื่องในงาน #}
     {% if repair.source_doc %}
     {% set sd = repair.source_doc.get('fields', {}) %}

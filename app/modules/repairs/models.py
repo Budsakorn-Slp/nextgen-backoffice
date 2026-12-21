@@ -102,6 +102,18 @@ class Repair(TimestampMixin, db.Model):
         return next((c for c in self.claims if not c.outcome), None) if self.claim_count else None
 
     @property
+    def old_claim(self) -> dict | None:
+        """นำเข้าแบบเคลมแต่ไม่มีงานเดิมในระบบ → ข้อมูลงานครั้งก่อนที่บริษัทแจ้ง {lot, date, symptom} (date เป็น date)"""
+        info = (self.reported or {}).get("claim")
+        if info is None:
+            return None
+        try:
+            day = date.fromisoformat(info["date"]) if info.get("date") else None
+        except ValueError:
+            day = None
+        return {**info, "date": day}
+
+    @property
     def doc_date(self) -> str | None:
         """วันที่ที่อ่านได้จากเอกสาร (PDF: วันที่ส่งมอบ) หรือหัวชีตของล็อตที่นำเข้า — ตามที่เขียนในต้นฉบับ"""
         if self.source_doc:

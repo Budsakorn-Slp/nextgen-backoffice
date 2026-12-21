@@ -1138,3 +1138,18 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
   .rd-bar { break-after: avoid; }
   .rd-photos figure:has(video) { display: none; }
 }
+
+/* หน้านำเข้า: เลือกประเภทไฟล์ งานซ่อมใหม่ / เครื่องเคลม */
+.import-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.import-mode-opt { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border: 1px solid var(--bs-border-color); border-radius: 12px; background: #fff; color: var(--app-text); text-decoration: none; }
+.import-mode-opt > i { font-size: 1.5rem; color: #6b7280; }
+.import-mode-opt b { display: block; }
+.import-mode-opt small { display: block; color: #6b7280; line-height: 1.35; }
+.import-mode-opt:hover { border-color: var(--tone-blue); color: var(--app-text); }
+.import-mode-opt.is-on { border: 2px solid var(--tone-blue); background: #eef5ff; padding: calc(.75rem - 1px) calc(1rem - 1px); }
+.import-mode-opt.is-on > i { color: var(--tone-blue); }
+.import-mode-claim.is-on { border-color: #e08a2c; background: #fff7ed; }
+.import-mode-claim.is-on > i { color: #c2410c; }
+.import-claim-help { background: #fff7ed; border: 1px solid #f6d3a8; border-radius: 10px; padding: .75rem 1rem; color: #7c3a06; }
+.import-claim-new { color: #9a4a06; font-weight: 600; }
+@media (max-width: 575.98px) { .import-mode { grid-template-columns: 1fr; } }

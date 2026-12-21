@@ -1043,6 +1043,14 @@
   "en": "My jobs (received / assigned)",
   "zh": "我的工单（收机 / 负责）"
  },
+ "งานครั้งก่อน": {
+  "en": "Previous job",
+  "zh": "上次维修"
+ },
+ "งานครั้งก่อนตามที่บริษัทแจ้ง": {
+  "en": "Previous job as reported by the company",
+  "zh": "公司提供的上次维修资料"
+ },
  "งานค้าง": {
   "en": "Open jobs",
   "zh": "未结工单"
@@ -1058,6 +1066,10 @@
  "งานซ่อม {n} งาน": {
   "en": "{n} repair jobs",
   "zh": "{n} 个维修工单"
+ },
+ "งานซ่อมใหม่": {
+  "en": "New repair jobs",
+  "zh": "新维修单"
  },
  "งานทั้งหมด": {
   "en": "All jobs",
@@ -1371,6 +1383,10 @@
   "en": "Period",
   "zh": "期间"
  },
+ "ช่อง ล็อตเดิม / วันที่ซ่อมครั้งก่อน / อาการครั้งก่อน ไม่บังคับ — ใส่เท่าที่บริษัทแจ้งมา เก็บไว้ในข้อมูลต้นฉบับของงาน": {
+  "en": "Previous lot / previous repair date / previous problem are optional — fill in what the company told you; they are kept in the job's original data",
+  "zh": "原批次 / 上次维修日期 / 上次故障为选填 — 按公司提供的填写，保存在维修单的原始资料中"
+ },
  "ช่องทาง": {
   "en": "Channel",
   "zh": "渠道"
@@ -1450,6 +1466,10 @@
  "ดาวน์โหลดเทมเพลต": {
   "en": "Download template",
   "zh": "下载模板"
+ },
+ "ดาวน์โหลดเทมเพลตเคลม": {
+  "en": "Download claim template",
+  "zh": "下载索赔模板"
  },
  "ดาวน์โหลดใบสรุปงานนี้ หรือไปหน้ารายการงานที่ปิดแล้วเพื่อ Export หลายงานพร้อมกัน": {
   "en": "Download this job summary, or go to closed jobs to export many at once",
@@ -2019,6 +2039,10 @@
   "en": "You can import it again if the devices came back for another repair — check that this is not an accidental duplicate",
   "zh": "如果是设备再次送修，可以再次导入 — 请先确认不是重复导入"
  },
+ "นำเข้าเครื่องเคลม — ทุกเครื่องในไฟล์จะเป็นสถานะ \"เคลม\" ทันที": {
+  "en": "Importing claim devices — every device in the file gets the \"Claim\" status right away",
+  "zh": "导入索赔设备 — 文件中的每台设备立即设为\"索赔\"状态"
+ },
  "นำเข้าแล้ว": {
   "en": "Imported",
   "zh": "已导入"
@@ -2283,6 +2307,10 @@
   "en": "Claim saved",
   "zh": "保修记录已保存"
  },
+ "บันทึกเป็นเคลมของงานเดิม": {
+  "en": "Saved as claims on previous jobs",
+  "zh": "已记为原维修单的索赔"
+ },
  "บันทึกเมื่อ": {
   "en": "Created",
   "zh": "创建时间"
@@ -2398,6 +2426,10 @@
  "ประเภทเครื่อง": {
   "en": "Device category",
   "zh": "机器类别"
+ },
+ "ประเภทไฟล์ที่นำเข้า": {
+  "en": "Import file type",
+  "zh": "导入文件类型"
  },
  "ประเภทไฟล์แนบไม่ถูกต้อง": {
   "en": "Invalid attachment type",
@@ -2707,6 +2739,14 @@
   "en": "Found {n} rows",
   "zh": "找到 {n} 行数据"
  },
+ "พบงานเดิม {code} อยู่ในประกันถึง {date} — จะบันทึกเป็นเคลมของงานเดิม": {
+  "en": "Previous job {code} found, under warranty until {date} — will be saved as a claim on that job",
+  "zh": "找到原维修单 {code}，保修至 {date} — 将记为原单的索赔"
+ },
+ "พบงานเดิม {code} แต่หมดประกันแล้วเมื่อ {date} — จะบันทึกเป็นเคลมของงานเดิม (นอกประกัน)": {
+  "en": "Previous job {code} found, but its warranty ended on {date} — will be saved as an out-of-warranty claim on that job",
+  "zh": "找到原维修单 {code}，但保修已于 {date} 到期 — 将记为原单的索赔（保修外）"
+ },
  "พบสิทธิ์ที่ไม่รู้จัก:": {
   "en": "Unknown permissions:",
   "zh": "发现未知权限："
@@ -2902,6 +2942,10 @@
  "มีสถานะชื่อนี้อยู่แล้ว": {
   "en": "A status with this name already exists",
   "zh": "已有同名状态"
+ },
+ "มีเครื่องนี้ในระบบแล้ว ({full_name}) แต่ไม่มีงานที่ซ่อมสำเร็จของบริษัทนี้ — จะเปิดงานใหม่ในสถานะเคลม": {
+  "en": "This device is already in the system ({full_name}) but has no successful job for this company — a new job will be opened with the Claim status",
+  "zh": "系统中已有此设备（{full_name}），但没有该公司的维修成功记录 — 将新建索赔状态的维修单"
  },
  "มีเครื่องนี้ในระบบแล้ว ({full_name}) — จะเปิดงานใหม่ให้เครื่องเดิม": {
   "en": "Device already exists ({full_name}) — a new job will be opened for it",
@@ -4151,6 +4195,10 @@
   "en": "Received lot",
   "zh": "收货批次"
  },
+ "ล็อตเดิม": {
+  "en": "Previous lot",
+  "zh": "原批次"
+ },
  "ล้าง": {
   "en": "Clear",
   "zh": "清除"
@@ -4166,6 +4214,10 @@
  "ล้างเงื่อนไข": {
   "en": "Reset conditions",
   "zh": "清除条件"
+ },
+ "วว/ดด/ปป พ.ศ. เช่น 02/09/69 · เว้นว่างได้": {
+  "en": "dd/mm/yy (Buddhist year), e.g. 02/09/69 · may be left blank",
+  "zh": "日/月/年（佛历），如 02/09/69 · 可留空"
  },
  "วว/ดด/ปป พ.ศ. เช่น 14/11/69": {
   "en": "dd/mm/yy Buddhist year, e.g. 14/11/69",
@@ -4186,6 +4238,14 @@
  "วันที่": {
   "en": "Date",
   "zh": "日期"
+ },
+ "วันที่ซ่อมครั้งก่อน": {
+  "en": "Previous repair date",
+  "zh": "上次维修日期"
+ },
+ "วันที่ซ่อมครั้งก่อนเป็นวันในอนาคต": {
+  "en": "The previous repair date is in the future",
+  "zh": "上次维修日期是未来的日期"
  },
  "วันที่ปิด": {
   "en": "Closed",
@@ -4879,6 +4939,10 @@
   "en": "faults ·",
   "zh": "项故障 ·"
  },
+ "อาการครั้งก่อน": {
+  "en": "Previous problem",
+  "zh": "上次故障"
+ },
  "อาการที่ตรวจพบ": {
   "en": "Conditions found",
   "zh": "检测到的状况"
@@ -5027,6 +5091,10 @@
   "en": "Can't read date \"{v1}\" (use dd/mm/yy, e.g. 14/11/69)",
   "zh": "无法识别日期“{v1}”（请用 日/月/年，例如 14/11/69）"
  },
+ "อ่านวันที่ซ่อมครั้งก่อน \"{v1}\" ไม่ได้ (ใช้ วว/ดด/ปป เช่น 02/09/69)": {
+  "en": "Cannot read the previous repair date \"{v1}\" (use dd/mm/yy, e.g. 02/09/69)",
+  "zh": "无法读取上次维修日期 \"{v1}\"（请用 日/月/年，如 02/09/69）"
+ },
  "อ่านอัตโนมัติ": {
   "en": "Auto-read",
   "zh": "自动识别"
@@ -5135,13 +5203,17 @@
   "en": "Devices entered each day — one by one, in bulk and by PDF",
   "zh": "每天录入系统的设备（逐台、批量及 PDF）"
  },
- "เครื่องที่ยังอยู่ในประกัน บันทึกเป็นเคลมของงานเดิม": {
-  "en": "Devices still under warranty, saved as claims on the original job",
-  "zh": "仍在保修期的设备，已记为原工单的保修"
- },
  "เครื่องที่รับซ่อม": {
   "en": "Device",
   "zh": "维修设备"
+ },
+ "เครื่องที่ส่งกลับมาเคลม รวมถึงล็อตเก่าที่ไม่มีข้อมูลในระบบ": {
+  "en": "Devices sent back under claim, including old lots not in the system",
+  "zh": "退回索赔的设备，包括系统中没有资料的旧批次"
+ },
+ "เครื่องที่ส่งมาซ่อมตามปกติ": {
+  "en": "Devices sent in for normal repair",
+  "zh": "正常送修的设备"
  },
  "เครื่องที่เลือก": {
   "en": "Selected devices",
@@ -5195,6 +5267,10 @@
   "en": "The device was returned — open a claim if it came back, or undo the return if it was a mistake",
   "zh": "设备已归还公司 — 如再次返回请开保修，如误操作请撤销归还"
  },
+ "เครื่องเคลม": {
+  "en": "Claim devices",
+  "zh": "保修索赔设备"
+ },
  "เครื่องเดิม:": {
   "en": "Existing device:",
   "zh": "已有设备："
@@ -5219,6 +5295,22 @@
   "en": "Claim",
   "zh": "保修"
  },
+ "เคลมจากล็อตเก่า (ไม่มีประวัติในระบบ)": {
+  "en": "Old-lot claim (no history in the system)",
+  "zh": "旧批次索赔（系统无记录）"
+ },
+ "เคลมจากล็อตเก่า (ไม่มีประวัติในระบบ) เปิดงานใหม่ในสถานะเคลม": {
+  "en": "Old-lot claims (no history in the system) opened as new jobs with the Claim status",
+  "zh": "旧批次索赔（系统无记录）已新建为索赔状态的维修单"
+ },
+ "เคลมจากล็อตเก่า · ไม่มีประวัติในระบบ": {
+  "en": "Old-lot claim · no history in the system",
+  "zh": "旧批次索赔 · 系统无记录"
+ },
+ "เคลมจากล็อตเก่า — เปิดงานใหม่ในสถานะเคลม": {
+  "en": "Old-lot claim — will open a new job with the Claim status",
+  "zh": "旧批次索赔 — 将新建索赔状态的维修单"
+ },
  "เคลมรอบ": {
   "en": "Claim round",
   "zh": "保修轮次"
@@ -5238,6 +5330,10 @@
  "เงินที่ช่างแต่ละคนได้ต่อการซ่อม 1 ครั้ง (บาท)": {
   "en": "What each technician earns per repair (baht)",
   "zh": "每位技师每次维修所得（泰铢）"
+ },
+ "เจองานเดิมในระบบ (SN / IMEI ตรง และซ่อมสำเร็จแล้ว) → บันทึกเป็นเคลมของงานเดิม — หมดประกันแล้วก็บันทึกได้ (ขึ้นเตือนให้เห็นก่อน)": {
+  "en": "Previous job found (same SN / IMEI, repaired successfully) → saved as a claim on that job — allowed even after the warranty ended (with a warning first)",
+  "zh": "找到原维修单（SN / IMEI 相同且已修好）→ 记为原单的索赔 — 保修已过也可记录（会先提示）"
  },
  "เจ้าของ": {
   "en": "Owner",
@@ -6523,6 +6619,10 @@
   "en": "Selected file",
   "zh": "所选文件"
  },
+ "ไฟล์นี้มีข้อมูลงานครั้งก่อน (เทมเพลตเคลม) — ถ้าเป็นเครื่องที่ส่งมาเคลม ให้เลือก \"เครื่องเคลม\" ด้านบนก่อน ไม่อย่างนั้นจะเปิดเป็นงานซ่อมใหม่ธรรมดา": {
+  "en": "This file has previous-job data (claim template) — if these devices were sent back under claim, choose \"Claim devices\" above first, otherwise they are opened as ordinary new repair jobs",
+  "zh": "此文件包含上次维修资料（索赔模板）— 如果是退回索赔的设备，请先在上方选择\"索赔设备\"，否则会新建为普通维修单"
+ },
  "ไฟล์นี้ยังไม่ถูกนำเข้า — ใช้ได้เฉพาะไฟล์ตามเทมเพลตเท่านั้น": {
   "en": "This file was not imported — only files that follow the template are accepted",
   "zh": "此文件未导入 — 仅接受符合模板的文件"
@@ -6922,6 +7022,10 @@
  "ไม่สำเร็จ": {
   "en": "Failed",
   "zh": "失败"
+ },
+ "ไม่เจองานเดิม (ล็อตเก่าที่ไม่ได้บันทึกไว้) → เปิดงานใหม่ในสถานะ \"เคลม\" พร้อมป้าย \"เคลมจากล็อตเก่า\"": {
+  "en": "No previous job (old lot not recorded) → a new job is opened with the \"Claim\" status and an \"Old-lot claim\" label",
+  "zh": "找不到原维修单（未记录的旧批次）→ 新建维修单，状态为\"索赔\"，并标记\"旧批次索赔\""
  },
  "ไม่เลือกล็อต": {
   "en": "No lot selected",

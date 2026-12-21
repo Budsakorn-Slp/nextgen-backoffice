@@ -25,7 +25,7 @@ from app.core.timeutil import format_thai_date, utcnow
 from app.extensions import db
 from app.modules.devices.services import DeviceData
 from app.modules.master_data import services as master
-from app.modules.repairs import claims, intake, services
+from app.modules.repairs import claims, intake, services, stock
 from app.modules.repairs.filters import local_today
 from app.modules.repairs.models import ImportBatch, Repair, RepairNote
 from app.modules.repairs.services import RepairData, parts_origin
@@ -46,6 +46,19 @@ COLUMNS = [
     ("shop", "ร้านซ่อม", "ส่งไป YB"),
     ("note", "หมายเหตุ", "ฝาหลังมีรอย"),  # คอลัมน์สุดท้าย (ไม่บังคับ) → หมายเหตุของงาน
 ]
+# เทมเพลตเคลม = คอลัมน์เดิม + ข้อมูลงานครั้งก่อน (ไม่บังคับ) สำหรับเครื่องจากล็อตเก่าที่ไม่มีข้อมูลในระบบ
+REPAIR, CLAIM = "repair", "claim"
+MODES = (REPAIR, CLAIM)
+CLAIM_COLUMNS = [
+    ("old_lot", "ล็อตเดิม", "ล็อต 52"),
+    ("old_date", "วันที่ซ่อมครั้งก่อน", "02-09-69"),
+    ("old_symptom", "อาการครั้งก่อน", "เปลี่ยนจอ"),
+]
+_CLAIM_KEYS = {k for k, _, _ in CLAIM_COLUMNS}
+
+
+def columns_for(mode: str) -> list[tuple[str, str, str]]:
+    return COLUMNS + CLAIM_COLUMNS if mode == CLAIM else COLUMNS
 # วันที่รับของทั้งล็อตอยู่แถวบนสุดของเทมเพลต (Lot | 6 | วันที่ | 07-12-69) — คอลัมน์ "วันที่" รายเครื่องยังใช้ได้ถ้ามีหัวตาราง
 TEMPLATE_LOT = ["Lot", "1", "วันที่", "14-11-69"]
 LOT_KEYS = {"lot", "lotno", "lot.", "lotno.", "ล็อต", "ล็อตที่", "เลขล็อต", "ล๊อต", "ล๊อตที่"}
@@ -73,6 +86,9 @@ _HEADERS = {
     "วันที่": "date", "วันที่รับ": "date", "date": "date", "วันที่รับเครื่อง": "date",
     "หมายเหตุ": "note", "note": "note", "notes": "note", "remark": "note", "remarks": "note",
     "comment": "note", "comments": "note", "หมายเหตุเพิ่มเติม": "note", "รายละเอียดเพิ่มเติม": "note",
+    "ล็อตเดิม": "old_lot", "ล็อตก่อน": "old_lot", "ล็อตเก่า": "old_lot", "oldlot": "old_lot",
+    "วันที่ซ่อมครั้งก่อน": "old_date", "วันที่ซ่อมก่อน": "old_date", "ซ่อมครั้งก่อน": "old_date",
+    "อาการครั้งก่อน": "old_symptom", "อาการเดิม": "old_symptom", "ซ่อมอะไรไป": "old_symptom",
 }
 # หัวคอลัมน์ที่พบบ่อยแต่ระบบไม่ได้ใช้ → แจ้งเหตุผลให้ผู้นำเข้า
 _COMPANY_HEADERS = {"บริษัท", "ลูกค้า", "company", "customer", "ชื่อบริษัท", "ชื่อลูกค้า"}
@@ -99,7 +115,11 @@ class Row:
     note: str = ""
     shop_id: int | None = None
     shop_name: str = ""
-    claim_code: str = ""          # อยู่ในประกัน → บันทึกเป็นเคลมของงานนี้
+    claim_code: str = ""          # อยู่ในประกัน (หรือนำเข้าแบบเคลม) → บันทึกเป็นเคลมของงานนี้
+    claim_new: bool = False       # นำเข้าแบบเคลมแต่ไม่มีงานเดิมในระบบ → เปิดงานใหม่ในสถานะเคลม
+    old_lot: str = ""
+    old_date: date | None = None
+    old_symptom: str = ""
     received: date | None = None
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -178,6 +198,7 @@ class Result:
     created: list[tuple[int, str]] = field(default_factory=list)  # (repair_id, repair_code)
     failed: list[tuple[int, str]] = field(default_factory=list)   # (line, message)
     claimed: list[str] = field(default_factory=list)  # เลขงานเดิมที่กลายเป็นเคลม (รวมอยู่ใน created แล้ว)
+    claim_new: list[str] = field(default_factory=list)  # งานใหม่ที่เปิดในสถานะเคลม (ไม่มีประวัติในระบบ)
 
 
 class _AckAll(set):
@@ -254,7 +275,7 @@ def _guess_column(name: str, cols: list[str | None]) -> str | None:
 
 
 def _format_notices(table: list[list[str]], start: int | None, cols: list[str | None],
-                    default_date: date | None, text: str = "") -> list[Notice]:
+                    default_date: date | None, text: str = "", mode: str = REPAIR) -> list[Notice]:
     """ตรวจรูปแบบชีตเทียบกับเทมเพลต → ข้อความบอกว่าไม่ตรงตรงไหน ต้องแก้อย่างไร"""
     out: list[Notice] = []
     head_line = _file_line(text, start or 0)
@@ -304,12 +325,17 @@ def _format_notices(table: list[list[str]], start: int | None, cols: list[str | 
         out.append(Notice("warning", "ไม่มีคอลัมน์ SN และ IMEI — ระบบหาเครื่องเดิมไม่ได้", line=head_line))
     if "shop" not in cols:
         out.append(Notice("info", "ไม่มีคอลัมน์ \"ร้านซ่อม\" — ถ้าในระบบมีร้านเดียว จะใช้ร้านนั้นให้"))
+    claim_cols = [i for i, c in enumerate(cols) if c in _CLAIM_KEYS]
+    if mode != CLAIM and any(i < len(r) and r[i] for r in body for i in claim_cols):
+        out.append(Notice("warning", "ไฟล์นี้มีข้อมูลงานครั้งก่อน (เทมเพลตเคลม) — ถ้าเป็นเครื่องที่ส่งมาเคลม "
+                                     "ให้เลือก \"เครื่องเคลม\" ด้านบนก่อน ไม่อย่างนั้นจะเปิดเป็นงานซ่อมใหม่ธรรมดา", line=head_line))
     return out
 
 
 # ---------------------------------------------------------------- แก้ไขในตารางตัวอย่าง
-EDIT_KEYS = ["no", "model", "capacity", "color", "sn", "imei", "symptom", "grade", "shop", "date", "note"]
-_EDIT_LABELS = {**{key: label for key, label, _ in COLUMNS}, "date": "วันที่"}
+EDIT_KEYS = ["no", "model", "capacity", "color", "sn", "imei", "symptom", "grade", "shop", "date", "note",
+             "old_lot", "old_date", "old_symptom"]
+_EDIT_LABELS = {**{key: label for key, label, _ in COLUMNS + CLAIM_COLUMNS}, "date": "วันที่"}
 
 
 def edit_cells(r: Row) -> dict[str, str]:
@@ -317,7 +343,8 @@ def edit_cells(r: Row) -> dict[str, str]:
     raw = r.raw
     cells = {"no": str(r.line), "model": r.model_name or raw.get("model", ""), "capacity": r.capacity, "color": r.color,
              "sn": r.sn, "imei": " / ".join(x for x in (raw.get("imei"), raw.get("imei2")) if x), "symptom": r.symptom,
-             "grade": r.grade, "shop": r.shop_name or raw.get("shop", ""), "date": raw.get("date", ""), "note": r.note}
+             "grade": r.grade, "shop": r.shop_name or raw.get("shop", ""), "date": raw.get("date", ""), "note": r.note,
+             "old_lot": r.old_lot, "old_date": raw.get("old_date", ""), "old_symptom": r.old_symptom}
     return {k: " ".join(v.split()) for k, v in cells.items()}
 
 
@@ -413,7 +440,7 @@ def _received_at(day: date | None) -> datetime | None:
     return datetime.combine(day, time(9, 0), tzinfo=tz).astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
 
 
-def check_format(text: str) -> None:
+def check_format(text: str) -> None:  # รูปแบบเหมือนกันทั้งสองเทมเพลต (คอลัมน์เคลมไม่บังคับ)
     """หัวตารางและคอลัมน์ต้องตรงเทมเพลต (ลำดับสลับได้ มีชื่อล็อตเหนือหัวตารางได้) ไม่ตรง → WrongFormat"""
     table = _cells(text)
     start = _find_header(table)
@@ -423,13 +450,13 @@ def check_format(text: str) -> None:
 
 
 # ---------------------------------------------------------------- ตรวจทั้งชุด
-def parse(text: str, default_date: date | None = None, customer_id: int | None = None) -> Preview:
+def parse(text: str, default_date: date | None = None, customer_id: int | None = None, mode: str = REPAIR) -> Preview:
     table = _cells(text)
     if not table:
         return Preview([], False)
     start = _find_header(table)
     cols, header = _columns(table[start if start is not None else 0])
-    notices = _format_notices(table, start, cols, default_date, text)
+    notices = _format_notices(table, start, cols, default_date, text, mode)
     body = table[start + 1:] if start is not None else table
     too_many = len(body) > MAX_ROWS
     body = body[:MAX_ROWS]
@@ -532,6 +559,16 @@ def parse(text: str, default_date: date | None = None, customer_id: int | None =
         elif r.received and r.received < today - timedelta(days=365):
             r.warnings.append("วันที่รับเก่ากว่า 1 ปี")
 
+        # ข้อมูลงานครั้งก่อน (เทมเพลตเคลม)
+        r.old_lot = " ".join(raw.get("old_lot", "").split())[:100]
+        r.old_symptom = " ".join(raw.get("old_symptom", "").split())[:500]
+        try:
+            r.old_date = parse_date(raw.get("old_date", ""))
+        except ValueError:
+            r.fail("old_date", f"อ่านวันที่ซ่อมครั้งก่อน \"{raw['old_date']}\" ไม่ได้ (ใช้ วว/ดด/ปป เช่น 02/09/69)")
+        if r.old_date and r.old_date > today:
+            r.fail("old_date", "วันที่ซ่อมครั้งก่อนเป็นวันในอนาคต")
+
         # เครื่องที่มีในระบบแล้ว
         if r.ok and (r.sn or r.imei1):
             device = intake.match_device(_device_data(r))
@@ -542,12 +579,18 @@ def parse(text: str, default_date: date | None = None, customer_id: int | None =
                 elif old := claims.not_returned(device.id, customer_id or device.customer_id):
                     r.fail("sn" if r.sn else "imei", f"งาน {old.repair_code} ปิดแล้วแต่ยังไม่ได้ส่งคืนบริษัท (อาจนำเข้าซ้ำ) — "
                                                      "ถ้าส่งคืนไปแล้ว ให้กดส่งคืนบริษัทที่งานนั้นก่อน")
+                elif mode == CLAIM:
+                    _claim_row(r, device, customer_id or device.customer_id)
                 elif old := claims.covered(device.id, customer_id or device.customer_id):
                     r.claim_code = old.repair_code
                     r.warnings.append(f"เครื่องนี้ยังอยู่ในประกันของงาน {old.repair_code} ถึง "
                                       f"{format_thai_date(claims.warranty_end(old))} — จะบันทึกเป็นเคลมของงานเดิม")
                 else:
                     r.warnings.append(f"มีเครื่องนี้ในระบบแล้ว ({device.customer.full_name}) — จะเปิดงานใหม่ให้เครื่องเดิม")
+            elif mode == CLAIM:
+                r.claim_new = True
+        elif r.ok and mode == CLAIM:
+            r.claim_new = True
     if start is None and rows and not any(r.model_id for r in rows):  # ไม่ใช่ตารางตามเทมเพลตเลย (ส่งผิดไฟล์)
         notices = [Notice("danger", "ไม่พบหัวตาราง และไม่มีแถวไหนที่อ่านรุ่นได้ — ไฟล์นี้น่าจะไม่ใช่ตารางตามเทมเพลต "
                                     "ตรวจว่าเลือกไฟล์ถูก หรือดาวน์โหลดเทมเพลตแล้วย้ายข้อมูลไปใส่", line=_file_line(text, 0), layout=True)]
@@ -559,6 +602,23 @@ def parse(text: str, default_date: date | None = None, customer_id: int | None =
                                          "Excel จึงปัดเลขท้ายทิ้ง ให้ตั้งคอลัมน์เป็น \"ข้อความ\" แล้วใส่เลขใหม่"))
     notices.sort(key=lambda n: ("danger", "warning", "info").index(n.level))
     return Preview(rows, header, too_many, notices)
+
+
+def _claim_row(r: Row, device, customer_id: int) -> None:
+    """นำเข้าแบบเคลม + มีเครื่องในระบบ: มีงานเดิมที่ซ่อมสำเร็จ → เคลมของงานนั้น (ในหรือนอกประกัน) ไม่มี → งานใหม่สถานะเคลม"""
+    old = claims.claimable(device.id, customer_id)
+    if old is None:
+        r.claim_new = True
+        r.warnings.append(f"มีเครื่องนี้ในระบบแล้ว ({device.customer.full_name}) แต่ไม่มีงานที่ซ่อมสำเร็จของบริษัทนี้ — "
+                          "จะเปิดงานใหม่ในสถานะเคลม")
+        return
+    r.claim_code = old.repair_code
+    end = claims.warranty_end(old)
+    if local_today() <= end:
+        r.warnings.append(f"พบงานเดิม {old.repair_code} อยู่ในประกันถึง {format_thai_date(end)} — จะบันทึกเป็นเคลมของงานเดิม")
+    else:
+        r.warnings.append(f"พบงานเดิม {old.repair_code} แต่หมดประกันแล้วเมื่อ {format_thai_date(end)} — "
+                          "จะบันทึกเป็นเคลมของงานเดิม (นอกประกัน)")
 
 
 def _device_data(r: Row) -> DeviceData:
@@ -589,22 +649,30 @@ def _start_batch(preview: Preview, source: str, source_name: str | None, custome
     return batch
 
 
-def _claim(r: Row, customer_id: int, actor_id: int, batch_id: int) -> Repair | None:
-    """เครื่องที่ยังอยู่ในประกัน → เคลมของงานเดิม (ไม่เปิดงานใหม่) คืนงานเดิม"""
+def _claim(r: Row, customer_id: int, actor_id: int, batch_id: int, mode: str = REPAIR) -> Repair | None:
+    """เครื่องที่ยังอยู่ในประกัน (นำเข้าแบบเคลม: มีงานเดิมที่ซ่อมสำเร็จ) → เคลมของงานเดิม (ไม่เปิดงานใหม่) คืนงานเดิม"""
     device = intake.match_device(_device_data(r)) if r.sn or r.imei1 else None
-    old = claims.covered(device.id, customer_id) if device else None
+    find = claims.claimable if mode == CLAIM else claims.covered
+    old = find(device.id, customer_id) if device else None
     if old:
         symptom = f"{r.symptom} · {r.note}" if r.note else r.symptom
         claims.open_claim(old.id, symptom[:1000], actor_id, batch_id=batch_id)
     return old
 
 
+def _old_info(r: Row) -> dict:
+    """ข้อมูลงานครั้งก่อนที่บริษัทแจ้ง (เก็บใน reported.claim ของงานใหม่ที่เปิดเป็นเคลม)"""
+    return {"lot": r.old_lot or None, "date": r.old_date.isoformat() if r.old_date else None,
+            "symptom": r.old_symptom or None}
+
+
 def run(text: str, customer_id: int | None, qc_id: int | None, default_date: date | None, actor_id: int,
-        source: str = "PASTE", source_name: str | None = None) -> Result:
+        source: str = "PASTE", source_name: str | None = None, mode: str = REPAIR) -> Result:
     if not customer_id:
         raise ServiceError("กรุณาเลือกบริษัทที่ส่งมาซ่อม", field="customer_id")
     check_format(text)
-    preview = parse(text, default_date, customer_id)
+    mode = mode if mode in MODES else REPAIR
+    preview = parse(text, default_date, customer_id, mode)
     if not preview.ready:
         raise ServiceError("ไม่มีแถวที่พร้อมนำเข้า")
     batch = _start_batch(preview, source, source_name, customer_id, qc_id, default_date, actor_id)
@@ -612,7 +680,7 @@ def run(text: str, customer_id: int | None, qc_id: int | None, default_date: dat
     skipped = [(r.line, "; ".join(r.errors)) for r in preview.rows if not r.ok]
     for r in preview.ready:
         try:
-            claimed = _claim(r, customer_id, actor_id, batch.id)
+            claimed = _claim(r, customer_id, actor_id, batch.id, mode)
         except ServiceError as e:
             result.failed.append((r.line, e.message))
             continue
@@ -630,8 +698,16 @@ def run(text: str, customer_id: int | None, qc_id: int | None, default_date: dat
             result.failed.append((r.line, e.message))
         else:
             result.created.append((out.repair.id, out.repair.repair_code))
+            reported = {"symptom": r.symptom, "note": r.note or None}
+            if mode == CLAIM:  # ไม่มีงานเดิมในระบบ → งานใหม่ในสถานะเคลม + ข้อมูลงานครั้งก่อนตามที่บริษัทแจ้ง
+                reported["claim"] = _old_info(r)
             db.session.execute(update(Repair).where(Repair.id == out.repair.id).values(
-                import_batch_id=batch.id, reported={"symptom": r.symptom, "note": r.note or None}))
+                import_batch_id=batch.id, reported=reported))
+            if mode == CLAIM:
+                repair = db.session.get(Repair, out.repair.id)
+                stock.set_status(repair, stock.special_status(stock.CLAIM),
+                                 "เคลมจากล็อตเก่า (ไม่มีประวัติในระบบ)", actor_id)
+                result.claim_new.append(out.repair.repair_code)
             if r.note:  # คอลัมน์หมายเหตุ → หมายเหตุของงาน (แสดงในส่วนหมายเหตุของหน้างาน)
                 db.session.add(RepairNote(repair_id=out.repair.id, body=r.note, created_by_id=actor_id))
             db.session.commit()
@@ -644,16 +720,20 @@ def run(text: str, customer_id: int | None, qc_id: int | None, default_date: dat
     return result
 
 
-def template_rows() -> list[list[str]]:
+def template_rows(mode: str = REPAIR) -> list[list[str]]:
     """แถวตัวอย่างของเทมเพลต (ไม่รวมหัวตาราง)"""
+    if mode == CLAIM:
+        return [[ex for _, _, ex in COLUMNS[:6]] + ["จอเป็นเส้นอีกครั้ง", "NON", "ส่งไป YB", "", *(ex for _, _, ex in CLAIM_COLUMNS)],
+                ["2", "15 Pro Max", "512GB", "Natural Titanium", "", "", "แบตบวม", "ORI", "ส่งไป YB", "", "", "", ""]]
     return [[ex for _, _, ex in COLUMNS],
             ["2", "15 Pro Max", "512GB", "Natural Titanium", "", "", "ค้างโลโก้", "ORI", "ส่งไป YB", ""]]
 
 
-def template_csv() -> bytes:
+def template_csv(mode: str = REPAIR) -> bytes:
+    cols = columns_for(mode)
     out = io.StringIO()
     w = csv.writer(out)
-    w.writerow(TEMPLATE_LOT + [""] * (len(COLUMNS) - len(TEMPLATE_LOT)))  # แถวบนสุด: เลขล็อต + วันที่รับของทั้งล็อต
-    w.writerow([label for _, label, _ in COLUMNS])
-    w.writerows(template_rows())
+    w.writerow(TEMPLATE_LOT + [""] * (len(cols) - len(TEMPLATE_LOT)))  # แถวบนสุด: เลขล็อต + วันที่รับของทั้งล็อต
+    w.writerow([label for _, label, _ in cols])
+    w.writerows(template_rows(mode))
     return ("﻿" + out.getvalue()).encode("utf-8")

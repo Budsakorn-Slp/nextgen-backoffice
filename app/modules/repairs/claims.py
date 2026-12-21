@@ -53,6 +53,12 @@ def covered(device_id: int, customer_id: int) -> Repair | None:
     return last if ok else None
 
 
+def claimable(device_id: int, customer_id: int) -> Repair | None:
+    """งานล่าสุดของเครื่องนี้ที่ซ่อมสำเร็จแล้ว (บริษัทเดียวกัน) ไม่ดูวันประกัน — ใช้ตอนบริษัทส่งไฟล์เคลมมาเอง"""
+    last = _last_job(device_id, customer_id)
+    return last if last and last.status.code == stock.PASS and last.closed_at else None
+
+
 def not_returned(device_id: int, customer_id: int) -> Repair | None:
     """งานล่าสุดปิดแล้วแต่เครื่องยังไม่ได้ส่งคืน → บริษัทส่งเข้ามาอีกไม่ได้ (น่าจะนำเข้าไฟล์เดิมซ้ำ)"""
     last = _last_job(device_id, customer_id)

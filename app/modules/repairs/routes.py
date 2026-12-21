@@ -841,7 +841,12 @@ def _import_options() -> dict:
     except ValueError:
         pass
     as_int = lambda k: int(f[k]) if str(f.get(k, "")).isdigit() else None  # noqa: E731
-    return {"customer_id": as_int("customer_id"), "qc_id": as_int("qc_id"), "default_date": day}
+    return {"customer_id": as_int("customer_id"), "qc_id": as_int("qc_id"), "default_date": day, "mode": _import_mode()}
+
+
+def _import_mode() -> str:
+    """ประเภทไฟล์ที่นำเข้า: งานซ่อมใหม่ (ค่าเริ่มต้น) / เครื่องเคลม"""
+    return sheet_import.CLAIM if request.values.get("mode") == sheet_import.CLAIM else sheet_import.REPAIR
 
 
 def _import_lot(text: str, opts: dict) -> dict:
@@ -880,7 +885,8 @@ def import_sheet():
     lot = {"title": "", "ref": "", "date": None, "previous": []}
     text = request.form.get("sheet_text", "")
     opts = _import_options() if request.method == "POST" else {
-        "customer_id": request.args.get("customer_id", type=int), "qc_id": None, "default_date": None}
+        "customer_id": request.args.get("customer_id", type=int), "qc_id": None, "default_date": None,
+        "mode": _import_mode()}
     sheet_url = (request.form.get("sheet_url") or "").strip()
     if request.method == "POST":
         if not FlaskForm().validate_on_submit():
@@ -923,16 +929,16 @@ def import_sheet():
                 elif sheet_import.sheet_id(sheet_url):
                     source, source_name = "GSHEET", sheet_import.sheet_id(sheet_url)
                 result = sheet_import.run(text, opts["customer_id"], opts["qc_id"], opts["default_date"],
-                                          current_user.id, source=source, source_name=source_name)
+                                          current_user.id, source=source, source_name=source_name, mode=opts["mode"])
             except ServiceError as e:
                 error, status = e, 400
             else:
                 import_lots.tag(result.batch_code, lot["title"], lot["ref"])
                 session["import_result"] = {"created": result.created, "failed": result.failed, "claimed": result.claimed,
-                                            "batch": result.batch_code, "lot_ref": lot["ref"]}
-                return redirect(url_for("repairs.import_sheet", done=1))
+                                            "claim_new": result.claim_new, "batch": result.batch_code, "lot_ref": lot["ref"]}
+                return redirect(url_for("repairs.import_sheet", done=1, mode=_mode_arg(opts)))
         if error is None or action in ("import", "recheck") or (action == "fetch" and text):
-            preview = sheet_import.parse(text, opts["default_date"], opts["customer_id"])
+            preview = sheet_import.parse(text, opts["default_date"], opts["customer_id"], opts["mode"])
             unused = None if opts["default_date"] else import_lots.unused_date_notice(text, local_today())
             if unused:
                 preview.notices.insert(0, unused)
@@ -950,22 +956,29 @@ def import_sheet():
                         sheet_url=sheet_url, lot=lot)
 
 
+def _mode_arg(opts: dict) -> str | None:
+    """ใส่ ?mode=claim ในลิงก์เฉพาะตอนนำเข้าเครื่องเคลม (โหมดปกติไม่ต้องมี)"""
+    return opts.get("mode") if opts.get("mode") == sheet_import.CLAIM else None
+
+
 def _import_page(opts: dict, *, text: str = "", preview=None, error=None, status: int = 200, done=None,
                  sheet_url: str = "", lot: dict | None = None):
     """หน้านำเข้ารวม: ตารางหลายเครื่อง (Google Sheet / CSV / Excel) + แบบฟอร์มส่งมอบ PDF ทีละเครื่อง"""
     from_link = request.form.get("action") == "fetch" and error is None  # ดึงลิงก์ไม่สำเร็จ → ข้อมูลยังเป็นของไฟล์เดิม
+    opts = {**opts, "mode": opts.get("mode") or sheet_import.REPAIR}  # หน้า PDF เรียกมาโดยไม่มีโหมด
     return render_template(
         "repairs/import_sheet.html", form=FlaskForm(), text=text, opts=opts, preview=preview, error=error,
         wrong_format=isinstance(error, sheet_import.WrongFormat), done=done, companies=intake.companies(opts["customer_id"]), qcs=master.named_list("qc", active_only=True),
         sheet_url=sheet_url,
         source_file="" if from_link else request.form.get("source_file", "")[:255],
         source_size="" if from_link else request.form.get("source_size", "")[:20],
-        columns=sheet_import.COLUMNS, max_rows=sheet_import.MAX_ROWS,
+        columns=sheet_import.columns_for(opts["mode"]), max_rows=sheet_import.MAX_ROWS, mode=opts["mode"],
+        mode_arg=_mode_arg(opts),
         lot=lot or {"title": "", "ref": "", "date": None, "previous": []},
         edit_cells=sheet_import.edit_cells, text_sig=sheet_import.text_sig(text),
         model_names=[m.name for m in master.models(active_only=True)] if preview else [],
         shop_names=[s.name for s in master.named_list("shop", active_only=True)] if preview else [],
-        template_rows=sheet_import.template_rows(), accept=import_files.ACCEPT,
+        template_rows=sheet_import.template_rows(opts["mode"]), accept=import_files.ACCEPT,
         template_lot=sheet_import.TEMPLATE_LOT,
     ), status
 
@@ -1015,7 +1028,9 @@ def intake_history():
 @bp.get("/repairs/import/template.csv")
 @require_permission("repairs", "create")
 def import_template():
-    return _download(sheet_import.template_csv(), "text/csv", "repair-import-template.csv")
+    mode = _import_mode()
+    name = "repair-claim-template.csv" if mode == sheet_import.CLAIM else "repair-import-template.csv"
+    return _download(sheet_import.template_csv(mode), "text/csv", name)
 
 
 @bp.get("/repairs/api/lookup")

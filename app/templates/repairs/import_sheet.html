@@ -22,6 +22,17 @@
   <a class="btn btn-outline-secondary" href="{{ url_for('repairs.index') }}"><i class="bi bi-list-ul"></i> {{ _('รายการซ่อม') }}</a>
 {% endcall %}
 {% include "repairs/_intake_tabs.html" %}
+{% set claiming = mode == 'claim' %}
+
+{# ---------------- ประเภทไฟล์: งานซ่อมใหม่ / เครื่องเคลม (คนละเทมเพลต) ---------------- #}
+<nav class="import-mode mb-3" aria-label="{{ _('ประเภทไฟล์ที่นำเข้า') }}">
+  <a class="import-mode-opt {{ 'is-on' if not claiming }}" href="{{ url_for('repairs.import_sheet', customer_id=opts.customer_id or None) }}"
+     {{ 'aria-current=page' if not claiming }}>
+    <i class="bi bi-tools" aria-hidden="true"></i><span><b>{{ _('งานซ่อมใหม่') }}</b><small>{{ _('เครื่องที่ส่งมาซ่อมตามปกติ') }}</small></span></a>
+  <a class="import-mode-opt import-mode-claim {{ 'is-on' if claiming }}" href="{{ url_for('repairs.import_sheet', mode='claim', customer_id=opts.customer_id or None) }}"
+     {{ 'aria-current=page' if claiming }}>
+    <i class="bi bi-shield-exclamation" aria-hidden="true"></i><span><b>{{ _('เครื่องเคลม') }}</b><small>{{ _('เครื่องที่ส่งกลับมาเคลม รวมถึงล็อตเก่าที่ไม่มีข้อมูลในระบบ') }}</small></span></a>
+</nav>
 
 {# ---------------- วิธีใช้งาน (หลอดไฟเหลือง) ---------------- #}
 <section class="import-guide-box mb-3">
@@ -32,6 +43,16 @@
     <i class="bi bi-chevron-down import-guide-arrow"></i>
   </button>
   <div class="collapse {{ 'show' if not has_rows }}" id="import-guide"><div class="pt-3">
+  {% if claiming %}
+  <div class="import-claim-help mb-3">
+    <div class="fw-semibold mb-1"><i class="bi bi-shield-exclamation"></i> {{ _('นำเข้าเครื่องเคลม — ทุกเครื่องในไฟล์จะเป็นสถานะ "เคลม" ทันที') }}</div>
+    <ul class="mb-0 small">
+      <li>{{ _('เจองานเดิมในระบบ (SN / IMEI ตรง และซ่อมสำเร็จแล้ว) → บันทึกเป็นเคลมของงานเดิม — หมดประกันแล้วก็บันทึกได้ (ขึ้นเตือนให้เห็นก่อน)') }}</li>
+      <li>{{ _('ไม่เจองานเดิม (ล็อตเก่าที่ไม่ได้บันทึกไว้) → เปิดงานใหม่ในสถานะ "เคลม" พร้อมป้าย "เคลมจากล็อตเก่า"') }}</li>
+      <li>{{ _('ช่อง ล็อตเดิม / วันที่ซ่อมครั้งก่อน / อาการครั้งก่อน ไม่บังคับ — ใส่เท่าที่บริษัทแจ้งมา เก็บไว้ในข้อมูลต้นฉบับของงาน') }}</li>
+    </ul>
+  </div>
+  {% endif %}
   <ol class="mb-3">
     <li>{{ _('เลือกบริษัทที่ส่งเครื่องมา (1 ไฟล์ = 1 บริษัท)') }}</li>
     <li>{{ _('เลือกไฟล์ หรือวางลิงก์ Google Sheet — ระบบอ่านแล้วแสดงตัวอย่างให้ทันที') }}</li>
@@ -45,9 +66,10 @@
     <li><b>SN / IMEI</b> {{ _('เว้นว่างได้ (มีคำเตือน) · ใส่ IMEI 2 เลขในช่องเดียวโดยคั่นด้วย /') }}</li>
     <li>{{ _('ตั้งคอลัมน์ SN และ IMEI เป็น "ข้อความ" ก่อนวางเลข เพื่อไม่ให้ Excel ปัดเลข') }}</li>
     <li><b>{{ _('วันที่') }}</b> {{ _('วว/ดด/ปป พ.ศ. เช่น 14/11/69') }} · {{ _('ครั้งละไม่เกิน') }} {{ max_rows }} {{ _('เครื่อง') }}</li>
-    <li><b>PDF</b> {{ _('ใช้ได้เฉพาะแบบฟอร์มส่งมอบอุปกรณ์ ทีละ 1 เครื่อง — ระบบเปิดหน้าตรวจทานให้แก้ก่อนบันทึก') }}</li>
+    {% if claiming %}<li><b>{{ _('วันที่ซ่อมครั้งก่อน') }}</b> {{ _('วว/ดด/ปป พ.ศ. เช่น 02/09/69 · เว้นว่างได้') }}</li>
+    {% else %}<li><b>PDF</b> {{ _('ใช้ได้เฉพาะแบบฟอร์มส่งมอบอุปกรณ์ ทีละ 1 เครื่อง — ระบบเปิดหน้าตรวจทานให้แก้ก่อนบันทึก') }}</li>{% endif %}
   </ul>
-  <a class="btn btn-sm btn-light" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
+  <a class="btn btn-sm btn-light" href="{{ url_for('repairs.import_template', mode=mode_arg) }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลตเคลม') if claiming else _('ดาวน์โหลดเทมเพลต') }}</a>
   </div></div>
 </section>
 
@@ -55,7 +77,8 @@
 {% if done %}
 <section class="card mb-3 border-success-subtle"><div class="card-body">
   <h2 class="h6 fw-bold text-success mb-2"><i class="bi bi-check-circle-fill"></i> {{ _('นำเข้าแล้ว') }} {{ done.created|length }} {{ _('เครื่อง') }}</h2>
-  {% if done.claimed %}<div class="alert alert-warning py-2 mb-2"><i class="bi bi-shield-exclamation"></i> {{ _('เครื่องที่ยังอยู่ในประกัน บันทึกเป็นเคลมของงานเดิม') }} {{ done.claimed|length }} {{ _('เครื่อง') }}: {{ done.claimed | join(', ') }}</div>{% endif %}
+  {% if done.claimed %}<div class="alert alert-warning py-2 mb-2"><i class="bi bi-shield-exclamation"></i> {{ _('บันทึกเป็นเคลมของงานเดิม') }} {{ done.claimed|length }} {{ _('เครื่อง') }}: {{ done.claimed | join(', ') }}</div>{% endif %}
+  {% if done.claim_new %}<div class="alert alert-warning py-2 mb-2"><i class="bi bi-shield-plus"></i> {{ _('เคลมจากล็อตเก่า (ไม่มีประวัติในระบบ) เปิดงานใหม่ในสถานะเคลม') }} {{ done.claim_new|length }} {{ _('เครื่อง') }}: {{ done.claim_new | join(', ') }}</div>{% endif %}
   {% if done.batch_id %}
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small">
     <span><i class="bi bi-tags"></i> {{ _('ล็อต') }}: <b>{{ done.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }}</b> · {{ done.batch }}</span>
@@ -69,7 +92,7 @@
     <thead><tr><th>{{ _('เลขที่งาน') }}</th><th>{{ _('เครื่อง') }}</th><th>{{ _('อาการ') }}</th><th>{{ _('รูป / วิดีโอ') }}</th><th></th></tr></thead>
     <tbody>{% for j in done.jobs %}{% set r = j.repair %}
       <tr>
-        <td class="text-nowrap">{{ r.repair_code }}{% if r.open_claim %} <span class="badge text-bg-warning">{{ _('เคลม') }}</span>{% endif %}</td>
+        <td class="text-nowrap">{{ r.repair_code }}{% if r.open_claim or r.status.code == 'CLAIM' %} <span class="badge text-bg-warning">{{ _('เคลม') }}</span>{% endif %}</td>
         <td>{{ r.device.title }}<div class="small text-secondary font-monospace">{{ r.device.serial_number or r.device.imei1 or '-' }}</div></td>
         <td>{% if r.items %}<span class="text-success"><i class="bi bi-check-circle"></i> {{ r.items|length }} {{ _('รายการ') }}</span>{% else %}<span class="text-warning-emphasis">{{ _('ยังไม่ติ๊ก') }}</span>{% endif %}</td>
         <td>{% if j.media %}<span class="text-success"><i class="bi bi-check-circle"></i> {{ j.media }} {{ _('ไฟล์') }}</span>{% else %}<span class="text-warning-emphasis">{{ _('ยังไม่แนบ') }}</span>{% endif %}</td>
@@ -98,6 +121,7 @@
 
 <form method="post" id="import-form" novalidate>
   <input type="hidden" name="csrf_token" value="{{ form.csrf_token.current_token }}">
+  <input type="hidden" name="mode" value="{{ mode }}">
   {% if error and not wrong_format %}<div class="alert alert-danger" role="alert"><i class="bi bi-x-circle"></i> {{ _(error.message) }}</div>{% endif %}
 
   {# ---------------- 1. ค่าที่ใช้ทั้งชุด ---------------- #}
@@ -134,7 +158,7 @@
         <h2 class="import-head-title">{{ _('อัปโหลดไฟล์') }}</h2>
         <div class="text-secondary">{{ _('ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์') }}</div>
       </div>
-      <a class="btn btn-light btn-sm" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
+      <a class="btn btn-light btn-sm" href="{{ url_for('repairs.import_template', mode=mode_arg) }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลตเคลม') if claiming else _('ดาวน์โหลดเทมเพลต') }}</a>
     </div>
 
     {# ปุ่มไฟล์เดียว: ตาราง (CSV / Excel) → ตัวอย่างในหน้านี้ · PDF แบบฟอร์มส่งมอบ → หน้าตรวจทานทีละเครื่อง #}
@@ -153,7 +177,7 @@
         <div class="fw-semibold" data-file-name>{{ file_name }}</div>
         <div class="small text-secondary"><span data-file-size>{{ source_size }}</span>{% if source_size %} • {% endif %}<span data-file-state>{{ _('อัปโหลดแล้ว') }}</span></div>
       </div>
-      <a class="import-file-x" href="{{ url_for('repairs.import_sheet', customer_id=opts.customer_id or None) }}" data-file-clear
+      <a class="import-file-x" href="{{ url_for('repairs.import_sheet', customer_id=opts.customer_id or None, mode=mode_arg) }}" data-file-clear
          title="{{ _('เอาไฟล์นี้ออก') }}" aria-label="{{ _('เอาไฟล์นี้ออก') }}"><i class="bi bi-x-lg"></i></a>
     </div>
     <div id="sheet-file-status" role="status"></div>
@@ -252,7 +276,7 @@
       <table class="table table-sm align-middle mb-0 ov-table table-stack import-table import-edit" id="import-table" data-page-size="10">
         <thead><tr>
           <th>{{ _('แถว') }}</th><th>{{ _('ผลตรวจ') }}</th><th>{{ _('รุ่น') }}</th><th>{{ _('ความจุ / สี') }}</th><th>SN / IMEI</th><th>{{ _('อาการ / หมายเหตุ') }}</th><th>{{ _('ร้าน') }} / ORI</th>
-          <th>{{ _('วันที่รับ') }}</th>
+          <th>{{ _('วันที่รับ') }}</th>{% if claiming %}<th>{{ _('งานครั้งก่อน') }}</th>{% endif %}
         </tr></thead>
         <tbody>
         {% for r in preview.rows %}
@@ -264,7 +288,8 @@
               {% for m in r.errors %}<div class="text-danger"><i class="bi bi-x-circle-fill"></i> {{ _(m) }}</div>{% endfor %}
               {% for m in r.warnings %}{% if m.startswith('มีเครื่องนี้ในระบบแล้ว') %}<div class="blue-block import-old"><i class="bi bi-clock-history"></i> {{ _(m) }}</div>
               {%- else %}<div class="import-warn-text"><i class="bi bi-exclamation-triangle-fill"></i> {{ _(m) }}</div>{% endif %}{% endfor %}
-              {% if r.ok and not r.warnings %}<span class="text-success"><i class="bi bi-check-circle-fill"></i> {{ _('พร้อม') }}</span>{% endif %}
+              {% if r.ok and r.claim_new %}<div class="import-claim-new"><i class="bi bi-shield-plus"></i> {{ _('เคลมจากล็อตเก่า — เปิดงานใหม่ในสถานะเคลม') }}</div>{% endif %}
+              {% if r.ok and not r.warnings and not r.claim_new %}<span class="text-success"><i class="bi bi-check-circle-fill"></i> {{ _('พร้อม') }}</span>{% endif %}
             </div></td>
             <td data-label="{{ _('รุ่น') }}"><div>{{ cell('model', c.model, _('รุ่น'), 'import-w-lg' ~ bad('model', r), 'import-models') }}</div></td>
             <td data-label="{{ _('ความจุ / สี') }}"><div>{{ cell('capacity', c.capacity, _('ความจุ'), 'mb-1') }}{{ cell('color', c.color, _('สี')) }}</div></td>
@@ -274,7 +299,11 @@
               <option value="">-</option>{% if c.shop and c.shop not in shop_names %}<option selected>{{ c.shop }}</option>{% endif %}
               {% for n in shop_names %}<option {{ 'selected' if c.shop == n }}>{{ n }}</option>{% endfor %}</select><select class="form-select form-select-sm" name="cell_grade" aria-label="ORI/NON">
               <option value="">-</option>{% for g in ['ORI', 'NON'] %}<option {{ 'selected' if c.grade == g }}>{{ g }}</option>{% endfor %}</select></div></td>
-            <td data-label="{{ _('วันที่รับ') }}"><div>{{ cell('date', c.date, _('วันที่รับ'), bad('date', r), placeholder=(r.received | thai_date if r.received else _('ตอนนำเข้า')), max=20) }}</div></td>
+            <td data-label="{{ _('วันที่รับ') }}"><div>{{ cell('date', c.date, _('วันที่รับ'), bad('date', r), placeholder=(r.received | thai_date if r.received else _('ตอนนำเข้า')), max=20) }}
+              {%- if not claiming %}{% for k in ('old_lot', 'old_date', 'old_symptom') %}<input type="hidden" name="cell_{{ k }}" value="{{ c[k] }}">{% endfor %}{% endif %}</div></td>
+            {% if claiming %}
+            <td data-label="{{ _('งานครั้งก่อน') }}"><div>{{ cell('old_lot', c.old_lot, _('ล็อตเดิม'), 'mb-1', placeholder=_('ล็อตเดิม'), max=100) }}{{ cell('old_date', c.old_date, _('วันที่ซ่อมครั้งก่อน'), 'mb-1' ~ bad('old_date', r), placeholder=_('วันที่ซ่อมครั้งก่อน'), max=20) }}{{ cell('old_symptom', c.old_symptom, _('อาการครั้งก่อน'), 'import-w-lg', placeholder=_('อาการครั้งก่อน'), max=500) }}</div></td>
+            {% endif %}
           </tr>
         {% endfor %}
         </tbody>
@@ -290,7 +319,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
       <span class="small text-secondary" id="import-state" role="status">{% if preview.failed %}{{ _('แถวที่มี') }} <i class="bi bi-x-circle-fill text-danger"></i> {{ _('จะถูกข้าม — แก้ในตารางแล้วกดตรวจสอบอีกครั้ง') }}{% else %}{{ _('ตรวจเรียบร้อย') }}{% endif %}</span>
       <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-light" href="{{ url_for('repairs.import_sheet') }}">{{ _('ยกเลิก') }}</a>
+      <a class="btn btn-light" href="{{ url_for('repairs.import_sheet', mode=mode_arg) }}">{{ _('ยกเลิก') }}</a>
       <button class="btn btn-outline-primary" type="submit" name="action" value="recheck" id="import-recheck"><i class="bi bi-arrow-repeat"></i> {{ _('ตรวจสอบอีกครั้ง') }}</button>
       {% if preview.ready %}
       <button class="btn btn-success" type="button" id="import-go" data-bs-toggle="modal" data-bs-target="#import-modal">
@@ -311,6 +340,7 @@
       <div class="modal-body">
         <p class="mb-3">{{ _('ตรวจอีกครั้งก่อนบันทึกเข้าระบบ') }}</p>
         <dl class="job-dl blue-block mb-3">
+          <dt>{{ _('ประเภท') }}</dt><dd class="fw-semibold">{{ _('เครื่องเคลม') if claiming else _('งานซ่อมใหม่') }}</dd>
           <dt>{{ _('บริษัท') }}</dt><dd class="fw-semibold" data-sum-from="customer_id" data-sum-empty="{{ _('ยังไม่ได้เลือกบริษัท') }}" data-sum-required></dd>
           <dt>QC</dt><dd data-sum-from="qc_id" data-sum-empty="-"></dd>
           <dt>{{ _('ชื่อล็อต') }}</dt><dd data-sum-from="lot_ref" data-sum-empty="-"></dd>
@@ -349,7 +379,7 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ปิด') }}</button>
-      <a class="btn btn-primary" href="{{ url_for('repairs.import_template') }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลต') }}</a>
+      <a class="btn btn-primary" href="{{ url_for('repairs.import_template', mode=mode_arg) }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลตเคลม') if claiming else _('ดาวน์โหลดเทมเพลต') }}</a>
     </div>
   </div></div>
 </div>
