@@ -1,4 +1,5 @@
 <!doctype html>
+{% from "_skeleton.html" import skeleton_host %}
 <html lang="{{ current_lang() }}">
 <head>
   <meta charset="utf-8">
@@ -9,6 +10,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {# ต้องโหลดก่อนเนื้อหา: มาจากหน้าที่โชว์ Skeleton แล้ว → ค้าง Skeleton ให้ครบเวลาขั้นต่ำ แล้วค่อย Fade-in #}
+  <script src="{{ url_for('static', filename='js/boot.js') }}"></script>
 </head>
 {% macro lang_menu() -%}
   <div class="dropdown">
@@ -150,6 +153,7 @@
         </div>
       </header>
       <main class="app-main">
+        {{ skeleton_host() }}
         {% include "_flash.html" %}
         {% block content %}{% endblock %}
       </main>

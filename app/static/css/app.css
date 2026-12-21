@@ -1153,3 +1153,62 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .import-claim-help { background: #fff7ed; border: 1px solid #f6d3a8; border-radius: 10px; padding: .75rem 1rem; color: #7c3a06; }
 .import-claim-new { color: #9a4a06; font-weight: 600; }
 @media (max-width: 575.98px) { .import-mode { grid-template-columns: 1fr; } }
+
+/* ---------- Skeleton ตอนเปลี่ยนหน้า (_skeleton.html · app.js · boot.js)
+   sk-on = หน้าเดิมกำลังรอหน้าใหม่ · sk-hold = หน้าใหม่มาแล้วแต่ Skeleton ยังไม่ครบ 400ms · sk-reveal = Fade-in เนื้อหาจริง
+   ซ่อนเฉพาะเนื้อหาใน .app-main — แถบเมนูด้านข้างและแถบบนยังอยู่ */
+.skel-host, .sk-kind { display: none; }
+html.sk-on .skel-host, html.sk-hold .skel-host { display: block; }
+html[data-sk="list"] .sk-kind-list, html[data-sk="dashboard"] .sk-kind-dashboard,
+html[data-sk="detail"] .sk-kind-detail, html[data-sk="form"] .sk-kind-form { display: block; }
+html.sk-on .app-main > :not(.skel-host), html.sk-hold .app-main > :not(.skel-host) { display: none !important; }
+html.sk-on .skel-host, html.sk-hold .skel-host { animation: fade-in .15s ease-out; }
+html.sk-reveal .app-main > :not(.skel-host) { animation: sk-fade-in .2s ease-out; }
+@keyframes sk-fade-in { from { opacity: 0; transform: translateY(4px); } }
+
+.sk { display: block; position: relative; overflow: hidden; background: #dfe3ee; border-radius: 6px; }
+.sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent); animation: sk-shimmer 1.3s ease-in-out infinite; }
+@keyframes sk-shimmer { to { transform: translateX(100%); } }
+.sk-line { height: .8rem; margin: .2rem 0; }
+.sk-title { height: 1.6rem; }
+.sk-btn { width: 6.5rem; height: 2.35rem; border-radius: 10px; flex-shrink: 0; }
+.sk-btn-lg { width: 8.5rem; }
+.sk-pill { width: 6rem; height: 1.6rem; border-radius: 999px; flex-shrink: 0; }
+.sk-input { height: 2.35rem; border-radius: 10px; }
+.sk-kpi-value { height: 1.9rem; margin: .5rem 0; }
+.sk-w-10 { width: 10%; } .sk-w-20 { width: 20%; } .sk-w-30 { width: 30%; } .sk-w-40 { width: 40%; } .sk-w-50 { width: 50%; } .sk-w-60 { width: 60%; } .sk-w-70 { width: 70%; } .sk-w-80 { width: 80%; } .sk-w-90 { width: 90%; } .sk-w-100 { width: 100%; }
+.sk-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: 1rem; min-height: 2.35rem; }
+.sk-header > .sk-title { min-width: 10rem; }
+.sk-col { display: flex; flex-direction: column; gap: .4rem; flex: 1 1 14rem; }
+.sk-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sk-end { justify-content: flex-end; }
+.sk-mt { margin-top: 1.25rem; }
+.sk-filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.sk-grow { flex: 1 1 14rem; }
+.sk-fixed { flex: 0 1 10rem; }
+.sk-card { overflow: hidden; }
+.sk-pad, .sk-detail-head { padding: 1.25rem; }
+.sk-table { padding: 0 1rem; }
+.sk-tr { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.25rem; align-items: center; min-height: 3rem; border-bottom: 1px solid var(--app-border); }
+.sk-tr:last-child { border-bottom: 0; }
+.sk-thead { min-height: 2.6rem; }
+.sk-thead .sk { height: .65rem; background: #e8ebf3; }
+.sk-pager { display: flex; justify-content: space-between; align-items: center; margin-top: .75rem; }
+.sk-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.sk-kpi { padding: 1rem 1.25rem; }
+.sk-dl { display: grid; grid-template-columns: minmax(6rem, 12rem) minmax(0, 1fr); gap: .65rem 1.5rem; }
+.sk-block { padding: 1rem; border-radius: 14px; border: 1px solid var(--app-border); }
+.sk-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+.sk-fields .sk-line { margin-bottom: .45rem; }
+@media (max-width: 767.98px) {
+  .sk-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sk-fields { grid-template-columns: 1fr; }
+  .sk-tr > :nth-child(n + 4) { display: none; }  /* จอแคบ ตารางจริงก็เหลือไม่กี่คอลัมน์ */
+  .sk-header .sk-btn:not(:first-child) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk::after { animation: none; display: none; }
+  html.sk-reveal .app-main > :not(.skel-host), html.sk-on .skel-host, html.sk-hold .skel-host { animation: none; }
+}
+@media print { .skel-host { display: none !important; } html.sk-hold .app-main > :not(.skel-host) { display: revert !important; } }

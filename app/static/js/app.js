@@ -300,25 +300,55 @@
     setTimeout(function () { $btn.prop("disabled", true); }, 0);
   });
 
-  // ---------- หน้า Loading: เปลี่ยนหน้า / บันทึก = บังทั้งจอ · รอข้อมูลในหน้าเดิม (AJAX) = แถบบาง ๆ ด้านบน
+  // ---------- Loading
+  //  เปลี่ยนหน้า (ลิงก์ / ค้นหา / ปุ่มย้อนกลับ) = Skeleton เฉพาะพื้นที่เนื้อหา แถบเมนูและหัวหน้ายังอยู่
+  //    · รอ 250ms ก่อนขึ้น (หน้ามาเร็วกว่านั้นไม่ต้องเห็น) · ขึ้นแล้วค้างอย่างน้อย 400ms (boot.js ของหน้าถัดไปนับต่อ)
+  //  บันทึก (POST) = บังทั้งจอ กันกดซ้ำ · รอข้อมูลในหน้าเดิม (AJAX) = แถบบาง ๆ ด้านบน
   var overlay = document.getElementById("page-loading"), bar = document.getElementById("ajax-loading");
-  var timer = null, giveUp = null, downloading = false;
+  var root = document.documentElement, SK_DELAY = 250;
+  var timer = null, giveUp = null, skTimer = null, downloading = false, posting = false, nextKind = null;
   var FILE = /\.(pdf|csv|xlsx)$|\/pdf$/i;  // ดาวน์โหลด: หน้าไม่เปลี่ยน ไม่ต้องขึ้น Loading
   var going = null, busy = 0;
+  function skeletonKind(url) {  // โครงที่ใกล้หน้าปลายทางที่สุด: ภาพรวม / รายละเอียด / ฟอร์ม / รายการ
+    var path = "";
+    try { path = new URL(url, location.href).pathname.replace(/\/+$/, ""); } catch (e) { return "list"; }
+    if (path === "" || path === "/home") { return "dashboard"; }
+    if (/\/(new|edit|import|import-pdf|password|profile)$/.test(path) || /\/\d+\/edit$/.test(path)) { return "form"; }
+    if (/\/\d+$/.test(path)) { return "detail"; }
+    return "list";
+  }
+  function hideSkeleton() {
+    clearTimeout(skTimer); skTimer = null;
+    root.classList.remove("sk-on");
+    try { sessionStorage.removeItem("skAt"); } catch (e) { /* โหมดส่วนตัว */ }
+  }
+  function showSkeleton() {
+    root.setAttribute("data-sk", nextKind || "list");
+    root.classList.add("sk-on");
+    window.scrollTo(0, 0);  // โครงอยู่บนสุดของเนื้อหา — เลื่อนลงไว้จะไม่เห็น
+    try { sessionStorage.setItem("skAt", String(Date.now())); sessionStorage.setItem("skKind", nextKind || "list"); } catch (e) { /* ไม่มีก็แค่ไม่ค้าง 400ms */ }
+  }
   function stopLoading() {
     clearTimeout(timer); clearTimeout(giveUp); timer = null; overlay.hidden = true; bar.hidden = !busy;
+    posting = false; nextKind = null;
+    hideSkeleton();
     if (going) { going.classList.remove("is-going"); going = null; }
   }
-  function startLoading(fromLink, link) {
+  function startLoading(fromLink, link, cover) {
     if (link && link.closest(".sb-link")) {  // เมนูที่กด: ไฮไลต์ + หมุนทันที (กดเมนูอื่นซ้ำ = ย้ายไฮไลต์ ไม่ขึ้นสองอัน)
       if (going && going !== link) { going.classList.remove("is-going"); }
       going = link;
       link.classList.add("is-going");
     }
-    if (timer) { return; }
     bar.hidden = false;  // แถบด้านบนขึ้นทันทีที่กด
-    timer = setTimeout(function () { overlay.hidden = false; }, 150);  // หน้าที่มาทันทีไม่ต้องกระพริบ
-    if (fromLink) { giveUp = setTimeout(stopLoading, 60000); }
+    if (cover && !timer) { timer = setTimeout(function () { overlay.hidden = false; }, 150); }  // บันทึกที่เสร็จทันทีไม่ต้องกระพริบ
+    if (fromLink && !giveUp) { giveUp = setTimeout(stopLoading, 60000); }
+  }
+  function leaving(e) {  // หน้ากำลังจะเปลี่ยนจริง (ไม่มีใครถามยืนยันก่อนออก) → นับ 250ms แล้วโชว์ Skeleton
+    if (downloading) { return; }
+    startLoading(true);
+    if (posting || e.defaultPrevented || skTimer || root.classList.contains("sk-on")) { return; }
+    skTimer = setTimeout(showSkeleton, SK_DELAY);
   }
   function skipOnce() { downloading = true; setTimeout(function () { downloading = false; }, 1500); }
   $(document).on("click", "a[href]", function (e) {
@@ -328,15 +358,28 @@
     if (this.hasAttribute("download") || this.hasAttribute("data-open-after") || FILE.test(this.pathname)) { skipOnce(); return; }
     if (this.getAttribute("href").charAt(0) === "#") { return; }
     if (this.hash && this.href.split("#")[0] === location.href.split("#")[0]) { return; }
+    nextKind = this.getAttribute("data-skeleton") || skeletonKind(this.href);
     startLoading(true, this);
   });
   $(document).on("submit", "form", function (e) {
     if (e.isDefaultPrevented()) { return; }
     if (this.hasAttribute("data-keep-enabled")) { skipOnce(); return; }
-    if (!this.target || this.target === "_self") { startLoading(false); }
+    if (this.target && this.target !== "_self") { return; }
+    if ((this.getAttribute("method") || "get").toLowerCase() === "post") {
+      posting = true;  // บันทึก: บังทั้งจอแบบเดิม ไม่ใช่ Skeleton (ผลอาจกลับมาหน้าเดิมพร้อมข้อความผิดพลาด)
+      startLoading(false, null, true);
+    } else {
+      nextKind = this.getAttribute("data-skeleton") || skeletonKind(this.action || location.href);
+      startLoading(false);
+    }
   });
-  window.addEventListener("beforeunload", function () { if (!downloading) { startLoading(true); } });  // เปลี่ยนหน้าด้วย JS / ปุ่มของเบราว์เซอร์
-  window.addEventListener("pageshow", stopLoading);
+  // ฟังทีหลังสุด (หลังสคริปต์ของหน้า) → รู้ว่ามีหน้าไหนถามยืนยันก่อนออก (แก้ค้างไว้) หรือไม่
+  window.addEventListener("load", function () { window.addEventListener("beforeunload", leaving); });
+  window.addEventListener("pageshow", stopLoading);  // กลับมาด้วยปุ่มย้อนกลับ (หน้าจาก cache) ต้องไม่ค้าง Skeleton
+  // โชว์ Skeleton แล้วหน้าไม่เปลี่ยน (เช่นได้ไฟล์ดาวน์โหลดแทน) → ผู้ใช้กด / พิมพ์อะไรก็คืนเนื้อหาเดิม
+  ["pointerdown", "keydown"].forEach(function (type) {
+    document.addEventListener(type, function () { if (root.classList.contains("sk-on")) { stopLoading(); } }, true);
+  });
   function ajax(n) { busy = Math.max(0, busy + n); bar.hidden = !busy && !timer; }
   $(document).ajaxSend(function () { ajax(1); }).ajaxComplete(function () { ajax(-1); });
   if (window.fetch) {
