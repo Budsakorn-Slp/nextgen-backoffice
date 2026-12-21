@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% from "repairs/_box_label.html" import box_label %}
+{% block title %}{{ _('ใบปะหน้ากล่อง') }} {{ repair.repair_code }}{% endblock %}
+{% block content %}
+{% call page_header(_('ใบปะหน้ากล่อง') ~ ' · ' ~ repair.repair_code, _('สติกเกอร์ 100 × 75 มม. แปะหน้ากล่องตอนรับเครื่อง — เลือกข้อมูล แก้ข้อความ ดูตัวอย่าง แล้วค่อยกดพิมพ์')) %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('repairs.detail', repair_id=repair.id) }}"><i class="bi bi-arrow-left"></i> {{ _('กลับไปหน้างาน') }}</a>
+{% endcall %}
+<form class="lbl-layout" method="get" action="{{ url_for('repairs.box_label_print', repair_id=repair.id) }}" target="_blank" data-lbl-form data-keep-enabled>
+  <input type="hidden" name="fs" value="1">
+  <div class="card">
+    <div class="card-body">
+      <h2 class="job-h">{{ _('ข้อมูลบนสติกเกอร์') }}</h2>
+      <p class="form-hint mb-2">{{ _('ติ๊กเลือกข้อมูลที่จะพิมพ์ แก้ข้อความได้ — แก้เฉพาะบนสติกเกอร์ ไม่เปลี่ยนข้อมูลงาน') }}</p>
+      <div class="lbl-fields">
+        <div class="lbl-field lbl-field-fixed"><i class="bi bi-upc-scan"></i> {{ _('เลขที่งาน + บาร์โค้ด (พิมพ์เสมอ)') }}</div>
+        {% for key, name in fields.items() %}
+        <div class="lbl-field">
+          <input class="form-check-input" type="checkbox" name="f" value="{{ key }}" id="f-{{ key }}" data-lbl-toggle="{{ key }}" {{ 'checked' if key in label.fields }}>
+          <label class="form-check-label" for="f-{{ key }}">{{ _(name) }}</label>
+          <input class="form-control form-control-sm" name="v_{{ key }}" value="{{ label.edits[key] }}" maxlength="160"
+                 data-lbl-input="{{ key }}" data-original="{{ originals[key] }}" aria-label="{{ _(name) }}" placeholder="{{ _('(ไม่มีข้อมูล)') }}">
+        </div>
+        {% endfor %}
+        <div class="lbl-field lbl-field-note">
+          <label class="form-label small mb-1" for="note">{{ _('ข้อความเพิ่มเติมท้ายสติกเกอร์') }}</label>
+          <input class="form-control form-control-sm" id="note" name="note" value="{{ label.note }}" maxlength="120" data-lbl-input="note" placeholder="{{ _('เช่น ห้ามวางซ้อน · เครื่องเคลม') }}">
+        </div>
+      </div>
+      <a class="btn btn-link btn-sm px-0 mt-2" href="{{ url_for('repairs.box_label_page', repair_id=repair.id) }}"><i class="bi bi-arrow-counterclockwise"></i> {{ _('กลับเป็นค่าเริ่มต้น') }}</a>
+    </div>
+  </div>
+  <div class="lbl-preview">
+    <div class="doc-preview-tag"><i class="bi bi-eye"></i> {{ _('ตัวอย่างขนาดจริง 100 × 75 มม.') }}</div>
+    <div class="lbl-stage">{{ box_label(label, repair, all_lines=fields) }}</div>
+    <div class="alert alert-warning small d-none mt-2" data-lbl-overflow><i class="bi bi-exclamation-triangle"></i> {{ _('ข้อมูลล้นสติกเกอร์ — ส่วนที่ล้นจะไม่ถูกพิมพ์ ลดจำนวนข้อมูลหรือแก้ข้อความให้สั้นลง') }}</div>
+    <button class="btn btn-primary btn-lg mt-3" type="submit"><i class="bi bi-printer"></i> {{ _('ยืนยันพิมพ์') }}</button>
+    <p class="form-hint mt-2">{{ _('เปิดหน้าพิมพ์ในแท็บใหม่ — ตั้งเครื่องพิมพ์สติกเกอร์ ขนาดกระดาษ 100 × 75 มม. ขอบ 0 (ไม่มี) และสเกล 100%') }}</p>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/box_label.js') }}"></script>{% endblock %}

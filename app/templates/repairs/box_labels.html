@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% block title %}{{ _('ใบปะหน้ากล่อง') }}{% endblock %}
+{% block content %}
+{{ page_header(_('ใบปะหน้ากล่อง'), _('สติกเกอร์ 100 × 75 มม. แปะหน้ากล่องตอนรับเครื่อง — เลือกเครื่องแล้วเลือกข้อมูลที่จะพิมพ์')) }}
+{% include "repairs/_export_tabs.html" %}
+
+<form class="card mb-3" method="get"><div class="card-body">
+  <label class="form-label small fw-semibold mb-1" for="label-q"><i class="bi bi-search"></i> {{ _('ค้นหาเครื่อง') }}</label>
+  <div class="d-flex gap-2"><input class="form-control" type="search" id="label-q" name="q" value="{{ q }}" autofocus
+      placeholder="{{ _('เลขที่งาน / SN / IMEI / รุ่น / บริษัท — ยิงบาร์โค้ดเลขที่งานได้') }}">
+    <button class="btn btn-outline-primary text-nowrap" type="submit">{{ _('ค้นหา') }}</button></div>
+</div></form>
+
+<div class="card">
+  <div class="card-header bg-transparent fw-semibold">
+    {{ _('ผลการค้นหา') if q else _('เครื่องที่รับล่าสุด') }} <span class="text-secondary fw-normal small">· {{ _('แสดงไม่เกิน') }} {{ max_rows }} {{ _('เครื่อง') }}</span>
+  </div>
+  {% if rows %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>{{ _('เลขที่งาน') }}</th><th class="d-none d-md-table-cell">{{ _('วันที่รับ') }}</th><th class="d-none d-lg-table-cell">{{ _('บริษัท') }}</th><th>{{ _('เครื่อง') }}</th><th class="d-none d-sm-table-cell">SN / IMEI</th><th class="d-none d-lg-table-cell">{{ _('สถานะ') }}</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="font-monospace text-nowrap">{{ r.repair_code }}</td>
+          <td class="text-nowrap d-none d-md-table-cell">{{ r.received_at | thai_date }}</td>
+          <td class="d-none d-lg-table-cell">{{ r.customer.full_name }}</td>
+          <td>{{ r.device.title }}</td>
+          <td class="font-monospace small d-none d-sm-table-cell">{{ r.device.serial_number or r.device.imei1 or '-' }}</td>
+          <td class="d-none d-lg-table-cell"><span class="small">{{ _(r.status.name) }}</span></td>
+          <td class="text-end"><a class="btn btn-sm btn-primary text-nowrap" href="{{ url_for('repairs.box_label_page', repair_id=r.id) }}"><i class="bi bi-upc-scan"></i> {{ _('ใบปะหน้า') }}</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-center text-secondary py-5">{{ _('ไม่พบเครื่องที่ค้นหา') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

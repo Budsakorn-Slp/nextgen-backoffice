@@ -27,6 +27,7 @@ from app.modules.repairs.models import Repair, RepairAttachment, RepairNote, Sha
 
 MAX_DEVICES = 200
 LINK_DAYS = 30
+LINK_DAY_CHOICES = (1, 3, 7, 30)  # อายุลิงก์ที่ให้เลือกตอนสร้าง
 MEDIA_KINDS = ("PHOTO", "REF", "VIDEO")
 MEDIA_STAGES = ("INTAKE", "WORK")
 
@@ -189,8 +190,10 @@ def links_stmt(customer_id: int):
                                     ShareLink.expires_at > utcnow()).order_by(ShareLink.id.desc()))
 
 
-def create_link(ids: list[int], actor_id: int) -> ShareLink:
-    """เลือกเครื่องชุดเดิมที่มีลิงก์อยู่แล้ว → ใช้ลิงก์เดิมและต่ออายุ"""
+def create_link(ids: list[int], actor_id: int, days: int = LINK_DAYS) -> ShareLink:
+    """เลือกเครื่องชุดเดิมที่มีลิงก์อยู่แล้ว → ใช้ลิงก์เดิม อายุนับใหม่ตามที่เลือก (1 / 3 / 7 / 30 วัน)"""
+    if days not in LINK_DAY_CHOICES:
+        raise ValidationError("กรุณาเลือกอายุลิงก์ 1, 3, 7 หรือ 30 วัน", field="days")
     repairs = pick(ids)
     ids, customer_id = [r.id for r in repairs], repairs[0].customer_id
     with transaction():
@@ -200,10 +203,11 @@ def create_link(ids: list[int], actor_id: int) -> ShareLink:
             link = ShareLink(nonce=secrets.token_urlsafe(16), customer_id=customer_id, repair_ids=ids, view_count=0,
                              title=lot_title(repairs), created_by_id=actor_id)
             db.session.add(link)
-        link.expires_at = utcnow() + timedelta(days=LINK_DAYS)
+        link.expires_at = utcnow() + timedelta(days=days)
         db.session.flush()
         audit.log(action, "share_link", link.id, actor_id=actor_id, only_changes=False,
-                  after={"customer_id": customer_id, "count": len(ids), "repair_codes": [r.repair_code for r in repairs]},
+                  after={"customer_id": customer_id, "count": len(ids), "days": days,
+                         "repair_codes": [r.repair_code for r in repairs]},
                   summary=f"สร้างลิงก์ใบตรวจรับเครื่อง {len(ids)} เครื่อง")
     return link
 

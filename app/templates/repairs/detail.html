@@ -73,6 +73,7 @@
     {% if can('repairs', 'export') %}
     <a class="btn btn-outline-secondary" href="{{ url_for('repairs.export_job', repair_id=repair.id) }}"><i class="bi bi-filetype-pdf"></i> {{ _('ใบสรุปงาน PDF') }}</a>
     {% if not repair.is_deleted %}<a class="btn btn-outline-secondary" href="{{ url_for('repairs.intake_report_page', repair_id=repair.id) }}"><i class="bi bi-clipboard-check"></i> {{ _('ใบตรวจรับเครื่อง') }}</a>{% endif %}
+    {% if not repair.is_deleted %}<a class="btn btn-outline-secondary" href="{{ url_for('repairs.box_label_page', repair_id=repair.id) }}"><i class="bi bi-upc-scan"></i> {{ _('ใบปะหน้ากล่อง') }}</a>{% endif %}
     {% endif %}
     {% if can_remove %}
     <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#delete-modal"

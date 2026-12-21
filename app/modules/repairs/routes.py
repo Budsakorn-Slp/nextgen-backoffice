@@ -471,7 +471,8 @@ def _summary_context() -> dict:
         period_label=repair_summary.period_label(s), customer_lines=repair_summary.customer_lines(s.customer),
         vat_modes=repair_summary.VAT_MODES, statuses=list(statuses.values()), date_bases=repair_summary.DATE_BASES,
         baht_text=repair_summary.baht_text, query=request.args.to_dict(flat=False), max_rows=repair_summary.MAX_ROWS,
-        today=local_today())
+        today=local_today(), doc_types=repair_summary.DOC_TYPES, photo_modes=repair_summary.PHOTO_MODES,
+        photos=repair_summary.photos(s))
 
 
 @bp.get("/repairs/summary")
@@ -559,7 +560,7 @@ def intake_report_preview():
                            first=(page.page - 1) * page.per_page + 1, devices=intake_report.devices(page.items),
                            customer=repairs[0].customer, info=intake_report.doc_info(repairs), repairs=repairs,
                            order={r.id: i for i, r in enumerate(repairs, 1)},
-                           company=issuers.for_document(None), form=FlaskForm(),
+                           company=issuers.for_document(None), form=FlaskForm(), link_days=intake_report.LINK_DAY_CHOICES,
                            args=intake_report.Selection.from_args(request.args).to_args())
 
 
@@ -570,7 +571,8 @@ def intake_report_link():
         flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
         return _report_back()
     try:
-        link = intake_report.create_link(_ids("ids"), current_user.id)
+        days = request.form.get("days", type=int) or intake_report.LINK_DAYS
+        link = intake_report.create_link(_ids("ids"), current_user.id, days)
     except ServiceError as e:
         flash(e.message, "danger")
         return _report_back()
@@ -619,6 +621,53 @@ def export_job(repair_id: int):
     data, name = export.job_pdf(repair), f"{repair.repair_code}.pdf"
     _log_export("pdf", 1, repair=repair)
     return _download(data, "application/pdf", name)
+
+
+# ---------------------------------------------------------------- ใบปะหน้ากล่อง (สติกเกอร์ 100 × 75 มม.)
+@bp.get("/repairs/box-labels")
+@require_permission("repairs", "view")
+def box_labels():
+    """เมนู Export › ใบปะหน้ากล่อง: ค้นหา / ยิงบาร์โค้ดเลขที่งาน → เลือกเครื่อง · ไม่ค้นหา = เครื่องที่รับล่าสุด"""
+    from app.modules.repairs.filters import RepairFilter, base_stmt
+    q = (request.args.get("q") or "").strip()[:100]
+    if q:
+        exact = db.session.execute(select(Repair.id).where(Repair.repair_code == q.upper(),
+                                                           Repair.is_active.is_(True))).scalar()
+        if exact:  # ตรงเลขที่งานพอดี (ยิงสแกนเนอร์) → ไปหน้าใบปะหน้าเลย
+            return redirect(url_for("repairs.box_label_page", repair_id=exact))
+    stmt = RepairFilter(q=q, state="all").apply(base_stmt(), None, 0).where(Repair.is_active.is_(True))
+    rows = list(db.session.execute(stmt.order_by(Repair.received_at.desc(), Repair.id.desc()).limit(BOX_LABEL_ROWS))
+                .unique().scalars())
+    return render_template("repairs/box_labels.html", q=q, rows=rows, max_rows=BOX_LABEL_ROWS)
+
+
+BOX_LABEL_ROWS = 30
+
+
+@bp.get("/repairs/<int:repair_id>/box-label")
+@require_permission("repairs", "view")
+def box_label_page(repair_id: int):
+    """เลือกข้อมูล / แก้ข้อความ → ตัวอย่างขนาดจริง → ยืนยันพิมพ์"""
+    from app.modules.repairs import box_label
+    repair = _get_or_404(repair_id)
+    label = box_label.build(repair, request.args)
+    return render_template("repairs/box_label.html", repair=repair, label=label, fields=box_label.FIELDS,
+                           originals=box_label.values(repair))
+
+
+@bp.get("/repairs/<int:repair_id>/box-label/print")
+@require_permission("repairs", "view")
+def box_label_print(repair_id: int):
+    """หน้าสติกเกอร์อย่างเดียว ขนาดกระดาษ 100 × 75 มม. เปิดหน้าต่างพิมพ์ให้ทันที"""
+    from app.modules.repairs import box_label
+    repair = _get_or_404(repair_id)
+    label = box_label.build(repair, request.args)
+    html = render_template("repairs/box_label_print.html", repair=repair, label=label)
+    with transaction():
+        audit.log(AuditAction.EXPORT, "repair", repair.id, actor_id=current_user.id, only_changes=False,
+                  after={"format": "box-label", "fields": list(label.fields)},
+                  summary=f"พิมพ์ใบปะหน้ากล่อง {repair.repair_code}")
+    return html
 
 
 # ---------------------------------------------------------------- intake (หน้าเดียว)

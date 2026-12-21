@@ -214,13 +214,13 @@ def build(s: sm.Summary, company, status_text: str, today: date, logo: bytes | N
         sh.put(r, 0, "NG", "logo")  # ไม่มีโลโก้ = ตัวอักษร NG
         if company.get("name") and left > 1:
             sh.put(r, 1, company.get("name"), "company", left - 1)
-    sh.put(r, left, SHEET_NAME, "title", right) if right else None
+    sh.put(r, left, o.title, "title", right) if right else None
     sh.heights[r] = max(30, logo_px[1] * 0.75 + 6) if logo_px else 30
     r += 1
     if logo_px and company.get("name"):
         sh.put(r, 0, company.get("name"), "company", left)
         sh.heights[r] = 18
-    sh.put(r, left, "REPAIR SUMMARY", "muted_r", right) if right else None
+    sh.put(r, left, o.subtitle.upper(), "muted_r", right) if right and o.subtitle else None
     info = [x for x in (company.get("address"), company.get("phone") and f"โทร {company.get('phone')}",
                         company.get("tax_id") and f"เลขประจำตัวผู้เสียภาษี {company.get('tax_id')}") if x]
     meta = [("เลขที่", o.doc_no), ("วันที่ออก", format_thai_date(today)), (sm.period_label(s), o.period()),
@@ -298,7 +298,9 @@ def build(s: sm.Summary, company, status_text: str, today: date, logo: bytes | N
         sh.heights[r] = 22 if grand else 17
         r += 1
     words_span = max(1, label_col - 1) if label_col > 1 else max(1, label_col)
-    if label_col >= 1:
+    if not o.show_price:  # ปิดราคา: ไม่มียอดรวม / จำนวนเงินตัวอักษร — หมายเหตุขึ้นต่อจากตารางเลย
+        note_row = start
+    elif label_col >= 1:
         sh.put(start, 0, "จำนวนเงิน (ตัวอักษร)", "label", words_span)
         sh.put(start + 1, 0, f"({sm.baht_text(s.total)})", "words", words_span)
         sh.heights[start + 1] = max(sh.heights.get(start + 1, 0), 24)
@@ -309,7 +311,7 @@ def build(s: sm.Summary, company, status_text: str, today: date, logo: bytes | N
         r += 1
         note_row = r
     if o.note:
-        note_row = max(note_row, start + 2)
+        note_row = max(note_row, start + 2) if o.show_price else note_row
         sh.put(note_row, 0, "หมายเหตุ", "label", max(1, words_span))
         sh.put(note_row + 1, 0, o.note, "text", max(1, words_span) if label_col >= 1 else n)
         sh.fit(note_row + 1, [(o.note, sum(widths[:max(1, words_span)]))])

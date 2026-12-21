@@ -1,0 +1,33 @@
+{# สติกเกอร์ใบปะหน้ากล่อง 100 × 75 มม. — ใช้ทั้งหน้าตัวอย่างและหน้าพิมพ์
+   all_lines = หน้าตัวอย่าง: วาดทุกช่อง (ที่ไม่ได้เลือกซ่อนไว้) ให้สคริปต์เปิดปิด / แก้ข้อความได้ทันที #}
+{% macro box_label(label, repair, all_lines=None) %}
+{% set short = label.short_keys %}
+{% set customer = (label.lines | selectattr('key', 'equalto', 'customer') | list | first) %}
+<article class="lbl" aria-label="{{ _('ใบปะหน้ากล่อง') }} {{ label.code }}">
+  <header class="lbl-head">
+    <div class="lbl-code-box">
+      <div class="lbl-barcode">{{ label.barcode() | safe }}</div>
+      <div class="lbl-code">{{ label.code }}</div>
+    </div>
+    {% if all_lines %}
+    <div class="lbl-customer {{ 'd-none' if 'customer' not in label.fields or not label.edits.customer }}" data-lbl-line="customer">
+      <div class="lbl-k">{{ _('บริษัท') }}</div><div class="lbl-customer-name" data-lbl-value="customer">{{ label.edits.customer }}</div></div>
+    {% elif customer %}
+    <div class="lbl-customer"><div class="lbl-k">{{ _('บริษัท') }}</div><div class="lbl-customer-name">{{ customer.value }}</div></div>
+    {% endif %}
+  </header>
+  <div class="lbl-body" data-lbl-body>
+    {% if all_lines %}
+      {% for key, name in all_lines.items() if key != 'customer' %}
+      <div class="lbl-cell {{ 'lbl-short' if key in short else 'lbl-wide' }} {{ 'd-none' if key not in label.fields or not label.edits[key] }}" data-lbl-line="{{ key }}">
+        <span class="lbl-k">{{ _(name) }}</span> <span class="lbl-v" data-lbl-value="{{ key }}">{{ label.edits[key] }}</span></div>
+      {% endfor %}
+    {% else %}
+      {% for line in label.lines if line.key != 'customer' %}
+      <div class="lbl-cell {{ 'lbl-short' if line.short else 'lbl-wide' }}"><span class="lbl-k">{{ _(line.label) }}</span> <span class="lbl-v">{{ line.value }}</span></div>
+      {% endfor %}
+    {% endif %}
+  </div>
+  <footer class="lbl-note {{ 'd-none' if not label.note }}" data-lbl-line="note"><span data-lbl-value="note">{{ label.note }}</span></footer>
+</article>
+{% endmacro %}

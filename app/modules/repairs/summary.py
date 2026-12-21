@@ -21,7 +21,7 @@ from app.modules.customers.models import Customer
 from app.modules.master_data.models import RepairStatus
 from app.modules.repairs import export, import_lots
 from app.modules.repairs.filters import RepairFilter, _date, base_stmt, local_today
-from app.modules.repairs.models import Repair
+from app.modules.repairs.models import Repair, RepairAttachment
 
 MAX_ROWS = 500
 # คอลัมน์ที่เลือกแสดงได้ (ลำดับ เครื่อง และราคา แสดงเสมอ)
@@ -34,12 +34,24 @@ COLUMNS = {
     "closed": "วันที่ปิดงาน",
     "owner": "ผู้รับผิดชอบ",
     "soh": "SOH / ORI-NON",
+    "price": "ราคา / ยอดรวม",  # ปิด = ไม่มีราคาทั้งในตาราง รายละเอียด และยอดรวม (ใช้เป็นเอกสารรับ / ส่งเครื่อง)
 }
-DEFAULT_COLUMNS = ("sn", "detail", "result", "closed")
+DEFAULT_COLUMNS = ("sn", "detail", "result", "closed", "price")
 SCOPE_CLOSED, SCOPE_ALL = "", "all"  # ค่า status ในฟอร์ม: "" = งานที่ปิดแล้วทั้งหมด, "all" = ทุกสถานะ, ตัวเลข = สถานะนั้น
 DATE_BASES = {"closed": "วันที่ปิดงาน", "received": "วันที่รับเครื่อง"}
 VAT_MODES = {"none": "ไม่คิด VAT", "incl": "ราคารวม VAT แล้ว", "excl": "ราคายังไม่รวม VAT (บวกเพิ่ม)"}
 CENT = Decimal("0.01")
+# หัวเอกสาร: ใบเดียวกันใช้เป็นเอกสารรับเครื่อง / ส่งเครื่องได้ (custom = พิมพ์ชื่อเอง) → (ชื่อไทย, ชื่ออังกฤษ, ช่องลงชื่อ)
+DOC_TYPES = {
+    "summary": ("ใบสรุปรายการซ่อม", "Repair Summary", ("ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้รับรอง (ลูกค้า)")),
+    "receive": ("เอกสารรับเครื่อง", "Device Receiving Note", ("ผู้ส่งเครื่อง (ลูกค้า)", "ผู้รับเครื่อง", "ผู้ตรวจสอบ")),
+    "deliver": ("เอกสารส่งเครื่อง", "Device Delivery Note", ("ผู้ส่งเครื่อง", "ผู้รับเครื่อง (ลูกค้า)", "ผู้ตรวจสอบ")),
+    "custom": ("", "", ("ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้รับรอง (ลูกค้า)")),
+}
+# แนบรูปเครื่องท้ายเอกสาร (เฉพาะ PDF / ตัวอย่าง) → ช่วงที่ถ่าย (None = ทุกช่วง)
+PHOTO_MODES = {"none": "ไม่แนบรูป", "intake": "รูปตอนรับเครื่อง", "close": "รูปตอนปิดงาน", "all": "ทุกรูป"}
+PHOTO_STAGES = {"intake": ("INTAKE",), "close": ("CLOSE",), "all": ("INTAKE", "WORK", "CLOSE")}
+PHOTOS_PER_DEVICE = 6
 
 
 @dataclass
@@ -59,6 +71,9 @@ class SummaryOptions:
     vat: str = "none"
     doc_no: str = ""
     note: str = ""
+    doc_type: str = "summary"
+    custom_title: str = ""
+    photos: str = "none"
 
     @classmethod
     def from_args(cls, args, statuses: dict[int, RepairStatus] | None = None) -> SummaryOptions:
@@ -90,7 +105,29 @@ class SummaryOptions:
                    batch_id=batch.id if batch else None, lot_label=import_lots.label(batch) if batch else "",
                    vat=args.get("vat") if args.get("vat") in VAT_MODES else "none",
                    doc_no=(args.get("doc_no") or "").strip()[:40] or default_doc_no(today),
-                   note=(args.get("note") or "").strip()[:500])
+                   note=(args.get("note") or "").strip()[:500],
+                   doc_type=args.get("doc_type") if args.get("doc_type") in DOC_TYPES else "summary",
+                   custom_title=" ".join((args.get("custom_title") or "").split())[:60],
+                   photos=args.get("photos") if args.get("photos") in PHOTO_MODES else "none")
+
+    @property
+    def title(self) -> str:
+        """ชื่อเอกสาร (ไทย) — พิมพ์เองแต่เว้นว่าง = ใบสรุปรายการซ่อม"""
+        if self.doc_type == "custom":
+            return self.custom_title or DOC_TYPES["summary"][0]
+        return DOC_TYPES[self.doc_type][0]
+
+    @property
+    def subtitle(self) -> str:
+        return DOC_TYPES[self.doc_type][1] if self.doc_type != "custom" else ""
+
+    @property
+    def signers(self) -> tuple[str, ...]:
+        return DOC_TYPES[self.doc_type][2]
+
+    @property
+    def show_price(self) -> bool:
+        return "price" in self.columns
 
     @property
     def closed_only(self) -> bool:
@@ -206,10 +243,10 @@ def _money(v: Decimal | None) -> str:
     return "-" if v is None else f"{v:,.2f}"
 
 
-def _detail(row: SummaryRow) -> str:
+def _detail(row: SummaryRow, prices: bool = True) -> str:
     if not row.items:
         return "-"
-    many = len(row.items) > 1
+    many = prices and len(row.items) > 1
     return "\n".join(f"{d} · {_money(p)}" if many and p is not None else d for d, p in row.items)
 
 
@@ -226,7 +263,7 @@ def columns(s: Summary) -> list[Col]:
     optional = {
         "sn": Col("sn", "SN / IMEI", 28, "left", lambda n, row: "\n".join(
             x for x in (row.repair.device.serial_number, row.repair.device.imei1) if x) or "-", mono=True),
-        "detail": Col("detail", "รายละเอียดการซ่อม", 44, "left", lambda n, row: _detail(row)),
+        "detail": Col("detail", "รายละเอียดการซ่อม", 44, "left", lambda n, row: _detail(row, o.show_price)),
         "result": Col("result", "ผลการซ่อม" if o.closed_only else "สถานะ", 22, "left",
                       lambda n, row: row.repair.status.name),
         "received": Col("received", "วันที่รับ", 16, "left", lambda n, row: format_thai_date(row.repair.received_at)),
@@ -236,8 +273,9 @@ def columns(s: Summary) -> list[Col]:
             f"{row.repair.battery_health}%" if row.repair.battery_health is not None else "-",
             row.repair.parts_origin or "-"))),
     }
-    cols += [optional[k] for k in COLUMNS if k in o.columns]
-    cols.append(Col("price", "ราคา (บาท)", 19, "right", lambda n, row: _money(row.price)))
+    cols += [optional[k] for k in COLUMNS if k in o.columns and k in optional]
+    if o.show_price:
+        cols.append(Col("price", "ราคา (บาท)", 19, "right", lambda n, row: _money(row.price)))
     return cols
 
 
@@ -247,11 +285,31 @@ def table(s: Summary) -> tuple[list[Col], list[list[str]]]:
 
 
 def totals(s: Summary) -> list[tuple[str, Decimal, bool]]:
-    """(ป้าย, จำนวนเงิน, เป็นบรรทัดยอดสุทธิไหม) — ใช้ทั้งหน้าตัวอย่าง PDF และ CSV"""
+    """(ป้าย, จำนวนเงิน, เป็นบรรทัดยอดสุทธิไหม) — ใช้ทั้งหน้าตัวอย่าง PDF และ CSV · ปิดราคา = ไม่มียอดรวม"""
+    if not s.options.show_price:
+        return []
     out = [("รวมเป็นเงิน", s.subtotal, False)]
     if s.options.vat != "none":
         out += [("ราคาก่อนภาษี", s.before_vat, False), (f"ภาษีมูลค่าเพิ่ม {s.vat_rate:g}%", s.vat_amount, False)]
     return out + [("จำนวนเงินรวมทั้งสิ้น", s.total, True)]
+
+
+def photos(s: Summary) -> dict[int, list[RepairAttachment]]:
+    """รูปเครื่องที่แนบท้ายเอกสาร (รูปเท่านั้น ไม่รวมวิดีโอ / PDF) เครื่องละไม่เกิน PHOTOS_PER_DEVICE รูป"""
+    stages = PHOTO_STAGES.get(s.options.photos)
+    if not stages or not s.rows:
+        return {}
+    ids = [row.repair.id for row in s.rows]
+    out: dict[int, list[RepairAttachment]] = {}
+    for a in db.session.execute(
+            select(RepairAttachment).where(RepairAttachment.repair_id.in_(ids), RepairAttachment.deleted_at.is_(None),
+                                           RepairAttachment.kind.in_(("PHOTO", "STICKER", "REF")),
+                                           RepairAttachment.stage.in_(stages))
+            .order_by(RepairAttachment.id)).scalars():
+        shots = out.setdefault(a.repair_id, [])
+        if len(shots) < PHOTOS_PER_DEVICE:
+            shots.append(a)
+    return out
 
 
 def status_label(s: Summary, statuses: dict[int, RepairStatus]) -> str:
@@ -285,7 +343,7 @@ def to_csv(s: Summary, company: dict, status_text: str, today: date, bom: bool =
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\r\n")
     safe = lambda row: [export._safe(v) for v in row]  # noqa: E731
-    w.writerow(safe(["ใบสรุปรายการซ่อม", company.get("name") or "NG"]))
+    w.writerow(safe([o.title, company.get("name") or "NG"]))
     w.writerow(safe(["เลขที่", o.doc_no]))
     w.writerow(safe(["วันที่ออก", format_thai_date(today)]))
     w.writerow(safe([period_label(s), o.period()]))
@@ -301,7 +359,8 @@ def to_csv(s: Summary, company: dict, status_text: str, today: date, bom: bool =
     pad = [""] * (len(cols) - 2)
     for label, amount, _grand in totals(s):
         w.writerow(pad + [label, f"{amount:.2f}"])
-    w.writerow(pad + ["จำนวนเงิน (ตัวอักษร)", baht_text(s.total)])
+    if o.show_price:
+        w.writerow(pad + ["จำนวนเงิน (ตัวอักษร)", baht_text(s.total)])
     if o.note:
         w.writerow(safe(["หมายเหตุ", o.note]))
     return (("\ufeff" if bom else "") + buf.getvalue()).encode("utf-8")

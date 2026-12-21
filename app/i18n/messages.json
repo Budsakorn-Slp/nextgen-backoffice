@@ -19,6 +19,10 @@
   "en": "(reopened)",
   "zh": "（重新打开）"
  },
+ "(ไม่มีข้อมูล)": {
+  "en": "(no data)",
+  "zh": "（无数据）"
+ },
  "(ไม่ได้ตั้งชื่อ)": {
   "en": "(unnamed)",
   "zh": "(未命名)"
@@ -42,10 +46,6 @@
  "Excel (จัดหน้า A4)": {
   "en": "Excel (A4 layout)",
   "zh": "Excel（A4 排版）"
- },
- "Export / ใบสรุปงานซ่อม": {
-  "en": "Export / Repair summary",
-  "zh": "导出 / 维修汇总单"
  },
  "Export {fmt} งานซ่อม {n} งาน": {
   "en": "Export {fmt} {n} repair jobs",
@@ -455,6 +455,10 @@
   "en": "Please choose an active customer",
   "zh": "请选择启用中的客户"
  },
+ "กรุณาเลือกอายุลิงก์ 1, 3, 7 หรือ 30 วัน": {
+  "en": "Please choose a link lifetime of 1, 3, 7 or 30 days",
+  "zh": "请选择链接有效期：1、3、7 或 30 天"
+ },
  "กรุณาเลือกไฟล์": {
   "en": "Please choose a file",
   "zh": "请选择文件"
@@ -479,9 +483,17 @@
   "en": "Back to home",
   "zh": "返回首页"
  },
+ "กลับเป็นค่าเริ่มต้น": {
+  "en": "Reset to defaults",
+  "zh": "恢复默认"
+ },
  "กลับไปรับเครื่อง": {
   "en": "Back to intake",
   "zh": "返回收机"
+ },
+ "กลับไปหน้างาน": {
+  "en": "Back to the job",
+  "zh": "返回工单"
  },
  "กลับไปหน้าบริษัททั้งหมด": {
   "en": "Back to all companies",
@@ -659,6 +671,10 @@
   "en": "Text containing the shop name, e.g.",
   "zh": "包含店名的文字，例如"
  },
+ "ข้อความเพิ่มเติมท้ายสติกเกอร์": {
+  "en": "Extra text at the bottom",
+  "zh": "标签底部附加文字"
+ },
  "ข้อมูลกิจการ": {
   "en": "Business",
   "zh": "企业信息"
@@ -711,6 +727,10 @@
   "en": "Information from the sender",
   "zh": "送件方提供的信息"
  },
+ "ข้อมูลบนสติกเกอร์": {
+  "en": "Data on the sticker",
+  "zh": "标签上的信息"
+ },
  "ข้อมูลบริษัท": {
   "en": "Companies",
   "zh": "公司资料"
@@ -722,6 +742,10 @@
  "ข้อมูลรุ่นเครื่อง": {
   "en": "Device models",
   "zh": "机型资料"
+ },
+ "ข้อมูลล้นสติกเกอร์ — ส่วนที่ล้นจะไม่ถูกพิมพ์ ลดจำนวนข้อมูลหรือแก้ข้อความให้สั้นลง": {
+  "en": "Too much data for the sticker — the overflow won't print; remove fields or shorten the text",
+  "zh": "信息超出标签 — 超出部分不会打印，请减少项目或缩短文字"
  },
  "ข้อมูลหลัก": {
   "en": "Master data",
@@ -806,6 +830,10 @@
  "คนรับเครื่อง": {
   "en": "Reception",
   "zh": "收机员"
+ },
+ "ครบกำหนดแล้วลิงก์จะเปิดไม่ได้ — สร้างใหม่หรือยกเลิกก่อนได้ที่หน้าใบตรวจรับเครื่อง": {
+  "en": "After it expires the link stops working — create a new one or revoke it early on the intake report page",
+  "zh": "到期后链接将无法打开 — 可在收机检查单页面重新创建或提前撤销"
  },
  "ครั้ง": {
   "en": "times",
@@ -998,6 +1026,10 @@
  "ค้นหารุ่น / SN / IMEI": {
   "en": "Search model / SN / IMEI",
   "zh": "搜索型号 / SN / IMEI"
+ },
+ "ค้นหาเครื่อง": {
+  "en": "Find a device",
+  "zh": "查找设备"
  },
  "ค้นหาเจ้าของใหม่": {
   "en": "Search new owner",
@@ -1359,6 +1391,10 @@
   "en": "Status name, e.g. Waiting for pickup",
   "zh": "状态名称，例如 等待取机"
  },
+ "ชื่อเอกสาร": {
+  "en": "Document name",
+  "zh": "文件名称"
+ },
  "ชื่อใหม่": {
   "en": "New name",
   "zh": "新名称"
@@ -1643,6 +1679,10 @@
   "en": "More filters",
   "zh": "更多筛选"
  },
+ "ตัวอย่าง": {
+  "en": "Preview",
+  "zh": "预览"
+ },
  "ตัวอย่าง A4 — ไฟล์ PDF ที่ดาวน์โหลดจะออกมาแบบนี้": {
   "en": "A4 preview — the downloaded PDF looks exactly like this",
   "zh": "A4 预览 — 下载的 PDF 与此一致"
@@ -1650,6 +1690,10 @@
  "ตัวอย่างก่อนนำเข้า": {
   "en": "Preview before import",
   "zh": "导入前预览"
+ },
+ "ตัวอย่างขนาดจริง 100 × 75 มม.": {
+  "en": "Actual-size preview 100 × 75 mm",
+  "zh": "实际尺寸预览 100 × 75 毫米"
  },
  "ตัวอย่างเอกสาร PDF": {
   "en": "PDF document preview",
@@ -1691,6 +1735,10 @@
   "en": "System settings",
   "zh": "系统设置"
  },
+ "ตั้งชื่อเอง…": {
+  "en": "Custom title…",
+  "zh": "自定义标题…"
+ },
  "ตั้งรหัสผ่าน": {
   "en": "Set password",
   "zh": "设置密码"
@@ -1714,6 +1762,10 @@
  "ตั้งรหัสเอง": {
   "en": "Custom code",
   "zh": "自定义代码"
+ },
+ "ตั้งเครื่องพิมพ์สติกเกอร์ ขนาดกระดาษ 100 × 75 มม. ขอบ 0 (ไม่มี) และสเกล 100%": {
+  "en": "Set the label printer to 100 × 75 mm paper, no margins, 100% scale",
+  "zh": "将标签打印机设为 100 × 75 毫米纸张、无边距、100% 缩放"
  },
  "ตั้งเป็นค่าเริ่มต้น": {
   "en": "Set as default",
@@ -1782,6 +1834,10 @@
  "ติ๊กอาการที่พบ ราคาขึ้นตามรุ่นที่เลือก": {
   "en": "Tick the faults found; prices follow the chosen model",
   "zh": "勾选发现的故障，价格按所选型号显示"
+ },
+ "ติ๊กเลือกข้อมูลที่จะพิมพ์ แก้ข้อความได้ — แก้เฉพาะบนสติกเกอร์ ไม่เปลี่ยนข้อมูลงาน": {
+  "en": "Tick what to print and edit the text — changes apply to the sticker only, not the job",
+  "zh": "勾选要打印的信息并可修改文字 — 只改标签，不改工单数据"
  },
  "ต่อ": {
   "en": "next",
@@ -1978,6 +2034,10 @@
  "ทุกรุ่น": {
   "en": "All models",
   "zh": "全部型号"
+ },
+ "ทุกรูป": {
+  "en": "All photos",
+  "zh": "全部照片"
  },
  "ทุกร้าน": {
   "en": "All shops",
@@ -2595,6 +2655,10 @@
   "en": "Result",
   "zh": "结果"
  },
+ "ผลการค้นหา": {
+  "en": "Search results",
+  "zh": "搜索结果"
+ },
  "ผลการซ่อม": {
   "en": "Repair result",
   "zh": "维修结果"
@@ -2651,6 +2715,10 @@
   "en": "Super Admin",
   "zh": "超级管理员"
  },
+ "ผู้ตรวจ (QC)": {
+  "en": "Inspector (QC)",
+  "zh": "检验员（QC）"
+ },
  "ผู้ตรวจงาน (QC)": {
   "en": "Quality checker (QC)",
   "zh": "质检员 (QC)"
@@ -2699,6 +2767,10 @@
   "en": "Received by",
   "zh": "收机人"
  },
+ "ผู้รับเครื่อง (ลูกค้า)": {
+  "en": "Receiver (customer)",
+  "zh": "收机人（客户）"
+ },
  "ผู้ส่ง": {
   "en": "Sender",
   "zh": "送件方"
@@ -2706,6 +2778,14 @@
  "ผู้ส่งมอบ": {
   "en": "Delivered by",
   "zh": "交付人"
+ },
+ "ผู้ส่งเครื่อง": {
+  "en": "Sender",
+  "zh": "送机人"
+ },
+ "ผู้ส่งเครื่อง (ลูกค้า)": {
+  "en": "Sender (customer)",
+  "zh": "送机人（客户）"
  },
  "ผู้ใช้ {pending} คนยังไม่ได้ตั้งรหัสผ่านใหม่": {
   "en": "{pending} users have not set a new password yet",
@@ -2803,6 +2883,10 @@
   "en": "Short forms OK, e.g. 15Pro Max, 16 PLUS — must match a model in master data",
   "zh": "可简写，例如 15Pro Max、16 PLUS — 须与基础资料中的型号一致"
  },
+ "พิมพ์ใบปะหน้ากล่อง {v1}": {
+  "en": "Printed box label {v1}",
+  "zh": "打印箱面标签 {v1}"
+ },
  "พ้น 6 เดือนหลังซ่อมสำเร็จแล้ว ระบบลบประวัติของงานนี้ตามกำหนด": {
   "en": "More than 6 months since the successful repair; the history is deleted on schedule",
   "zh": "维修成功已超过 6 个月，历史记录按期删除"
@@ -2826,6 +2910,10 @@
  "ภาพที่": {
   "en": "Photo",
   "zh": "照片"
+ },
+ "ภาพประกอบ": {
+  "en": "Photos",
+  "zh": "附图"
  },
  "ภาพรวม": {
   "en": "Overview",
@@ -3215,6 +3303,10 @@
   "en": "Close this claim round? It cannot be edited afterwards",
   "zh": "确认结束本轮保修？结束后不能修改"
  },
+ "ยืนยันพิมพ์": {
+  "en": "Confirm and print",
+  "zh": "确认打印"
+ },
  "ยืนยันย้ายเจ้าของเครื่อง?": {
   "en": "Confirm transferring the owner?",
   "zh": "确认转移设备所属？"
@@ -3591,6 +3683,10 @@
   "en": "Price (THB)",
   "zh": "价格（泰铢）"
  },
+ "ราคา / ยอดรวม": {
+  "en": "Price / totals",
+  "zh": "价格 / 合计"
+ },
  "ราคาก่อนภาษี": {
   "en": "Amount before VAT",
   "zh": "税前金额"
@@ -3843,6 +3939,18 @@
   "en": "Repair photos",
   "zh": "维修照片"
  },
+ "รูปตอนปิดงาน": {
+  "en": "Closing photos",
+  "zh": "结单照片"
+ },
+ "รูปตอนรับเครื่อง": {
+  "en": "Intake photos",
+  "zh": "收机照片"
+ },
+ "รูปต่อท้ายตารางในตัวอย่างและ PDF เครื่องละไม่เกิน 6 รูป (Excel / CSV ไม่มีรูป)": {
+  "en": "Photos follow the table in the preview and PDF, up to 6 per device (Excel / CSV have no photos)",
+  "zh": "照片附在预览和 PDF 的表格之后，每台最多 6 张（Excel / CSV 不含照片）"
+ },
  "รูปประกอบ": {
   "en": "Photo",
   "zh": "照片"
@@ -3862,6 +3970,10 @@
  "รูปมีความละเอียดสูงเกินไป": {
   "en": "Image resolution is too high",
   "zh": "图片分辨率过高"
+ },
+ "รูปเครื่อง": {
+  "en": "Device photo",
+  "zh": "设备照片"
  },
  "รูปแบบวันที่ไม่ถูกต้อง": {
   "en": "Invalid date format",
@@ -4391,6 +4503,14 @@
   "en": "Aug",
   "zh": "8月"
  },
+ "สติกเกอร์ 100 × 75 มม. แปะหน้ากล่องตอนรับเครื่อง — เลือกข้อมูล แก้ข้อความ ดูตัวอย่าง แล้วค่อยกดพิมพ์": {
+  "en": "100 × 75 mm sticker for the box at intake — pick the data, edit the text, preview, then print",
+  "zh": "收机时贴在箱面的 100 × 75 毫米标签 — 选择信息、修改文字、预览后再打印"
+ },
+ "สติกเกอร์ 100 × 75 มม. แปะหน้ากล่องตอนรับเครื่อง — เลือกเครื่องแล้วเลือกข้อมูลที่จะพิมพ์": {
+  "en": "100 × 75 mm sticker for the box at intake — pick a device, then choose what to print",
+  "zh": "收机时贴在箱面的 100 × 75 毫米标签 — 先选设备，再选择要打印的信息"
+ },
  "สติ๊กเกอร์": {
   "en": "Sticker",
   "zh": "标签"
@@ -4526,6 +4646,10 @@
  "สร้างผู้ใช้ {username} แล้ว ผู้ใช้ต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก": {
   "en": "User {username} created — they must change the password at first sign-in",
   "zh": "已创建用户 {username}，用户首次登录时须修改密码"
+ },
+ "สร้างลิงก์": {
+  "en": "Create link",
+  "zh": "创建链接"
  },
  "สร้างลิงก์ส่งบริษัท": {
   "en": "Create link for company",
@@ -4763,6 +4887,10 @@
   "en": "The note is over 1,000 characters — only the first 1,000 will be kept",
   "zh": "备注超过 1,000 个字符——仅保留前 1,000 个"
  },
+ "หมายเหตุสภาพ": {
+  "en": "Condition note",
+  "zh": "外观备注"
+ },
  "หมายเหตุเพิ่มเติม": {
   "en": "Additional notes",
   "zh": "补充备注"
@@ -4830,6 +4958,10 @@
  "หัวตาราง \"{name}\" ซ้ำกับคอลัมน์ {col} — ระบบใช้คอลัมน์แรก คอลัมน์นี้ใช้เฉพาะแถวที่คอลัมน์แรกว่าง": {
   "en": "Header \"{name}\" repeats column {col} — the first column is used; this one only where the first is empty",
   "zh": "表头\"{name}\"与 {col} 列重复——使用第一列，仅当第一列为空时使用此列"
+ },
+ "หัวเอกสาร": {
+  "en": "Document title",
+  "zh": "文件标题"
  },
  "หากใส่รหัสผ่านผิดติดกันหลายครั้ง บัญชีจะถูกล็อกชั่วคราว": {
   "en": "Too many wrong passwords will temporarily lock the account",
@@ -5027,6 +5159,10 @@
   "en": "Devices (",
   "zh": "设备（"
  },
+ "อุปกรณ์ที่มากับเครื่อง": {
+  "en": "Accessories included",
+  "zh": "随机配件"
+ },
  "อุปกรณ์ที่ลูกค้าให้มาพร้อมเครื่อง": {
   "en": "Accessories handed over with the device",
   "zh": "客户随机交付的配件"
@@ -5207,6 +5343,10 @@
   "en": "Device",
   "zh": "维修设备"
  },
+ "เครื่องที่รับล่าสุด": {
+  "en": "Recently received devices",
+  "zh": "最近收到的设备"
+ },
  "เครื่องที่ส่งกลับมาเคลม รวมถึงล็อตเก่าที่ไม่มีข้อมูลในระบบ": {
   "en": "Devices sent back under claim, including old lots not in the system",
   "zh": "退回索赔的设备，包括系统中没有资料的旧批次"
@@ -5383,6 +5523,10 @@
   "en": "e.g. YB repair lot 70",
   "zh": "例如 YB 送修 第70批"
  },
+ "เช่น ห้ามวางซ้อน · เครื่องเคลม": {
+  "en": "e.g. Do not stack · Claim device",
+  "zh": "例如：请勿堆叠 · 保修机"
+ },
  "เช่น เปลี่ยนจอแล้ว ทดสอบทัชครบทุกจุด": {
   "en": "e.g. Screen replaced, touch tested everywhere",
   "zh": "例如：已更换屏幕，触控全部测试通过"
@@ -5390,6 +5534,10 @@
  "เช่น เปลี่ยนลำโพงล่าง": {
   "en": "e.g. Replace bottom speaker",
   "zh": "例如 更换底部扬声器"
+ },
+ "เช่น ใบส่งคืนเครื่อง": {
+  "en": "e.g. Device return note",
+  "zh": "例如：退机单"
  },
  "เช่น ใบส่งซ่อมของบริษัท, รูปอาการ / จุดเสียหาย, หน้าจอแจ้ง error — แนบได้หลายรูป": {
   "en": "e.g. the company's repair form, fault / damage photos, error screens — multiple allowed",
@@ -5603,9 +5751,17 @@
   "en": "Available until",
   "zh": "可查看至"
  },
+ "เปิดดูได้นานเท่าไร": {
+  "en": "How long can it be viewed?",
+  "zh": "可查看多久？"
+ },
  "เปิดต่อจากเคลมของงาน": {
   "en": "Opened from the claim of job",
   "zh": "由以下工单的保修转来"
+ },
+ "เปิดหน้าพิมพ์ในแท็บใหม่ — ตั้งเครื่องพิมพ์สติกเกอร์ ขนาดกระดาษ 100 × 75 มม. ขอบ 0 (ไม่มี) และสเกล 100%": {
+  "en": "Opens the print page in a new tab — set the label printer to 100 × 75 mm paper, no margins, 100% scale",
+  "zh": "在新标签页打开打印页 — 将标签打印机设为 100 × 75 毫米纸张、无边距、100% 缩放"
  },
  "เปิดหรือปิดสถานะที่ให้เลือกใช้ในงานซ่อม · งานที่อยู่ในสถานะที่ปิดไปแล้วไม่เปลี่ยน": {
   "en": "Turn on or off the statuses available for repairs · Jobs already in a status you turn off stay as they are",
@@ -5859,9 +6015,17 @@
   "en": "Job no.",
   "zh": "工单号"
  },
+ "เลขที่งาน + บาร์โค้ด (พิมพ์เสมอ)": {
+  "en": "Job number + barcode (always printed)",
+  "zh": "工单号 + 条形码（始终打印）"
+ },
  "เลขที่งาน / SN / IMEI": {
   "en": "Job no. / SN / IMEI",
   "zh": "工单号 / SN / IMEI"
+ },
+ "เลขที่งาน / SN / IMEI / รุ่น / บริษัท — ยิงบาร์โค้ดเลขที่งานได้": {
+  "en": "Job no. / SN / IMEI / model / company — you can scan the job barcode",
+  "zh": "工单号 / SN / IMEI / 型号 / 公司 — 可扫描工单条形码"
  },
  "เลขที่งาน / ชื่อ / เบอร์ / IMEI / Serial": {
   "en": "Job no. / name / phone / IMEI / serial",
@@ -5926,6 +6090,10 @@
  "เลขอ้างอิงของงาน (ค้นหาย้อนหลังได้)": {
   "en": "Job reference (searchable later)",
   "zh": "工单参考号（可追溯搜索）"
+ },
+ "เลขอ้างอิงบริษัท": {
+  "en": "Company reference",
+  "zh": "公司参考号"
  },
  "เลือก": {
   "en": "Select",
@@ -6122,6 +6290,14 @@
  "เอกสารที่ส่งออก": {
   "en": "Export documents",
   "zh": "导出文件"
+ },
+ "เอกสารรับเครื่อง": {
+  "en": "Device receiving note",
+  "zh": "收机单"
+ },
+ "เอกสารส่งเครื่อง": {
+  "en": "Device delivery note",
+  "zh": "送机单"
  },
  "เอาไฟล์นี้ออก": {
   "en": "Remove this file",
@@ -6339,6 +6515,10 @@
   "en": "Attach photos, videos, both, or nothing",
   "zh": "可附照片、视频、两者，或不附"
  },
+ "แนบรูปเครื่อง": {
+  "en": "Attach device photos",
+  "zh": "附加设备照片"
+ },
  "แนบรูปได้ไม่เกิน {MAX_ATTACHMENTS} รูปต่องาน (มีแล้ว {existing})": {
   "en": "At most {MAX_ATTACHMENTS} photos per job ({existing} already)",
   "zh": "每个工单最多 {MAX_ATTACHMENTS} 张照片（已有 {existing} 张）"
@@ -6402,6 +6582,10 @@
  "แสดงได้ครั้งละไม่เกิน": {
   "en": "Maximum shown at once:",
   "zh": "每次最多显示"
+ },
+ "แสดงไม่เกิน": {
+  "en": "Showing at most",
+  "zh": "最多显示"
  },
  "โดย": {
   "en": "by",
@@ -6490,6 +6674,14 @@
  "ใบตรวจรับและบันทึกสภาพเครื่อง": {
   "en": "Device Receiving & Inspection Report",
   "zh": "设备接收与检验报告"
+ },
+ "ใบปะหน้า": {
+  "en": "Label",
+  "zh": "标签"
+ },
+ "ใบปะหน้ากล่อง": {
+  "en": "Box label",
+  "zh": "箱面标签"
  },
  "ใบราคาของ": {
   "en": "Price list of",
@@ -7034,6 +7226,10 @@
  "ไม่เลือกล็อต — ใช้ช่วงวันที่": {
   "en": "No lot — use the date range",
   "zh": "不选批次 — 按日期范围"
+ },
+ "ไม่แนบรูป": {
+  "en": "No photos",
+  "zh": "不附照片"
  },
  "ไม่ใช่": {
   "en": "No",

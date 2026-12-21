@@ -1,5 +1,5 @@
 {# แผ่น A4 ใบสรุปรายการซ่อม — template เดียวใช้ทั้งหน้าตัวอย่าง และหน้าดาวน์โหลด / พิมพ์ PDF #}
-    <article class="doc-sheet" aria-label="{{ _('ตัวอย่างใบสรุปรายการซ่อม') }}">
+    <article class="doc-sheet" aria-label="{{ _('ตัวอย่าง') }} {{ _(o.title) }}">
       <header class="doc-head">
         <div class="doc-issuer">
           {% if company.logo_key %}<img class="doc-logo-img" src="{{ url_for('settings.company_logo', company_id=company.id, v=company.logo_key[-12:]) }}" alt="{{ company.name }}">
@@ -13,8 +13,8 @@
           </div>
         </div>
         <div class="doc-title-box">
-          <div class="doc-title">{{ _('ใบสรุปรายการซ่อม') }}</div>
-          <div class="doc-subtitle">Repair Summary</div>
+          <div class="doc-title">{{ _(o.title) }}</div>
+          {% if o.subtitle %}<div class="doc-subtitle">{{ o.subtitle }}</div>{% endif %}
           <table class="doc-meta">
             <tr><th>{{ _('เลขที่') }}</th><td>{{ o.doc_no }}</td></tr>
             <tr><th>{{ _('วันที่ออก') }}</th><td>{{ today | thai_date }}</td></tr>
@@ -49,22 +49,45 @@
         </tbody>
       </table>
 
+      {% if o.show_price or o.note %}
       <section class="doc-foot">
         <div class="doc-words">
+          {% if o.show_price %}
           <div class="doc-label">{{ _('จำนวนเงิน (ตัวอักษร)') }}</div>
           <div class="doc-words-box">({{ baht_text(s.total) }})</div>
-          {% if o.note %}<div class="doc-label mt-2">{{ _('หมายเหตุ') }}</div><div class="text-pre-line">{{ o.note }}</div>{% endif %}
+          {% endif %}
+          {% if o.note %}<div class="doc-label {{ 'mt-2' if o.show_price }}">{{ _('หมายเหตุ') }}</div><div class="text-pre-line">{{ o.note }}</div>{% endif %}
         </div>
+        {% if o.show_price %}
         <table class="doc-totals">
           {% for label, amount, grand in totals %}
           <tr class="{{ 'doc-grand' if grand }}"><th>{{ _(label) if not label.startswith('ภาษี') else _('ภาษีมูลค่าเพิ่ม') ~ ' ' ~ ('%g' % s.vat_rate) ~ '%' }}</th><td>{{ '{:,.2f}'.format(amount) }}</td></tr>
           {% endfor %}
         </table>
+        {% endif %}
       </section>
+      {% endif %}
+
+      {# ภาพประกอบ: รูปของแต่ละเครื่อง (เลือกช่วงที่ถ่ายได้) ต่อท้ายตาราง ก่อนช่องลงชื่อ #}
+      {% if photos %}
+      <section class="doc-photos">
+        <div class="doc-label">{{ _('ภาพประกอบ') }} · {{ _(photo_modes[o.photos]) }}</div>
+        {% for row in s.rows if photos.get(row.repair.id) %}
+        <div class="doc-photo-set">
+          <div class="doc-photo-head"><b>{{ loop.index }}.</b> {{ row.repair.device.title }}
+            {%- set ident = row.repair.device.serial_number or row.repair.device.imei1 %}{% if ident %} · <span class="font-monospace">{{ ident }}</span>{% endif %}</div>
+          <div class="doc-photo-grid">{% for a in photos[row.repair.id] %}
+            <figure><img src="{{ url_for('repairs.attachment', repair_id=row.repair.id, attachment_id=a.id, thumb=1) }}" alt="{{ _('รูปเครื่อง') }} {{ loop.index }}" loading="eager">
+              <figcaption>{{ {'INTAKE': _('รับเครื่อง'), 'WORK': _('ระหว่างงาน'), 'CLOSE': _('ปิดงาน')}.get(a.stage, '') }}</figcaption></figure>{% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
 
       <section class="doc-signs">
-        {% for role in [_('ผู้จัดทำ'), _('ผู้ตรวจสอบ'), _('ผู้รับรอง (ลูกค้า)')] %}
-        <div class="doc-sign"><div class="doc-sign-line"></div><div>{{ role }}</div><div class="doc-sign-date">{{ _('วันที่') }} ......../......../........</div></div>
+        {% for role in o.signers %}
+        <div class="doc-sign"><div class="doc-sign-line"></div><div>{{ _(role) }}</div><div class="doc-sign-date">{{ _('วันที่') }} ......../......../........</div></div>
         {% endfor %}
       </section>
     </article>

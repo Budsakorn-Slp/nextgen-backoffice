@@ -770,6 +770,18 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
   break-inside: avoid; }
 .doc-sign-line { border-bottom: 1px dotted #444a5e; height: 12mm; margin-bottom: 1.5mm; }
 .doc-sign-date { color: #6b7085; margin-top: 1mm; }
+/* ภาพประกอบท้ายเอกสาร: เครื่องละหนึ่งชุด รูปเรียง 6 ช่องต่อแถว */
+.doc-photos { margin-top: 6mm; }
+.doc-photo-set { margin-top: 2.5mm; break-inside: avoid; }
+.doc-photo-head { font-size: 8.5pt; color: #444a5e; margin-bottom: 1.2mm; }
+.doc-photo-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2mm; }
+.doc-photo-grid figure { margin: 0; }
+.doc-photo-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1.5mm; background: #f4f5f9; }
+.doc-photo-grid figcaption { font-size: 7pt; color: #8a8fa8; text-align: center; margin-top: .6mm; }
+
+/* เลือกอายุลิงก์ใบตรวจรับเครื่อง */
+.link-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+.link-days .btn { padding-inline: .25rem; white-space: nowrap; }
 
 @page { size: A4 portrait; margin: 10mm; }
 @media print {
@@ -1212,3 +1224,57 @@ html.sk-reveal .app-main > :not(.skel-host) { animation: sk-fade-in .2s ease-out
   html.sk-reveal .app-main > :not(.skel-host), html.sk-on .skel-host, html.sk-hold .skel-host { animation: none; }
 }
 @media print { .skel-host { display: none !important; } html.sk-hold .app-main > :not(.skel-host) { display: revert !important; } }
+
+/* ---------- ใบปะหน้ากล่อง: สติกเกอร์ 100 × 75 มม. (ขาวดำ สำหรับเครื่องพิมพ์ความร้อน) ---------- */
+.lbl { width: 100mm; height: 75mm; padding: 2.5mm; background: #fff; color: #000; display: flex; flex-direction: column; text-align: left;
+  gap: 1.6mm; overflow: hidden; font-family: "Sarabun", sans-serif; font-size: 8.5pt; line-height: 1.25;
+  border: 1px solid #c9cdd9; border-radius: 1.5mm; box-shadow: 0 2px 10px rgba(30, 34, 60, .1); }
+.lbl-head { display: flex; gap: 2mm; align-items: stretch; border-bottom: .5mm solid #000; padding-bottom: 1.6mm; }
+.lbl-code-box { flex: 1 1 0; min-width: 0; text-align: center; }
+.lbl-barcode svg { display: block; width: 100%; height: 10mm; }
+.lbl-code { font-family: var(--bs-font-monospace); font-weight: 700; font-size: 13pt; letter-spacing: .06em; margin-top: .4mm; }
+.lbl-customer { flex: 0 0 37mm; background: #000; color: #fff; border-radius: 1mm; padding: 1.2mm 1.8mm;
+  display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.lbl-customer .lbl-k { color: #fff; opacity: .8; }
+.lbl-customer-name { font-weight: 700; font-size: 10.5pt; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3;
+  line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.lbl-body { flex: 1 1 auto; min-height: 0; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr;
+  gap: .9mm 2.5mm; align-content: start; }
+.lbl-cell { min-width: 0; border-bottom: .2mm dotted #777; padding-bottom: .5mm; }
+.lbl-wide { grid-column: 1 / -1; }
+.lbl-short .lbl-v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lbl-wide .lbl-v { display: -webkit-inline-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  vertical-align: top; }
+.lbl-k { font-size: 6.5pt; color: #333; text-transform: uppercase; letter-spacing: .02em; }
+.lbl-v { font-weight: 600; }
+.lbl-cell[data-lbl-line="sn"] .lbl-v { font-family: var(--bs-font-monospace); font-size: 8pt; }
+.lbl-note { border: .4mm solid #000; border-radius: 1mm; padding: .8mm 1.6mm; font-weight: 700; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* หน้าเลือกข้อมูล + ตัวอย่าง */
+.lbl-layout { display: grid; grid-template-columns: minmax(0, 1fr) 27rem; gap: 1.25rem; align-items: start; }
+.lbl-fields { display: grid; gap: .45rem; }
+.lbl-field { display: grid; grid-template-columns: auto 9.5rem minmax(0, 1fr); gap: .5rem; align-items: center; }
+.lbl-field .form-check-input { margin: 0; }
+.lbl-field-fixed { display: block; color: var(--bs-secondary-color); font-size: .85rem; }
+.lbl-field-note { display: block; margin-top: .4rem; }
+.lbl-preview { position: sticky; top: 1rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.lbl-stage { padding: 1rem; background: #eef0f6; border-radius: .75rem; }
+@media (max-width: 991.98px) {
+  .lbl-layout { grid-template-columns: 1fr; }
+  .lbl-preview { position: static; order: -1; }
+}
+@media (max-width: 575.98px) {
+  .lbl-field { grid-template-columns: auto minmax(0, 1fr); }
+  .lbl-field .form-control { grid-column: 1 / -1; }
+  .lbl-stage { padding: .5rem; overflow-x: auto; max-width: 100%; }
+}
+
+/* หน้าพิมพ์: หน้ากระดาษ = สติกเกอร์ 1 ใบ */
+@page box-label { size: 100mm 75mm; margin: 0; }
+.lbl-print-page .lbl { margin: 0 auto; }
+@media print {
+  .lbl-print-page { background: #fff; padding: 0; }
+  .lbl-print-page .lbl { page: box-label; border: 0; border-radius: 0; box-shadow: none; margin: 0;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {# ชื่อไฟล์ตอน "บันทึกเป็น PDF" มาจาก title #}
-  <title>{{ _('ใบสรุปรายการซ่อม') }} {{ o.doc_no }}</title>
+  <title>{{ _(o.title) }} {{ o.doc_no }}</title>
   <link rel="icon" href="data:,">{# ไม่มีไอคอน: กันเบราว์เซอร์ขอ /favicon.ico แล้วได้ 404 ทุกหน้า #}
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">

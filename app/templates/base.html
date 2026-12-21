@@ -34,7 +34,7 @@
       ('repairs.index', 'bi-clipboard-check', _('รายการงานซ่อม'), 'repairs', 'view', {}),
       ('repairs.create', 'bi-plus-square', _('รับเครื่องใหม่'), 'repairs', 'create', {}),
       ('stock.index', 'bi-boxes', _('ล็อต / สต็อกเครื่อง'), 'repairs', 'view', {}),
-      ('repairs.summary_page', 'bi-box-arrow-up', _('Export / ใบสรุปงานซ่อม'), 'repairs', 'export', {}),
+      ('repairs.summary_page', 'bi-box-arrow-up', _('Export'), 'repairs', 'export', {}),
       ('wages.index', 'bi-wallet2', _('รายได้ช่าง'), 'wages', 'view', {}),
     ]),
     ('MASTER DATA', [
@@ -57,7 +57,7 @@
   {% set view_kind = (request.view_args or {}).get('kind') %}
   {# หน้าที่มีเมนูของตัวเอง ไม่ให้เมนูหมวดใหญ่ active ซ้ำ #}
   {% set intake_pages = ['repairs.create', 'repairs.import_sheet'] %}
-  {% set summary_pages = ['repairs.summary_page', 'repairs.intake_report_page'] %}
+  {% set summary_pages = ['repairs.summary_page', 'repairs.intake_report_page', 'repairs.box_labels', 'repairs.box_label_page'] %}
   {% set own_page = request.endpoint in ['customers.companies', 'master_data.price_list', 'master_data.price_item'] + summary_pages or view_kind in ['qc', 'closer'] or request.endpoint in intake_pages %}
   {% set collapsed = request.cookies.get('sb_collapsed') == '1' %}
   {% macro nav_link(item) -%}
