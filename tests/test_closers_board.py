@@ -97,7 +97,8 @@ def test_imported_job_is_blue(app, client, two):  # noqa: F811
         db.session.get(Repair, rid).import_batch_id = b.id
         db.session.commit()
     page = _get(client, f"/repairs/{rid}")
-    assert '<div class="blue-block">' in page and "นำเข้าจากชีต" in page
+    assert 'src-block' in page and "นำเข้าจากชีต" in page and "ข้อมูลต้นฉบับ" in page
+    assert page.index("ข้อมูลต้นฉบับ") < page.index("ข้อมูลของร้าน")  # ต้นฉบับอยู่บน ของร้านอยู่ล่าง
 
 
 def test_import_asks_in_modal(app, client, two):  # noqa: F811

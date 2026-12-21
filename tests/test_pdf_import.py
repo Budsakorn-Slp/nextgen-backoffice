@@ -141,8 +141,11 @@ def test_upload_review_save_and_compare(app, client, world):
         assert kinds == ["DOC", "PHOTO", "PHOTO"]
         rid = rep.id
     detail = client.get(f"/repairs/{rid}").get_data(as_text=True)
-    assert "เอกสารต้นทาง" in detail and "SR-TEST-000001" in detail and "ไม่ตรง" not in detail
-    assert "thumb-doc" in detail
+    assert "ข้อมูลที่อ่านได้จากเอกสาร" in detail and "SR-TEST-000001" in detail and "ไม่ตรง" not in detail
+    # ไฟล์ PDF ที่นำเข้าอยู่กรอบต้นฉบับด้านบน กดเปิดดูได้ ไม่ปนกับรูปงาน
+    assert "src-file" in detail and "เปิดดู PDF" in detail and "thumb-doc" not in detail
+    src, own = detail.index("src-block"), detail.index("ข้อมูลของร้าน")
+    assert src < detail.index("src-file") < own < detail.index('id="work-media"')
 
     # ค้นหาด้วยเลขเอกสาร / อัปโหลดเอกสารเดิมซ้ำไม่ได้
     assert "SR-TEST-000001" in client.get("/repairs?q=SR-TEST-000001&state=all").get_data(as_text=True)

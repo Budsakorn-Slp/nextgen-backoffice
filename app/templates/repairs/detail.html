@@ -149,47 +149,38 @@
   <section class="old-block">
   <h2 class="job-h"><i class="bi bi-lock-fill"></i> {{ _('ข้อมูลเดิมที่ปิดงานไปแล้ว') }} <span class="fw-normal small">{% if locked %}{{ _('ดูได้อย่างเดียว แก้ไขไม่ได้') }}{% elif repair.returned_at %}{{ _('ดูได้อย่างเดียว — ส่งคืนบริษัทแล้ว') }}{% elif can_approve %}{{ _('ดูได้อย่างเดียว — กดเปิดงานอีกครั้งถึงจะแก้ไขได้') }}{% else %}{{ _('ดูได้อย่างเดียว — ผู้มีสิทธิ์อนุมัติเปิดงานอีกครั้งได้') }}{% endif %}</span></h2>
   {% endif %}
-  <div class="row g-4 job-section">
-    <div class="{{ 'col-12' if imported else 'col-md-6' }}">
-      {# นำเข้าจากชีต / PDF: ทุกอย่างที่มาจากต้นฉบับอยู่กรอบฟ้ากรอบเดียว เต็มความกว้าง ที่เราเพิ่มเองอยู่ด้านล่าง #}
-      {% if imported %}
-      {% set dev = repair.device %}
-      <div class="blue-block">
-      <h2 class="job-h">{{ _('ข้อมูลที่แจ้งมา') }} <span class="blue-tag"><i class="bi bi-box-arrow-in-down"></i> {{ _('เพิ่มด้วย PDF') if repair.intake_channel == 'PDF' else _('นำเข้าจากชีต') }}</span></h2>
-      <dl class="job-dl job-dl-wide">
-        <dt>{{ _('รุ่น') }}</dt><dd>{{ [dev.model_name, dev.capacity, dev.color] | select | join(' · ') }}</dd>
-        <dt>ORI/NON</dt><dd>{{ repair.parts_origin or '-' }}</dd>
-        <dt>SN</dt><dd class="font-monospace">{{ dev.serial_number or '-' }}</dd>
-        <dt>IMEI</dt><dd class="font-monospace">{{ [dev.imei1, dev.imei2] | select | join(' / ') or '-' }}</dd>
-        <dt>{{ _('อาการ') }}</dt><dd class="text-pre-line fw-semibold">{{ told.symptom or '-' }}</dd>
-        <dt>{{ _('หมายเหตุ') }}</dt><dd class="text-pre-line">{{ told.note or '-' }}</dd>
-      </dl>
-      </div>
-      {% else %}
-      <h2 class="job-h">{{ _('ข้อมูลเครื่อง') }}</h2>
-      <dl class="job-dl">
-        <dt>{{ _('บริษัท') }}</dt><dd>{{ repair.customer.customer_code }}{% if repair.customer.phone %} · <a href="tel:{{ repair.customer.phone_normalized }}">{{ repair.customer.phone }}</a>{% endif %}</dd>
-        <dt>IMEI / SN</dt><dd class="font-monospace">{{ repair.device.imei1 or repair.device.serial_number or '-' }}{% if repair.device.tag_code %} · {{ repair.device.tag_code }}{% endif %}</dd>
-        <dt>{{ _('อุปกรณ์ที่ให้มา') }}</dt><dd>{{ repair.accessories or '-' }}</dd>
-        <dt>{{ _('สภาพเครื่อง') }}</dt><dd class="text-pre-line">{{ repair.condition_note or '-' }}</dd>
-        {% if repair.conditions %}<dt>{{ _('สภาพที่ตรวจพบ') }}</dt><dd>{% for c in repair.conditions %}<span class="badge text-bg-warning me-1">{{ _(c) }}</span>{% endfor %}</dd>{% endif %}
-        {% if repair.battery_health is not none %}<dt>SOH</dt><dd>{{ repair.battery_health }}%</dd>{% endif %}
-        <dt>ORI/NON</dt><dd>{{ repair.parts_origin or '-' }}</dd>
-      </dl>
-      {% endif %}
-      {% if repair.device.customer_id != repair.customer_id %}<div class="small text-warning-emphasis"><i class="bi bi-info-circle"></i> {{ _('ปัจจุบันเครื่องนี้เป็นของ') }} {{ repair.device.customer.full_name }}</div>{% endif %}
+  {% if imported %}
+  {% set dev = repair.device %}
+  {% set doc_att = attachments | selectattr('is_doc') | rejectattr('claim_id') | list %}
+  {# ── กรอบบน: ข้อมูลต้นฉบับจากบริษัท (ชีต / PDF) — ดูได้อย่างเดียว ไม่มีช่องแก้ ── #}
+  <section class="job-section src-block" aria-labelledby="src-h">
+    <div class="block-band">
+      <h2 class="job-h" id="src-h"><i class="bi bi-lock-fill" aria-hidden="true"></i> {{ _('ข้อมูลต้นฉบับ') }}</h2>
+      <span class="blue-tag"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> {{ _('เพิ่มด้วย PDF') if repair.intake_channel == 'PDF' else _('นำเข้าจากชีต') }}</span>
+      <span class="band-note">{{ _('มาจากบริษัท · ดูได้อย่างเดียว แก้ไขไม่ได้') }}</span>
     </div>
-    {% if imported %}
-  </div>
-  {# ── เอกสารต้นทาง (PDF): เทียบข้อมูลเครื่องในงานกับเอกสาร ── #}
-  {% if repair.source_doc %}
-  {% set sd = repair.source_doc.get('fields', {}) %}
-  {% set doc_att = attachments | selectattr('is_doc') | list %}
-  <div class="row g-4 job-section">
-  <section class="col-12"><div class="blue-block">
-    <h2 class="job-h"><i class="bi bi-file-earmark-pdf"></i> {{ _('เอกสารต้นทาง') }}
-      {% if repair.external_ref %}<span class="badge text-bg-light border fw-normal">{{ repair.external_ref }}</span>{% endif %}
-      {% if doc_att %}<a class="small fw-normal ms-2" href="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=doc_att[0].id) }}" target="_blank" rel="noopener">{{ _('เปิดเอกสาร') }}</a>{% endif %}</h2>
+    {% for d in doc_att %}
+    <a class="src-file" href="{{ url_for('repairs.attachment', repair_id=repair.id, attachment_id=d.id) }}" target="_blank" rel="noopener">
+      <i class="bi bi-file-earmark-pdf-fill src-file-icon" aria-hidden="true"></i>
+      <span class="src-file-name">{{ d.original_name or 'PDF' }}
+        <small>{{ _('ไฟล์ PDF ที่นำเข้า') }}{% if d.size_bytes %} · {{ d.size_bytes | filesizeformat }}{% endif %} · {{ d.created_at | thai_datetime }}</small></span>
+      <span class="btn btn-sm btn-primary src-file-open"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {{ _('เปิดดู PDF') }}</span>
+    </a>
+    {% endfor %}
+    <h3 class="src-sub">{{ _('ข้อมูลที่แจ้งมา') }}</h3>
+    <dl class="job-dl job-dl-wide">
+      <dt>{{ _('รุ่น') }}</dt><dd>{{ [dev.model_name, dev.capacity, dev.color] | select | join(' · ') }}</dd>
+      <dt>ORI/NON</dt><dd>{{ repair.parts_origin or '-' }}</dd>
+      <dt>SN</dt><dd class="font-monospace">{{ dev.serial_number or '-' }}</dd>
+      <dt>IMEI</dt><dd class="font-monospace">{{ [dev.imei1, dev.imei2] | select | join(' / ') or '-' }}</dd>
+      <dt>{{ _('อาการ') }}</dt><dd class="text-pre-line fw-semibold">{{ told.symptom or '-' }}</dd>
+      <dt>{{ _('หมายเหตุ') }}</dt><dd class="text-pre-line">{{ told.note or '-' }}</dd>
+    </dl>
+    {# เอกสารต้นทาง (PDF): ข้อมูลที่อ่านได้ + เทียบกับข้อมูลเครื่องในงาน #}
+    {% if repair.source_doc %}
+    {% set sd = repair.source_doc.get('fields', {}) %}
+    <h3 class="src-sub">{{ _('ข้อมูลที่อ่านได้จากเอกสาร') }}
+      {% if repair.external_ref %}<span class="badge text-bg-light border fw-normal">{{ repair.external_ref }}</span>{% endif %}</h3>
     <div class="row g-3">
       <div class="col-lg-6">
         <table class="table table-sm doc-fields mb-0">
@@ -210,15 +201,34 @@
         </tbody></table>
       </div>
     </div>
-  </div></section>
-  </div>
-  {% endif %}
-  {# กรอบส้ม = ทุกอย่างที่เราเพิ่มเอง: รายละเอียด อาการ ราคา รูป หมายเหตุ #}
-  <div class="job-section"><div class="own-block">
-  <div class="row g-4">
     {% endif %}
+    {% if dev.customer_id != repair.customer_id %}<div class="small text-warning-emphasis mt-2"><i class="bi bi-info-circle"></i> {{ _('ปัจจุบันเครื่องนี้เป็นของ') }} {{ dev.customer.full_name }}</div>{% endif %}
+  </section>
+  {# ── กรอบล่าง: ทุกอย่างที่ร้านกรอกเอง: รายละเอียด อาการ ราคา รูป หมายเหตุ ── #}
+  <div class="job-section"><div class="own-block">
+  <div class="block-band">
+    <h2 class="job-h"><i class="bi bi-pencil-square" aria-hidden="true"></i> {{ _('ข้อมูลของร้าน') }}</h2>
+    <span class="band-note">{{ _('ร้านกรอกเอง') }}</span>
+  </div>
+  <div class="row g-4">
+  {% else %}
+  <div class="row g-4 job-section">
+    <div class="col-md-6">
+      <h2 class="job-h">{{ _('ข้อมูลเครื่อง') }}</h2>
+      <dl class="job-dl">
+        <dt>{{ _('บริษัท') }}</dt><dd>{{ repair.customer.customer_code }}{% if repair.customer.phone %} · <a href="tel:{{ repair.customer.phone_normalized }}">{{ repair.customer.phone }}</a>{% endif %}</dd>
+        <dt>IMEI / SN</dt><dd class="font-monospace">{{ repair.device.imei1 or repair.device.serial_number or '-' }}{% if repair.device.tag_code %} · {{ repair.device.tag_code }}{% endif %}</dd>
+        <dt>{{ _('อุปกรณ์ที่ให้มา') }}</dt><dd>{{ repair.accessories or '-' }}</dd>
+        <dt>{{ _('สภาพเครื่อง') }}</dt><dd class="text-pre-line">{{ repair.condition_note or '-' }}</dd>
+        {% if repair.conditions %}<dt>{{ _('สภาพที่ตรวจพบ') }}</dt><dd>{% for c in repair.conditions %}<span class="badge text-bg-warning me-1">{{ _(c) }}</span>{% endfor %}</dd>{% endif %}
+        {% if repair.battery_health is not none %}<dt>SOH</dt><dd>{{ repair.battery_health }}%</dd>{% endif %}
+        <dt>ORI/NON</dt><dd>{{ repair.parts_origin or '-' }}</dd>
+      </dl>
+      {% if repair.device.customer_id != repair.customer_id %}<div class="small text-warning-emphasis"><i class="bi bi-info-circle"></i> {{ _('ปัจจุบันเครื่องนี้เป็นของ') }} {{ repair.device.customer.full_name }}</div>{% endif %}
+    </div>
+  {% endif %}
     <div class="{{ 'col-12' if imported else 'col-md-6' }}">
-      <h2 class="job-h">{{ _('ข้อมูลที่เราเพิ่มเอง') if imported else _('รายละเอียดงาน') }}</h2>
+      <h2 class="job-h">{{ _('รายละเอียดงาน') }}</h2>
       <dl class="job-dl {{ 'job-dl-wide' if imported }}">
         {% if imported %}
         <dt>{{ _('บริษัท') }}</dt><dd>{{ repair.customer.customer_code }}{% if repair.customer.phone %} · <a href="tel:{{ repair.customer.phone_normalized }}">{{ repair.customer.phone }}</a>{% endif %}</dd>
@@ -325,7 +335,7 @@
   {# ── รูปภาพและวิดีโอ ── #}
   <div class="row g-4 job-section">
   <section class="col-12"{% if can_edit %} data-drop-zone="work-form"{% endif %}>
-    <h2 class="job-h">{{ _('รูปภาพและวิดีโอ') }} <span class="text-secondary fw-normal">(<span id="work-media-count">{{ old_files | length }}</span>)</span></h2>
+    <h2 class="job-h">{{ _('รูปภาพและวิดีโอ') }} <span class="text-secondary fw-normal">(<span id="work-media-count">{{ old_files | rejectattr('is_doc') | list | length }}</span>)</span></h2>
     {% if can_edit %}
     {# เลือก / ถ่าย / ลากมาวาง = อัปโหลดทันที (app.js) #}
     <form class="mb-3" id="work-form" method="post" enctype="multipart/form-data" action="{{ url_for('repairs.upload', repair_id=repair.id) }}" data-auto-upload>
@@ -340,7 +350,7 @@
     </form>
     {% endif %}
     <div class="row g-2" id="work-media">
-      {% for a in old_files %}
+      {% for a in old_files if not a.is_doc %}{# PDF ต้นฉบับอยู่กรอบบนแล้ว #}
         {% set own = editable and a.uploaded_by_id == current_user.id and a.stage == 'WORK' and not a.is_doc %}
         <div class="col-6 col-sm-4 col-md-3 col-xl-2 media-tile">
           {% if a.is_doc %}

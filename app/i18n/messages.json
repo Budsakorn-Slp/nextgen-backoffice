@@ -667,6 +667,10 @@
   "en": "Before / after",
   "zh": "变更前 / 后"
  },
+ "ข้อมูลของร้าน": {
+  "en": "Shop's data",
+  "zh": "本店资料"
+ },
  "ข้อมูลจาก": {
   "en": "Data from",
   "zh": "数据来源"
@@ -683,13 +687,17 @@
   "en": "Contact",
   "zh": "联系方式"
  },
+ "ข้อมูลต้นฉบับ": {
+  "en": "Original data",
+  "zh": "原始资料"
+ },
  "ข้อมูลที่นำเข้าจากเอกสาร": {
   "en": "Data imported from the document",
   "zh": "从文档导入的数据"
  },
- "ข้อมูลที่เราเพิ่มเอง": {
-  "en": "Added by us",
-  "zh": "我方添加的信息"
+ "ข้อมูลที่อ่านได้จากเอกสาร": {
+  "en": "Data read from the document",
+  "zh": "从文件读取的资料"
  },
  "ข้อมูลที่แจ้งมา": {
   "en": "Reported information",
@@ -2819,6 +2827,10 @@
   "en": "Jan",
   "zh": "1月"
  },
+ "มาจากบริษัท · ดูได้อย่างเดียว แก้ไขไม่ได้": {
+  "en": "From the company · view only, cannot be edited",
+  "zh": "来自公司 · 仅供查看，不可编辑"
+ },
  "มิ.ย.": {
   "en": "Jun",
   "zh": "6月"
@@ -3850,6 +3862,10 @@
  "ร้าน": {
   "en": "Shop",
   "zh": "维修店"
+ },
+ "ร้านกรอกเอง": {
+  "en": "Entered by the shop",
+  "zh": "由本店填写"
  },
  "ร้านค้า Partner": {
   "en": "Partner shop",
@@ -5479,6 +5495,10 @@
   "en": "Open",
   "zh": "查看"
  },
+ "เปิดดู PDF": {
+  "en": "Open PDF",
+  "zh": "打开 PDF"
+ },
  "เปิดดูแล้ว": {
   "en": "Opened",
   "zh": "已打开"
@@ -5506,10 +5526,6 @@
  "เปิดเคลมได้เฉพาะงานที่ซ่อมสำเร็จและปิดงานแล้ว": {
   "en": "Claims can only be opened on successfully repaired, closed jobs",
   "zh": "只有维修成功并已结单的工单才能开保修"
- },
- "เปิดเอกสาร": {
-  "en": "Open document",
-  "zh": "打开文件"
  },
  "เปิดเอกสารในแท็บใหม่": {
   "en": "Open the document in a new tab",
@@ -6478,6 +6494,10 @@
  "ไฟล์ PDF": {
   "en": "PDF file",
   "zh": "PDF 文件"
+ },
+ "ไฟล์ PDF ที่นำเข้า": {
+  "en": "Imported PDF file",
+  "zh": "导入的 PDF 文件"
  },
  "ไฟล์ PDF หมดอายุหรือไม่ถูกต้อง กรุณาอัปโหลดใหม่": {
   "en": "The PDF has expired or is invalid. Please upload it again",

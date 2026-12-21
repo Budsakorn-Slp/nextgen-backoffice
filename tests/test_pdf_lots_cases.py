@@ -284,7 +284,7 @@ def test_pdf_19_saved_document_opens_and_does_not_count_for_closing(app, client,
     r = client.get(f"/repairs/{rid}/attachments/{aid}")
     assert r.status_code == 200 and r.mimetype == "application/pdf" and r.data.startswith(b"%PDF")
     detail = client.get(f"/repairs/{rid}").get_data(as_text=True)
-    assert "thumb-doc" in detail and f"/attachments/{aid}?thumb=1" not in detail  # ไม่แสดงเป็นรูป
+    assert f"/attachments/{aid}\"" in detail and "src-file" in detail and f"/attachments/{aid}?thumb=1" not in detail  # ลิงก์เปิด PDF ในกรอบต้นฉบับ ไม่แสดงเป็นรูป
     # ปิดงานโดยไม่แนบรูป/วิดีโอ → ปิดได้ (ไม่บังคับ) และ PDF ไม่ถูกนับเป็นไฟล์ปิดงาน
     from app.modules.repairs import services as rs
     client.post(f"/repairs/{rid}/status", data={"csrf_token": _csrf(detail), "status_id": closed, "closer_id": make_closer(client.application),

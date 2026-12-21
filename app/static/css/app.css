@@ -911,6 +911,28 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .blue-block .job-dl dt, .job-dl.blue-block dt, .blue-block .doc-fields th { color: #4c5a76; }
 .blue-tag { display: inline-block; font-size: .78rem; font-weight: 600; color: #0f5ca8; }
 .blue-tag[hidden] { display: none; }
+/* หน้างาน (งานนำเข้า): กรอบบน = ข้อมูลต้นฉบับจากบริษัท ดูอย่างเดียว · กรอบล่าง = ข้อมูลที่ร้านกรอกเอง */
+.src-block { background: #eaf4ff; border: 1px solid #c5e0fb; border-radius: 14px; padding: 1rem; margin-top: 1.25rem; }
+.job-section.src-block { border-top: 1px solid #c5e0fb; padding-top: 1rem; }
+.src-block .table { --bs-table-bg: transparent; }
+.src-block .job-dl dt, .src-block .doc-fields th { color: #4c5a76; }
+.src-block .job-h { color: #0f4c8a; }
+.block-band { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; padding-bottom: .65rem; margin-bottom: .85rem; border-bottom: 1px dashed currentColor; border-bottom-color: rgba(15, 76, 138, .25); }
+.own-block .block-band { border-bottom-color: rgba(154, 74, 6, .25); }
+.block-band .job-h { margin: 0; font-size: 1.05rem; }
+.band-note { font-size: .8rem; color: #5b6475; }
+.own-block .band-note { color: #6b5744; }
+.src-sub { font-size: .82rem; font-weight: 700; color: #4c5a76; text-transform: none; margin: 1rem 0 .5rem; }
+.src-block > .src-sub:first-of-type { margin-top: .25rem; }
+.src-file { display: flex; align-items: center; gap: .75rem; padding: .65rem .85rem; margin-bottom: .5rem; background: #fff; border: 1px solid #c5e0fb; border-radius: 10px; color: var(--app-text); text-decoration: none; }
+.src-file:hover, .src-file:focus-visible { border-color: var(--tone-blue); box-shadow: 0 0 0 3px rgba(13, 110, 253, .12); color: var(--app-text); }
+.src-file-icon { font-size: 1.8rem; color: #d63939; line-height: 1; }
+.src-file-name { flex: 1 1 0; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.src-file-name small { display: block; font-weight: 400; color: #5b6475; }
+.src-file-open { flex: 0 0 auto; pointer-events: none; }
+@media (max-width: 575.98px) { .src-file { flex-wrap: wrap; } .src-file-open { width: 100%; } }
+.old-block .src-block { background: transparent; border-color: #c9cdd5; }
+.old-block .src-block .job-h, .old-block .src-sub { color: #474d59; }
 .import-old { padding: .3rem .5rem; border-radius: 8px; color: #0f4c8a; }
 .import-edit .form-control:not(.is-invalid):not(.is-edited):not(:placeholder-shown), .import-edit .form-select:not(.is-invalid):not(.is-edited) { background-color: #eaf4ff; border-color: #c5e0fb; }
 
