@@ -304,9 +304,18 @@
   var overlay = document.getElementById("page-loading"), bar = document.getElementById("ajax-loading");
   var timer = null, giveUp = null, downloading = false;
   var FILE = /\.(pdf|csv|xlsx)$|\/pdf$/i;  // ดาวน์โหลด: หน้าไม่เปลี่ยน ไม่ต้องขึ้น Loading
-  function stopLoading() { clearTimeout(timer); clearTimeout(giveUp); timer = null; overlay.hidden = true; }
-  function startLoading(fromLink) {
+  var going = null, busy = 0;
+  function stopLoading() {
+    clearTimeout(timer); clearTimeout(giveUp); timer = null; overlay.hidden = true; bar.hidden = !busy;
+    if (going) { going.classList.remove("is-going"); going = null; }
+  }
+  function startLoading(fromLink, link) {
+    if (link && link.closest(".sb-link")) {  // เมนูที่กด: ไฮไลต์ + หมุนทันที
+      going = link;
+      link.classList.add("is-going");
+    }
     if (timer) { return; }
+    bar.hidden = false;  // แถบด้านบนขึ้นทันทีที่กด
     timer = setTimeout(function () { overlay.hidden = false; }, 150);  // หน้าที่มาทันทีไม่ต้องกระพริบ
     if (fromLink) { giveUp = setTimeout(stopLoading, 60000); }
   }
@@ -318,7 +327,7 @@
     if (this.hasAttribute("download") || this.hasAttribute("data-open-after") || FILE.test(this.pathname)) { skipOnce(); return; }
     if (this.getAttribute("href").charAt(0) === "#") { return; }
     if (this.hash && this.href.split("#")[0] === location.href.split("#")[0]) { return; }
-    startLoading(true);
+    startLoading(true, this);
   });
   $(document).on("submit", "form", function (e) {
     if (e.isDefaultPrevented()) { return; }
@@ -327,8 +336,7 @@
   });
   window.addEventListener("beforeunload", function () { if (!downloading) { startLoading(true); } });  // เปลี่ยนหน้าด้วย JS / ปุ่มของเบราว์เซอร์
   window.addEventListener("pageshow", stopLoading);
-  var busy = 0;
-  function ajax(n) { busy = Math.max(0, busy + n); bar.hidden = !busy; }
+  function ajax(n) { busy = Math.max(0, busy + n); bar.hidden = !busy && !timer; }
   $(document).ajaxSend(function () { ajax(1); }).ajaxComplete(function () { ajax(-1); });
   if (window.fetch) {
     var realFetch = window.fetch;

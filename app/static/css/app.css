@@ -994,3 +994,10 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 /* ประวัติ: ค่าเดิมก่อนแก้ */
 .log-old { color: var(--app-muted); text-decoration: line-through; }
 .log-more summary { cursor: pointer; color: var(--app-primary); }
+
+/* กดเมนู: ไฮไลต์เมนูที่กดทันที + วงหมุนเล็ก ระหว่างรอหน้าใหม่ */
+.sb-body:has(.is-going) .sb-link.active:not(.is-going) { background: none; color: inherit; font-weight: inherit; }
+.sb-link.is-going { background: var(--app-primary-soft); color: var(--app-primary); font-weight: 600; }
+.sb-link.is-going::after { content: ""; margin-left: auto; width: .9rem; height: .9rem; flex-shrink: 0; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spinner-border .7s linear infinite; }
+.sb-collapsed .sb-link.is-going::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .sb-link.is-going::after { animation: none; } }
