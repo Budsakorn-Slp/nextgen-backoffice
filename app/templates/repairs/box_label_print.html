@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ _('ใบปะหน้ากล่อง') }} {{ label.code }}</title>
+  <title>{{ _('ใบปะหน้ากล่อง') }} {{ labels[0].code if labels | length == 1 else (labels | length) ~ ' ' ~ _('ดวง') }}</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
@@ -12,10 +12,10 @@
 <body class="doc-print lbl-print-page">
 {% from "repairs/_box_label.html" import box_label %}
   <div class="doc-print-bar">
-    <span><i class="bi bi-info-circle"></i> {{ _('ตั้งเครื่องพิมพ์สติกเกอร์ ขนาดกระดาษ 100 × 75 มม. ขอบ 0 (ไม่มี) และสเกล 100%') }}</span>
+    <span><i class="bi bi-info-circle"></i> {{ _('ขนาดปรับให้พอดีกระดาษเอง — เลือกกระดาษในหน้าต่างพิมพ์ได้เลย (สติกเกอร์ 100 × 75 มม. หรือ A4) สเกล 100%') }}</span>
     <button class="btn btn-primary btn-sm" type="button" data-print-now><i class="bi bi-printer"></i> {{ _('พิมพ์') }}</button>
   </div>
-  {{ box_label(label, repair) }}
+  {% for label in labels %}{{ box_label(label, none) }}{% endfor %}
 <script src="{{ url_for('static', filename='js/summary.js') }}"></script>
 </body>
 </html>

@@ -627,18 +627,76 @@ def export_job(repair_id: int):
 @bp.get("/repairs/box-labels")
 @require_permission("repairs", "view")
 def box_labels():
-    """เมนู Export › ใบปะหน้ากล่อง: ค้นหา / ยิงบาร์โค้ดเลขที่งาน → เลือกเครื่อง · ไม่ค้นหา = เครื่องที่รับล่าสุด"""
+    """เมนู Export › ใบปะหน้ากล่อง: เลือกล็อต (ทุกเครื่องในล็อต) / ค้นหา / ยิงบาร์โค้ดเลขที่งาน → ติ๊กหลายเครื่องพิมพ์พร้อมกัน
+    ไม่เลือกอะไร = เครื่องที่รับล่าสุด"""
+    from app.modules.repairs import box_label
     from app.modules.repairs.filters import RepairFilter, base_stmt
     q = (request.args.get("q") or "").strip()[:100]
-    if q:
+    batch = import_lots.get(request.args.get("batch_id", type=int))
+    if q and not batch:
         exact = db.session.execute(select(Repair.id).where(Repair.repair_code == q.upper(),
                                                            Repair.is_active.is_(True))).scalar()
         if exact:  # ตรงเลขที่งานพอดี (ยิงสแกนเนอร์) → ไปหน้าใบปะหน้าเลย
             return redirect(url_for("repairs.box_label_page", repair_id=exact))
-    stmt = RepairFilter(q=q, state="all").apply(base_stmt(), None, 0).where(Repair.is_active.is_(True))
-    rows = list(db.session.execute(stmt.order_by(Repair.received_at.desc(), Repair.id.desc()).limit(BOX_LABEL_ROWS))
-                .unique().scalars())
-    return render_template("repairs/box_labels.html", q=q, rows=rows, max_rows=BOX_LABEL_ROWS)
+    stmt = RepairFilter(q=q, state="all", batch_id=batch.id if batch else None).apply(base_stmt(), None, 0) \
+        .where(Repair.is_active.is_(True))
+    if batch:  # ทั้งล็อต เรียงตามแถวในชีต
+        limit, order = box_label.MAX_BATCH, (Repair.id.asc(),)
+    else:
+        limit, order = BOX_LABEL_ROWS, (Repair.received_at.desc(), Repair.id.desc())
+    rows = list(db.session.execute(stmt.order_by(*order).limit(limit + 1)).unique().scalars())
+    return render_template("repairs/box_labels.html", q=q, rows=rows[:limit], truncated=len(rows) > limit,
+                           max_rows=limit, batch=batch, lots=import_lots.choices(batch.id if batch else None),
+                           lot_label=import_lots.label(batch) if batch else "")
+
+
+def _box_label_jobs() -> list[Repair]:
+    """งานที่ติ๊กมา (?ids=) ตามลำดับที่ส่งมา ไม่ซ้ำ เฉพาะงานที่ยังไม่ลบ"""
+    from app.modules.repairs import box_label
+    ids = list(dict.fromkeys(_report_ids()))[:box_label.MAX_BATCH]
+    found = {r.id: r for r in db.session.execute(select(Repair).where(Repair.id.in_(ids), Repair.is_active.is_(True)))
+             .unique().scalars()} if ids else {}
+    return [found[i] for i in ids if i in found]
+
+
+@bp.get("/repairs/box-labels/batch")
+@require_permission("repairs", "view")
+def box_labels_batch():
+    """หลายเครื่อง: เลือกข้อมูลที่จะพิมพ์ (ใช้ร่วมกันทุกดวง) → ตัวอย่างทุกดวง → ยืนยันพิมพ์"""
+    from app.modules.repairs import box_label
+    jobs = _box_label_jobs()
+    if not jobs:
+        flash("กรุณาติ๊กเลือกเครื่องอย่างน้อย 1 เครื่อง", "warning")
+        return redirect(url_for("repairs.box_labels", batch_id=request.args.get("batch_id") or None,
+                                q=request.args.get("q") or None))
+    labels = [box_label.build(r, request.args, editable=False) for r in jobs]
+    return render_template("repairs/box_labels_batch.html", jobs=jobs, labels=labels, fields=box_label.FIELDS,
+                           opts=labels[0], back=_box_label_back())
+
+
+def _box_label_back() -> str:
+    """ลิงก์กลับไปหน้าเลือกเครื่อง (ล็อต / คำค้นเดิม) — รับเฉพาะ path ภายในหน้าใบปะหน้า"""
+    back = request.args.get("back") or ""
+    ok = back.startswith("/repairs/box-labels") and not back.startswith("/repairs/box-labels/") and "\\" not in back
+    return back if ok else url_for("repairs.box_labels")
+
+
+@bp.get("/repairs/box-labels/print")
+@require_permission("repairs", "view")
+def box_labels_print():
+    """หน้าพิมพ์หลายดวง: ดวงละหน้ากระดาษ"""
+    from app.modules.repairs import box_label
+    jobs = _box_label_jobs()
+    if not jobs:
+        abort(404)
+    labels = [box_label.build(r, request.args, editable=False) for r in jobs]
+    html = render_template("repairs/box_label_print.html", labels=labels)
+    with transaction():
+        audit.log(AuditAction.EXPORT, "repair", None, actor_id=current_user.id, only_changes=False,
+                  after={"format": "box-label", "count": len(jobs), "fields": list(labels[0].fields),
+                         "repair_codes": [r.repair_code for r in jobs]},
+                  summary=f"พิมพ์ใบปะหน้ากล่อง {len(jobs)} เครื่อง")
+    return html
 
 
 BOX_LABEL_ROWS = 30
@@ -662,7 +720,7 @@ def box_label_print(repair_id: int):
     from app.modules.repairs import box_label
     repair = _get_or_404(repair_id)
     label = box_label.build(repair, request.args)
-    html = render_template("repairs/box_label_print.html", repair=repair, label=label)
+    html = render_template("repairs/box_label_print.html", labels=[label])
     with transaction():
         audit.log(AuditAction.EXPORT, "repair", repair.id, actor_id=current_user.id, only_changes=False,
                   after={"format": "box-label", "fields": list(label.fields)},

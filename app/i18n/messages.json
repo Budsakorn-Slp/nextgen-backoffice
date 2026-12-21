@@ -379,6 +379,10 @@
   "en": "Please set a new password before using the system",
   "zh": "使用系统前请先设置新密码"
  },
+ "กรุณาติ๊กเลือกเครื่องอย่างน้อย 1 เครื่อง": {
+  "en": "Please tick at least one device",
+  "zh": "请至少勾选一台设备"
+ },
  "กรุณาถ่ายหรือเลือกรูป": {
   "en": "Please take or choose a photo",
   "zh": "请拍摄或选择照片"
@@ -498,6 +502,10 @@
  "กลับไปหน้าบริษัททั้งหมด": {
   "en": "Back to all companies",
   "zh": "返回全部公司"
+ },
+ "กลับไปเลือกเครื่อง": {
+  "en": "Back to device selection",
+  "zh": "返回选择设备"
  },
  "กลับไปแก้รายการ": {
   "en": "Back to edit the list",
@@ -651,6 +659,14 @@
   "en": "Previous",
   "zh": "上一页"
  },
+ "ขนาดปรับให้พอดีกระดาษเอง — เครื่องพิมพ์สติกเกอร์เลือกกระดาษ 100 × 75 มม. · เครื่องพิมพ์ทั่วไปเลือก A4 (ขยายเต็มแผ่น)": {
+  "en": "Size fits the paper automatically — choose 100 × 75 mm on a label printer, or A4 on a regular printer (fills the page)",
+  "zh": "尺寸自动适应纸张 — 标签打印机选 100 × 75 毫米，普通打印机选 A4（铺满整页）"
+ },
+ "ขนาดปรับให้พอดีกระดาษเอง — เลือกกระดาษในหน้าต่างพิมพ์ได้เลย (สติกเกอร์ 100 × 75 มม. หรือ A4) สเกล 100%": {
+  "en": "Size fits the paper automatically — just choose the paper in the print dialog (100 × 75 mm sticker or A4), scale 100%",
+  "zh": "尺寸自动适应纸张 — 在打印窗口直接选择纸张（100 × 75 毫米标签或 A4），缩放 100%"
+ },
  "ของหน้ารับเครื่อง (เก็บเป็นลูกค้าประเภทนิติบุคคล)": {
   "en": "field on the intake page (stored as corporate customers)",
   "zh": "（收机页面，按企业客户保存）"
@@ -674,6 +690,10 @@
  "ข้อความเพิ่มเติมท้ายสติกเกอร์": {
   "en": "Extra text at the bottom",
   "zh": "标签底部附加文字"
+ },
+ "ข้อความเพิ่มเติมท้ายสติกเกอร์ (ทุกดวง)": {
+  "en": "Extra text at the bottom (every label)",
+  "zh": "标签底部附加文字（所有标签）"
  },
  "ข้อมูลกิจการ": {
   "en": "Business",
@@ -1495,6 +1515,10 @@
   "en": "Not repaired / closed",
   "zh": "维修失败 / 结单"
  },
+ "ดวง": {
+  "en": "labels",
+  "zh": "张"
+ },
  "ดาวน์โหลด PDF": {
   "en": "Download PDF",
   "zh": "下载 PDF"
@@ -1763,10 +1787,6 @@
   "en": "Custom code",
   "zh": "自定义代码"
  },
- "ตั้งเครื่องพิมพ์สติกเกอร์ ขนาดกระดาษ 100 × 75 มม. ขอบ 0 (ไม่มี) และสเกล 100%": {
-  "en": "Set the label printer to 100 × 75 mm paper, no margins, 100% scale",
-  "zh": "将标签打印机设为 100 × 75 毫米纸张、无边距、100% 缩放"
- },
  "ตั้งเป็นค่าเริ่มต้น": {
   "en": "Set as default",
   "zh": "设为默认"
@@ -1838,6 +1858,10 @@
  "ติ๊กเลือกข้อมูลที่จะพิมพ์ แก้ข้อความได้ — แก้เฉพาะบนสติกเกอร์ ไม่เปลี่ยนข้อมูลงาน": {
   "en": "Tick what to print and edit the text — changes apply to the sticker only, not the job",
   "zh": "勾选要打印的信息并可修改文字 — 只改标签，不改工单数据"
+ },
+ "ติ๊กเลือกข้อมูลที่จะพิมพ์ — ช่องที่เครื่องไหนไม่มีข้อมูลจะไม่แสดงบนดวงนั้น": {
+  "en": "Tick what to print — a field a device has no data for is left off its label",
+  "zh": "勾选要打印的信息 — 某台设备没有数据的项目不会显示在其标签上"
  },
  "ต่อ": {
   "en": "next",
@@ -2875,6 +2899,14 @@
   "en": "Type model name",
   "zh": "输入型号名称"
  },
+ "พิมพ์ดวงเดียว แก้ข้อความได้": {
+  "en": "Print just this one, text editable",
+  "zh": "只打印这一张，可修改文字"
+ },
+ "พิมพ์ที่เลือก": {
+  "en": "Print selected",
+  "zh": "打印所选"
+ },
  "พิมพ์ราคาได้หลายช่อง แล้วกดบันทึกทั้งหมดครั้งเดียว · Enter / ลูกศร = เลื่อนขึ้นลง": {
   "en": "Type in as many cells as you like, then press Save all once · Enter / arrows move up and down",
   "zh": "可在多个单元格输入价格，然后一次点击全部保存 · Enter / 方向键 上下移动"
@@ -2886,6 +2918,10 @@
  "พิมพ์ใบปะหน้ากล่อง {v1}": {
   "en": "Printed box label {v1}",
   "zh": "打印箱面标签 {v1}"
+ },
+ "พิมพ์ใบปะหน้ากล่อง {v1} เครื่อง": {
+  "en": "Printed box labels for {v1} devices",
+  "zh": "打印了 {v1} 台设备的箱面标签"
  },
  "พ้น 6 เดือนหลังซ่อมสำเร็จแล้ว ระบบลบประวัติของงานนี้ตามกำหนด": {
   "en": "More than 6 months since the successful repair; the history is deleted on schedule",
@@ -4279,6 +4315,10 @@
   "en": "Lot",
   "zh": "批次"
  },
+ "ล็อต (ทุกเครื่องในล็อต)": {
+  "en": "Lot (every device in the lot)",
+  "zh": "批次（批次内全部设备）"
+ },
  "ล็อต (นำเข้าหลายเครื่อง)": {
   "en": "Lot (bulk import)",
   "zh": "批次（批量导入）"
@@ -4507,9 +4547,9 @@
   "en": "100 × 75 mm sticker for the box at intake — pick the data, edit the text, preview, then print",
   "zh": "收机时贴在箱面的 100 × 75 毫米标签 — 选择信息、修改文字、预览后再打印"
  },
- "สติกเกอร์ 100 × 75 มม. แปะหน้ากล่องตอนรับเครื่อง — เลือกเครื่องแล้วเลือกข้อมูลที่จะพิมพ์": {
-  "en": "100 × 75 mm sticker for the box at intake — pick a device, then choose what to print",
-  "zh": "收机时贴在箱面的 100 × 75 毫米标签 — 先选设备，再选择要打印的信息"
+ "สติกเกอร์ 100 × 75 มม. แปะหน้ากล่องตอนรับเครื่อง — เลือกล็อตหรือติ๊กหลายเครื่อง แล้วพิมพ์พร้อมกัน": {
+  "en": "100 × 75 mm box stickers at intake — pick a lot or tick several devices and print them together",
+  "zh": "收机时贴箱面的 100 × 75 毫米标签 — 选择批次或勾选多台设备一起打印"
  },
  "สติ๊กเกอร์": {
   "en": "Sticker",
@@ -5759,10 +5799,6 @@
   "en": "Opened from the claim of job",
   "zh": "由以下工单的保修转来"
  },
- "เปิดหน้าพิมพ์ในแท็บใหม่ — ตั้งเครื่องพิมพ์สติกเกอร์ ขนาดกระดาษ 100 × 75 มม. ขอบ 0 (ไม่มี) และสเกล 100%": {
-  "en": "Opens the print page in a new tab — set the label printer to 100 × 75 mm paper, no margins, 100% scale",
-  "zh": "在新标签页打开打印页 — 将标签打印机设为 100 × 75 毫米纸张、无边距、100% 缩放"
- },
  "เปิดหรือปิดสถานะที่ให้เลือกใช้ในงานซ่อม · งานที่อยู่ในสถานะที่ปิดไปแล้วไม่เปลี่ยน": {
   "en": "Turn on or off the statuses available for repairs · Jobs already in a status you turn off stay as they are",
   "zh": "开启或关闭维修可选状态 · 已处于被关闭状态的工单保持不变"
@@ -6102,6 +6138,10 @@
  "เลือก QC —": {
   "en": "Choose QC —",
   "zh": "选择 QC —"
+ },
+ "เลือกข้อมูลที่จะพิมพ์ (ใช้กับทุกดวง) ตรวจตัวอย่าง แล้วค่อยกดพิมพ์ — แต่ละดวงใช้ข้อมูลของเครื่องนั้น": {
+  "en": "Choose what to print (applies to every label), check the preview, then print — each label uses its own device's data",
+  "zh": "选择要打印的信息（适用于所有标签），检查预览后再打印 — 每张标签使用各自设备的数据"
  },
  "เลือกงาน": {
   "en": "Select jobs",

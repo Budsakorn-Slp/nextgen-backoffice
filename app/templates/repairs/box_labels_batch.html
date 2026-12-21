@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% from "repairs/_box_label.html" import box_label %}
+{% block title %}{{ _('ใบปะหน้ากล่อง') }} {{ labels | length }} {{ _('ดวง') }}{% endblock %}
+{% block content %}
+{% call page_header(_('ใบปะหน้ากล่อง') ~ ' · ' ~ (labels | length) ~ ' ' ~ _('ดวง'), _('เลือกข้อมูลที่จะพิมพ์ (ใช้กับทุกดวง) ตรวจตัวอย่าง แล้วค่อยกดพิมพ์ — แต่ละดวงใช้ข้อมูลของเครื่องนั้น')) %}
+  <a class="btn btn-outline-secondary" href="{{ back }}"><i class="bi bi-arrow-left"></i> {{ _('กลับไปเลือกเครื่อง') }}</a>
+{% endcall %}
+<div class="lbl-layout">
+  <form class="card" method="get" data-autosubmit>
+    <input type="hidden" name="fs" value="1"><input type="hidden" name="back" value="{{ back }}">
+    {% for r in jobs %}<input type="hidden" name="ids" value="{{ r.id }}">{% endfor %}
+    <div class="card-body">
+      <h2 class="job-h">{{ _('ข้อมูลบนสติกเกอร์') }}</h2>
+      <p class="form-hint mb-2">{{ _('ติ๊กเลือกข้อมูลที่จะพิมพ์ — ช่องที่เครื่องไหนไม่มีข้อมูลจะไม่แสดงบนดวงนั้น') }}</p>
+      <div class="lbl-field lbl-field-fixed mb-1"><i class="bi bi-upc-scan"></i> {{ _('เลขที่งาน + บาร์โค้ด (พิมพ์เสมอ)') }}</div>
+      <div class="lbl-checks">
+        {% for key, name in fields.items() %}
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="f" value="{{ key }}" id="f-{{ key }}" {{ 'checked' if key in opts.fields }}>
+          <label class="form-check-label" for="f-{{ key }}">{{ _(name) }}</label></div>
+        {% endfor %}
+      </div>
+      <label class="form-label small mt-3 mb-1" for="note">{{ _('ข้อความเพิ่มเติมท้ายสติกเกอร์ (ทุกดวง)') }}</label>
+      <input class="form-control form-control-sm" id="note" name="note" value="{{ opts.note }}" maxlength="120" placeholder="{{ _('เช่น ห้ามวางซ้อน · เครื่องเคลม') }}">
+    </div>
+  </form>
+  <div class="lbl-preview">
+    <form method="get" action="{{ url_for('repairs.box_labels_print') }}" target="_blank" data-keep-enabled class="text-center">
+      {% for k, v in opts.query.items() %}{% if v is string %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% else %}{% for x in v %}<input type="hidden" name="{{ k }}" value="{{ x }}">{% endfor %}{% endif %}{% endfor %}
+      {% for r in jobs %}<input type="hidden" name="ids" value="{{ r.id }}">{% endfor %}
+      <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-printer"></i> {{ _('ยืนยันพิมพ์') }} {{ labels | length }} {{ _('ดวง') }}</button>
+      <p class="form-hint mt-2">{{ _('ขนาดปรับให้พอดีกระดาษเอง — เครื่องพิมพ์สติกเกอร์เลือกกระดาษ 100 × 75 มม. · เครื่องพิมพ์ทั่วไปเลือก A4 (ขยายเต็มแผ่น)') }}</p>
+    </form>
+    <div class="doc-preview-tag"><i class="bi bi-eye"></i> {{ _('ตัวอย่างขนาดจริง 100 × 75 มม.') }} · {{ labels | length }} {{ _('ดวง') }}</div>
+    <div class="lbl-stage lbl-stack">{% for label in labels %}{{ box_label(label, none) }}{% endfor %}</div>
+  </div>
+</div>
+{% endblock %}

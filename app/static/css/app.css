@@ -1225,31 +1225,36 @@ html.sk-reveal .app-main > :not(.skel-host) { animation: sk-fade-in .2s ease-out
 }
 @media print { .skel-host { display: none !important; } html.sk-hold .app-main > :not(.skel-host) { display: revert !important; } }
 
-/* ---------- ใบปะหน้ากล่อง: สติกเกอร์ 100 × 75 มม. (ขาวดำ สำหรับเครื่องพิมพ์ความร้อน) ---------- */
-.lbl { width: 100mm; height: 75mm; padding: 2.5mm; background: #fff; color: #000; display: flex; flex-direction: column; text-align: left;
-  gap: 1.6mm; overflow: hidden; font-family: "Sarabun", sans-serif; font-size: 8.5pt; line-height: 1.25;
-  border: 1px solid #c9cdd9; border-radius: 1.5mm; box-shadow: 0 2px 10px rgba(30, 34, 60, .1); }
-.lbl-head { display: flex; gap: 2mm; align-items: stretch; border-bottom: .5mm solid #000; padding-bottom: 1.6mm; }
+/* ---------- ใบปะหน้ากล่อง: สติกเกอร์ 100 × 75 มม. (ขาวดำ สำหรับเครื่องพิมพ์ความร้อน) ----------
+   ทุกขนาดคิดเป็นหน่วย --u (หน้าจอ = 1 มม.) ตอนพิมพ์ --u ขยาย/ย่อให้สติกเกอร์เต็มกระดาษที่เลือกเอง
+   (สติกเกอร์ 100 × 75 = ขนาดจริง · A4 = ขยายเต็มแผ่น) โดยสัดส่วนไม่เพี้ยน */
+.lbl { --u: 1mm; width: calc(100 * var(--u)); height: calc(75 * var(--u)); padding: calc(2.5 * var(--u)); background: #fff; color: #000;
+  display: flex; flex-direction: column; text-align: left; gap: calc(1.6 * var(--u)); overflow: hidden;
+  font-family: "Sarabun", sans-serif; font-size: calc(3 * var(--u)); line-height: 1.25;
+  border: 1px solid #c9cdd9; border-radius: calc(1.5 * var(--u)); box-shadow: 0 2px 10px rgba(30, 34, 60, .1); }
+.lbl-head { display: flex; gap: calc(2 * var(--u)); align-items: stretch; border-bottom: calc(.5 * var(--u)) solid #000;
+  padding-bottom: calc(1.6 * var(--u)); }
 .lbl-code-box { flex: 1 1 0; min-width: 0; text-align: center; }
-.lbl-barcode svg { display: block; width: 100%; height: 10mm; }
-.lbl-code { font-family: var(--bs-font-monospace); font-weight: 700; font-size: 13pt; letter-spacing: .06em; margin-top: .4mm; }
-.lbl-customer { flex: 0 0 37mm; background: #000; color: #fff; border-radius: 1mm; padding: 1.2mm 1.8mm;
+.lbl-barcode svg { display: block; width: 100%; height: calc(10 * var(--u)); }
+.lbl-code { font-family: var(--bs-font-monospace); font-weight: 700; font-size: calc(4.6 * var(--u)); letter-spacing: .06em;
+  margin-top: calc(.4 * var(--u)); }
+.lbl-customer { flex: 0 0 calc(37 * var(--u)); background: #000; color: #fff; border-radius: var(--u); padding: calc(1.2 * var(--u)) calc(1.8 * var(--u));
   display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
 .lbl-customer .lbl-k { color: #fff; opacity: .8; }
-.lbl-customer-name { font-weight: 700; font-size: 10.5pt; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3;
+.lbl-customer-name { font-weight: 700; font-size: calc(3.7 * var(--u)); line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3;
   line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .lbl-body { flex: 1 1 auto; min-height: 0; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr;
-  gap: .9mm 2.5mm; align-content: start; }
-.lbl-cell { min-width: 0; border-bottom: .2mm dotted #777; padding-bottom: .5mm; }
+  gap: calc(.9 * var(--u)) calc(2.5 * var(--u)); align-content: start; }
+.lbl-cell { min-width: 0; border-bottom: calc(.2 * var(--u)) dotted #777; padding-bottom: calc(.5 * var(--u)); }
 .lbl-wide { grid-column: 1 / -1; }
 .lbl-short .lbl-v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lbl-wide .lbl-v { display: -webkit-inline-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   vertical-align: top; }
-.lbl-k { font-size: 6.5pt; color: #333; text-transform: uppercase; letter-spacing: .02em; }
+.lbl-k { font-size: calc(2.3 * var(--u)); color: #333; text-transform: uppercase; letter-spacing: .02em; }
 .lbl-v { font-weight: 600; }
-.lbl-cell[data-lbl-line="sn"] .lbl-v { font-family: var(--bs-font-monospace); font-size: 8pt; }
-.lbl-note { border: .4mm solid #000; border-radius: 1mm; padding: .8mm 1.6mm; font-weight: 700; text-align: center;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lbl-cell[data-lbl-line="sn"] .lbl-v { font-family: var(--bs-font-monospace); font-size: calc(2.8 * var(--u)); }
+.lbl-note { border: calc(.4 * var(--u)) solid #000; border-radius: var(--u); padding: calc(.8 * var(--u)) calc(1.6 * var(--u));
+  font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* หน้าเลือกข้อมูล + ตัวอย่าง */
 .lbl-layout { display: grid; grid-template-columns: minmax(0, 1fr) 27rem; gap: 1.25rem; align-items: start; }
@@ -1270,11 +1275,21 @@ html.sk-reveal .app-main > :not(.skel-host) { animation: sk-fade-in .2s ease-out
   .lbl-stage { padding: .5rem; overflow-x: auto; max-width: 100%; }
 }
 
-/* หน้าพิมพ์: หน้ากระดาษ = สติกเกอร์ 1 ใบ */
-@page box-label { size: 100mm 75mm; margin: 0; }
+/* หลายดวง: ตัวเลือกข้อมูล 2 คอลัมน์ · ตัวอย่างเรียงลงมา · รายการเลือกเครื่อง */
+.lbl-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem 1rem; }
+.lbl-stack { display: flex; flex-direction: column; gap: .75rem; max-height: 75vh; overflow-y: auto; }
+.lbl-stack > .lbl { flex: 0 0 auto; }  /* ห้ามบีบดวงให้เตี้ยลงเมื่อมีหลายดวง */
+.lbl-pick-col { width: 2.5rem; }
+.lbl-pick-bar { position: sticky; top: 0; z-index: 2; background: var(--bs-body-bg) !important; }
+@media (max-width: 575.98px) { .lbl-checks { grid-template-columns: 1fr; } }
+
+/* หน้าพิมพ์: ขนาดกระดาษตามที่เลือกในหน้าต่างพิมพ์ (ไม่บังคับ) ขอบ 2 มม. — สติกเกอร์ขยายให้เต็มหน้า
+   ความกว้าง 100 หน่วย = 100vw · ความสูง 75 หน่วย = 100vh → ใช้ค่าที่เล็กกว่า สัดส่วนจึงคงเดิม */
+@page box-label { size: auto; margin: 2mm; }
 .lbl-print-page .lbl { margin: 0 auto; }
 @media print {
   .lbl-print-page { background: #fff; padding: 0; }
-  .lbl-print-page .lbl { page: box-label; border: 0; border-radius: 0; box-shadow: none; margin: 0;
-    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .lbl-print-page .lbl { page: box-label; --u: min(1vw, calc(100vh / 75)); border: 0; border-radius: 0; box-shadow: none; margin: 0 auto;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; break-after: page; }
+  .lbl-print-page .lbl:last-of-type { break-after: auto; }
 }

@@ -21,6 +21,7 @@ FIELDS = {
     "device": "รุ่นเครื่อง",
     "sn": "SN / IMEI",
     "symptom": "อาการที่แจ้ง",
+    "items": "อาการที่ติ๊ก",
     "soh": "SOH",
     "origin": "ORI / NON",
     "conditions": "สภาพที่ตรวจพบ",
@@ -30,7 +31,7 @@ FIELDS = {
     "shop": "ร้านซ่อม",
     "due": "กำหนดส่ง",
 }
-DEFAULT_FIELDS = ("customer", "lot", "received", "device", "sn", "symptom", "soh", "origin", "conditions", "qc")
+DEFAULT_FIELDS = ("customer", "lot", "received", "device", "sn", "symptom", "items", "soh", "origin", "conditions", "qc")
 SHORT = {"received", "soh", "origin", "qc", "shop", "due", "lot", "ref"}  # ช่องเล็ก วางคู่กันได้ 2 ช่องต่อแถว
 MAX_VALUE = 160
 MAX_NOTE = 120
@@ -52,6 +53,7 @@ def values(r: Repair) -> dict[str, str]:
         "device": d.title if d else "",
         "sn": " / ".join(x for x in ((d.serial_number, d.imei1) if d else ()) if x),
         "symptom": " ".join((r.problem_description or "").split()),
+        "items": ", ".join(i.description for i in r.items),  # อาการที่ร้านตรวจพบและติ๊กไว้ (ไม่แสดงราคา)
         "soh": f"{r.battery_health}%" if r.battery_health is not None else "",
         "origin": r.parts_origin or "",
         "conditions": ", ".join(r.conditions or []),
@@ -88,13 +90,17 @@ class Label:
         return code128_svg(self.code)
 
 
-def build(r: Repair, args) -> Label:
-    """args = request.args: f (ฟิลด์ที่เลือก, มี fs=1 เมื่อส่งฟอร์มแล้ว) · v_<key> (ข้อความที่แก้) · note"""
+MAX_BATCH = 300  # พิมพ์พร้อมกันได้ครั้งละไม่เกิน
+
+
+def build(r: Repair, args, editable: bool = True) -> Label:
+    """args = request.args: f (ฟิลด์ที่เลือก, มี fs=1 เมื่อส่งฟอร์มแล้ว) · v_<key> (ข้อความที่แก้) · note
+    editable=False (พิมพ์หลายเครื่อง) = ใช้ข้อมูลของแต่ละงานตามจริง ไม่รับข้อความที่แก้"""
     base = values(r)
     fields = tuple(k for k in FIELDS if k in args.getlist("f")) if args.get("fs") else DEFAULT_FIELDS
     edits = {}
     for k in FIELDS:
-        raw = args.get(f"v_{k}")
+        raw = args.get(f"v_{k}") if editable else None
         edits[k] = " ".join(raw.split())[:MAX_VALUE] if raw is not None else base[k]
     note = " ".join((args.get("note") or "").split())[:MAX_NOTE]
     lines = [Line(k, FIELDS[k], edits[k], k in SHORT) for k in fields if edits[k]]
