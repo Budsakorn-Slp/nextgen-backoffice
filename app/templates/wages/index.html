@@ -5,6 +5,7 @@
 {% block content %}
 {% set see_price = can('repairs', 'view_price') %}
 {% call page_header(_('รายได้ช่าง'), _('คิดจากงานที่ช่างปิดในช่วงวันที่เลือก')) %}
+  <a class="btn btn-outline-success" href="{{ url_for('wages.export_all', **period.args) }}"><i class="bi bi-file-earmark-excel"></i> {{ _('Export สรุปค่าช่าง (รายคน / บริษัท)') }}</a>
   <a class="btn btn-outline-secondary" href="{{ url_for('wages.rates') }}"><i class="bi bi-cash-coin"></i> {{ _('กำหนดค่าแรงช่าง') }}</a>
 {% endcall %}
 {% include "wages/_period.html" %}

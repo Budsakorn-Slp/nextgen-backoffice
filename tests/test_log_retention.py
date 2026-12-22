@@ -199,4 +199,4 @@ def test_overview_by_company(app, client, two):  # noqa: F811
         _close(two["jobs"][0], two["user"])
     page = client.get("/?tab=done&view=list").get_data(as_text=True)  # จำนวนตามแท็บที่เปิด และลิงก์คงแท็บไว้
     assert _chips(page) == [(["ทุกบริษัท", "1"], True), (["Alpha", "Co", "1"], False), (["Beta", "Co", "0"], False)]
-    assert re.search(rf'href="/\?tab=done&amp;view=list&amp;customer_id={two["a"]}"', page)
+    assert re.search(rf'href="/\?tab=done&amp;customer_id={two["a"]}"', page)  # ตาราง = ค่าเริ่มต้น ไม่ต้องมี view

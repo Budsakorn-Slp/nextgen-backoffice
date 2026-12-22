@@ -6,6 +6,7 @@
 {% set see_price = can('repairs', 'view_price') %}
 {% call page_header(p.closer.name, _('รายได้ช่าง')) %}
   <a class="btn btn-outline-secondary" href="{{ url_for('wages.index', **period.args) }}"><i class="bi bi-arrow-left"></i> {{ _('ช่างทุกคน') }}</a>
+  <a class="btn btn-outline-success" href="{{ url_for('wages.export_person', closer_id=p.closer.id, **period.args) }}"><i class="bi bi-file-earmark-excel"></i> {{ _('Export ค่าช่างคนนี้') }}</a>
 {% endcall %}
 {% include "wages/_period.html" %}
 
@@ -16,7 +17,7 @@
 {% endif %}
 
 <div class="row g-3">
-  <div class="col-lg-4">
+  <div class="col-xl-4">
     <div class="card"><div class="card-body">
       <div class="small text-secondary">{{ _('รายได้รวม') }}</div>
       <div class="wage-amount wage-big">{{ baht(p.amount) }} <small>{{ _('บาท') }}</small></div>
@@ -29,23 +30,25 @@
       </ul>
     </div></div>
   </div>
-  <div class="col-lg-8">
+  <div class="col-xl-8">
     <div class="card"><div class="table-responsive">
       <table class="table align-middle mb-0 table-stack">
-        <thead><tr><th>{{ _('เลขที่งาน') }}</th><th>{{ _('รุ่น') }}</th><th>{{ _('ประเภทงาน') }}</th>
+        <thead><tr><th>{{ _('เลขที่งาน') }}</th><th>{{ _('รุ่น') }}</th><th>SN / IMEI</th><th>{{ _('ประเภทงาน') }}</th>
           {% if see_price %}<th class="text-end">{{ _('ค่าซ่อม') }}</th>{% endif %}<th class="text-end">{{ _('ค่าแรง') }}</th></tr></thead>
         <tbody>
         {% for j in p.jobs.values() %}
           <tr>
             <td><div>{% if can('repairs', 'view') %}<a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=j.repair.id) }}">{{ j.repair.repair_code }}</a>{% else %}{{ j.repair.repair_code }}{% endif %}
               <div class="small text-secondary">{{ j.repair.closed_at | thai_date }}</div></div></td>
-            <td data-label="{{ _('รุ่น') }}">{{ j.repair.device.model.name if j.repair.device.model else '-' }}</td>
+            <td data-label="{{ _('รุ่น') }}"><div>{{ j.repair.device.model.name if j.repair.device.model else '-' }}<div class="small text-secondary">{{ j.repair.customer.full_name }}</div></div></td>
+            <td data-label="SN / IMEI" class="small"><div><div><span class="text-secondary">SN</span> <span class="font-monospace">{{ j.repair.device.serial_number or '-' }}</span></div>
+              <div><span class="text-secondary">IMEI</span> <span class="font-monospace">{{ j.repair.device.imei1 or '-' }}</span></div></div></td>
             <td data-label="{{ _('ประเภทงาน') }}"><div>{% for r in j.rows %}<div>{{ _(r.description) }}{% if r.amount is none %} <small class="text-warning-emphasis">({{ _('ยังไม่มีค่าแรง') }})</small>{% elif j.rows | length > 1 %} <small class="text-secondary">{{ baht(r.amount) }}</small>{% endif %}</div>{% endfor %}</div></td>
             {% if see_price %}<td class="text-end" data-label="{{ _('ค่าซ่อม') }}">{{ baht(j.price) if j.price is not none else '-' }}</td>{% endif %}
             <td class="text-end fw-semibold" data-label="{{ _('ค่าแรง') }}">{{ baht(j.amount) }}</td>
           </tr>
         {% else %}
-          <tr><td colspan="5" class="text-center text-secondary py-5">{{ _('ยังไม่มีงานที่ปิดในช่วงนี้') }}</td></tr>
+          <tr><td colspan="6" class="text-center text-secondary py-5">{{ _('ยังไม่มีงานที่ปิดในช่วงนี้') }}</td></tr>
         {% endfor %}
         </tbody>
       </table>

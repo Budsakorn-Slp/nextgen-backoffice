@@ -27,6 +27,7 @@ class Repair(TimestampMixin, db.Model):
         Index("ix_repairs_created_at", "created_at"),  # ประวัติการรับเครื่องรายวัน
         Index("ix_repairs_status_is_updated", "status_id", "is_updated"),  # หา log ที่พ้นกำหนดเก็บ
         Index("ix_repairs_active_returned", "is_active", "returned_at"),  # เครื่องที่ยังไม่ส่งคืนบริษัท
+        Index("uq_repairs_batch_seq", "import_batch_id", "sheet_seq", unique=True),  # ล็อต + ลำดับเครื่อง
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -57,10 +58,14 @@ class Repair(TimestampMixin, db.Model):
     external_ref: Mapped[str | None] = mapped_column(String(100), unique=True)  # External ID จาก Google Sheets
     # ต้นฉบับที่บริษัทแจ้งตอนส่งเครื่อง {"symptom", "note"} — บันทึกครั้งเดียวตอนรับเครื่อง แก้งานทีหลังไม่เปลี่ยน
     reported: Mapped[dict | None] = mapped_column(JSON)
+    case_report: Mapped[dict | None] = mapped_column(JSON)  # รายงานการซ่อมที่ร้านกรอกเอง (ดู case_report.py)
     source_doc: Mapped[dict | None] = mapped_column(JSON)  # ข้อมูลที่อ่านจากเอกสารต้นทาง (แบบฟอร์มส่งมอบ PDF)
     # นำเข้ามาในชุดไหน (รับหลายเครื่องจาก Sheet / CSV) — ว่าง = รับทีละเครื่อง
     import_batch_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("import_batches.id"), index=True)
     import_batch: Mapped[ImportBatch | None] = relationship(lazy="select")
+    # ลำดับเครื่องในล็อต = คอลัมน์ "ลำดับ" ในชีต (ไม่มีคอลัมน์ = ลำดับแถว) · ล็อต + ลำดับ ไม่ซ้ำ (uq_repairs_batch_seq)
+    sheet_seq: Mapped[int | None] = mapped_column(Integer)
+    sheet_row: Mapped[dict | None] = mapped_column(JSON)  # แถวต้นฉบับตามที่อ่านจากชีต (ไม่แก้ภายหลัง)
     # ---- ล็อต / ส่งต่อ / ส่งคืน / เคลม (ดู stock.py, claims.py)
     lot_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("lots.id"), index=True)  # ล็อตรับเข้าล่าสุด
     returned_at: Mapped[datetime | None] = mapped_column(UtcDateTime)  # ส่งคืนบริษัทแล้ว (ว่าง = ยังอยู่กับเรา)
@@ -119,6 +124,28 @@ class Repair(TimestampMixin, db.Model):
         if self.source_doc:
             return (self.source_doc.get("fields") or {}).get("handover_date") or None
         return None
+
+    @property
+    def found_symptom(self) -> str:
+        """อาการ "ที่พบ" (ร้านกรอกเอง) — รายการซ่อม หรืออาการที่แก้แล้ว · ยังเป็นอาการจากต้นทางเฉย ๆ = ยังไม่กรอก → ""
+        (นำเข้าจากชีต: problem_description เริ่มต้นเท่ากับอาการต้นทาง จึงไม่นับว่ากรอกแล้ว)"""
+        found = ", ".join(i.description for i in self.items if i.description)
+        if found:
+            return found
+        own = (self.problem_description or "").strip()
+        src = str((self.reported or {}).get("symptom") or "").strip()
+        return "" if own == src else own
+
+    @property
+    def lot_tag(self) -> tuple[str, bool, int | None, ImportBatch] | None:
+        """ป้าย ล็อต · ลำดับ → (ชื่อล็อต, ต้องเติมคำว่า "ล็อต" หน้าชื่อไหม, ลำดับในชีต, ล็อต) — รับทีละเครื่อง = None"""
+        b = self.import_batch
+        if b is None:
+            return None
+        name = (b.lot_ref or "").strip()
+        if not name:
+            return b.batch_code or f"#{b.id}", False, self.sheet_seq, b
+        return name, not name.lower().startswith(("ล็อต", "lot")), self.sheet_seq, b
 
     @property
     def intake_channel(self) -> str:

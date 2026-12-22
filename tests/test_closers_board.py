@@ -118,17 +118,19 @@ def test_board_for_super_admin(app, client, two):  # noqa: F811
         rs.set_actual_price(r.id, "1500", r.version, two["user"], True)
         rs.change_status(r.id, _status("CLOSED_PASS").id, None, db.session.get(Repair, r.id).version, two["user"], True)
     login(client, "root")
-    page = _get(client, "/")
+    assert "ov-table2" in _get(client, "/")  # ค่าเริ่มต้น = ตาราง
+    page = _get(client, "/?view=board")
     assert "ov-table2" not in page and 'style="' not in page
     assert _names(_column(page, "done")) == ["Alpha Co"] and "฿1,500" in _column(page, "done")
     assert sorted(_names(_column(page, "waiting"))) == ["Alpha Co", "Beta Co"] and _names(_column(page, "repairing")) == []
     link = re.search(r'stretched-link" href="([^"]+)">Alpha Co', _column(page, "done")).group(1).replace("&amp;", "&")
-    jobs = _get(client, link)  # กดเข้าไป → งานของบริษัทนั้นในกลุ่มนั้น แบบการ์ด
-    assert len(_names(jobs)) == 1 and "kb-grid" in jobs and "kb-board" not in jobs
-    assert len(_names(_get(client, f"/?customer_id={two['a']}"))) == 2
-    table = _get(client, f"/?customer_id={two['a']}&view=list")
-    assert "ov-table2" in table and "kb-grid" not in table and "view=list" in table
-    assert "kb-grid" in _get(client, "/?q=zzz-none") and "kb-board" in _get(client, "/?date_from=2000-01-01")
+    jobs = _get(client, link)  # กดเข้าไป → งานของบริษัทนั้นในกลุ่มนั้น แบบตาราง
+    assert "ov-table2" in jobs and "kb-board" not in jobs
+    cards = _get(client, f"/?customer_id={two['a']}&view=cards")
+    assert len(_names(cards)) == 2 and "kb-grid" in cards and "view=cards" in cards
+    table = _get(client, f"/?customer_id={two['a']}")
+    assert "ov-table2" in table and "kb-grid" not in table
+    assert "kb-board" in _get(client, "/?view=board&date_from=2000-01-01")
 
 
 def test_other_roles_keep_table(app, client, two, staff):  # noqa: F811

@@ -1,0 +1,102 @@
+{# แผ่น A4 เอกสารรับเครื่อง / ส่งเครื่อง (ใบรับของ / ใบส่งของ) — แยกจากใบสรุปรายการซ่อม ไม่มีราคา
+   ผู้ส่ง → ผู้รับ · การขนส่ง (เช่น Grab มารับ) ทะเบียนรถ คนขับ · รายการเครื่อง · รูปถ่ายตอนรับ-ส่ง · ช่องลงชื่อ #}
+{% set h = o.handover %}
+{% set receiving = o.doc_type == 'receive' %}
+{% set ours = company.name or 'YB' %}
+{% set theirs = s.customer.full_name if s.customer else '' %}
+    <article class="doc-sheet" data-doc="handover" aria-label="{{ _('ตัวอย่าง') }} {{ _(o.title) }}">
+      <header class="doc-head">
+        <div class="doc-issuer">
+          {% if company.logo_key %}<img class="doc-logo-img" src="{{ url_for('settings.company_logo', company_id=company.id, v=company.logo_key[-12:]) }}" alt="{{ company.name }}">
+          {% else %}<span class="doc-logo" aria-hidden="true">NG</span>{% endif %}
+          <div>
+            {% if company.name %}<div class="doc-issuer-name">{{ company.name }}</div>{% endif %}
+            {% if company.address %}<div class="text-pre-line">{{ company.address }}</div>{% endif %}
+            {% if company.phone %}<div>{{ _('โทร') }} {{ company.phone }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="doc-title-box">
+          <div class="doc-title">{{ _(o.title) }}</div>
+          <div class="doc-subtitle">{{ o.subtitle }}</div>
+          <table class="doc-meta">
+            <tr><th>{{ _('เลขที่') }}</th><td>{{ o.doc_no }}</td></tr>
+            <tr><th>{{ _('วันที่') }}</th><td>{{ today | thai_date }}</td></tr>
+            <tr><th>{{ _('จำนวนเครื่อง') }}</th><td>{{ s.rows | length }} {{ _('เครื่อง') }}</td></tr>
+          </table>
+        </div>
+      </header>
+
+      <section class="ho-parties">
+        <div class="ho-box">
+          <div class="doc-label"><i class="bi bi-box-arrow-up-right"></i> {{ _('ผู้ส่ง') }}</div>
+          <div class="fw-semibold">{{ theirs if receiving else ours }}</div>
+          <div>{{ _('ชื่อผู้ส่ง') }}: {{ h.sender or '..............................................' }}</div>
+        </div>
+        <div class="ho-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></div>
+        <div class="ho-box">
+          <div class="doc-label"><i class="bi bi-box-arrow-in-down-left"></i> {{ _('ผู้รับ') }}</div>
+          <div class="fw-semibold">{{ ours if receiving else theirs }}</div>
+          <div>{{ _('ชื่อผู้รับ') }}: {{ h.receiver or '..............................................' }}</div>
+        </div>
+      </section>
+
+      <section class="ho-transport">
+        <div><span class="doc-label">{{ _('การขนส่ง') }}</span> {{ h.courier or '......................' }}</div>
+        <div><span class="doc-label">{{ _('ทะเบียนรถ') }}</span> <b>{{ h.plate or '......................' }}</b></div>
+        <div><span class="doc-label">{{ _('คนขับ / เบอร์โทร') }}</span> {{ h.driver or '......................' }}</div>
+        <div><span class="doc-label">{{ _('สถานที่รับ-ส่ง') }}</span> {{ h.place or ours }}</div>
+      </section>
+
+      <table class="doc-table">
+        <thead><tr>
+          <th class="c-center c-no">#</th><th class="c-left">{{ _('เครื่อง') }}</th><th class="c-left">SN / IMEI</th>
+          <th class="c-left">{{ _('อาการ / รายละเอียด') }}</th><th class="c-left">{{ _('อุปกรณ์ที่มาด้วย') }}</th><th class="c-center">{{ _('ตรวจ') }}</th>
+        </tr></thead>
+        <tbody>
+        {% for row in s.rows %}{% set r = row.repair %}
+          <tr>
+            <td class="c-center">{{ loop.index }}</td>
+            <td class="c-left">{{ r.device.title }}</td>
+            <td class="c-left c-mono text-pre-line">{{ [r.device.serial_number, r.device.imei1] | select | join('\n') or '-' }}</td>
+            <td class="c-left">{{ (r.items | map(attribute='description') | join(', ')) or r.problem_description }}</td>
+            <td class="c-left">{{ r.accessories or '-' }}</td>
+            <td class="c-center"><span class="ho-check" aria-hidden="true"></span></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="doc-empty">{{ _('ไม่มีงานตามเงื่อนไขนี้') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="ho-total">{{ _('รวม') }} {{ s.rows | length }} {{ _('เครื่อง') }}</div>
+      {% if o.note %}<div class="mt-2"><span class="doc-label">{{ _('หมายเหตุ') }}</span> <span class="text-pre-line">{{ o.note }}</span></div>{% endif %}
+
+      {# รูปถ่ายตอนรับ-ส่ง (เช่น รถ / คนขับ / กล่อง): เลือกจากเครื่องในหน้าดาวน์โหลด PDF — ใส่ในเอกสารเท่านั้น ไม่อัปโหลดเข้าระบบ #}
+      <section class="doc-photos ho-shots" data-handover-shots>
+        <div class="doc-label">{{ _('ภาพถ่ายตอนรับ-ส่ง') }}</div>
+        <div class="doc-photo-grid" data-handover-grid></div>
+        <div class="ho-shots-empty doc-tools small text-secondary">{{ _('แนบรูปได้ที่ปุ่ม "แนบรูปถ่าย" ในหน้าดาวน์โหลด PDF (ไม่มีรูป = ส่วนนี้ไม่พิมพ์)') }}</div>
+      </section>
+
+      {% if photos %}
+      <section class="doc-photos">
+        <div class="doc-label">{{ _('ภาพประกอบ') }} · {{ _(photo_modes[o.photos]) }}</div>
+        {% for row in s.rows if photos.get(row.repair.id) %}
+        <div class="doc-photo-set">
+          <div class="doc-photo-head"><b>{{ loop.index }}.</b> {{ row.repair.device.title }}</div>
+          <div class="doc-photo-grid">{% for a in photos[row.repair.id] %}
+            <figure><img src="{{ url_for('repairs.attachment', repair_id=row.repair.id, attachment_id=a.id, thumb=1) }}" alt="{{ _('รูปเครื่อง') }} {{ loop.index }}" loading="eager"></figure>{% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      <section class="doc-signs">
+        {% for role in o.signers %}
+        {% set who = h.sender if loop.index0 == 0 else (h.receiver if loop.index0 == 1 else h.driver) %}
+        <div class="doc-sign"><div class="doc-sign-line"></div><div>{{ _(role) }}</div>
+          <div class="doc-sign-name">({{ who or '..............................' }})</div>
+          <div class="doc-sign-date">{{ _('วันที่') }} ......../......../........</div></div>
+        {% endfor %}
+      </section>
+    </article>

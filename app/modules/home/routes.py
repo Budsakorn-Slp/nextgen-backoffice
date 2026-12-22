@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from flask import Blueprint, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from flask_wtf import FlaskForm
 
 from app.core.rbac import can, is_super_admin, user_permissions
 from app.modules.home import services
@@ -37,10 +38,11 @@ def _overview():
     f.state, f.status_id, f.stale = "all", None, False  # สถานะคุมด้วยแท็บ
     tab = request.args.get("tab") if request.args.get("tab") in TABS else "all"
     stale_days = settings_services.get("repair.stale_days")
-    # แอดมินสูงสุด: การ์ดบริษัท (board) → กดเข้าไปเป็นงานของบริษัทนั้นแบบการ์ด / ตาราง · คนอื่นเห็นแบบตารางเหมือนเดิม
+    # ค่าเริ่มต้น = ตาราง (เช็คข้อมูลง่ายสุด: IMEI อาการต้นทาง / ที่ YB ตรวจ ติ๊กเปลี่ยนสถานะ)
+    # แอดมินสูงสุดสลับเป็นการ์ดบริษัท (board) / การ์ดงาน ได้ · คนอื่นเห็นแบบตารางเหมือนเดิม
     boss = is_super_admin()
-    keep = request.args.get("view") if boss and request.args.get("view") in ("cards", "list") else None
-    view = "list" if not boss else keep or ("board" if tab == "all" and not f.customer_id and not f.q else "cards")
+    keep = request.args.get("view") if boss and request.args.get("view") in ("board", "cards") else None
+    view = keep or "list"
     # หน้าภาพรวมแสดงเฉพาะงานที่ใช้งานอยู่ — งานที่ลบ (is_active=false) ไม่นับและไม่แสดง แม้ตอนค้นหา
     scoped = f.apply(base_stmt(), current_user.id, stale_days).where(Repair.is_active.is_(True))
 
@@ -60,8 +62,11 @@ def _overview():
     from app.modules.customers.services import companies
     from app.modules.repairs import stock
     from app.modules.master_data.services import named_list
+    from app.modules.master_data.services import statuses as master_statuses
 
-    pagination = paginate(f.order(stmt))
+    from app.modules.repairs.filters import list_options
+
+    pagination = paginate(f.order(stmt).options(*list_options()))
     sees_price = can("repairs", "view_price")  # คนรับงาน/QC ไม่เห็นราคาเลย
     rows = [(r, export.final_price(r) if sees_price else None) for r in pagination.items]
     # แถบบริษัท: จำนวนงานของแต่ละบริษัทในแท็บที่เปิดอยู่ (ตัวกรองอื่นคงเดิม ไม่รวมตัวกรองบริษัทเอง)
@@ -77,7 +82,9 @@ def _overview():
         "home/overview.html", stock=stock.totals(f.customer_id), company_tabs=company_tabs, company_total=sum(v[tab] for v in per.values()), f=f, tab=tab,
         boss=boss, view=view, keep=keep, board=board, files=files,
         idle=[c for c in company_list if c.id not in per and c.is_corporate] if board else [],
-        counts=counts, rows=rows, pagination=pagination, sees_price=sees_price,
+        counts=counts, rows=rows, pagination=pagination, sees_price=sees_price, form=FlaskForm(),
+        statuses=[st for st in master_statuses(active_only=True) if not st.is_closed and st.code not in (stock.PARTNER, stock.CLAIM)]
+        if view == "list" and can("repairs", "edit") else [],
         companies=company_list, qcs=named_list("qc"))
 
 

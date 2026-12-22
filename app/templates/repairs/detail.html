@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "repairs/_status.html" import status_pill, money %}
+{% from "repairs/_status.html" import status_pill, money, lot_chip %}
 {% from "repairs/_media_buttons.html" import media_buttons %}
 {% block title %}{{ repair.repair_code }}{% endblock %}
 {% block content %}
@@ -33,7 +33,10 @@
   <header class="job-head">
     <div class="min-w-0">
       <div class="job-eyebrow">{{ repair.repair_code }} · {{ _('รับเครื่อง ') }}{{ repair.received_at | thai_datetime }}
-        {%- if repair.import_batch %} · <a class="link-secondary" href="{{ url_for('repairs.index', batch_id=repair.import_batch_id) }}" title="{{ _('ดูทุกเครื่องในล็อตนี้') }}"><i class="bi bi-tags"></i> {{ _('ล็อต') }} {{ repair.import_batch.lot_ref or repair.import_batch.batch_code }}</a>{% endif %}</div>
+</div>
+      {% if repair.lot_tag %}<div class="job-lot">{{ lot_chip(repair, link=True) }}
+        <span class="small text-secondary">{{ _('นำเข้า') }} {{ repair.import_batch.created_at | thai_datetime }} · {{ repair.import_batch.batch_code }}
+          {%- if repair.sheet_seq %} · {{ _('แถวลำดับที่ {n} ในชีต').replace('{n}', repair.sheet_seq|string) }}{% endif %}</span></div>{% endif %}
       <h1 class="job-title">
         {% if can('customers', 'view') %}<a href="{{ url_for('customers.detail', customer_id=repair.customer_id) }}">{{ repair.customer.full_name }}</a>{% else %}{{ repair.customer.full_name }}{% endif %}
         <span class="job-sep">|</span>
@@ -54,7 +57,9 @@
       · {{ {'PDF': _('เพิ่มด้วย PDF'), 'SHEET': _('นำเข้าจากชีต'), 'FORM': _('รับทีละเครื่อง')}[repair.intake_channel] }}{% if repair.received_by %} · {{ repair.received_by.full_name }}{% endif %}</dd></div>
     {% if repair.lot %}<div><dt>{{ _('ล็อตรับเข้า') }}</dt><dd><a href="{{ url_for('stock.lot', lot_id=repair.lot_id) }}">{{ repair.lot.no }}</a></dd></div>{% endif %}
     {% if repair.returned_at %}<div><dt>{{ _('ส่งคืนบริษัทแล้ว') }}</dt><dd>{{ repair.returned_at | thai_datetime }}</dd></div>{% endif %}
-    {% if warranty_end and repair.status.code == 'CLOSED_PASS' %}<div><dt>{{ _('ประกันถึง') }}</dt><dd>{{ warranty_end | thai_date }}{% if warranty_end < today %} · {{ _('หมดประกันแล้ว') }}{% endif %}</dd></div>{% endif %}
+    {% if warranty and repair.status.code == 'CLOSED_PASS' %}<div class="job-warranty"><dt>{{ _('ประกันงานซ่อม') }}{% if warranty.screen %} · {{ _('งานหน้าจอ') }}{% endif %}</dt>
+      <dd><i class="bi {{ 'bi-shield-x text-danger' if warranty.end < today else 'bi-shield-check text-success' }}"></i>
+        {{ warranty.start | thai_date }} – {{ warranty.end | thai_date }} ({{ warranty.days }} {{ _('วัน') }}){% if warranty.end < today %} · {{ _('หมดประกันแล้ว') }}{% endif %}</dd></div>{% endif %}
     {% if claim_source %}<div><dt>{{ _('เปิดต่อจากเคลมของงาน') }}</dt><dd><a href="{{ url_for('repairs.detail', repair_id=claim_source.repair_id) }}">{{ claim_source.repair.repair_code }}</a></dd></div>{% endif %}
     <div><dt>{{ _('แก้ไขล่าสุด') }}</dt><dd>{{ repair.is_updated | thai_datetime }}{% if repair.updated_by %} · {{ repair.updated_by.full_name }}{% endif %}</dd></div>
   </dl>
@@ -437,6 +442,41 @@
   {% for claim in claims %}{% set last_claim = loop.last %}{% include "repairs/_claim.html" %}{% endfor %}
  </div>
 </div>
+
+{# ── รายงานการซ่อมรายเครื่อง (ส่งให้บริษัท / ประกันพิจารณา) — ช่องที่ระบบรู้เติมให้ กรอกเองทับได้ ── #}
+{% if not repair.is_deleted and (can('repairs', 'edit') or case_edited) %}
+<div class="card mt-4 case-report" id="case-report">
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    <button class="btn btn-link p-0 text-reset fw-semibold text-decoration-none me-auto {{ 'collapsed' if not case_edited }}" type="button" data-bs-toggle="collapse"
+            data-bs-target="#case-report-body" aria-expanded="{{ 'true' if case_edited else 'false' }}" aria-controls="case-report-body">
+      <i class="bi bi-clipboard2-pulse"></i> {{ _('รายงานการซ่อม (ใบสรุปรายละเอียดรายเครื่อง)') }}
+      {% if case_edited %}<span class="badge text-bg-success ms-1">{{ _('กรอกแล้ว') }} {{ case_edited | length }}</span>{% endif %}</button>
+    {% if can('repairs', 'export') %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('repairs.summary_page', job=repair.repair_code, status='all', doc_type='case', photos='all') }}"><i class="bi bi-printer"></i> {{ _('พิมพ์ / PDF') }}</a>
+    {% endif %}
+  </div>
+  <div class="collapse {{ 'show' if case_edited }}" id="case-report-body"><div class="card-body">
+    <div class="form-hint mb-3"><i class="bi bi-magic"></i> {{ _('ช่องที่ระบบรู้อยู่แล้วเติมให้อัตโนมัติ (แก้ทับได้) · ล้างช่องให้ว่าง = กลับไปใช้ค่าอัตโนมัติ') }}</div>
+    <form method="post" action="{{ url_for('repairs.save_case_report', repair_id=repair.id) }}">
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label small mb-1" for="cr-customer_name">Customer Name</label>
+          <input class="form-control" id="cr-customer_name" name="customer_name" maxlength="200" value="{{ case_values.customer_name }}" {{ 'disabled' if not can('repairs', 'edit') }}></div>
+        <div class="col-md-6"><span class="form-label small mb-1 d-block">{{ _('รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)') }}</span>
+          <div class="form-control bg-body-tertiary" aria-readonly="true">{{ case_device }}</div></div>
+        {% for key, f in case_fields.items() if key != 'customer_name' %}
+        <div class="{{ 'col-md-6' if f[2] else 'col-md-6' }}">
+          <label class="form-label small mb-1" for="cr-{{ key }}">{{ _(f[0]) }}{% if key in case_edited %} <i class="bi bi-pencil-fill text-primary" title="{{ _('กรอกเอง') }}"></i>{% endif %}</label>
+          {% if f[2] %}<textarea class="form-control" id="cr-{{ key }}" name="{{ key }}" rows="3" maxlength="{{ f[1] }}" {{ 'disabled' if not can('repairs', 'edit') }}>{{ case_values[key] }}</textarea>
+          {% else %}<input class="form-control" id="cr-{{ key }}" name="{{ key }}" maxlength="{{ f[1] }}" value="{{ case_values[key] }}" placeholder="{{ _('เช่น 3–5 วันทำการ') }}" {{ 'disabled' if not can('repairs', 'edit') }}>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% if can('repairs', 'edit') %}<div class="d-flex justify-content-end mt-3"><button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> {{ _('บันทึกรายงาน') }}</button></div>{% endif %}
+    </form>
+  </div></div>
+</div>
+{% endif %}
 
 {# ── ประวัติ ── #}
 {% if log_until %}

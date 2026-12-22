@@ -9,6 +9,7 @@
       <h3 class="kb-name"><a class="stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.device.model_name }}{% if r.device.capacity %} {{ r.device.capacity }}{% endif %}</a></h3>
       <span class="kb-ref"># {{ r.repair_code }}</span>
     </div>
+    {% if r.lot_tag %}<div class="kb-lot">{{ lot_chip(r) }}</div>{% endif %}
     <dl class="kb-body">
       <div><dt><i class="bi bi-tag"></i> {{ _('สถานะ') }}</dt><dd>{{ status_pill(r.status) }}</dd></div>
       {% if not f.customer_id %}<div><dt><i class="bi bi-building"></i> {{ _('บริษัท') }}</dt><dd>{{ r.customer.full_name }}</dd></div>{% endif %}

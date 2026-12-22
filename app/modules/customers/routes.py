@@ -171,7 +171,8 @@ def return_rules(customer_id: int):
     else:
         try:
             services.set_return_rules(customer_id, request.form.get("full_lot") == "1",
-                                      request.form.get("warranty_days", type=int), current_user.id)
+                                      request.form.get("warranty_days", type=int), current_user.id,
+                                      request.form.get("screen_warranty_days", type=int))
             flash(f"บันทึกการส่งคืนและประกันของ {customer.full_name} แล้ว", "success")
         except ServiceError as e:
             flash(e.message, "danger")

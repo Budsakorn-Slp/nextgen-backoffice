@@ -574,6 +574,40 @@ def bulk_close(repair_ids: list[int], to_status_id: int, note: str | None, actor
     return done, problems
 
 
+def bulk_status(repair_ids: list[int], to_status_id: int, note: str | None, actor_id: int,
+                can_approve: bool) -> tuple[list[str], list[str]]:
+    """เปลี่ยนสถานะระหว่างซ่อม (ยังไม่ปิดงาน) หลายงานพร้อมกัน → (เลขงานที่เปลี่ยนแล้ว, ข้อความงานที่เปลี่ยนไม่ได้)
+
+    ปิดงานใช้ bulk_close (ต้องเลือกคนปิดงาน) · งานที่ปิดแล้ว / อยู่สถานะนี้อยู่แล้ว ข้าม
+    """
+    target = db.session.get(RepairStatus, to_status_id or 0)
+    if target is None or not target.is_active or target.is_closed or target.code in (stock.PARTNER, stock.CLAIM):
+        raise ValidationError("กรุณาเลือกสถานะที่จะเปลี่ยน", field="to_status_id")
+    ids = list(dict.fromkeys(int(i) for i in repair_ids))
+    if not ids:
+        raise ValidationError("ยังไม่ได้เลือกงาน")
+    if len(ids) > BULK_CLOSE_MAX:
+        raise ValidationError(f"เปลี่ยนได้ครั้งละไม่เกิน {BULK_CLOSE_MAX} งาน")
+    done, problems = [], []
+    for rid in ids:
+        repair = db.session.get(Repair, rid)
+        if repair is None:
+            continue
+        if repair.is_deleted:
+            problems.append(f"{repair.repair_code}: งานถูกลบแล้ว")
+        elif repair.is_closed:
+            problems.append(f"{repair.repair_code}: ปิดงานอยู่แล้ว")
+        elif repair.status_id == target.id:
+            continue
+        else:
+            try:
+                change_status(rid, target.id, note, repair.version, actor_id, can_approve)
+                done.append(repair.repair_code)
+            except ServiceError as e:
+                problems.append(f"{repair.repair_code}: {e.message}")
+    return done, problems
+
+
 def set_actual_price(repair_id: int, price: str | None, version: int, actor_id: int, can_approve: bool) -> Repair:
     if not can_approve:
         raise PermissionDenied("แก้ราคาซ่อมจริงได้เฉพาะผู้มีสิทธิ์อนุมัติ")

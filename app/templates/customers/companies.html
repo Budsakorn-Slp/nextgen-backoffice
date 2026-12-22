@@ -6,7 +6,8 @@
   {% if can('repairs', 'create') %}<a class="btn btn-primary" href="{{ url_for('repairs.create') }}"><i class="bi bi-plus-lg"></i> {{ _('รับเครื่อง') }}</a>{% endif %}
 {% endcall %}
 <p class="text-secondary small">{{ _('รายชื่อนี้คือตัวเลือกในช่อง') }} "{{ _('บริษัท') }}" {{ _('ของหน้ารับเครื่อง (เก็บเป็นลูกค้าประเภทนิติบุคคล)') }}<br>
-{{ _('ต้องครบล็อต = ทุกเครื่องในล็อตต้องเสร็จก่อนจึงส่งคืนได้ · ประกันนับจากวันที่ส่งคืนบริษัท') }}</p>
+{{ _('ต้องครบล็อต = ทุกเครื่องในล็อตต้องเสร็จก่อนจึงส่งคืนได้ · ประกันนับจากวันที่ส่งคืนบริษัท') }}<br>
+{{ _('ประกัน: จอ = งานหน้าจอ (อาการที่มีคำว่า จอ / LCD / Screen) ว่างไว้ = เท่างานอื่น · อื่น = งานซ่อมอื่นทั้งหมด') }}</p>
 <div class="row g-4">
   {% if can('customers', 'create') %}
   <div class="col-xxl-3 order-2">
@@ -51,11 +52,15 @@
                   <option value="0">{{ _('ทยอยส่งคืนได้') }}</option>
                   <option value="1" {{ 'selected' if c.return_full_lot }}>{{ _('ต้องครบล็อต') }}</option>
                 </select>
-                <div class="input-group input-group-sm flex-nowrap"><input class="form-control" type="number" name="warranty_days" min="0" max="3650" required value="{{ c.warranty_days }}" aria-label="{{ _('ประกัน (วัน)') }} {{ c.full_name }}">
+                <div class="input-group input-group-sm flex-nowrap" title="{{ _('ประกันงานหน้าจอ (ว่าง = เท่างานอื่น)') }}"><span class="input-group-text"><i class="bi bi-phone"></i> {{ _('จอ') }}</span>
+                  <input class="form-control warranty-input" type="number" name="screen_warranty_days" min="0" max="3650" value="{{ c.screen_warranty_days if c.screen_warranty_days is not none else '' }}" placeholder="{{ c.warranty_days }}" aria-label="{{ _('ประกันงานหน้าจอ (วัน)') }} {{ c.full_name }}">
+                  <span class="input-group-text">{{ _('วัน') }}</span></div>
+                <div class="input-group input-group-sm flex-nowrap" title="{{ _('ประกันงานซ่อมอื่น') }}"><span class="input-group-text"><i class="bi bi-tools"></i> {{ _('อื่น') }}</span>
+                  <input class="form-control warranty-input" type="number" name="warranty_days" min="0" max="3650" required value="{{ c.warranty_days }}" aria-label="{{ _('ประกัน (วัน)') }} {{ c.full_name }}">
                   <span class="input-group-text">{{ _('วัน') }}</span></div>
                 <button class="btn btn-sm btn-outline-primary" type="submit">{{ _('บันทึก') }}</button>
               </form>
-              {% else %}{{ _('ต้องครบล็อต') if c.return_full_lot else _('ทยอยส่งคืนได้') }} · {{ c.warranty_days }} {{ _('วัน') }}{% endif %}
+              {% else %}{{ _('ต้องครบล็อต') if c.return_full_lot else _('ทยอยส่งคืนได้') }} · {% if c.screen_warranty_days is not none %}{{ _('จอ') }} {{ c.screen_warranty_days }} {{ _('วัน') }} · {{ _('อื่น') }} {% endif %}{{ c.warranty_days }} {{ _('วัน') }}{% endif %}
             </td>
             <td>{% if c.is_active %}<span class="badge text-bg-success">{{ _('ใช้งาน') }}</span>{% else %}<span class="badge text-bg-secondary">{{ _('ปิดใช้งาน') }}</span>{% endif %}</td>
             <td class="text-end text-nowrap">

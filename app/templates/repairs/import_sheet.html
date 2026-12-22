@@ -24,7 +24,9 @@
 {% include "repairs/_intake_tabs.html" %}
 {% set claiming = mode == 'claim' %}
 
-{# ---------------- ประเภทไฟล์: งานซ่อมใหม่ / เครื่องเคลม (คนละเทมเพลต) ---------------- #}
+{# ---------------- ประเภทไฟล์: งานซ่อมใหม่ / เครื่องเคลม (คนละเทมเพลต)
+     ซ่อนตัวเลือกเครื่องเคลมไว้ก่อน — แสดงเฉพาะเมื่อเปิด ?mode=claim ตรง ๆ (ให้กดกลับไปงานซ่อมใหม่ได้) ---------------- #}
+{% if claiming %}
 <nav class="import-mode mb-3" aria-label="{{ _('ประเภทไฟล์ที่นำเข้า') }}">
   <a class="import-mode-opt {{ 'is-on' if not claiming }}" href="{{ url_for('repairs.import_sheet', customer_id=opts.customer_id or None) }}"
      {{ 'aria-current=page' if not claiming }}>
@@ -33,6 +35,7 @@
      {{ 'aria-current=page' if claiming }}>
     <i class="bi bi-shield-exclamation" aria-hidden="true"></i><span><b>{{ _('เครื่องเคลม') }}</b><small>{{ _('เครื่องที่ส่งกลับมาเคลม รวมถึงล็อตเก่าที่ไม่มีข้อมูลในระบบ') }}</small></span></a>
 </nav>
+{% endif %}
 
 {# ---------------- วิธีใช้งาน (หลอดไฟเหลือง) ---------------- #}
 <section class="import-guide-box mb-3">

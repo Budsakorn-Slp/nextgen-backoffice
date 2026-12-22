@@ -1,0 +1,54 @@
+{# แผ่น A4 รายงานการซ่อม (ใบสรุปรายละเอียดรายเครื่อง) — ข้อมูลจากกรอบ "รายงานการซ่อม" ของแต่ละงาน ไม่มีราคา #}
+    <article class="doc-sheet" data-doc="case" aria-label="{{ _('ตัวอย่าง') }} {{ _(o.title) }}">
+      <header class="doc-head">
+        <div class="doc-issuer">
+          {% if company.logo_key %}<img class="doc-logo-img" src="{{ url_for('settings.company_logo', company_id=company.id, v=company.logo_key[-12:]) }}" alt="{{ company.name }}">
+          {% else %}<span class="doc-logo" aria-hidden="true">NG</span>{% endif %}
+          <div>
+            {% if company.name %}<div class="doc-issuer-name">{{ company.name }}</div>{% endif %}
+            {% if company.address %}<div class="text-pre-line">{{ company.address }}</div>{% endif %}
+            {% if company.phone %}<div>{{ _('โทร') }} {{ company.phone }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="doc-title-box">
+          <div class="doc-title">{{ _(o.title) }}</div>
+          <div class="doc-subtitle">{{ o.subtitle }}</div>
+          <table class="doc-meta">
+            <tr><th>{{ _('เลขที่') }}</th><td>{{ o.doc_no }}</td></tr>
+            <tr><th>{{ _('วันที่ออก') }}</th><td>{{ today | thai_date }}</td></tr>
+            <tr><th>{{ _('ลูกค้า') }}</th><td>{{ s.customer.full_name if s.customer else (case_rows[0][0].customer.full_name if case_rows else '-') }}</td></tr>
+            <tr><th>{{ _('จำนวนเครื่อง') }}</th><td>{{ case_rows | length }} {{ _('เครื่อง') }}</td></tr>
+          </table>
+        </div>
+      </header>
+
+      {% for r, v, device in case_rows %}
+      <section class="case-block">
+        <div class="case-head"><b>{{ loop.index }}.</b> {{ r.device.title }}{% if r.external_ref %} · <span class="font-monospace">{{ r.external_ref }}</span>{% endif %}</div>
+        <table class="case-table">
+          <tr><th>Customer Name</th><td>{{ v.customer_name or '-' }}</td></tr>
+          <tr><th>{{ _('รายละเอียดมือถือ') }}<small>{{ _('(ยี่ห้อ / รุ่น / IMEI)') }}</small></th><td>{{ device }}</td></tr>
+          {% for key, f in case_fields.items() if key != 'customer_name' %}
+          <tr><th>{{ _(f[0]) }}</th><td class="text-pre-line">{{ v[key] or '-' }}</td></tr>
+          {% endfor %}
+        </table>
+        {% if photos.get(r.id) %}
+        <div class="doc-photo-grid mt-2">{% for a in photos[r.id] %}
+          <figure><img src="{{ url_for('repairs.attachment', repair_id=r.id, attachment_id=a.id, thumb=1) }}" alt="{{ _('รูปเครื่อง') }} {{ loop.index }}" loading="eager">
+            <figcaption>{{ {'INTAKE': _('รับเครื่อง'), 'WORK': _('ระหว่างงาน'), 'CLOSE': _('ปิดงาน')}.get(a.stage, '') }}</figcaption></figure>{% endfor %}
+        </div>
+        {% endif %}
+      </section>
+      {% else %}
+      <div class="doc-empty">{{ _('ไม่มีงานตามเงื่อนไขนี้') }}</div>
+      {% endfor %}
+
+      <p class="case-photo-note">{{ _(case_photo_note) }}</p>
+      {% if o.note %}<div class="mt-2"><span class="doc-label">{{ _('หมายเหตุ') }}</span> <span class="text-pre-line">{{ o.note }}</span></div>{% endif %}
+
+      <section class="doc-signs">
+        {% for role in o.signers %}
+        <div class="doc-sign"><div class="doc-sign-line"></div><div>{{ _(role) }}</div><div class="doc-sign-date">{{ _('วันที่') }} ......../......../........</div></div>
+        {% endfor %}
+      </section>
+    </article>

@@ -35,9 +35,52 @@
     <form class="card doc-filter" method="get" data-autosubmit>
       <div class="card-body">
         <input type="hidden" name="cols_set" value="1">
+        {% if request.args.get('job') %}<input type="hidden" name="job" value="{{ request.args.get('job')[:20] }}">
+        <div class="alert alert-info py-2 small"><i class="bi bi-wrench"></i> {{ _('เฉพาะงาน') }} <b>{{ request.args.get('job')[:20] }}</b>
+          · <a href="{{ url_for('repairs.summary_page') }}">{{ _('ดูทุกงาน') }}</a></div>{% endif %}
         <div class="doc-filter-grid">
         <div>
-        <h2 class="job-h">{{ _('เลือกงาน') }}</h2>
+        <h2 class="job-h"><span class="step-no">1</span> {{ _('ข้อมูลเอกสาร') }}</h2>
+        <div class="form-hint mb-2">{{ _('เลือกหัวเอกสารก่อน แล้วกรอกตามลำดับ 1 → 5 (เรียงตามเอกสาร บนลงล่าง)') }}</div>
+        <label class="form-label small mb-1" for="doc_type">{{ _('หัวเอกสาร') }}</label>
+        <select class="form-select mb-2" id="doc_type" name="doc_type">
+          {% for key, t in doc_types.items() %}<option value="{{ key }}" {{ 'selected' if o.doc_type == key }}>{{ _(t[0]) if t[0] else _('ตั้งชื่อเอง…') }}</option>{% endfor %}
+        </select>
+        {% if o.doc_type == 'custom' %}
+        <input class="form-control mb-2" id="custom_title" name="custom_title" maxlength="60" value="{{ o.custom_title }}"
+               placeholder="{{ _('เช่น ใบส่งคืนเครื่อง') }}" aria-label="{{ _('ชื่อเอกสาร') }}">
+        {% endif %}
+        <label class="form-label small mb-1" for="issuer">{{ _('บริษัทผู้ออกเอกสาร (หัวบิล)') }}</label>
+        <select class="form-select mb-1" id="issuer" name="issuer">
+          {% for c in issuers %}<option value="{{ c.id }}" {{ 'selected' if c.id == company.id }}>{{ c.name }}{% if c.is_default %} ({{ _('ค่าเริ่มต้น') }}){% endif %}</option>{% endfor %}
+        </select>
+        {% if can('settings', 'view') %}<a class="small d-inline-block mb-2" href="{{ url_for('settings.companies') }}"><i class="bi bi-pencil-square"></i> {{ _('จัดการบริษัท / โลโก้') }}</a>{% endif %}
+        <label class="form-label small mb-1" for="doc_no">{{ _('เลขที่เอกสาร') }}</label>
+        <input class="form-control mb-2" id="doc_no" name="doc_no" maxlength="40" value="{{ o.doc_no }}">
+        {% if o.is_handover %}
+        <fieldset class="ho-fields mb-2">
+          <legend class="form-label small mb-1 fw-semibold"><i class="bi bi-truck"></i> {{ _('ผู้ส่ง / ผู้รับ / การขนส่ง') }}</legend>
+          <div class="row g-2">
+            <div class="col-6"><label class="form-label small mb-1" for="ho-sender">{{ _('ชื่อผู้ส่ง') }}</label>
+              <input class="form-control form-control-sm" id="ho-sender" name="sender" maxlength="100" value="{{ o.handover.sender }}"></div>
+            <div class="col-6"><label class="form-label small mb-1" for="ho-receiver">{{ _('ชื่อผู้รับ') }}</label>
+              <input class="form-control form-control-sm" id="ho-receiver" name="receiver" maxlength="100" value="{{ o.handover.receiver }}"></div>
+            <div class="col-6"><label class="form-label small mb-1" for="ho-courier">{{ _('การขนส่ง') }}</label>
+              <input class="form-control form-control-sm" id="ho-courier" name="courier" maxlength="60" list="ho-couriers" value="{{ o.handover.courier }}" placeholder="Grab">
+              <datalist id="ho-couriers">{% for c in couriers %}<option value="{{ c }}">{% endfor %}</datalist></div>
+            <div class="col-6"><label class="form-label small mb-1" for="ho-plate">{{ _('ทะเบียนรถ') }}</label>
+              <input class="form-control form-control-sm" id="ho-plate" name="plate" maxlength="30" value="{{ o.handover.plate }}" placeholder="{{ _('เช่น 1กข 1234 กทม.') }}"></div>
+            <div class="col-6"><label class="form-label small mb-1" for="ho-driver">{{ _('คนขับ / เบอร์โทร') }}</label>
+              <input class="form-control form-control-sm" id="ho-driver" name="driver" maxlength="100" value="{{ o.handover.driver }}"></div>
+            <div class="col-6"><label class="form-label small mb-1" for="ho-place">{{ _('สถานที่รับ-ส่ง') }}</label>
+              <input class="form-control form-control-sm" id="ho-place" name="place" maxlength="100" value="{{ o.handover.place }}" placeholder="YB"></div>
+          </div>
+          <div class="form-hint mt-1">{{ _('รูปถ่ายตอนรับ-ส่ง (รถ / คนขับ / กล่อง) แนบได้ในหน้าดาวน์โหลด PDF') }}</div>
+        </fieldset>
+        {% endif %}
+        </div>
+        <div>
+        <h2 class="job-h"><span class="step-no">2</span> {{ _('เลือกงาน') }}</h2>
         <label class="form-label small mb-1" for="batch_id"><i class="bi bi-tags"></i> {{ _('ล็อต (นำเข้าหลายเครื่อง)') }}</label>
         <select class="form-select mb-1" id="batch_id" name="batch_id">
           <option value="">{{ _('ไม่เลือกล็อต — ใช้ช่วงวันที่') }}</option>
@@ -75,48 +118,28 @@
         </div>
         <label class="form-label small mb-1" for="q">{{ _('ค้นหา') }}</label>
         <input class="form-control mb-3" type="search" id="q" name="q" value="{{ o.q }}" placeholder="{{ _('เลขที่งาน / รุ่น / SN / IMEI') }}">
-
         </div>
         <div>
-        <h2 class="job-h">{{ _('คอลัมน์ที่แสดง') }}</h2>
+        <h2 class="job-h"><span class="step-no">3</span> {{ _('คอลัมน์ที่แสดง') }}</h2>
         <div class="mb-3">
           {% for key, label in columns.items() %}
           <div class="form-check"><input class="form-check-input" type="checkbox" name="cols" value="{{ key }}" id="col-{{ key }}" {{ 'checked' if key in o.columns }}>
             <label class="form-check-label" for="col-{{ key }}">{{ _(label) }}</label></div>
           {% endfor %}
         </div>
-
-        <h2 class="job-h">{{ _('ภาษีมูลค่าเพิ่ม') }}</h2>
+        <h2 class="job-h"><span class="step-no">4</span> {{ _('ภาษีมูลค่าเพิ่ม') }}</h2>
         <div class="mb-3">
           {% for key, label in vat_modes.items() %}
           <div class="form-check"><input class="form-check-input" type="radio" name="vat" value="{{ key }}" id="vat-{{ key }}" {{ 'checked' if o.vat == key }}>
             <label class="form-check-label" for="vat-{{ key }}">{{ _(label) }}{% if key != 'none' %} ({{ '%g' % s.vat_rate }}%){% endif %}</label></div>
           {% endfor %}
         </div>
-
-        </div>
-        <div>
-        <h2 class="job-h">{{ _('ข้อมูลเอกสาร') }}</h2>
-        <label class="form-label small mb-1" for="doc_type">{{ _('หัวเอกสาร') }}</label>
-        <select class="form-select mb-2" id="doc_type" name="doc_type">
-          {% for key, t in doc_types.items() %}<option value="{{ key }}" {{ 'selected' if o.doc_type == key }}>{{ _(t[0]) if t[0] else _('ตั้งชื่อเอง…') }}</option>{% endfor %}
-        </select>
-        {% if o.doc_type == 'custom' %}
-        <input class="form-control mb-2" id="custom_title" name="custom_title" maxlength="60" value="{{ o.custom_title }}"
-               placeholder="{{ _('เช่น ใบส่งคืนเครื่อง') }}" aria-label="{{ _('ชื่อเอกสาร') }}">
-        {% endif %}
+        <h2 class="job-h"><span class="step-no">5</span> {{ _('ท้ายเอกสาร') }}</h2>
         <label class="form-label small mb-1" for="photos"><i class="bi bi-images"></i> {{ _('แนบรูปเครื่อง') }}</label>
         <select class="form-select mb-1" id="photos" name="photos">
           {% for key, label in photo_modes.items() %}<option value="{{ key }}" {{ 'selected' if o.photos == key }}>{{ _(label) }}</option>{% endfor %}
         </select>
         <div class="form-hint mb-2">{{ _('รูปต่อท้ายตารางในตัวอย่างและ PDF เครื่องละไม่เกิน 6 รูป (Excel / CSV ไม่มีรูป)') }}</div>
-        <label class="form-label small mb-1" for="issuer">{{ _('บริษัทผู้ออกเอกสาร (หัวบิล)') }}</label>
-        <select class="form-select mb-1" id="issuer" name="issuer">
-          {% for c in issuers %}<option value="{{ c.id }}" {{ 'selected' if c.id == company.id }}>{{ c.name }}{% if c.is_default %} ({{ _('ค่าเริ่มต้น') }}){% endif %}</option>{% endfor %}
-        </select>
-        {% if can('settings', 'view') %}<a class="small d-inline-block mb-2" href="{{ url_for('settings.companies') }}"><i class="bi bi-pencil-square"></i> {{ _('จัดการบริษัท / โลโก้') }}</a>{% endif %}
-        <label class="form-label small mb-1" for="doc_no">{{ _('เลขที่เอกสาร') }}</label>
-        <input class="form-control mb-2" id="doc_no" name="doc_no" maxlength="40" value="{{ o.doc_no }}">
         <label class="form-label small mb-1" for="note">{{ _('หมายเหตุในเอกสาร') }}</label>
         <textarea class="form-control mb-3" id="note" name="note" rows="2" maxlength="500">{{ o.note }}</textarea>
         </div>
@@ -135,7 +158,7 @@
     {% if s.unpriced %}<div class="alert alert-info doc-tools small"><i class="bi bi-info-circle"></i> {{ _('มี {n} งานที่ยังไม่มีราคา (แสดงเป็น -) ไม่ถูกนับในยอดรวม').replace('{n}', s.unpriced|string) }}</div>{% endif %}
     <div class="doc-preview-tag"><i class="bi bi-eye"></i> {{ _('ตัวอย่าง A4 — ไฟล์ PDF ที่ดาวน์โหลดจะออกมาแบบนี้') }}</div>
     <div class="doc-scroll" data-fit-sheet>
-    {% include "repairs/_summary_sheet.html" %}
+    {% include "repairs/_handover_sheet.html" if o.is_handover else ("repairs/_case_sheet.html" if o.is_case else "repairs/_summary_sheet.html") %}
     </div>
   </div>
 </div>

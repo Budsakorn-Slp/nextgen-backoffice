@@ -37,7 +37,16 @@ def source_of(repair_id: int) -> RepairClaim | None:
 
 def warranty_end(repair: Repair) -> date:
     """ประกันถึงวันไหน — ยังไม่ได้กดส่งคืน นับจากวันปิดงานไปก่อน"""
-    return repair.warranty_until or stock.warranty_end(repair.customer, to_local(repair.closed_at).date())
+    return repair.warranty_until or stock.warranty_end(repair.customer, to_local(repair.closed_at).date(), repair)
+
+
+def warranty_info(repair: Repair) -> dict | None:
+    """ประกันของงานที่ปิดแล้ว → {start, end, days, screen} (เริ่มวันส่งคืน ถ้ายังไม่ส่งคืน = วันปิดงาน)"""
+    if not repair.closed_at:
+        return None
+    end = warranty_end(repair)
+    start = to_local(repair.returned_at if repair.warranty_until and repair.returned_at else repair.closed_at).date()
+    return {"start": start, "end": end, "days": (end - start).days, "screen": stock.is_screen_job(repair)}
 
 
 def _last_job(device_id: int, customer_id: int) -> Repair | None:

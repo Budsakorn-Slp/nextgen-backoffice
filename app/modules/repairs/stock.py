@@ -255,8 +255,27 @@ def _initial() -> RepairStatus:
 
 
 # ---------------------------------------------------------------- ส่งคืนบริษัท
-def warranty_end(customer: Customer, day: date) -> date:
-    return day + timedelta(days=customer.warranty_days)
+# งานหน้าจอ: บริษัทตั้งประกันแยกได้ (เช่น หน้าจอ 90 วัน งานอื่น 30 วัน) — ดูจากชื่ออาการ / ประเภทอาการ
+SCREEN_WORDS = ("จอ", "screen", "lcd", "oled", "display", "touch", "ทัช")
+
+
+def is_screen_job(repair) -> bool:
+    if repair is None:
+        return False
+    names = [i.description or "" for i in repair.items] + [i.fault_type.name for i in repair.items if i.fault_type]
+    if not names:  # ยังไม่ได้ติ๊กรายการซ่อม → ดูจากอาการที่บันทึก
+        names = [repair.problem_description or ""]
+    return any(w in n.lower() for n in names for w in SCREEN_WORDS)
+
+
+def warranty_days(customer: Customer, repair=None) -> int:
+    if customer.screen_warranty_days is not None and is_screen_job(repair):
+        return customer.screen_warranty_days
+    return customer.warranty_days
+
+
+def warranty_end(customer: Customer, day: date, repair=None) -> date:
+    return day + timedelta(days=warranty_days(customer, repair))
 
 
 def returnable_ids(lot_id: int) -> list[int]:
@@ -293,7 +312,7 @@ def return_to_company(ids: list[int], note: str | None, actor_id: int) -> tuple[
         for r in rows:
             r.returned_at = now
             if not r.claim_count and r.status.code == PASS:  # ประกันนับจากวันส่งคืนครั้งแรก เคลมแล้วไม่ต่ออายุ
-                r.warranty_until = warranty_end(customer, to_local(now).date())
+                r.warranty_until = warranty_end(customer, to_local(now).date(), r)
             r.version += 1
             r.updated_by_id = actor_id
             lots.add(r, lots.OUT)

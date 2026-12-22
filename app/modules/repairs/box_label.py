@@ -39,7 +39,10 @@ MAX_NOTE = 120
 
 def _lot(r: Repair) -> str:
     b = r.import_batch
-    return (b.lot_ref or b.batch_code or "") if b else ""
+    if not b:
+        return ""
+    name = b.lot_ref or b.batch_code or ""
+    return f"{name} ลำดับ {r.sheet_seq}" if r.sheet_seq else name
 
 
 def values(r: Repair) -> dict[str, str]:

@@ -7,6 +7,10 @@
   "en": "(inactive)",
   "zh": "（已停用）"
  },
+ "(ยี่ห้อ / รุ่น / IMEI)": {
+  "en": "(brand / model / IMEI)",
+  "zh": "（品牌 / 型号 / IMEI）"
+ },
  "(ยืนยันแม้มีข้อมูลซ้ำ)": {
   "en": "(confirmed despite duplicates)",
   "zh": "（确认存在重复仍保存）"
@@ -43,6 +47,10 @@
   "en": "CSV (data only)",
   "zh": "CSV（仅数据）"
  },
+ "Customer Name": {
+  "en": "Customer Name",
+  "zh": "客户姓名"
+ },
  "Excel (จัดหน้า A4)": {
   "en": "Excel (A4 layout)",
   "zh": "Excel（A4 排版）"
@@ -50,6 +58,14 @@
  "Export {fmt} งานซ่อม {n} งาน": {
   "en": "Export {fmt} {n} repair jobs",
   "zh": "导出 {fmt} {n} 个维修工单"
+ },
+ "Export ค่าช่างคนนี้": {
+  "en": "Export this technician's wages",
+  "zh": "导出此技师工钱"
+ },
+ "Export สรุปค่าช่าง (รายคน / บริษัท)": {
+  "en": "Export wage summary (per person / company)",
+  "zh": "导出工钱汇总（按人 / 公司）"
  },
  "Export ใบตรวจรับเครื่อง (pdf) {n} เครื่อง": {
   "en": "Exported inspection report (pdf) for {n} devices",
@@ -235,6 +251,10 @@
   "en": "{username} changed password",
   "zh": "{username} 修改了密码"
  },
+ "{v1}: แก้รายงานการซ่อม": {
+  "en": "{v1}: repair report edited",
+  "zh": "{v1}：已修改维修报告"
+ },
  "{v1}การใช้งาน {username}": {
   "en": "{v1} {username}",
   "zh": "{v1} {username}"
@@ -302,6 +322,14 @@
  "กรอกชื่อผู้ใช้และรหัสผ่านของคุณ": {
   "en": "Enter your username and password",
   "zh": "请输入用户名和密码"
+ },
+ "กรอกเอง": {
+  "en": "Entered manually",
+  "zh": "手动填写"
+ },
+ "กรอกแล้ว": {
+  "en": "Filled",
+  "zh": "已填写"
  },
  "กรอง": {
   "en": "Filter",
@@ -459,6 +487,10 @@
   "en": "Please choose an active customer",
   "zh": "请选择启用中的客户"
  },
+ "กรุณาเลือกสถานะที่จะเปลี่ยน": {
+  "en": "Please choose the status to change to",
+  "zh": "请选择要更改的状态"
+ },
  "กรุณาเลือกอายุลิงก์ 1, 3, 7 หรือ 30 วัน": {
   "en": "Please choose a link lifetime of 1, 3, 7 or 30 days",
   "zh": "请选择链接有效期：1、3、7 或 30 天"
@@ -535,6 +567,10 @@
   "en": "Action",
   "zh": "操作"
  },
+ "การขนส่ง": {
+  "en": "Transport",
+  "zh": "运输方式"
+ },
  "การรับ ส่งต่อ และส่งคืนของเครื่องนี้": {
   "en": "Receiving, forwarding and returns of this device",
   "zh": "此设备的收货、转送与归还"
@@ -578,6 +614,14 @@
  "กำลังซ่อม": {
   "en": "Repairing",
   "zh": "维修中"
+ },
+ "กำลังรวบรวมรายการงาน…": {
+  "en": "Collecting the jobs…",
+  "zh": "正在汇总工单…"
+ },
+ "กำลังส่งรอบ {i} จาก {n} (ครั้งละ {c} งาน) — สำเร็จแล้ว {d} งาน": {
+  "en": "Sending batch {i} of {n} ({c} jobs each) — {d} done",
+  "zh": "正在发送第 {i}/{n} 批（每批 {c} 个）— 已完成 {d} 个"
  },
  "กำลังอัปโหลด": {
   "en": "Uploading",
@@ -835,6 +879,10 @@
   "en": "Skipped {n} row(s) that are not devices (no model, symptom, SN or IMEI), e.g. {sample}",
   "zh": "跳过 {n} 行非设备数据（无型号、故障、SN、IMEI），如 {sample}"
  },
+ "คนขับ / เบอร์โทร": {
+  "en": "Driver / phone",
+  "zh": "司机 / 电话"
+ },
  "คนปิดงาน": {
   "en": "Closed by",
   "zh": "结案人"
@@ -882,6 +930,10 @@
  "ความจุ / สี": {
   "en": "Capacity / colour",
   "zh": "容量 / 颜色"
+ },
+ "ความเสียหายที่ YB ตรวจพบ": {
+  "en": "Damage found by YB",
+  "zh": "YB 检查发现的损坏"
  },
  "คอลัมน์": {
   "en": "Column",
@@ -1195,6 +1247,10 @@
   "en": "Job closed — only approvers can reopen it",
   "zh": "工单已结 — 仅审批权限者可重新打开"
  },
+ "งานหน้าจอ": {
+  "en": "Screen job",
+  "zh": "屏幕维修"
+ },
  "งานอยู่ในสถานะนี้อยู่แล้ว": {
   "en": "The job is already in this status",
   "zh": "工单已处于此状态"
@@ -1210,6 +1266,10 @@
  "งานเปิด/ปิด": {
   "en": "Open/closed",
   "zh": "未结/已结"
+ },
+ "จอ": {
+  "en": "Screen",
+  "zh": "屏幕"
  },
  "จอ/ฝาหลังแตก": {
   "en": "Cracked screen/back",
@@ -1331,9 +1391,17 @@
   "en": "Company name",
   "zh": "公司名称"
  },
+ "ชื่อผู้รับ": {
+  "en": "Receiver name",
+  "zh": "收件人姓名"
+ },
  "ชื่อผู้รับผิดชอบ": {
   "en": "Person in charge",
   "zh": "负责人姓名"
+ },
+ "ชื่อผู้ส่ง": {
+  "en": "Sender name",
+  "zh": "寄件人姓名"
  },
  "ชื่อผู้ใช้": {
   "en": "Username",
@@ -1450,6 +1518,10 @@
  "ช่องที่ยังไม่มีข้อมูลจะแสดงเป็น - · เพิ่มอาการหรือรูปทีหลัง ลิงก์เดิมจะแสดงข้อมูลใหม่เอง": {
   "en": "Empty fields show as - · Symptoms or photos added later appear in the same link",
   "zh": "没有数据的栏目显示为 - · 之后添加的故障或照片会自动显示在原链接中"
+ },
+ "ช่องที่ระบบรู้อยู่แล้วเติมให้อัตโนมัติ (แก้ทับได้) · ล้างช่องให้ว่าง = กลับไปใช้ค่าอัตโนมัติ": {
+  "en": "Fields the system already knows are filled in for you (you can overwrite them) · clear a field to go back to the automatic value",
+  "zh": "系统已知的栏位会自动填写（可覆盖）· 清空栏位 = 恢复自动值"
  },
  "ช่างซ่อม": {
   "en": "Repair shop",
@@ -1579,6 +1651,10 @@
   "en": "Inspection report preview",
   "zh": "设备验收单预览"
  },
+ "ดูทุกงาน": {
+  "en": "View all jobs",
+  "zh": "查看全部工单"
+ },
  "ดูทุกเครื่องในล็อตนี้": {
   "en": "View every device in this lot",
   "zh": "查看此批次所有设备"
@@ -1651,6 +1727,10 @@
   "en": "Water damage",
   "zh": "进水"
  },
+ "ตกลง": {
+  "en": "OK",
+  "zh": "确定"
+ },
  "ตรงกัน": {
   "en": "Match",
   "zh": "一致"
@@ -1658,6 +1738,10 @@
  "ตรงไหน": {
   "en": "Where",
   "zh": "位置"
+ },
+ "ตรวจ": {
+  "en": "Check",
+  "zh": "核对"
  },
  "ตรวจทาน / แก้ไขได้": {
   "en": "Review / editable",
@@ -1867,6 +1951,10 @@
   "en": "next",
   "zh": "继续"
  },
+ "ต้นทาง": {
+  "en": "Source",
+  "zh": "来源"
+ },
  "ต้องครบล็อต": {
   "en": "Full lot only",
   "zh": "须整批归还"
@@ -1967,6 +2055,10 @@
   "en": "Partial returns allowed",
   "zh": "可分批归还"
  },
+ "ทะเบียนรถ": {
+  "en": "Vehicle plate",
+  "zh": "车牌号"
+ },
  "ทั้งหมด": {
   "en": "All",
   "zh": "全部"
@@ -2002,6 +2094,10 @@
  "ที่ตรงกับ": {
   "en": "matching",
   "zh": "匹配"
+ },
+ "ที่พบ": {
+  "en": "Found",
+  "zh": "检出"
  },
  "ที่อยู่": {
   "en": "Address",
@@ -2078,6 +2174,10 @@
  "ทุกแถว": {
   "en": "All rows",
   "zh": "所有行"
+ },
+ "ท้ายเอกสาร": {
+  "en": "Document footer",
+  "zh": "单据底部"
  },
  "ธ.ค.": {
   "en": "Dec",
@@ -2351,6 +2451,14 @@
   "en": "Prices saved ({n} models changed)",
   "zh": "价格已保存（{n} 个型号有变更）"
  },
+ "บันทึกรายงาน": {
+  "en": "Save report",
+  "zh": "保存报告"
+ },
+ "บันทึกรายงานการซ่อมแล้ว": {
+  "en": "Repair report saved",
+  "zh": "维修报告已保存"
+ },
  "บันทึกรุ่นแล้ว": {
   "en": "Model saved",
   "zh": "型号已保存"
@@ -2434,6 +2542,26 @@
  "ประกัน (วัน)": {
   "en": "Warranty (days)",
   "zh": "保修（天）"
+ },
+ "ประกัน: จอ = งานหน้าจอ (อาการที่มีคำว่า จอ / LCD / Screen) ว่างไว้ = เท่างานอื่น · อื่น = งานซ่อมอื่นทั้งหมด": {
+  "en": "Warranty: Screen = screen jobs (faults containing จอ / LCD / Screen), blank = same as other jobs · Other = all other repairs",
+  "zh": "保修：屏幕 = 屏幕维修（故障含 จอ / LCD / Screen），留空 = 与其他维修相同 · 其他 = 其他所有维修"
+ },
+ "ประกันงานซ่อม": {
+  "en": "Repair warranty",
+  "zh": "维修保修"
+ },
+ "ประกันงานซ่อมอื่น": {
+  "en": "Warranty for other repairs",
+  "zh": "其他维修保修"
+ },
+ "ประกันงานหน้าจอ (วัน)": {
+  "en": "Screen job warranty (days)",
+  "zh": "屏幕维修保修（天）"
+ },
+ "ประกันงานหน้าจอ (ว่าง = เท่างานอื่น)": {
+  "en": "Screen job warranty (blank = same as other jobs)",
+  "zh": "屏幕维修保修（留空 = 与其他相同）"
  },
  "ประกันถึง": {
   "en": "Warranty until",
@@ -2711,6 +2839,10 @@
   "en": "Linked price for condition {name}",
   "zh": "关联状况价格 {name}"
  },
+ "ผู้ขนส่ง / คนขับ": {
+  "en": "Courier / driver",
+  "zh": "承运人 / 司机"
+ },
  "ผู้จัดการ": {
   "en": "Manager",
   "zh": "经理"
@@ -2759,9 +2891,17 @@
   "en": "Checked by",
   "zh": "审核人"
  },
+ "ผู้ตรวจสอบ (YB)": {
+  "en": "Inspector (YB)",
+  "zh": "检查人 (YB)"
+ },
  "ผู้บันทึก": {
   "en": "Recorded by",
   "zh": "录入人"
+ },
+ "ผู้รับ": {
+  "en": "Receiver",
+  "zh": "收件人"
  },
  "ผู้รับงาน": {
   "en": "Intake staff",
@@ -2799,6 +2939,10 @@
   "en": "Sender",
   "zh": "送件方"
  },
+ "ผู้ส่ง / ผู้รับ / การขนส่ง": {
+  "en": "Sender / receiver / transport",
+  "zh": "寄件人 / 收件人 / 运输"
+ },
  "ผู้ส่งมอบ": {
   "en": "Delivered by",
   "zh": "交付人"
@@ -2810,6 +2954,10 @@
  "ผู้ส่งเครื่อง (ลูกค้า)": {
   "en": "Sender (customer)",
   "zh": "送机人（客户）"
+ },
+ "ผู้อนุมัติ": {
+  "en": "Approver",
+  "zh": "审批人"
  },
  "ผู้ใช้ {pending} คนยังไม่ได้ตั้งรหัสผ่านใหม่": {
   "en": "{pending} users have not set a new password yet",
@@ -2887,6 +3035,10 @@
   "en": "Print",
   "zh": "打印"
  },
+ "พิมพ์ / PDF": {
+  "en": "Print / PDF",
+  "zh": "打印 / PDF"
+ },
  "พิมพ์ค่าแรงแต่ละช่อง แล้วกดบันทึกครั้งเดียว": {
   "en": "Type each wage, then save once",
   "zh": "填写每格工钱，然后一次保存"
@@ -2938,6 +3090,10 @@
  "ฟิล์ม/กระจกกันรอย": {
   "en": "Screen protector",
   "zh": "贴膜/钢化膜"
+ },
+ "ภาพถ่ายตอนรับ-ส่ง": {
+  "en": "Pickup / drop-off photos",
+  "zh": "取送照片"
  },
  "ภาพถ่ายประกอบการตรวจรับ": {
   "en": "Inspection photos",
@@ -3267,6 +3423,10 @@
   "en": "Permissions {list} not synced yet (run flask rbac sync)",
   "zh": "权限 {list} 尚未同步（请运行 flask rbac sync）"
  },
+ "ยังไม่ได้กรอกอาการที่พบ": {
+  "en": "Found symptom not filled in yet",
+  "zh": "尚未填写检出故障"
+ },
  "ยังไม่ได้ตั้งค่าสถานะของระบบ (รัน flask rbac sync)": {
   "en": "System statuses are missing (run flask rbac sync)",
   "zh": "系统状态尚未设置（请运行 flask rbac sync）"
@@ -3375,6 +3535,10 @@
   "en": "Confirm return to the company?",
   "zh": "确认归还公司？"
  },
+ "ยืนยันเปลี่ยนสถานะงานที่เลือก?": {
+  "en": "Change the status of the selected jobs?",
+  "zh": "确认更改所选工单的状态？"
+ },
  "ยืนยันแม้มีงานค้าง": {
   "en": "confirmed despite open job",
   "zh": "确认存在未结工单仍继续"
@@ -3402,6 +3566,10 @@
  "ย้ายเจ้าของเครื่อง": {
   "en": "Transfer device owner",
   "zh": "转移设备所属"
+ },
+ "รบกวนแนบรูปภาพประกอบความเสียหาย หรือจุดที่ตรวจพบความผิดปกติ (ถ้ามี) เพื่อใช้เป็นข้อมูลประกอบการพิจารณาด้วยครับ": {
+  "en": "Please attach photos of the damage or of any faults found (if any) to support the review.",
+  "zh": "如有，请附上损坏或异常部位的照片，以便审核参考。"
  },
  "รวม": {
   "en": "Total",
@@ -3594,6 +3762,10 @@
  "ระบบอ่านข้อมูลลูกค้า เลขที่สัญญา รุ่น สี ความจุ SN IMEI อาการ และรูปประกอบจากเอกสาร แล้วกรอกฟอร์มให้ — ตรวจทาน ติ๊กอาการ (รวมราคาให้) ก่อนบันทึก": {
   "en": "The system reads the customer, contract numbers, model, colour, capacity, SN, IMEI, issue and photos from the document and fills the form — review and tick faults (prices are totalled) before saving.",
   "zh": "系统从文件读取客户、合同号、型号、颜色、容量、SN、IMEI、故障和照片并填写表单 — 保存前请核对并勾选故障（自动合计价格）。"
+ },
+ "ระยะเวลาประมาณการในการซ่อม": {
+  "en": "Estimated repair time",
+  "zh": "预计维修时间"
  },
  "ระหว่างงาน": {
   "en": "During work",
@@ -3843,6 +4015,10 @@
   "en": "Repair intake list",
   "zh": "收机列表"
  },
+ "รายการอะไหล่ที่เปลี่ยน": {
+  "en": "Parts replaced",
+  "zh": "已更换零件"
+ },
  "รายการอ้างอิง": {
   "en": "Reference",
   "zh": "参考"
@@ -3858,6 +4034,14 @@
  "รายงาน": {
   "en": "Reports",
   "zh": "报表"
+ },
+ "รายงานการซ่อม": {
+  "en": "Repair Case Report",
+  "zh": "维修报告"
+ },
+ "รายงานการซ่อม (ใบสรุปรายละเอียดรายเครื่อง)": {
+  "en": "Repair report (per-device detail)",
+  "zh": "维修报告（逐台明细）"
  },
  "รายชื่อช่าง (คนปิดงาน)": {
   "en": "Technicians (closers)",
@@ -3878,6 +4062,14 @@
  "รายละเอียดงาน": {
   "en": "Job details",
   "zh": "工单详情"
+ },
+ "รายละเอียดมือถือ": {
+  "en": "Phone details",
+  "zh": "手机信息"
+ },
+ "รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)": {
+  "en": "Phone details (brand / model / IMEI)",
+  "zh": "手机信息（品牌 / 型号 / IMEI）"
  },
  "รายละเอียดอื่น ๆ": {
   "en": "Other details",
@@ -3986,6 +4178,10 @@
  "รูปต่อท้ายตารางในตัวอย่างและ PDF เครื่องละไม่เกิน 6 รูป (Excel / CSV ไม่มีรูป)": {
   "en": "Photos follow the table in the preview and PDF, up to 6 per device (Excel / CSV have no photos)",
   "zh": "照片附在预览和 PDF 的表格之后，每台最多 6 张（Excel / CSV 不含照片）"
+ },
+ "รูปถ่ายตอนรับ-ส่ง (รถ / คนขับ / กล่อง) แนบได้ในหน้าดาวน์โหลด PDF": {
+  "en": "Pickup / drop-off photos (vehicle / driver / box) can be attached on the PDF download page",
+  "zh": "取送照片（车辆 / 司机 / 箱子）可在 PDF 下载页附加"
  },
  "รูปประกอบ": {
   "en": "Photo",
@@ -4258,6 +4454,10 @@
  "ลำดับ\tรุ่น\tความจุ\tสี\tSN\tIMEI\tอาการ\tORI/NON\tร้านซ่อม\tวันที่": {
   "en": "No.\tModel\tCapacity\tColour\tSN\tIMEI\tFault\tORI/NON\tShop\tDate",
   "zh": "序号\t型号\t容量\t颜色\tSN\tIMEI\t故障\tORI/NON\t维修店\t日期"
+ },
+ "ลำดับ {v1} ซ้ำกับแถวอื่นในไฟล์ — แก้ลำดับให้ไม่ซ้ำ (ใช้อ้างอิงเครื่องในล็อต)": {
+  "en": "No. {v1} is used by another row in the file — make each number unique (it identifies the device in the lot)",
+  "zh": "序号 {v1} 与文件中其他行重复 — 请改为不重复（用于标识批次内设备）"
  },
  "ลำโพง / ไมค์": {
   "en": "Speaker / mic",
@@ -4559,6 +4759,10 @@
   "en": "Back sticker",
   "zh": "机身背面标签"
  },
+ "สถานที่รับ-ส่ง": {
+  "en": "Pickup / drop-off place",
+  "zh": "取送地点"
+ },
  "สถานะ": {
   "en": "Status",
   "zh": "状态"
@@ -4731,6 +4935,14 @@
   "en": "Reason",
   "zh": "原因"
  },
+ "สาเหตุที่ต้องเปลี่ยนอะไหล่แต่ละรายการ": {
+  "en": "Reason for replacing each part",
+  "zh": "每个零件需更换的原因"
+ },
+ "สาเหตุและอาการเสียที่เกี่ยวข้อง": {
+  "en": "Cause and related faults",
+  "zh": "原因及相关故障"
+ },
  "สำเร็จ": {
   "en": "Success",
   "zh": "成功"
@@ -4831,9 +5043,17 @@
   "en": "Already forwarded: {codes}",
   "zh": "已转送：{codes}"
  },
+ "ส่งสำเร็จไปแล้ว {n} งาน": {
+  "en": "{n} jobs already done",
+  "zh": "已完成 {n} 个工单"
+ },
  "ส่งออก": {
   "en": "Export",
   "zh": "导出"
+ },
+ "ส่งออกสรุปค่าช่าง {v1}": {
+  "en": "Exported technician wage summary {v1}",
+  "zh": "已导出技师工钱汇总 {v1}"
  },
  "ส่งออกไฟล์": {
   "en": "Export file",
@@ -4842,6 +5062,10 @@
  "ส่งให้บริษัทดูว่าแจ้งมาอย่างไร และร้านตรวจพบอะไร — ไม่แสดงราคา": {
   "en": "Show the company what was reported and what the shop found — no prices",
   "zh": "让公司查看所报故障与维修店检查结果 — 不显示价格"
+ },
+ "ส่งได้ครั้งละไม่เกิน {v1} งาน": {
+  "en": "You can send at most {v1} jobs per request",
+  "zh": "每次最多发送 {v1} 个工单"
  },
  "ส่งไป YB": {
   "en": "ส่งไป YB",
@@ -4942,6 +5166,10 @@
  "หมายเหตุในเอกสาร": {
   "en": "Note on document",
   "zh": "单据备注"
+ },
+ "หยุดส่ง: {e}": {
+  "en": "Stopped: {e}",
+  "zh": "已停止：{e}"
  },
  "หยุดอัด": {
   "en": "Stop recording",
@@ -5099,6 +5327,10 @@
   "en": "Fault",
   "zh": "故障"
  },
+ "อาการ / รายละเอียด": {
+  "en": "Fault / details",
+  "zh": "故障 / 详情"
+ },
  "อาการ / รายละเอียดที่บริษัทส่งมา": {
   "en": "Fault / details from the company",
   "zh": "公司提供的故障 / 说明"
@@ -5187,6 +5419,10 @@
   "en": "This email is already used",
   "zh": "该邮箱已被使用"
  },
+ "อื่น": {
+  "en": "Other",
+  "zh": "其他"
+ },
  "อื่น ๆ": {
   "en": "Other",
   "zh": "其他"
@@ -5202,6 +5438,10 @@
  "อุปกรณ์ที่มากับเครื่อง": {
   "en": "Accessories included",
   "zh": "随机配件"
+ },
+ "อุปกรณ์ที่มาด้วย": {
+  "en": "Accessories included",
+  "zh": "随附配件"
  },
  "อุปกรณ์ที่ลูกค้าให้มาพร้อมเครื่อง": {
   "en": "Accessories handed over with the device",
@@ -5519,6 +5759,10 @@
   "en": "Owner",
   "zh": "所属"
  },
+ "เฉพาะงาน": {
+  "en": "Only job",
+  "zh": "仅工单"
+ },
  "เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่จัดการบัญชีนี้ได้": {
   "en": "Only a Super Admin can manage this account",
   "zh": "仅超级管理员可管理此账户"
@@ -5535,9 +5779,21 @@
   "en": "Only a Super Admin can edit this role",
   "zh": "仅超级管理员可编辑此角色"
  },
+ "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้": {
+  "en": "Cannot reach the server",
+  "zh": "无法连接服务器"
+ },
  "เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง": {
   "en": "Connection failed, please try again",
   "zh": "连接失败，请重试"
+ },
+ "เช่น 1กข 1234 กทม.": {
+  "en": "e.g. 1กข 1234 Bangkok",
+  "zh": "例如 1กข 1234 曼谷"
+ },
+ "เช่น 3–5 วันทำการ": {
+  "en": "e.g. 3–5 working days",
+  "zh": "例如 3–5 个工作日"
  },
  "เช่น 87": {
   "en": "e.g. 87",
@@ -5582,6 +5838,10 @@
  "เช่น ใบส่งซ่อมของบริษัท, รูปอาการ / จุดเสียหาย, หน้าจอแจ้ง error — แนบได้หลายรูป": {
   "en": "e.g. the company's repair form, fault / damage photos, error screens — multiple allowed",
   "zh": "例如 公司送修单、故障 / 损坏照片、错误提示画面 — 可上传多张"
+ },
+ "เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ": {
+  "en": "Unexpected server response",
+  "zh": "服务器响应格式错误"
  },
  "เดิม": {
   "en": "Was",
@@ -5691,6 +5951,10 @@
   "en": "Change status",
   "zh": "更改状态"
  },
+ "เปลี่ยนสถานะเป็น": {
+  "en": "Change status to",
+  "zh": "更改状态为"
+ },
  "เปลี่ยนสถานะเมื่อ": {
   "en": "Status changed",
   "zh": "状态更新于"
@@ -5698,6 +5962,14 @@
  "เปลี่ยนสถานะแล้ว": {
   "en": "Status changed",
   "zh": "状态已更改"
+ },
+ "เปลี่ยนสถานะแล้ว {v1} งาน": {
+  "en": "Status changed for {v1} jobs",
+  "zh": "已更改 {v1} 个工单的状态"
+ },
+ "เปลี่ยนสถานะไม่ได้ {v1} งาน: ": {
+  "en": "Could not change status for {v1} jobs: ",
+  "zh": "{v1} 个工单无法更改状态："
  },
  "เปลี่ยนสแกนใบหน้า": {
   "en": "Replace Face ID",
@@ -5722,6 +5994,10 @@
  "เปลี่ยนโลโก้ {name} แล้ว": {
   "en": "Logo of {name} changed",
   "zh": "已更换 {name} 的标志"
+ },
+ "เปลี่ยนได้ครั้งละไม่เกิน {v1} งาน": {
+  "en": "You can change at most {v1} jobs at a time",
+  "zh": "每次最多更改 {v1} 个工单"
  },
  "เปลี่ยนไฟล์": {
   "en": "Change file",
@@ -6219,6 +6495,10 @@
   "en": "Choose video",
   "zh": "选择视频"
  },
+ "เลือกหัวเอกสารก่อน แล้วกรอกตามลำดับ 1 → 5 (เรียงตามเอกสาร บนลงล่าง)": {
+  "en": "Pick the document type first, then fill in steps 1 → 5 (top to bottom, as on the document)",
+  "zh": "先选择单据类型，再按 1 → 5 顺序填写（与单据从上到下一致）"
+ },
  "เลือกอาการ ระบบจะใส่ราคาอ้างอิงตามรุ่นให้ แก้ได้)": {
   "en": "pick a fault and the model reference price is filled in; editable)",
   "zh": "选择故障，系统按型号填入参考价，可修改）"
@@ -6291,9 +6571,17 @@
   "en": "Finished, ready to return",
   "zh": "已完成，待归还"
  },
+ "เสร็จแล้ว: สำเร็จ {n} งาน · ไม่สำเร็จ {m} งาน": {
+  "en": "Done: {n} succeeded · {m} failed",
+  "zh": "完成：成功 {n} 个 · 失败 {m} 个"
+ },
  "เหตุการณ์": {
   "en": "Event",
   "zh": "事件"
+ },
+ "เหตุผลความจำเป็นในการเปลี่ยนอะไหล่": {
+  "en": "Why the parts must be replaced",
+  "zh": "更换零件的必要理由"
  },
  "เหตุผลที่เปิดงานอีกครั้ง (จำเป็น)": {
   "en": "Reason for reopening (required)",
@@ -6523,6 +6811,10 @@
   "en": "Rows with warnings",
   "zh": "有警告的行"
  },
+ "แถวลำดับที่ {n} ในชีต": {
+  "en": "Row No. {n} in the sheet",
+  "zh": "表格中第 {n} 号"
+ },
  "แถวแรก": {
   "en": "rows",
   "zh": "行"
@@ -6547,6 +6839,10 @@
   "en": "Attached {photos} photos, {videos} videos ({stage}) {repair_code}",
   "zh": "附加 {photos} 张照片、{videos} 个视频（{stage}）{repair_code}"
  },
+ "แนบรูปถ่าย": {
+  "en": "Attach photos",
+  "zh": "附加照片"
+ },
  "แนบรูปประกอบจากเอกสาร": {
   "en": "Attach the photos from the document",
   "zh": "附加文件中的照片"
@@ -6558,6 +6854,10 @@
  "แนบรูปเครื่อง": {
   "en": "Attach device photos",
   "zh": "附加设备照片"
+ },
+ "แนบรูปได้ที่ปุ่ม \"แนบรูปถ่าย\" ในหน้าดาวน์โหลด PDF (ไม่มีรูป = ส่วนนี้ไม่พิมพ์)": {
+  "en": "Attach photos with the \"Attach photos\" button on the PDF download page (no photos = this section is not printed)",
+  "zh": "在 PDF 下载页点击「附加照片」添加（无照片 = 此部分不打印）"
  },
  "แนบรูปได้ไม่เกิน {MAX_ATTACHMENTS} รูปต่องาน (มีแล้ว {existing})": {
   "en": "At most {MAX_ATTACHMENTS} photos per job ({existing} already)",

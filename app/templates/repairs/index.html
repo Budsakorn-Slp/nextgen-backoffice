@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header, pager %}
-{% from "repairs/_status.html" import status_pill, money %}
+{% from "repairs/_status.html" import status_pill, money, lot_chip %}
 {% block title %}{{ _('รายการรับเครื่องซ่อม') }}{% endblock %}
 {% block content %}
 {% call page_header(_('รายการรับเครื่องซ่อม'), _('กดที่แถวเพื่อดูรายละเอียด')) %}
@@ -115,8 +115,10 @@
 {% endif %}
 {% set closers = statuses | selectattr('is_closed') | selectattr('is_active') | list %}
 {% set bulk_close = can('repairs', 'edit') and closers and open_matching %}
+{% set movers = statuses | rejectattr('is_closed') | selectattr('is_active') | rejectattr('code', 'in', ['PARTNER', 'CLAIM']) | list %}
+{% set bulk_move = can('repairs', 'edit') and movers and open_matching %}
 {% set bulk_del = can('repairs', 'delete') and pagination.items %}
-{% set bulk = bulk_close or bulk_del %}
+{% set bulk = bulk_close or bulk_move or bulk_del %}
 {% if bulk %}
 {# เลือกหลายงาน: ติ๊กแถว (หรือทุกงานที่ยังไม่ปิดตามตัวกรอง) → ปิดงาน (เลือกผลการปิดงาน) หรือ ลบ (ยืนยันใน modal) #}
 <form class="card mb-3 bulk-bar" id="bulk-close" method="post" action="{{ url_for('repairs.bulk_close', **f.to_args()) }}" data-bulk>
@@ -137,9 +139,18 @@
       <option value="">— {{ _('เลือกชื่อคนปิดงาน') }} —</option>
       {% for p in closer_people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
     </select>
-    <input class="form-control form-control-sm bulk-note" name="note" maxlength="500" placeholder="{{ _('หมายเหตุปิดงาน (ถ้ามี)') }}" aria-label="{{ _('หมายเหตุปิดงาน') }}">
+    <input class="form-control form-control-sm bulk-note" name="note" maxlength="500" placeholder="{{ _('หมายเหตุ (ถ้ามี)') }}" aria-label="{{ _('หมายเหตุ') }}">
     <button class="btn btn-sm btn-success" type="submit" disabled data-bulk-submit
             data-confirm-submit="{{ _('ยืนยันปิดงานที่เลือก? แต่ละงานจะถูกบันทึกประวัติการปิดงาน') }}"><i class="bi bi-check2-circle"></i> {{ _('ปิดงานที่เลือก') }}</button>
+    {% endif %}
+    {% if bulk_move %}
+    <span class="vr d-none d-md-inline-block"></span>
+    <select class="form-select form-select-sm w-auto" name="to_status_id" aria-label="{{ _('เปลี่ยนสถานะเป็น') }}">
+      {% for s in movers %}<option value="{{ s.id }}">{{ _(s.name) }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm btn-outline-primary" type="submit" disabled data-bulk-submit formnovalidate
+            formaction="{{ url_for('repairs.bulk_status', **f.to_args()) }}"
+            data-confirm-submit="{{ _('ยืนยันเปลี่ยนสถานะงานที่เลือก?') }}"><i class="bi bi-arrow-left-right"></i> {{ _('เปลี่ยนสถานะ') }}</button>
     {% endif %}
     {% if bulk_del %}
     <button class="btn btn-sm btn-outline-danger" type="button" disabled data-bulk-submit data-bs-toggle="modal"
@@ -179,18 +190,25 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover align-middle repair-table table-stack">
-      <thead><tr>{% if bulk %}<th class="bulk-col"><input class="form-check-input" type="checkbox" data-bulk-page aria-label="{{ _('เลือกทุกงานในหน้านี้') }}"></th>{% endif %}<th>{{ _('เลขที่') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ผู้รับผิดชอบ') }}</th><th>{{ _('รุ่น / สี') }}</th><th>SN / IMEI</th><th>{{ _('วันเวลารับเครื่อง') }}</th><th>{{ _('สถานะ') }}</th>{% if acts %}<th class="text-center">Action</th>{% endif %}</tr></thead>
+      <thead><tr>{% if bulk %}<th class="bulk-col"><input class="form-check-input" type="checkbox" data-bulk-page aria-label="{{ _('เลือกทุกงานในหน้านี้') }}"></th>{% endif %}<th>{{ _('เลขที่') }}</th><th>{{ _('บริษัท') }}</th><th>{{ _('ผู้รับผิดชอบ') }}</th><th>{{ _('รุ่น / สี') }}</th><th>SN / IMEI</th><th>{{ _('อาการเสีย') }}</th><th>{{ _('วันเวลารับเครื่อง') }}</th><th>{{ _('สถานะ') }}</th>{% if acts %}<th class="text-center">Action</th>{% endif %}</tr></thead>
       <tbody>
       {% for r in pagination.items %}
         <tr class="position-relative{% if r.is_deleted %} row-deleted{% endif %}">
           {% if bulk %}<td class="bulk-col">{% if not r.is_deleted and (bulk_del or not r.closed_at) %}<input class="form-check-input bulk-check" type="checkbox" name="repair_ids" value="{{ r.id }}" form="bulk-close" aria-label="{{ _('เลือก') }} {{ r.repair_code }}">{% endif %}</td>{% endif %}
           <td class="text-nowrap"><div><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
+            {% if r.lot_tag %}<div class="mt-1">{{ lot_chip(r) }}</div>{% endif %}
             {% if r.is_deleted %}<div><span class="badge text-bg-secondary"><i class="bi bi-trash3"></i> {{ _('ลบแล้ว') }}</span></div>{% endif %}</div></td>
           <td data-label="{{ _('บริษัท') }}"><div>{{ r.customer.full_name }}</div></td>
           <td data-label="{{ _('ผู้รับผิดชอบ') }}"><div>{{ r.qc.name if r.qc else (r.technician.name if r.technician else '-') }}
             {% if r.qc and r.technician %}<div class="small text-secondary"><i class="bi bi-tools"></i> {{ r.technician.name }}</div>{% endif %}</div></td>
-          <td data-label="{{ _('รุ่น / สี') }}"><div>{{ r.device.model_name }}<div class="small text-secondary">{{ [r.device.capacity, r.device.color] | select | join(' · ') or '-' }}</div></div></td>
-          <td data-label="SN / IMEI" class="font-monospace small"><div>{{ r.device.serial_number or '-' }}<div class="text-secondary">{{ r.device.imei1 or '' }}</div></div></td>
+          <td data-label="{{ _('รุ่น / สี') }}" class="model-cell"><div>{{ r.device.model_name }}<div class="small text-secondary">{{ [r.device.capacity, r.device.color] | select | join(' · ') or '-' }}</div></div></td>
+          <td data-label="SN / IMEI" class="small sn-cell"><div><div><span class="text-secondary">SN</span> <span class="font-monospace">{{ r.device.serial_number or '-' }}</span></div>
+            <div><span class="text-secondary">IMEI</span> <span class="font-monospace">{{ r.device.imei1 or '-' }}</span></div></div></td>
+          {% set src_symptom = (r.reported or {}).get('symptom') %}
+          {% set our_symptom = r.found_symptom %}
+          <td data-label="{{ _('อาการเสีย') }}" class="small symptom-cell"><div>
+            <div><span class="sym-tag sym-src">{{ _('ต้นทาง') }}</span> <span class="sym-src-text">{{ (src_symptom or '-') | truncate(80) }}</span></div>
+            <div class="mt-1"><span class="sym-tag sym-found">{{ _('ที่พบ') }}</span> {% if our_symptom %}<span class="sym-found-text">{{ our_symptom | truncate(80) }}</span>{% else %}<span class="sym-empty" title="{{ _('ยังไม่ได้กรอกอาการที่พบ') }}">-</span>{% endif %}</div></div></td>
           {% set rdt = (r.received_at | thai_datetime).split(' ') %}
           <td data-label="{{ _('วันเวลารับเครื่อง') }}" class="text-nowrap"><div>{{ rdt[0] }}<div class="small text-secondary"><i class="bi bi-clock"></i> {{ rdt[-1] }}</div></div></td>
           <td data-label="{{ _('สถานะ') }}" class="text-nowrap"><div>{{ status_pill(r.status) }}<div class="small text-secondary">{{ r.status_changed_at | thai_date }}</div></div></td>
@@ -212,7 +230,7 @@
           {% endif %}
         </tr>
       {% else %}
-        <tr><td colspan="{{ 7 + (1 if bulk else 0) + (1 if acts else 0) }}" class="text-center text-secondary py-4">{{ _('ไม่พบรายการ') }}</td></tr>
+        <tr><td colspan="{{ 8 + (1 if bulk else 0) + (1 if acts else 0) }}" class="text-center text-secondary py-4">{{ _('ไม่พบรายการ') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "repairs/_status.html" import status_pill %}
+{% from "repairs/_status.html" import status_pill, lot_chip %}
 {% block title %}{{ _('ภาพรวมงานซ่อม') }}{% endblock %}
 {% block content %}
 {% set tab_labels = {'all': _('ทั้งหมด'), 'repairing': _('กำลังซ่อม'), 'waiting': _('รอดำเนินการ'), 'overdue': _('เกินกำหนด'), 'done': _('เสร็จแล้ว')} %}
@@ -107,7 +107,7 @@
   <nav class="kb-switch" aria-label="{{ _('มุมมอง') }}">
     {% for key, icon, label in [('board', 'bi-buildings', _('บริษัท')), ('cards', 'bi-grid', _('การ์ดงาน')), ('list', 'bi-list-ul', _('ตาราง'))] %}
     <a class="{{ 'active' if view == key }}" {% if view == key %}aria-current="true"{% endif %} title="{{ label }}" aria-label="{{ label }}"
-       href="{{ url_for('home.index', **f.to_args(state=None, customer_id=None, q=None)) if key == 'board' else url_for('home.index', tab=None if tab == 'all' else tab, view=key, **f.to_args(state=None)) }}"><i class="bi {{ icon }}"></i> <span class="d-none d-sm-inline">{{ label }}</span></a>
+       href="{{ url_for('home.index', view='board', **f.to_args(state=None, customer_id=None, q=None)) if key == 'board' else url_for('home.index', tab=None if tab == 'all' else tab, view=None if key == 'list' else key, **f.to_args(state=None)) }}"><i class="bi {{ icon }}"></i> <span class="d-none d-sm-inline">{{ label }}</span></a>
     {% endfor %}
   </nav>
   {% endif %}
@@ -121,15 +121,33 @@
 {% include "home/_board.html" %}
 {% else %}
 <section class="ov-list">
-  {% if boss and f.customer_id %}<a class="small d-inline-block mb-2" href="{{ url_for('home.index') }}"><i class="bi bi-arrow-left"></i> {{ _('กลับไปหน้าบริษัททั้งหมด') }}</a>{% endif %}
+  {% if boss and f.customer_id %}<a class="small d-inline-block mb-2" href="{{ url_for('home.index', view='board') }}"><i class="bi bi-arrow-left"></i> {{ _('กลับไปหน้าบริษัททั้งหมด') }}</a>{% endif %}
   <h2 class="ov-list-title">{{ _('รายการงานซ่อม') }}{% if tab != 'all' %} <span class="ov-list-tag">{{ tab_labels[tab] }}</span>{% endif %}{% for c, n in company_tabs if c.id == f.customer_id %} <span class="ov-list-tag">{{ c.full_name }}</span>{% endfor %}</h2>
   {% if view == 'cards' %}
   {% include "home/_job_cards.html" %}
   {% else %}
+  {% set bulk = statuses and rows %}
+  {% if bulk %}
+  {# ติ๊กหลายงาน → เปลี่ยนสถานะ (สถานะระหว่างซ่อม · ปิดงานใช้หน้ารายการงานซ่อม เพราะต้องเลือกคนปิดงาน) #}
+  <form class="bulk-bar ov-bulk d-flex flex-wrap align-items-center gap-2 mb-2" id="ov-bulk" method="post" action="{{ url_for('repairs.bulk_status') }}" data-bulk>
+    {{ form.hidden_tag() }}
+    <input type="hidden" name="back" value="{{ request.full_path }}">
+    <span class="fw-semibold small me-1"><i class="bi bi-check2-square"></i> {{ _('เลือกแล้ว') }} <span data-bulk-count>0</span> {{ _('งาน') }}</span>
+    <select class="form-select form-select-sm w-auto" name="to_status_id" aria-label="{{ _('เปลี่ยนสถานะเป็น') }}">
+      {% for s in statuses %}<option value="{{ s.id }}">{{ _(s.name) }}</option>{% endfor %}
+    </select>
+    <input class="form-control form-control-sm bulk-note" name="note" maxlength="500" placeholder="{{ _('หมายเหตุ (ถ้ามี)') }}" aria-label="{{ _('หมายเหตุ') }}">
+    <button class="btn btn-sm btn-primary" type="submit" disabled data-bulk-submit
+            data-confirm-submit="{{ _('ยืนยันเปลี่ยนสถานะงานที่เลือก?') }}"><i class="bi bi-arrow-left-right"></i> {{ _('เปลี่ยนสถานะ') }}</button>
+  </form>
+  {% endif %}
   <div class="table-responsive">
     <table class="table align-middle mb-0 ov-table2">
       <thead><tr>
+        {% if bulk %}<th class="bulk-col"><input class="form-check-input" type="checkbox" data-bulk-page aria-label="{{ _('เลือกทุกงานในหน้านี้') }}"></th>{% endif %}
         <th>{{ _('เลขที่งาน / รุ่น') }}</th>
+        <th>SN / IMEI</th>
+        <th>{{ _('อาการเสีย') }}</th>
         <th class="d-none d-md-table-cell">{{ _('บริษัท') }}</th>
         <th>QC</th>
         <th>{{ _('สถานะ') }}</th>
@@ -140,8 +158,16 @@
       {% for r, price in rows %}
         {% set owner = r.qc.name if r.qc else (r.technician.name if r.technician else '') %}
         <tr class="position-relative">
+          {% if bulk %}<td class="bulk-col">{% if not r.closed_at %}<input class="form-check-input bulk-check" type="checkbox" name="repair_ids" value="{{ r.id }}" form="ov-bulk" aria-label="{{ _('เลือก') }} {{ r.repair_code }}">{% endif %}</td>{% endif %}
           <td><a class="ov-code stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
-            <div class="ov-model">{{ r.device.model_name }}{% if r.device.capacity %} {{ r.device.capacity }}{% endif %}</div></td>
+            <div class="ov-model">{{ r.device.model_name }}{% if r.device.capacity %} {{ r.device.capacity }}{% endif %}</div>
+            {% if r.lot_tag %}<div class="mt-1">{{ lot_chip(r) }}</div>{% endif %}</td>
+          <td class="small text-nowrap"><div><span class="text-secondary">SN</span> <span class="font-monospace">{{ r.device.serial_number or '-' }}</span></div>
+            <div><span class="text-secondary">IMEI</span> <span class="font-monospace">{{ r.device.imei1 or '-' }}</span></div></td>
+          {% set src_symptom = (r.reported or {}).get('symptom') %}
+          {% set our_symptom = r.found_symptom %}
+          <td class="small ov-symptom"><div><span class="sym-tag sym-src">{{ _('ต้นทาง') }}</span> <span class="sym-src-text">{{ (src_symptom or '-') | truncate(80) }}</span></div>
+            <div class="mt-1"><span class="sym-tag sym-found">{{ _('ที่พบ') }}</span> {% if our_symptom %}<span class="sym-found-text">{{ our_symptom | truncate(80) }}</span>{% else %}<span class="sym-empty" title="{{ _('ยังไม่ได้กรอกอาการที่พบ') }}">-</span>{% endif %}</div></td>
           <td class="d-none d-md-table-cell">{{ r.customer.full_name }}</td>
           <td class="ov-qc">{{ owner or '-' }}</td>
           <td>{{ status_pill(r.status) }}</td>
@@ -149,7 +175,7 @@
           {% if sees_price %}<td class="d-none d-lg-table-cell text-end text-nowrap fw-semibold">{{ _('฿{:,.0f}').format(price) if price is not none else '-' }}</td>{% endif %}
         </tr>
       {% else %}
-        <tr><td colspan="{{ 6 if sees_price else 5 }}" class="text-center text-secondary py-5">{{ _('ไม่มีงานซ่อม') }}{% if f.q %}{{ _('ที่ตรงกับ') }} "{{ f.q }}"{% endif %}</td></tr>
+        <tr><td colspan="{{ (8 if sees_price else 7) + (1 if bulk else 0) }}" class="text-center text-secondary py-5">{{ _('ไม่มีงานซ่อม') }}{% if f.q %}{{ _('ที่ตรงกับ') }} "{{ f.q }}"{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>

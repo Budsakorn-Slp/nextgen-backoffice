@@ -1,2 +1,12 @@
 {% macro status_pill(s) -%}<span class="badge status-{{ s.color }}">{{ _(s.name) }}</span>{%- endmacro %}
 {% macro money(v) -%}{{ '-' if v is none else '{:,.2f}'.format(v) }}{%- endmacro %}
+
+{# ป้าย ล็อต · ลำดับเครื่อง (ตรงกับแถวในชีตที่นำเข้า) — ล็อต = ม่วง · ลำดับ = น้ำเงินเข้ม (ไม่ใช้ #) · ชี้ค้างดูเวลานำเข้า (รอบเช้า / บ่าย) #}
+{% macro lot_chip(r, link=False) -%}
+{%- set t = r.lot_tag -%}
+{%- if t -%}
+<{{ 'a' if link else 'span' }} class="lot-chip"{% if link %} href="{{ url_for('repairs.index', batch_id=t[3].id, state='all') }}"{% endif %}
+  title="{{ _('นำเข้า') }} {{ t[3].created_at | thai_datetime }} · {{ t[3].batch_code }}"><span class="lot-chip-lot"><i class="bi bi-tags" aria-hidden="true"></i> {% if t[1] %}{{ _('ล็อต') }} {% endif %}{{ t[0] }}</span>
+  {%- if t[2] %}<span class="lot-chip-seq">{{ _('ลำดับ') }} {{ t[2] }}</span>{% endif %}</{{ 'a' if link else 'span' }}>
+{%- endif -%}
+{%- endmacro %}

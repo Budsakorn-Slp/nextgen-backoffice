@@ -276,6 +276,94 @@
   $(document).on("change", ".bulk-check, [data-bulk-all]", bulkRefresh);
   $(bulkRefresh);
 
+  // ติ๊กทีละเยอะ (เกิน 100 งาน / ทุกงานตามตัวกรอง): แบ่งส่งทีละ 100 งานต่อรอบ กันเซิร์ฟเวอร์รับไม่ไหว แล้วสรุปผลรวม
+  var BULK_CHUNK = 100;
+  function bulkPost(url, data) {
+    return fetch(url, { method: "POST", body: data, credentials: "same-origin", headers: { "X-Bulk": "1" } })
+      .then(function (r) {
+        return r.json().catch(function () { return { error: t("เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ") + " (" + r.status + ")" }; });
+      });
+  }
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (!form.matches || !form.matches("[data-bulk]") || e.defaultPrevented) { return; }
+    var all = form.querySelector("[data-bulk-all]");
+    var picked = Array.prototype.map.call(document.querySelectorAll('.bulk-check:checked[form="' + form.id + '"]'),
+      function (c) { return c.value; });
+    var everything = all && all.checked;
+    if (!everything && picked.length <= BULK_CHUNK) { return; }  // ไม่เยอะ → ส่งฟอร์มตามปกติ
+    e.preventDefault();
+    var submitter = e.submitter;
+    var url = (submitter && submitter.getAttribute("formaction")) || form.getAttribute("action");
+    var modal = submitter && submitter.closest(".modal");
+    if (modal && window.bootstrap) { bootstrap.Modal.getOrCreateInstance(modal).hide(); }
+    $(form).find("button, select, input").prop("disabled", true);
+
+    var box = document.createElement("div");
+    box.className = "bulk-progress card";
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    var label = document.createElement("div");
+    label.className = "fw-semibold mb-2";
+    var bar = document.createElement("progress");
+    bar.className = "bulk-progress-bar";
+    var list = document.createElement("ul");
+    list.className = "small text-warning-emphasis mb-0 mt-2";
+    box.appendChild(label); box.appendChild(bar); box.appendChild(list);
+    form.parentNode.insertBefore(box, form.nextSibling);
+
+    function base() {
+      $(form).find("button, select, input").prop("disabled", false);
+      var fd = new FormData(form);
+      fd.delete("repair_ids"); fd.delete("all_filtered");
+      return fd;
+    }
+    function finish(done, problems, error) {
+      label.textContent = error ? t("หยุดส่ง: {e}", { e: error }) + " — " + t("ส่งสำเร็จไปแล้ว {n} งาน", { n: done })
+        : t("เสร็จแล้ว: สำเร็จ {n} งาน · ไม่สำเร็จ {m} งาน", { n: done, m: problems.length });
+      problems.slice(0, 20).forEach(function (p) { var li = document.createElement("li"); li.textContent = p; list.appendChild(li); });
+      if (problems.length > 20) { var li = document.createElement("li"); li.textContent = t("และอีก {n} งาน", { n: problems.length - 20 }); list.appendChild(li); }
+      var ok = document.createElement("button");
+      ok.type = "button"; ok.className = "btn btn-sm btn-primary mt-2"; ok.textContent = t("ตกลง");
+      ok.addEventListener("click", function () { window.location.reload(); });
+      box.appendChild(ok);
+      ok.focus();
+    }
+    function run(ids) {
+      var rounds = Math.ceil(ids.length / BULK_CHUNK), done = 0, problems = [], i = 0;
+      bar.max = ids.length; bar.value = 0;
+      function next() {
+        if (i >= rounds) { finish(done, problems); return; }
+        label.textContent = t("กำลังส่งรอบ {i} จาก {n} (ครั้งละ {c} งาน) — สำเร็จแล้ว {d} งาน",
+          { i: i + 1, n: rounds, c: BULK_CHUNK, d: done });
+        var fd = base();
+        ids.slice(i * BULK_CHUNK, (i + 1) * BULK_CHUNK).forEach(function (id) { fd.append("repair_ids", id); });
+        $(form).find("button, select, input").prop("disabled", true);
+        bulkPost(url, fd).then(function (res) {
+          if (res.error) { finish(done, problems, res.error); return; }
+          done += res.done || 0;
+          problems = problems.concat(res.problems || []);
+          i += 1;
+          bar.value = Math.min(ids.length, i * BULK_CHUNK);
+          next();
+        }).catch(function () { finish(done, problems, t("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้")); });
+      }
+      next();
+    }
+    if (everything) {
+      label.textContent = t("กำลังรวบรวมรายการงาน…");
+      var fd = base();
+      fd.append("all_filtered", "1"); fd.append("ids_only", "1");
+      $(form).find("button, select, input").prop("disabled", true);
+      bulkPost(url, fd).then(function (res) {
+        if (res.error) { finish(0, [], res.error); return; }
+        run(res.ids || []);
+      }).catch(function () { finish(0, [], t("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้")); });
+    } else {
+      run(picked);
+    }
+  }, true);
+
   // รายการงานซ่อม: ไอคอนถังขยะ → modal ยืนยัน (ตั้งปลายทางและเลขงานของแถวที่กด)
   var delModal = document.getElementById("delete-modal");
   if (delModal) {

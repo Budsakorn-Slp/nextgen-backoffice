@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from flask_wtf import FlaskForm
 
+from app.core import audit
+from app.core.audit import AuditAction
+from app.core.db import transaction
 from app.core.exceptions import ServiceError
 from app.core.rbac import can, require_permission
 from app.modules.master_data import services as master
@@ -44,6 +47,41 @@ def person(closer_id: int):
     except ServiceError:
         abort(404)
     return render_template("wages/person.html", **_view(period), p=row)
+
+
+def _xlsx(people, period, who: str) -> Response:
+    """Excel สรุปค่าช่าง (รายคน / รายบริษัท / ทีละงาน) — บันทึกประวัติการส่งออก"""
+    from app.modules.repairs.export import filename
+    from app.modules.wages import export
+
+    data = export.build(people, export.period_text(period))
+    jobs = sum(len(p.jobs) for p in people)
+    with transaction():
+        audit.log(AuditAction.EXPORT, "wages", None, actor_id=current_user.id, only_changes=False,
+                  after={"format": "xlsx", "people": [p.closer.name for p in people if p.jobs], "jobs": jobs,
+                         "from": period.start.isoformat(), "to": period.end.isoformat()},
+                  summary=f"ส่งออกสรุปค่าช่าง {who}")
+    return Response(data, mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{filename("wages", "xlsx")}"',
+                             "Cache-Control": "no-store"})
+
+
+@bp.get("/export.xlsx")
+@require_permission("wages", "view")
+def export_all():
+    period = _period()
+    return _xlsx(services.income(period.start, end=period.end), period, "ช่างทุกคน")
+
+
+@bp.get("/<int:closer_id>/export.xlsx")
+@require_permission("wages", "view")
+def export_person(closer_id: int):
+    period = _period()
+    try:
+        people = services.income(period.start, closer_id, period.end)
+    except ServiceError:
+        abort(404)
+    return _xlsx(people, period, people[0].closer.name)
 
 
 @bp.route("/rates", methods=["GET", "POST"])

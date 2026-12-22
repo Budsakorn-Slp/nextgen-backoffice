@@ -46,12 +46,17 @@ DOC_TYPES = {
     "summary": ("ใบสรุปรายการซ่อม", "Repair Summary", ("ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้รับรอง (ลูกค้า)")),
     "receive": ("เอกสารรับเครื่อง", "Device Receiving Note", ("ผู้ส่งเครื่อง (ลูกค้า)", "ผู้รับเครื่อง", "ผู้ตรวจสอบ")),
     "deliver": ("เอกสารส่งเครื่อง", "Device Delivery Note", ("ผู้ส่งเครื่อง", "ผู้รับเครื่อง (ลูกค้า)", "ผู้ตรวจสอบ")),
+    "case": ("รายงานการซ่อม", "Repair Case Report", ("ผู้ตรวจสอบ (YB)", "ผู้อนุมัติ", "ผู้รับรอง (ลูกค้า)")),
     "custom": ("", "", ("ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้รับรอง (ลูกค้า)")),
 }
 # แนบรูปเครื่องท้ายเอกสาร (เฉพาะ PDF / ตัวอย่าง) → ช่วงที่ถ่าย (None = ทุกช่วง)
 PHOTO_MODES = {"none": "ไม่แนบรูป", "intake": "รูปตอนรับเครื่อง", "close": "รูปตอนปิดงาน", "all": "ทุกรูป"}
 PHOTO_STAGES = {"intake": ("INTAKE",), "close": ("CLOSE",), "all": ("INTAKE", "WORK", "CLOSE")}
 PHOTOS_PER_DEVICE = 6
+# เอกสารรับ / ส่งเครื่อง ใช้แผ่นแยก (_handover_sheet.html): ผู้ส่ง ผู้รับ การขนส่ง ทะเบียนรถ รูปถ่ายตอนรับ-ส่ง ไม่มีราคา
+HANDOVER_TYPES = ("receive", "deliver")
+HANDOVER_FIELDS = {"sender": 100, "receiver": 100, "courier": 60, "plate": 30, "driver": 100, "place": 100}
+COURIERS = ("Grab", "Lalamove", "LINE MAN", "Kerry / Flash", "ลูกค้ามารับเอง", "YB ไปส่งเอง")
 
 
 @dataclass
@@ -74,6 +79,7 @@ class SummaryOptions:
     doc_type: str = "summary"
     custom_title: str = ""
     photos: str = "none"
+    handover: dict = field(default_factory=dict)  # ผู้ส่ง ผู้รับ การขนส่ง ทะเบียนรถ คนขับ สถานที่ (ดู HANDOVER_FIELDS)
 
     @classmethod
     def from_args(cls, args, statuses: dict[int, RepairStatus] | None = None) -> SummaryOptions:
@@ -90,7 +96,8 @@ class SummaryOptions:
         if start and end and start > end:
             start, end = end, start
         batch = import_lots.get(_int(args.get("batch_id")))
-        if batch:
+        job = (args.get("job") or "").strip()[:20]  # พิมพ์จากหน้างาน: งานเดียว ไม่สนช่วงวันที่
+        if batch or job:
             start = end = None  # เลือกล็อต = ทั้งล็อต ไม่สนช่วงวันที่
         elif not start and not end and not args.get("cols_set"):
             start = today.replace(day=1)  # เปิดหน้าครั้งแรก: ต้นเดือนถึงวันนี้
@@ -101,14 +108,23 @@ class SummaryOptions:
         cols = tuple(c for c in args.getlist("cols") if c in COLUMNS) if args.get("cols_set") else DEFAULT_COLUMNS
         return cls(customer_id=customer_id, date_from=start, date_to=end, date_by=date_by,
                    scope=scope, status_id=status_id, qc_id=_int(args.get("qc_id")), shop_id=_int(args.get("shop_id")),
-                   q=(args.get("q") or "").strip()[:100], columns=cols,
+                   q=job or (args.get("q") or "").strip()[:100], columns=cols,
                    batch_id=batch.id if batch else None, lot_label=import_lots.label(batch) if batch else "",
                    vat=args.get("vat") if args.get("vat") in VAT_MODES else "none",
                    doc_no=(args.get("doc_no") or "").strip()[:40] or default_doc_no(today),
                    note=(args.get("note") or "").strip()[:500],
                    doc_type=args.get("doc_type") if args.get("doc_type") in DOC_TYPES else "summary",
                    custom_title=" ".join((args.get("custom_title") or "").split())[:60],
-                   photos=args.get("photos") if args.get("photos") in PHOTO_MODES else "none")
+                   photos=args.get("photos") if args.get("photos") in PHOTO_MODES else "none",
+                   handover={k: " ".join((args.get(k) or "").split())[:n] for k, n in HANDOVER_FIELDS.items()})
+
+    @property
+    def is_case(self) -> bool:
+        return self.doc_type == "case"
+
+    @property
+    def is_handover(self) -> bool:
+        return self.doc_type in HANDOVER_TYPES
 
     @property
     def title(self) -> str:
@@ -123,7 +139,10 @@ class SummaryOptions:
 
     @property
     def signers(self) -> tuple[str, ...]:
-        return DOC_TYPES[self.doc_type][2]
+        roles = DOC_TYPES[self.doc_type][2]
+        if self.is_handover and self.handover.get("courier"):
+            return roles[:2] + ("ผู้ขนส่ง / คนขับ",)  # มีคนมารับ-ส่ง (เช่น Grab) → ให้คนขับลงชื่อแทนผู้ตรวจสอบ
+        return roles
 
     @property
     def show_price(self) -> bool:

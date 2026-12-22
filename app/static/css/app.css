@@ -1023,8 +1023,8 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .move-claim-in { background: #fff3b8; color: #6b5000; }
 .stock-table th { white-space: nowrap; }
 .rounds-table { min-width: 36rem; }
-.return-rules { min-width: 19rem; }
-.return-rules .input-group { width: 7.5rem; flex-shrink: 0; }
+.return-rules { min-width: 19rem; flex-wrap: wrap; }
+.return-rules .input-group { width: 9.5rem; flex-shrink: 0; }
 
 /* ---------- Loading + ปุ่มย้อนกลับ ---------- */
 .page-loading { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(245, 246, 250, .72); animation: fade-in .15s ease-out; }
@@ -1293,3 +1293,70 @@ html.sk-reveal .app-main > :not(.skel-host) { animation: sk-fade-in .2s ease-out
     -webkit-print-color-adjust: exact; print-color-adjust: exact; break-after: page; }
   .lbl-print-page .lbl:last-of-type { break-after: auto; }
 }
+
+/* ---- รายการงานซ่อม: อาการต้นทาง / ที่ YB ตรวจ */
+@media (min-width: 768px) {
+  .repair-table .symptom-cell { min-width: 12rem; max-width: 20rem; white-space: normal; }
+  .repair-table .sn-cell { white-space: nowrap; }
+  .repair-table .model-cell { min-width: 8rem; }
+}
+
+/* ---- เอกสารรับ / ส่งเครื่อง (ใบรับของ / ใบส่งของ) */
+.ho-parties { display: grid; grid-template-columns: 1fr 8mm 1fr; gap: 3mm; align-items: center; padding: 5mm 0 3mm; font-size: 9.5pt; }
+.ho-box { border: 1px solid #d9dbe5; border-radius: 2mm; padding: 2.5mm 3mm; min-height: 18mm; }
+.ho-arrow { text-align: center; font-size: 14pt; color: #6b7085; }
+.ho-transport { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm 4mm; padding: 2.5mm 3mm; background: #f4f5f9;
+  border-radius: 2mm; font-size: 9pt; }
+.ho-transport .doc-label { display: block; margin-bottom: .3mm; }
+.ho-check { display: inline-block; width: 4mm; height: 4mm; border: 1px solid #444a5e; border-radius: .6mm; }
+.ho-total { text-align: right; font-weight: 700; font-size: 9.5pt; margin-top: 2mm; }
+.doc-sign-name { margin-top: .6mm; }
+.ho-shots .doc-photo-grid { grid-template-columns: repeat(4, 1fr); }
+.ho-shots figure { position: relative; }
+.ho-shot-remove { position: absolute; top: 1mm; right: 1mm; padding: 0 .3rem; }
+.ho-shots:not(.has-shots) .doc-label { color: #b3b7c8; }
+.ho-shots.has-shots .ho-shots-empty { display: none; }
+@media print {
+  .ho-shots:not(.has-shots), .ho-shot-remove { display: none !important; }
+}
+
+/* ---- รายงานการซ่อมรายเครื่อง (แผ่น A4 + กรอบในหน้างาน) */
+.case-block { margin-top: 5mm; break-inside: avoid; }
+.case-head { font-size: 10pt; font-weight: 600; padding: 1.5mm 0; border-bottom: 1.5px solid #1f2333; }
+.case-table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+.case-table th { width: 58mm; font-weight: 600; color: #444a5e; padding: 1.6mm 3mm 1.6mm 0; vertical-align: top; }
+.case-table th small { display: block; font-weight: 400; color: #8a8fa8; }
+.case-table td { padding: 1.6mm 0; vertical-align: top; }
+.case-table tr + tr th, .case-table tr + tr td { border-top: 1px solid #e4e6ee; }
+.case-photo-note { margin-top: 5mm; font-size: 9pt; color: #444a5e; }
+.ov-table2 .ov-symptom { min-width: 12rem; max-width: 20rem; white-space: normal; }
+.ov-table2 .bulk-col .form-check-input { position: relative; z-index: 2; }
+.ov-bulk { background: var(--bs-body-bg); padding: .5rem .75rem; border-radius: .75rem; box-shadow: 0 1px 4px rgba(30, 34, 60, .08); }
+/* อาการเสียในตาราง: ต้นทาง (บริษัทแจ้ง) = ส้ม · ที่พบ (ร้านตรวจ) = เขียว */
+.sym-tag { display: inline-block; min-width: 3.2rem; padding: .1rem .45rem; border-radius: .4rem; font-size: .72rem;
+  font-weight: 700; text-align: center; line-height: 1.4; vertical-align: baseline; }
+.sym-src { background: #fff1db; color: #9a5b00; border: 1px solid #f5c77e; }
+.sym-found { background: #dcf5e7; color: #116b3c; border: 1px solid #8fd4ad; }
+.sym-src-text { color: #7a4a00; }
+.sym-found-text { color: #0f5a33; font-weight: 600; }
+[data-bs-theme="dark"] .sym-src { background: #4a3210; color: #ffd08a; border-color: #7a5520; }
+[data-bs-theme="dark"] .sym-found { background: #123d27; color: #8ee6b4; border-color: #22704a; }
+[data-bs-theme="dark"] .sym-src-text { color: #ffd08a; }
+[data-bs-theme="dark"] .sym-found-text { color: #8ee6b4; }
+
+/* ---- ป้าย ล็อต · ลำดับเครื่อง (ตรงกับแถวในชีต) */
+.lot-chip { display: inline-flex; align-items: stretch; border-radius: .45rem; overflow: hidden; font-size: .75rem; font-weight: 700;
+  line-height: 1.5; white-space: nowrap; text-decoration: none; border: 1px solid #c4b5fd; position: relative; z-index: 2; }
+.lot-chip-lot { background: #ede9fe; color: #5b21b6; padding: .05rem .45rem; }
+.lot-chip-seq { background: #1e3a8a; color: #fff; padding: .05rem .5rem; font-variant-numeric: tabular-nums; }
+a.lot-chip:hover .lot-chip-lot { background: #ddd6fe; }
+[data-bs-theme="dark"] .lot-chip { border-color: #5b4a9e; }
+[data-bs-theme="dark"] .lot-chip-lot { background: #2e2357; color: #d8ccff; }
+[data-bs-theme="dark"] .lot-chip-seq { background: #3b5bdb; }
+.job-lot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .35rem; }
+.kb-lot { margin: -.25rem 0 .5rem; }
+.bulk-progress { padding: .75rem 1rem; margin-bottom: 1rem; border-left: 4px solid var(--bs-primary); }
+.bulk-progress-bar { width: 100%; height: .6rem; accent-color: var(--bs-primary); }
+.sym-empty { color: var(--bs-secondary-color); font-weight: 700; }
+.job-h .step-no { display: inline-flex; align-items: center; justify-content: center; width: 1.35rem; height: 1.35rem; border-radius: 50%;
+  background: var(--bs-primary); color: #fff; font-size: .75rem; font-weight: 700; margin-right: .25rem; vertical-align: .05em; }

@@ -1,0 +1,226 @@
+"""รอบ 5: ตารางงานซ่อม (อาการต้นทาง / YB) · ติ๊กเปลี่ยนสถานะ · ซ่อนนำเข้าเครื่องเคลม · เอกสารรับ / ส่งเครื่องแยกแผ่น
+รายงานการซ่อมรายเครื่อง · ประกันหน้าจอแยกจากงานอื่น (แสดงวันเริ่ม – หมด) · รายได้ช่างมี SN / IMEI + Export Excel"""
+import io
+from datetime import timedelta
+
+from openpyxl import load_workbook
+from sqlalchemy import select
+
+from app.extensions import db
+from app.modules.customers import services as cs
+from app.modules.master_data.models import RepairStatus
+from app.modules.repairs import claims, stock
+from app.modules.repairs import services as rs
+from app.modules.repairs.models import Repair
+from tests.conftest import csrf_token, login, make_closer
+from tests.test_core_cases_v2 import job  # noqa: F401 — fixture
+from tests.test_round4 import _closed_status, post, two  # noqa: F401
+
+
+def _open_status(app):
+    with app.app_context():
+        return db.session.execute(select(RepairStatus).where(
+            RepairStatus.is_closed.is_(False), RepairStatus.is_initial.is_(False), RepairStatus.is_active.is_(True),
+            RepairStatus.code.not_in(["PARTNER", "CLAIM"]))).scalars().first().id
+
+
+def test_list_shows_imei_and_both_symptoms(app, client, two):
+    with app.app_context():
+        r = db.session.get(Repair, two["jobs"][0])
+        r.reported = {"symptom": "บริษัทแจ้ง เครื่องดับ"}
+        db.session.commit()
+    login(client, "staff1")
+    page = client.get("/repairs").get_data(as_text=True)
+    assert "อาการเสีย" in page and "บริษัทแจ้ง เครื่องดับ" in page and ">ที่พบ<" in page and "sym-found" in page and "IMEI" in page
+    assert 'style="' not in page
+    # อาการที่พบยังเท่ากับต้นทาง (นำเข้ามาแล้วยังไม่ได้กรอก) → แสดง "-"
+    with app.app_context():
+        r = db.session.get(Repair, two["jobs"][0])
+        r.reported = {"symptom": "จอแตก"}
+        db.session.commit()
+        assert r.found_symptom == "" and db.session.get(Repair, two["jobs"][1]).found_symptom in ("", "จอแตก")
+    page = client.get("/repairs").get_data(as_text=True)
+    assert 'class="sym-empty"' in page
+
+
+def test_bulk_change_status(app, client, two):
+    login(client, "staff1")
+    target = _open_status(app)
+    page = client.get("/repairs").get_data(as_text=True)
+    assert 'name="to_status_id"' in page and "/repairs/bulk-status" in page
+    j1, j2, j3 = two["jobs"]
+    r = post(client, "/repairs/bulk-status?state=open", {"repair_ids": [str(j1), str(j2)], "to_status_id": target},
+             token_page="/repairs")
+    assert r.status_code == 302 and "state=open" in r.headers["Location"]
+    with app.app_context():
+        assert db.session.get(Repair, j1).status_id == target and db.session.get(Repair, j2).status_id == target
+        assert db.session.get(Repair, j3).status_id != target
+    # สถานะปิดงาน / สถานะที่ระบบตั้งเอง เลือกไม่ได้ (ต้องใช้ปุ่มปิดงาน)
+    with app.app_context():
+        closed = _closed_status().id
+    post(client, "/repairs/bulk-status", {"repair_ids": [str(j3)], "to_status_id": closed}, token_page="/repairs")
+    assert "กรุณาเลือกสถานะที่จะเปลี่ยน" in client.get("/repairs").get_data(as_text=True)
+    # งานที่ปิดแล้วข้าม
+    cid = make_closer(app)
+    with app.app_context():
+        job = db.session.get(Repair, j3)
+        rs.change_status(j3, closed, None, job.version, two["user"], True, cid)
+    post(client, "/repairs/bulk-status", {"repair_ids": [str(j3)], "to_status_id": target}, token_page="/repairs")
+    assert "ปิดงานอยู่แล้ว" in client.get("/repairs").get_data(as_text=True)
+
+
+def test_claim_import_option_hidden(client, super_admin):
+    login(client, "root")
+    page = client.get("/repairs/import").get_data(as_text=True)
+    assert "mode=claim" not in page and "import-mode-claim" not in page
+    assert 'name="mode" value="claim"' in client.get("/repairs/import?mode=claim").get_data(as_text=True)
+
+
+def test_handover_sheet_separate_template(app, client, two):
+    login(client, "root")
+    base = "/repairs/summary?status=all&customer_id=%d&date_by=received&date_from=2000-01-01" % two["a"]
+    page = client.get(base + "&doc_type=receive&sender=คุณเอ&receiver=คุณบี&courier=Grab&plate=1กข 1234&driver=สมชาย 081")
+    html = page.get_data(as_text=True)
+    sheet = html[html.index('data-doc="handover"'):html.index("</article>")]
+    for text in ("ผู้ส่ง", "ผู้รับ", "คุณเอ", "คุณบี", "Grab", "1กข 1234", "สมชาย 081", "ผู้ขนส่ง / คนขับ", "Alpha Co"):
+        assert text in sheet, text
+    assert "ราคา" not in sheet and 'name="plate"' in html and 'style="' not in html
+    printed = client.get(base.replace("/summary?", "/summary/print?") + "&doc_type=deliver").get_data(as_text=True)
+    assert "data-handover-pick" in printed and "data-no-auto" in printed and 'data-doc="handover"' in printed
+    # ใบสรุปปกติยังเป็นแผ่นเดิม ไม่มีช่องรูปตอนรับ-ส่ง
+    assert "data-handover-pick" not in client.get(base.replace("/summary?", "/summary/print?")).get_data(as_text=True)
+
+
+def test_case_report_auto_fill_save_and_print(app, client, two):
+    jid = two["jobs"][0]
+    with app.app_context():
+        r = db.session.get(Repair, jid)
+        r.reported = {"symptom": "เครื่องตกน้ำ"}
+        r.source_doc = {"type": "HANDOVER", "fields": {"customer_name": "นาย ทดสอบ"}}
+        db.session.commit()
+        code = r.repair_code
+    login(client, "root")
+    page = client.get(f"/repairs/{jid}").get_data(as_text=True)
+    assert 'id="case-report"' in page and "นาย ทดสอบ" in page and "เครื่องตกน้ำ" in page and "IMEI" in page
+    post(client, f"/repairs/{jid}/case-report", {"customer_name": "นาย ทดสอบ", "necessity": "บอร์ดช็อต ต้องเปลี่ยน",
+                                                  "duration": "3-5 วัน", "cause": "เครื่องตกน้ำ"}, token_page=f"/repairs/{jid}")
+    with app.app_context():
+        assert db.session.get(Repair, jid).case_report == {"necessity": "บอร์ดช็อต ต้องเปลี่ยน", "duration": "3-5 วัน"}
+    html = client.get(f"/repairs/summary?job={code}&status=all&doc_type=case").get_data(as_text=True)
+    sheet = html[html.index('data-doc="case"'):html.index("</article>")]
+    for text in ("รายงานการซ่อม", "Customer Name", "นาย ทดสอบ", "บอร์ดช็อต ต้องเปลี่ยน", "3-5 วัน", "เครื่องตกน้ำ",
+                 "ความเสียหายที่ YB ตรวจพบ", "รบกวนแนบรูปภาพประกอบ"):
+        assert text in sheet, text
+    assert sheet.count('class="case-block"') == 1
+    # ล้างช่อง = กลับไปใช้ค่าอัตโนมัติ
+    post(client, f"/repairs/{jid}/case-report", {}, token_page=f"/repairs/{jid}")
+    with app.app_context():
+        assert db.session.get(Repair, jid).case_report is None
+
+
+def test_screen_warranty_separate_and_shown_after_close(app, client, two):
+    jid = two["jobs"][0]  # อาการ "จอแตก" = งานหน้าจอ
+    cid = make_closer(app)
+    with app.app_context():
+        cs.set_return_rules(two["a"], False, 30, two["user"], 90)
+        r = db.session.get(Repair, jid)
+        rs.change_status(jid, _closed_status().id, None, r.version, two["user"], True, cid)
+        r = db.session.get(Repair, jid)
+        info = claims.warranty_info(r)
+        assert info["screen"] and info["days"] == 90 and info["end"] - info["start"] == timedelta(days=90)
+        assert stock.warranty_days(r.customer, None) == 30
+        cs.set_return_rules(two["a"], False, 30, two["user"], None)  # ว่าง = เท่างานอื่น
+        assert claims.warranty_info(db.session.get(Repair, jid))["days"] == 30
+        cs.set_return_rules(two["a"], False, 30, two["user"], 90)
+    login(client, "root")
+    page = client.get(f"/repairs/{jid}").get_data(as_text=True)
+    assert "ประกันงานซ่อม" in page and "งานหน้าจอ" in page and "(90 วัน)" in page
+    companies = client.get("/companies").get_data(as_text=True)
+    assert 'name="screen_warranty_days"' in companies
+
+
+def test_wages_show_imei_and_export(app, client, two):
+    jid = two["jobs"][0]
+    cid = make_closer(app, "ช่างเอ")
+    with app.app_context():
+        r = db.session.get(Repair, jid)
+        rs.change_status(jid, _closed_status().id, None, r.version, two["user"], True, cid)
+        imei = r.device.imei1
+    login(client, "root")
+    page = client.get(f"/wages/{cid}").get_data(as_text=True)
+    assert imei in page and "SN / IMEI" in page and f"/wages/{cid}/export.xlsx" in page
+    assert "/wages/export.xlsx" in client.get("/wages").get_data(as_text=True)
+    for url in ("/wages/export.xlsx", f"/wages/{cid}/export.xlsx"):
+        resp = client.get(url)
+        assert resp.status_code == 200 and "spreadsheetml" in resp.mimetype
+        wb = load_workbook(io.BytesIO(resp.data))
+        assert wb.sheetnames == ["สรุปรายคน", "สรุปรายบริษัท", "รายละเอียด"]
+        detail = [[c.value for c in row] for row in wb["รายละเอียด"].iter_rows(min_row=5)]
+        assert any(imei in row for row in detail) and any("Alpha Co" in row for row in detail)
+        companies = [row[0] for row in wb["สรุปรายบริษัท"].iter_rows(min_row=5, values_only=True)]
+        assert "Alpha Co" in companies and "รวม Alpha Co" in companies
+
+
+def test_overview_table_is_default_with_imei_symptoms_and_bulk(app, client, two):
+    with app.app_context():
+        r = db.session.get(Repair, two["jobs"][0])
+        r.reported = {"symptom": "บริษัทแจ้ง เปิดไม่ติด"}
+        db.session.commit()
+    login(client, "root")
+    page = client.get("/").get_data(as_text=True)
+    assert "ov-table2" in page and "kb-board" not in page and "IMEI" in page and "บริษัทแจ้ง เปิดไม่ติด" in page
+    assert 'id="ov-bulk"' in page and 'form="ov-bulk"' in page and 'name="back"' in page and 'style="' not in page
+    target = _open_status(app)
+    r = post(client, "/repairs/bulk-status", {"repair_ids": [str(two["jobs"][0])], "to_status_id": target,
+                                              "back": "/?tab=all"}, token_page="/")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/?tab=all")
+    with app.app_context():
+        assert db.session.get(Repair, two["jobs"][0]).status_id == target
+    r = post(client, "/repairs/bulk-status", {"repair_ids": [str(two["jobs"][1])], "to_status_id": target,
+                                              "back": "//evil.example"}, token_page="/")
+    assert "evil" not in r.headers["Location"]
+
+
+def test_lot_and_sheet_sequence_shown_and_searchable(app, client, job):  # noqa: F811
+    from tests.test_import_lots import SHEET
+    from app.modules.repairs.models import ImportBatch
+
+    login(client, "root")
+    base = {"customer_id": job["co"], "lot_ref": "70", "default_date": "2026-11-26"}
+    # ลำดับซ้ำในไฟล์ → แถวนั้นไม่ผ่าน
+    dup = SHEET.replace("\n2,15 Plus", "\n1,15 Plus")
+    page = post(client, "/repairs/import", {**base, "sheet_text": dup, "action": "preview"},
+                token_page="/repairs/import").get_data(as_text=True)
+    assert "ลำดับ 1 ซ้ำกับแถวอื่นในไฟล์" in page
+    sheet = SHEET.replace("\n2,15 Plus", "\n7,15 Plus")  # ใช้เลขลำดับตามชีต ไม่ใช่ลำดับแถว
+    assert post(client, "/repairs/import", {**base, "sheet_text": sheet, "action": "import"},
+                token_page="/repairs/import").status_code == 302
+    with app.app_context():
+        batch = db.session.execute(select(ImportBatch)).scalar_one()
+        rows = {r.sheet_seq: r for r in db.session.execute(select(Repair).where(Repair.import_batch_id == batch.id)).scalars()}
+        assert set(rows) == {1, 7} and rows[7].sheet_row["sn"] == "SNLOT00002"
+        code7, id7 = rows[7].repair_code, rows[7].id
+    listing = client.get(f"/repairs?batch_id={batch.id}").get_data(as_text=True)
+    assert 'class="lot-chip"' in listing and ">ลำดับ 7<" in listing and "ล็อต 70" in listing and 'style="' not in listing
+    assert listing.index(">ลำดับ 1<") < listing.index(">ลำดับ 7<")  # ดูทีละล็อต = เรียงตามลำดับในชีต
+    found = client.get("/repairs?q=70/7&state=all").get_data(as_text=True)
+    assert code7 in found and found.count('class="lot-chip"') == 1
+    detail = client.get(f"/repairs/{id7}").get_data(as_text=True)
+    assert "แถวลำดับที่ 7 ในชีต" in detail and batch.batch_code in detail
+    assert ">ลำดับ 7<" in client.get("/").get_data(as_text=True)
+
+
+def test_bulk_json_chunks(app, client, two):
+    login(client, "staff1")
+    target = _open_status(app)
+    token = csrf_token(client, "/repairs")
+    hdr = {"X-Bulk": "1"}
+    r = client.post("/repairs/bulk-status?state=open", headers=hdr,
+                    data={"csrf_token": token, "all_filtered": "1", "ids_only": "1", "to_status_id": target})
+    assert r.status_code == 200 and sorted(r.get_json()["ids"]) == sorted(two["jobs"])
+    r = client.post("/repairs/bulk-status", headers=hdr,
+                    data={"csrf_token": token, "repair_ids": [str(i) for i in two["jobs"]], "to_status_id": target})
+    assert r.get_json() == {"done": 3, "problems": []}
+    r = client.post("/repairs/bulk-status", headers=hdr,
+                    data={"csrf_token": token, "repair_ids": [str(i) for i in range(1, 102)], "to_status_id": target})
+    assert r.status_code == 400 and "100" in r.get_json()["error"]

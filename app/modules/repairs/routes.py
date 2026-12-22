@@ -23,7 +23,7 @@ from app.modules.devices import services as device_services
 from app.modules.devices.services import CAPACITIES, DeviceData
 from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
-from app.modules.repairs import services
+from app.modules.repairs import case_report, services
 from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, list_options, local_today
 from app.modules.repairs import (claims, export, gsheet, handover_pdf, import_files, import_lots, intake, intake_pdf, intake_report,
                                  log_retention, lots, pdf_import, sheet_import, stock)
@@ -283,64 +283,89 @@ def index():
                            qcs=master.named_list("qc"), status_counts=counts, open_total=open_total)
 
 
-@bp.post("/repairs/bulk-close")
-@require_permission("repairs", "edit")
-def bulk_close():
-    """ปิดงานที่ติ๊กในรายการ (หรือทุกงานที่ยังไม่ปิดตามตัวกรองปัจจุบัน) — กลับไปหน้ารายการเดิม"""
-    back = url_for("repairs.index", **request.args.to_dict(flat=True))
-    if not FlaskForm().validate_on_submit():
-        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
-        return redirect(back)
+# ติ๊กหลายงาน: หน้าเว็บแบ่งส่งทีละ BULK_CHUNK งาน (ส่วนหัว X-Bulk: 1 → ตอบ JSON ไม่ flash)
+# เลือก "ทุกงานตามตัวกรอง" → ขอรายการเลขงานก่อน (ids_only=1) แล้วค่อยแบ่งส่ง · ไม่มี JS = ส่งครั้งเดียวไม่เกิน BULK_CLOSE_MAX
+BULK_CHUNK = 100
+BULK_GATHER_MAX = 5000
+
+
+def _bulk_json() -> bool:
+    return request.headers.get("X-Bulk") == "1"
+
+
+def _bulk_back() -> str:
+    back = request.form.get("back") or ""
+    if back.startswith("/") and not back.startswith("//") and "\\" not in back:
+        return back
+    return url_for("repairs.index", **request.args.to_dict(flat=True))
+
+
+def _bulk_ids(limit: int) -> list[int]:
     if request.form.get("all_filtered") == "1":
         f = RepairFilter.from_args(request.args)
         stmt = (f.apply(base_stmt(), current_user.id, settings_services.get("repair.stale_days"))
                 .where(Repair.closed_at.is_(None), Repair.is_active.is_(True)).with_only_columns(Repair.id).distinct()
-                .limit(services.BULK_CLOSE_MAX + 1))
-        ids = list(db.session.execute(stmt).scalars())
-    else:
-        ids = [int(i) for i in request.form.getlist("repair_ids") if i.isdigit()]
+                .order_by(Repair.id).limit(limit))
+        return list(db.session.execute(stmt).scalars())
+    return [int(i) for i in request.form.getlist("repair_ids") if i.isdigit()]
+
+
+def _bulk(run, ok_text, fail_text):
+    """run(ids) → (done, problems) · ok_text(n) / fail_text(n) = ข้อความ · ตอบ JSON (แบ่งส่ง) หรือ flash แล้วกลับหน้าเดิม"""
+    back = _bulk_back()
+    if not FlaskForm().validate_on_submit():
+        if _bulk_json():
+            return jsonify(error=translate("แบบฟอร์มหมดอายุ กรุณาลองใหม่")), 400
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+        return redirect(back)
+    if _bulk_json() and request.form.get("ids_only") == "1":
+        return jsonify(ids=_bulk_ids(BULK_GATHER_MAX))
+    ids = _bulk_ids(services.BULK_CLOSE_MAX + 1)
+    if _bulk_json() and len(ids) > BULK_CHUNK:
+        return jsonify(error=translate(f"ส่งได้ครั้งละไม่เกิน {BULK_CHUNK} งาน")), 400
     try:
-        done, problems = services.bulk_close(ids, request.form.get("status_id", 0, type=int),
-                                             request.form.get("note"), current_user.id, can("repairs", "approve"),
-                                             request.form.get("closer_id", type=int), closer_required=True)
+        done, problems = run(ids)
     except ServiceError as e:
+        if _bulk_json():
+            return jsonify(error=translate(e.message)), 400
         flash(e.message, "danger")
         return redirect(back)
+    if _bulk_json():
+        return jsonify(done=len(done), problems=[translate(p) for p in problems])
     if done:
-        flash(f"ปิดงานแล้ว {len(done)} งาน", "success")
+        flash(ok_text(len(done)), "success")
     if problems:
         more = f" และอีก {len(problems) - 5} งาน" if len(problems) > 5 else ""
-        flash(f"ปิดไม่ได้ {len(problems)} งาน: " + " · ".join(translate(p) for p in problems[:5]) + translate(more), "warning")
+        flash(fail_text(len(problems)) + " · ".join(translate(p) for p in problems[:5]) + translate(more), "warning")
     return redirect(back)
+
+
+@bp.post("/repairs/bulk-close")
+@require_permission("repairs", "edit")
+def bulk_close():
+    """ปิดงานที่ติ๊กในรายการ (หรือทุกงานที่ยังไม่ปิดตามตัวกรองปัจจุบัน) — กลับไปหน้ารายการเดิม"""
+    return _bulk(lambda ids: services.bulk_close(
+        ids, request.form.get("status_id", 0, type=int), request.form.get("note"), current_user.id,
+        can("repairs", "approve"), request.form.get("closer_id", type=int), closer_required=True),
+        lambda n: f"ปิดงานแล้ว {n} งาน", lambda n: f"ปิดไม่ได้ {n} งาน: ")
+
+
+@bp.post("/repairs/bulk-status")
+@require_permission("repairs", "edit")
+def bulk_status():
+    """เปลี่ยนสถานะงานที่ติ๊ก (สถานะระหว่างซ่อม) — กลับไปหน้าเดิม (รายการงานซ่อม / หน้าภาพรวมที่ส่ง back มา)"""
+    return _bulk(lambda ids: services.bulk_status(
+        ids, request.form.get("to_status_id", 0, type=int), request.form.get("note"), current_user.id,
+        can("repairs", "approve")),
+        lambda n: f"เปลี่ยนสถานะแล้ว {n} งาน", lambda n: f"เปลี่ยนสถานะไม่ได้ {n} งาน: ")
 
 
 @bp.post("/repairs/bulk-delete")
 @require_permission("repairs", "delete")
 def bulk_delete():
     """ลบ (ซ่อน) งานที่ติ๊กในรายการ หรือทุกงานที่ยังไม่ปิดตามตัวกรองปัจจุบัน — กลับไปหน้ารายการเดิม"""
-    back = url_for("repairs.index", **request.args.to_dict(flat=True))
-    if not FlaskForm().validate_on_submit():
-        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
-        return redirect(back)
-    if request.form.get("all_filtered") == "1":
-        f = RepairFilter.from_args(request.args)
-        stmt = (f.apply(base_stmt(), current_user.id, settings_services.get("repair.stale_days"))
-                .where(Repair.closed_at.is_(None), Repair.is_active.is_(True)).with_only_columns(Repair.id).distinct()
-                .limit(services.BULK_CLOSE_MAX + 1))
-        ids = list(db.session.execute(stmt).scalars())
-    else:
-        ids = [int(i) for i in request.form.getlist("repair_ids") if i.isdigit()]
-    try:
-        done, problems = services.bulk_delete(ids, current_user.id)
-    except ServiceError as e:
-        flash(e.message, "danger")
-        return redirect(back)
-    if done:
-        flash(f"ลบงานแล้ว {len(done)} งาน (ยังค้นหาเจอ แต่กู้คืนไม่ได้)", "success")
-    if problems:
-        more = f" และอีก {len(problems) - 5} งาน" if len(problems) > 5 else ""
-        flash(f"ลบไม่ได้ {len(problems)} งาน: " + " · ".join(translate(p) for p in problems[:5]) + translate(more), "warning")
-    return redirect(back)
+    return _bulk(lambda ids: services.bulk_delete(ids, current_user.id),
+                 lambda n: f"ลบงานแล้ว {n} งาน (ยังค้นหาเจอ แต่กู้คืนไม่ได้)", lambda n: f"ลบไม่ได้ {n} งาน: ")
 
 
 @bp.post("/repairs/<int:repair_id>/delete")
@@ -472,7 +497,10 @@ def _summary_context() -> dict:
         vat_modes=repair_summary.VAT_MODES, statuses=list(statuses.values()), date_bases=repair_summary.DATE_BASES,
         baht_text=repair_summary.baht_text, query=request.args.to_dict(flat=False), max_rows=repair_summary.MAX_ROWS,
         today=local_today(), doc_types=repair_summary.DOC_TYPES, photo_modes=repair_summary.PHOTO_MODES,
-        photos=repair_summary.photos(s))
+        photos=repair_summary.photos(s), couriers=repair_summary.COURIERS, case_fields=case_report.FIELDS,
+        case_photo_note=case_report.PHOTO_NOTE,
+        case_rows=[(row.repair, case_report.values(row.repair), case_report.device_line(row.repair))
+                   for row in s.rows] if s.options.is_case else [])
 
 
 @bp.get("/repairs/summary")
@@ -1246,7 +1274,7 @@ def detail(repair_id: int):
         log_until=log_retention.expires_at(repair), now=utcnow(),
         state=stock.state_of(repair), moves=stock.moves(repair_id=repair.id), kinds=stock.KINDS,
         partners=stock.partner_names(), claims=claims.for_repair(repair.id), claim_source=claims.source_of(repair.id),
-        outcomes=claims.OUTCOMES, warranty_end=claims.warranty_end(repair) if repair.closed_at else None,
+        outcomes=claims.OUTCOMES, warranty_end=claims.warranty_end(repair) if repair.closed_at else None, warranty=claims.warranty_info(repair), case_fields=case_report.FIELDS, case_values=case_report.values(repair), case_edited=case_report.edited(repair), case_device=case_report.device_line(repair),
         **_detail_symptoms(repair),
     )
 
@@ -1360,6 +1388,13 @@ def save_items(repair_id: int):
 def set_price(repair_id: int):
     return _action(repair_id, lambda: services.set_actual_price(
         repair_id, request.form.get("actual_price"), _version(), current_user.id, True), "บันทึกราคาซ่อมจริงแล้ว")
+
+
+@bp.post("/repairs/<int:repair_id>/case-report")
+@require_permission("repairs", "edit")
+def save_case_report(repair_id: int):
+    """รายงานการซ่อมรายเครื่อง (กรอบท้ายหน้างาน) — แก้ได้แม้ปิดงานแล้ว (ใช้ส่งให้บริษัทพิจารณาหลังซ่อม)"""
+    return _action(repair_id, lambda: case_report.save(repair_id, request.form, current_user.id), "บันทึกรายงานการซ่อมแล้ว")
 
 
 @bp.post("/repairs/<int:repair_id>/notes")

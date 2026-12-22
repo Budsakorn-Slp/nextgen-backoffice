@@ -591,6 +591,13 @@ def parse(text: str, default_date: date | None = None, customer_id: int | None =
                 r.claim_new = True
         elif r.ok and mode == CLAIM:
             r.claim_new = True
+    # ล็อต + ลำดับเครื่อง ต้องไม่ซ้ำ (ใช้อ้างอิงกลับไปที่ชีต) → ลำดับซ้ำในไฟล์ แก้ก่อนนำเข้า
+    seqs: dict[int, int] = {}
+    for r in rows:
+        seqs[r.line] = seqs.get(r.line, 0) + 1
+    for r in rows:
+        if seqs[r.line] > 1:
+            r.fail("no", f"ลำดับ {r.line} ซ้ำกับแถวอื่นในไฟล์ — แก้ลำดับให้ไม่ซ้ำ (ใช้อ้างอิงเครื่องในล็อต)")
     if start is None and rows and not any(r.model_id for r in rows):  # ไม่ใช่ตารางตามเทมเพลตเลย (ส่งผิดไฟล์)
         notices = [Notice("danger", "ไม่พบหัวตาราง และไม่มีแถวไหนที่อ่านรุ่นได้ — ไฟล์นี้น่าจะไม่ใช่ตารางตามเทมเพลต "
                                     "ตรวจว่าเลือกไฟล์ถูก หรือดาวน์โหลดเทมเพลตแล้วย้ายข้อมูลไปใส่", line=_file_line(text, 0), layout=True)]
@@ -702,7 +709,7 @@ def run(text: str, customer_id: int | None, qc_id: int | None, default_date: dat
             if mode == CLAIM:  # ไม่มีงานเดิมในระบบ → งานใหม่ในสถานะเคลม + ข้อมูลงานครั้งก่อนตามที่บริษัทแจ้ง
                 reported["claim"] = _old_info(r)
             db.session.execute(update(Repair).where(Repair.id == out.repair.id).values(
-                import_batch_id=batch.id, reported=reported))
+                import_batch_id=batch.id, reported=reported, sheet_seq=r.line, sheet_row=dict(r.raw)))
             if mode == CLAIM:
                 repair = db.session.get(Repair, out.repair.id)
                 stock.set_status(repair, stock.special_status(stock.CLAIM),

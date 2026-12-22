@@ -30,6 +30,7 @@ class Customer(TimestampMixin, db.Model):
     note: Mapped[str | None] = mapped_column(Text)
     return_full_lot: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")  # ต้องส่งคืนครบล็อต
     warranty_days: Mapped[int] = mapped_column(Integer, nullable=False, default=90, server_default="90")  # ประกันงานซ่อมนับจากวันส่งคืน
+    screen_warranty_days: Mapped[int | None] = mapped_column(Integer)  # ประกันงานหน้าจอ (ว่าง = เท่างานซ่อมอื่น)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))

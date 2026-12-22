@@ -5,20 +5,21 @@
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, fields
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from flask import current_app
 from sqlalchemy import Select, func, or_, select
-from sqlalchemy.orm import lazyload
+from sqlalchemy.orm import selectinload
 
 from app.core.normalize import normalize_phone, normalize_serial
 from app.core.timeutil import parse_thai_date, to_local, utcnow
 from app.modules.customers.models import Customer
 from app.modules.devices.models import Device, DeviceIdentifier
 from app.modules.master_data.models import DeviceModel, QcPerson, RepairStatus
-from app.modules.repairs.models import Repair
+from app.modules.repairs.models import ImportBatch, Repair
 
 STATES = ("open", "closed", "all")
 SORTS = {
@@ -185,6 +186,16 @@ class RepairFilter:
             from app.modules.repairs import import_lots
 
             conds.append(Repair.import_batch_id.in_(import_lots.search_ids(q)))  # ชื่อล็อตของลูกค้า / หัวชีต / รหัส IMP
+            m = re.fullmatch(r"\s*(?:ล็อต|lot)?\s*(.+?)\s*[/#]\s*(\d{1,5})\s*", q, re.I)
+            if m:  # ล็อต / ลำดับ เช่น 70/3 · ล็อต 70 #3 · IMP691215-0001/3
+                name = m.group(1)
+                names = {name, f"ล็อต {name}", f"ล็อต{name}", f"Lot {name}", f"lot {name}", f"LOT {name}"}
+                lot_match = [ImportBatch.lot_ref.in_(names), ImportBatch.batch_code == name]
+                if name.isdigit():  # เลขล็อตอยู่ในชื่อยาว เช่น "ส่งซ่อมYB ล็อต 70 26/11/69"
+                    lot_match.append(ImportBatch.lot_ref.regexp_match(f"(^|[^0-9/]){name}([^0-9/]|$)"))
+                conds.append(Repair.id.in_(
+                    select(Repair.id).join(ImportBatch, ImportBatch.id == Repair.import_batch_id)
+                    .where(Repair.sheet_seq == int(m.group(2)), or_(*lot_match))))
             if "-" in q:  # รหัสล็อต / รหัสเคส / เลขเคสภายนอก-วันที่ (เก็บหลังบ้าน ค้นหาได้แต่ไม่แสดง)
                 from app.modules.repairs import lots
 
@@ -235,12 +246,14 @@ class RepairFilter:
         return stmt
 
     def order(self, stmt: Select) -> Select:
+        if self.batch_id and self.sort == "received_desc":  # ดูทีละล็อต: เรียงตามลำดับในชีต (1, 2, 3 …)
+            return stmt.order_by(Repair.sheet_seq.asc(), Repair.id.asc())
         return stmt.order_by(*SORTS[self.sort])
 
 
 def list_options() -> tuple:
-    """หน้ารายการไม่แสดงอาการ/ราคารายข้อ และสิทธิ์ของผู้ใช้ → ไม่ต้องโหลด"""
-    return (lazyload(Repair.items),)
+    """หน้ารายการแสดงอาการที่ YB ตรวจ (ชื่อรายการซ่อม) → โหลดรายการของทั้งหน้าใน query เดียว"""
+    return (selectinload(Repair.items), selectinload(Repair.import_batch))
 
 
 def base_stmt() -> Select:
