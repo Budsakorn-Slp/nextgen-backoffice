@@ -277,3 +277,59 @@ def test_handover_and_case_columns_toggle_and_custom_headings(app, client, two):
     page = client.get(base + "&doc_type=case&crows_set=1&crows=device&crows=damage&extra=ความเห็นลูกค้า").get_data(as_text=True)
     sheet = page[page.index('data-doc="case"'):]
     assert "Customer Name" not in sheet and "รายละเอียดมือถือ" in sheet and "<th>ความเห็นลูกค้า</th>" in sheet
+
+
+def test_lot_order_and_chip_in_every_export_menu(app, client, job):  # noqa: F811
+    from tests.test_import_lots import SHEET
+    from app.modules.repairs.models import ImportBatch
+
+    login(client, "root")
+    sheet = SHEET.replace("\n1,15 Plus", "\n9,15 Plus").replace("\n2,15 Plus", "\n4,15 Plus")  # ลำดับ 9 มาก่อน 4 ในไฟล์
+    assert post(client, "/repairs/import", {"customer_id": job["co"], "lot_ref": "70", "default_date": "2026-11-26",
+                                            "sheet_text": sheet, "action": "import"}, token_page="/repairs/import").status_code == 302
+    with app.app_context():
+        bid = db.session.execute(select(ImportBatch.id)).scalar_one()
+        jobs = {r.sheet_seq: r for r in db.session.execute(select(Repair).where(Repair.import_batch_id == bid)).scalars()}
+        assert jobs[4].lot_text == "ล็อต 70 · 26/11/69 · ลำดับ 4"
+        ids = [jobs[9].id, jobs[4].id]
+    # ใบตรวจรับเครื่อง: เรียงตามลำดับในชีต + ป้าย
+    page = client.get(f"/repairs/intake-report?batch_id={bid}").get_data(as_text=True)
+    assert page.index(">ลำดับ 4<") < page.index(">ลำดับ 9<")
+    prev = client.get("/repairs/intake-report/preview?" + "&".join(f"ids={i}" for i in ids)).get_data(as_text=True)
+    assert "ล็อต 70 · 26/11/69 · ลำดับ 4" in prev and prev.index("ลำดับ 4") < prev.index("ลำดับ 9")
+    # ใบปะหน้ากล่อง
+    labels = client.get(f"/repairs/box-labels?batch_id={bid}").get_data(as_text=True)
+    assert labels.index(">ลำดับ 4<") < labels.index(">ลำดับ 9<")
+    # ใบสรุป / เอกสารรับเครื่อง: เลือกทั้งล็อต → คอลัมน์ลำดับ = ลำดับในชีต
+    doc = client.get(f"/repairs/summary?batch_id={bid}&doc_type=receive").get_data(as_text=True)
+    sheet_html = doc[doc.index('data-doc="handover"'):]
+    assert '<td class="c-center">4</td>' in sheet_html and '<td class="c-center">9</td>' in sheet_html
+    assert sheet_html.index('<td class="c-center">4</td>') < sheet_html.index('<td class="c-center">9</td>')
+
+
+def test_same_lot_again_gets_round_and_keeps_sheet_numbers(app, client, job):  # noqa: F811
+    from tests.test_import_lots import SHEET
+    from app.modules.repairs.models import ImportBatch
+
+    login(client, "root")
+    from tests.test_import_lots import TITLE
+    base = {"customer_id": job["co"], "default_date": "2026-11-26", "action": "import",
+            "lot_title_seen": TITLE}  # ผ่านหน้าตัวอย่างแล้ว → ใช้ชื่อล็อตที่ผู้ใช้พิมพ์ ไม่เติมจากหัวชีตทับ
+    for lot, sn in (("70", "SNLOT0000"), ("ล็อต 70", "SNAGAIN00"), ("71", "SNOTHER00")):
+        sheet = SHEET.replace("SNLOT0000", sn)
+        assert post(client, "/repairs/import", {**base, "lot_ref": lot, "sheet_text": sheet},
+                    token_page="/repairs/import").status_code == 302
+    with app.app_context():
+        b1, b2, b3 = db.session.execute(select(ImportBatch).order_by(ImportBatch.id)).scalars()
+        assert [(b.lot_key, b.lot_round) for b in (b1, b2, b3)] == [("70", 1), ("70", 2), ("71", 1)]
+        assert b1.short_name == ("ล็อต 70", "26/11/69") and b2.short_name == ("ล็อต 70 · รอบ 2", "26/11/69")
+        again = db.session.execute(select(Repair).where(Repair.import_batch_id == b2.id, Repair.sheet_seq == 1)).scalar_one()
+        assert again.lot_text == "ล็อต 70 · รอบ 2 · 26/11/69 · ลำดับ 1"  # เลขตามชีตของลูกค้า ไม่รันต่อเอง
+        code2, first = again.repair_code, db.session.execute(
+            select(Repair.repair_code).where(Repair.import_batch_id == b1.id, Repair.sheet_seq == 1)).scalar_one()
+    both = client.get("/repairs?q=70/1&state=all").get_data(as_text=True)
+    assert code2 in both and first in both
+    only = client.get("/repairs?q=70-2/1&state=all").get_data(as_text=True)
+    assert code2 in only and first not in only and "ล็อต 70 · รอบ 2" in only
+    only1 = client.get("/repairs?q=70-1/1&state=all").get_data(as_text=True)
+    assert first in only1 and code2 not in only1

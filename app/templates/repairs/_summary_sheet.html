@@ -74,7 +74,7 @@
         <div class="doc-label">{{ _('ภาพประกอบ') }} · {{ _(photo_modes[o.photos]) }}</div>
         {% for row in s.rows if photos.get(row.repair.id) %}
         <div class="doc-photo-set">
-          <div class="doc-photo-head"><b>{{ loop.index }}.</b> {{ row.repair.device.title }}
+          <div class="doc-photo-head"><b>{{ row_no(o, row.repair, s.rows.index(row) + 1) }}.</b> {{ row.repair.device.title }}
             {%- set ident = row.repair.device.serial_number or row.repair.device.imei1 %}{% if ident %} · <span class="font-monospace">{{ ident }}</span>{% endif %}</div>
           <div class="doc-photo-grid">{% for a in photos[row.repair.id] %}
             <figure><img src="{{ url_for('repairs.attachment', repair_id=row.repair.id, attachment_id=a.id, thumb=1) }}" alt="{{ _('รูปเครื่อง') }} {{ loop.index }}" loading="eager">

@@ -60,7 +60,7 @@
         <tbody>
         {% for row in s.rows %}{% set r = row.repair %}
           <tr>
-            <td class="c-center">{{ loop.index }}</td>
+            <td class="c-center">{{ row_no(o, r, loop.index) }}</td>
             <td class="c-left">{{ r.device.title }}</td>
             {% if o.shows('sn') %}<td class="c-left c-mono text-pre-line">{{ [r.device.serial_number, r.device.imei1] | select | join('\n') or '-' }}</td>{% endif %}
             {% if o.shows('symptom') %}<td class="c-left">{{ (r.items | map(attribute='description') | join(', ')) or r.problem_description }}</td>{% endif %}
@@ -88,7 +88,7 @@
         <div class="doc-label">{{ _('ภาพประกอบ') }} · {{ _(photo_modes[o.photos]) }}</div>
         {% for row in s.rows if photos.get(row.repair.id) %}
         <div class="doc-photo-set">
-          <div class="doc-photo-head"><b>{{ loop.index }}.</b> {{ row.repair.device.title }}</div>
+          <div class="doc-photo-head"><b>{{ row_no(o, row.repair, s.rows.index(row) + 1) }}.</b> {{ row.repair.device.title }}</div>
           <div class="doc-photo-grid">{% for a in photos[row.repair.id] %}
             <figure><img src="{{ url_for('repairs.attachment', repair_id=row.repair.id, attachment_id=a.id, thumb=1) }}" alt="{{ _('รูปเครื่อง') }} {{ loop.index }}" loading="eager"></figure>{% endfor %}
           </div>

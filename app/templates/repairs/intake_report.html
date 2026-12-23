@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header, pager with context %}
+{% from "repairs/_status.html" import lot_chip %}
 {% block title %}{{ _('ใบตรวจรับเครื่อง') }}{% endblock %}
 {% block content %}
 {{ page_header(_('ใบตรวจรับเครื่อง'), _('ส่งให้บริษัทดูว่าแจ้งมาอย่างไร และร้านตรวจพบอะไร — ไม่แสดงราคา')) }}
@@ -41,7 +42,8 @@
         {% for d in devices %}{% set dev = d.repair.device %}
         <tr>
           <td class="bulk-col"><input class="form-check-input" type="checkbox" name="ids" value="{{ d.repair.id }}" {{ 'checked' if not picked or d.repair.id in picked }} aria-label="{{ _('เลือก') }} {{ d.repair.repair_code }}"></td>
-          <td data-label="{{ _('รุ่น') }}"><div><a href="{{ url_for('repairs.detail', repair_id=d.repair.id) }}">{{ dev.model_name }}</a><div class="small text-secondary">{{ d.repair.repair_code }}</div></div></td>
+          <td data-label="{{ _('รุ่น') }}"><div><a href="{{ url_for('repairs.detail', repair_id=d.repair.id) }}">{{ dev.model_name }}</a><div class="small text-secondary">{{ d.repair.repair_code }}</div>
+            {% if d.repair.lot_tag %}<div class="mt-1">{{ lot_chip(d.repair) }}</div>{% endif %}</div></td>
           <td data-label="SN / IMEI" class="font-monospace small"><div>{{ dev.serial_number or dev.imei1 or '-' }}</div></td>
           {% if show_company %}<td data-label="{{ _('บริษัท') }}"><div>{{ d.repair.customer.full_name }}</div></td>{% endif %}
           <td data-label="{{ _('แจ้งมา') }}"><div>{{ (d.symptom or '-') | truncate(80) }}</div></td>

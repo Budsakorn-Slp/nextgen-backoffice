@@ -11,7 +11,7 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from flask import current_app
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.core.normalize import normalize_phone, normalize_serial
@@ -190,7 +190,14 @@ class RepairFilter:
             if m:  # ล็อต / ลำดับ เช่น 70/3 · ล็อต 70 #3 · IMP691215-0001/3
                 name = m.group(1)
                 names = {name, f"ล็อต {name}", f"ล็อต{name}", f"Lot {name}", f"lot {name}", f"LOT {name}"}
-                lot_match = [ImportBatch.lot_ref.in_(names), ImportBatch.batch_code == name]
+                lot_match = [ImportBatch.lot_ref.in_(names), ImportBatch.batch_code == name, ImportBatch.lot_key == name.lower()]
+                rnd = re.fullmatch(r"(.+?)\s*-\s*(\d{1,3})", name)
+                if rnd:  # 70-2/3 = ล็อต 70 รอบ 2 ลำดับ 3 (รอบ 1 = นำเข้าครั้งแรก)
+                    first = int(rnd.group(2)) == 1
+                    lot_match.append(and_(ImportBatch.lot_key == rnd.group(1).lower(),
+                                          or_(ImportBatch.lot_round == int(rnd.group(2)),
+                                              ImportBatch.lot_round.is_(None)) if first
+                                          else ImportBatch.lot_round == int(rnd.group(2))))
                 if name.isdigit():  # เลขล็อตอยู่ในชื่อยาว เช่น "ส่งซ่อมYB ล็อต 70 26/11/69"
                     lot_match.append(ImportBatch.lot_ref.regexp_match(f"(^|[^0-9/]){name}([^0-9/]|$)"))
                 conds.append(Repair.id.in_(

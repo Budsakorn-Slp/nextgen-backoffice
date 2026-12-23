@@ -16,7 +16,7 @@ from sqlalchemy import and_, case, func, or_, select, update
 from app.extensions import db
 from app.modules.repairs import sheet_import
 from app.modules.master_data.models import RepairStatus
-from app.modules.repairs.models import ImportBatch, Repair
+from app.modules.repairs.models import ImportBatch, Repair, lot_key_of
 
 MAX_REF = 100
 CHOICES = 200  # ล็อตล่าสุดที่แสดงในตัวเลือก
@@ -110,8 +110,17 @@ def tag(batch_code: str, title: str, lot_ref: str) -> None:
     """บันทึกชื่อล็อตให้ชุดที่เพิ่งนำเข้า"""
     if not batch_code:
         return
-    db.session.execute(update(ImportBatch).where(ImportBatch.batch_code == batch_code)
-                       .values(sheet_title=(title or None) and title[:255], lot_ref=clean_ref(lot_ref) or None))
+    batch = db.session.execute(select(ImportBatch).where(ImportBatch.batch_code == batch_code)).scalar_one_or_none()
+    if batch is None:
+        return
+    batch.sheet_title, batch.lot_ref = (title or None) and title[:255], clean_ref(lot_ref) or None
+    batch.lot_key = lot_key_of(batch.lot_ref, batch.sheet_title)
+    batch.lot_round = None
+    if batch.lot_key:  # ล็อตนี้ของบริษัทนี้เคยนำเข้ามาแล้วกี่รอบ → รอบถัดไป
+        before = db.session.execute(select(func.count()).select_from(ImportBatch).where(
+            ImportBatch.customer_id == batch.customer_id, ImportBatch.lot_key == batch.lot_key,
+            ImportBatch.id < batch.id, ImportBatch.created_count > 0)).scalar()
+        batch.lot_round = before + 1
     db.session.commit()
 
 

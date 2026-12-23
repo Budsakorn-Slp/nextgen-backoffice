@@ -24,7 +24,7 @@
 
       {% for r, v, device in case_rows %}
       <section class="case-block">
-        <div class="case-head"><b>{{ loop.index }}.</b> {{ r.device.title }}{% if r.external_ref %} · <span class="font-monospace">{{ r.external_ref }}</span>{% endif %}</div>
+        <div class="case-head"><b>{{ row_no(o, r, loop.index) }}.</b> {{ r.device.title }}{% if r.external_ref %} · <span class="font-monospace">{{ r.external_ref }}</span>{% endif %}</div>
         <table class="case-table">
           {% if o.shows('customer_name') %}<tr><th>Customer Name</th><td>{{ v.customer_name or '-' }}</td></tr>{% endif %}
           {% if o.shows('device') %}<tr><th>{{ _('รายละเอียดมือถือ') }}<small>{{ _('(ยี่ห้อ / รุ่น / IMEI)') }}</small></th><td>{{ device }}</td></tr>{% endif %}

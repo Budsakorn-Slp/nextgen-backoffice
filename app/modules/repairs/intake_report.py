@@ -23,7 +23,7 @@ from app.core.timeutil import to_local, utcnow
 from app.extensions import db
 from app.modules.repairs import import_lots
 from app.modules.repairs.filters import RepairFilter, base_stmt
-from app.modules.repairs.models import Repair, RepairAttachment, RepairNote, ShareLink
+from app.modules.repairs.models import LOT_ORDER, Repair, RepairAttachment, RepairNote, ShareLink
 
 MAX_DEVICES = 200
 LINK_DAYS = 30
@@ -83,14 +83,14 @@ def find(sel: Selection) -> tuple[list[Repair], bool]:
         stmt = base_stmt().where(Repair.id == sel.repair_id)
     else:
         stmt = RepairFilter(q=sel.q, batch_id=sel.batch_id, state="all").apply(base_stmt(), None, 0)
-    stmt = stmt.where(Repair.is_active.is_(True)).order_by(None).order_by(Repair.id).limit(MAX_DEVICES + 1)
+    stmt = stmt.where(Repair.is_active.is_(True)).order_by(None).order_by(*LOT_ORDER).limit(MAX_DEVICES + 1)
     rows = list(db.session.execute(stmt).unique().scalars())
     return rows[:MAX_DEVICES], len(rows) > MAX_DEVICES
 
 
 def _load(ids: list[int]) -> list[Repair]:
     return list(db.session.execute(base_stmt().where(Repair.id.in_(ids), Repair.is_active.is_(True))
-                                   .order_by(None).order_by(Repair.id)).unique().scalars())
+                                   .order_by(None).order_by(*LOT_ORDER)).unique().scalars())
 
 
 def pick(ids: list[int]) -> list[Repair]:

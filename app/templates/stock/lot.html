@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header, pager %}
-{% from "repairs/_status.html" import status_pill %}
+{% from "repairs/_status.html" import status_pill, lot_chip %}
 {% from "repairs/_return_modal.html" import return_modal with context %}
 {% block title %}{{ _('ล็อต') }} {{ lot.no }}{% endblock %}
 {% block content %}
@@ -58,7 +58,7 @@
   {% for r, s in units %}
     <tr>
       {% if edit %}<td class="bulk-col">{% if s != 'returned' %}<input class="form-check-input bulk-check" type="checkbox" name="repair_ids" value="{{ r.id }}" form="lot-form" aria-label="{{ _('เลือก') }} {{ r.repair_code }}">{% endif %}</td>{% endif %}
-      <td><a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
+      <td><a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>{% if r.lot_tag %} {{ lot_chip(r) }}{% endif %}
         <div class="small text-secondary">{{ r.device.title }} · <span class="font-monospace">{{ r.device.serial_number or r.device.imei1 or '-' }}</span></div></td>
       <td class="small">{{ symptoms(r) | truncate(80) }}</td>
       <td>{{ _(states[s]) }}{% if s == 'partner' %}<div class="small fw-semibold"><i class="bi bi-shop"></i> {{ r.partner_name }}</div>{% elif s == 'returned' and r.lot_id == lot.id and r.returned_at %}<div class="small text-secondary">{{ r.returned_at | thai_date }}</div>{% endif %}</td>

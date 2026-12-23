@@ -29,7 +29,7 @@
   <ol>
     {% for r in repairs %}{% set p = (loop.index0 // per_page) + 1 %}{% set n = order[r.id] %}
     <li><a href="{{ '' if p == page else page_url(p) }}#d-{{ n }}" data-rd-link="d-{{ n }}">
-      <b>{{ '%02d' % n }} {{ r.device.model_name }}</b><span>{{ r.repair_code }}</span></a></li>
+      <b>{{ '%02d' % n }} {{ r.device.model_name }}</b><span>{{ r.repair_code }}{% if r.sheet_seq and r.import_batch_id %} · {{ _('ลำดับ') }} {{ r.sheet_seq }}{% endif %}</span></a></li>
     {% endfor %}
   </ol>
 </nav>
@@ -42,6 +42,7 @@
   <div class="rd-bar"><h2>{{ _('รายการที่') }} {{ '%02d' % n }} — {{ _name(dev) }}</h2><span>{{ '%02d' % n }} / {{ '%02d' % total }}</span></div>
   <dl class="rd-ids">
     <div><dt>{{ _('รหัสอ้างอิงเครื่อง') }}</dt><dd>{{ d.repair.repair_code }}</dd></div>
+    {% if d.repair.lot_text %}<div><dt>{{ _('ล็อต / ลำดับในชีต') }}</dt><dd>{{ d.repair.lot_text }}</dd></div>{% endif %}
     {% if dev.serial_number %}<div><dt>SN</dt><dd>{{ dev.serial_number }}</dd></div>{% endif %}
     {% if dev.imei1 %}<div><dt>IMEI</dt><dd>{{ dev.imei1 }}</dd></div>{% endif %}
   </dl>

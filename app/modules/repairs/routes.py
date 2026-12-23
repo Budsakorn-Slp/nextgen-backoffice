@@ -500,7 +500,7 @@ def _summary_context() -> dict:
         photos=repair_summary.photos(s), couriers=repair_summary.COURIERS, case_fields=case_report.FIELDS,
         case_rows_all=[("customer_name", "Customer Name"), ("device", "รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)")]
         + [(k, f[0]) for k, f in case_report.FIELDS.items() if k != "customer_name"],
-        handover_columns=repair_summary.HANDOVER_COLUMNS, extra_max=repair_summary.EXTRA_MAX, extra_len=repair_summary.EXTRA_LEN,
+        handover_columns=repair_summary.HANDOVER_COLUMNS, row_no=repair_summary.row_no, extra_max=repair_summary.EXTRA_MAX, extra_len=repair_summary.EXTRA_LEN,
         case_photo_note=case_report.PHOTO_NOTE,
         case_rows=[(row.repair, case_report.values(row.repair), case_report.device_line(row.repair))
                    for row in s.rows] if s.options.is_case else [])
@@ -671,8 +671,9 @@ def box_labels():
             return redirect(url_for("repairs.box_label_page", repair_id=exact))
     stmt = RepairFilter(q=q, state="all", batch_id=batch.id if batch else None).apply(base_stmt(), None, 0) \
         .where(Repair.is_active.is_(True))
-    if batch:  # ทั้งล็อต เรียงตามแถวในชีต
-        limit, order = box_label.MAX_BATCH, (Repair.id.asc(),)
+    if batch:  # ทั้งล็อต เรียงตามลำดับในชีต
+        from app.modules.repairs.models import LOT_ORDER
+        limit, order = box_label.MAX_BATCH, LOT_ORDER
     else:
         limit, order = BOX_LABEL_ROWS, (Repair.received_at.desc(), Repair.id.desc())
     rows = list(db.session.execute(stmt.order_by(*order).limit(limit + 1)).unique().scalars())

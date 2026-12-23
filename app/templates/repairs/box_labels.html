@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header %}
+{% from "repairs/_status.html" import lot_chip %}
 {% block title %}{{ _('ใบปะหน้ากล่อง') }}{% endblock %}
 {% block content %}
 {{ page_header(_('ใบปะหน้ากล่อง'), _('สติกเกอร์ 100 × 75 มม. แปะหน้ากล่องตอนรับเครื่อง — เลือกล็อตหรือติ๊กหลายเครื่อง แล้วพิมพ์พร้อมกัน')) }}
@@ -39,7 +40,7 @@
       {% for r in rows %}
         <tr>
           <td class="lbl-pick-col"><input class="form-check-input bulk-check" type="checkbox" name="ids" value="{{ r.id }}" aria-label="{{ r.repair_code }}" {{ 'checked' if batch }}></td>
-          <td class="font-monospace text-nowrap">{{ r.repair_code }}</td>
+          <td class="text-nowrap"><span class="font-monospace">{{ r.repair_code }}</span>{% if r.lot_tag %}<div class="mt-1">{{ lot_chip(r) }}</div>{% endif %}</td>
           <td class="text-nowrap d-none d-md-table-cell">{{ r.received_at | thai_date }}</td>
           <td class="d-none d-lg-table-cell">{{ r.customer.full_name }}</td>
           <td>{{ r.device.title }}</td>

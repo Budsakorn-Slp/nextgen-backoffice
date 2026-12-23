@@ -148,6 +148,14 @@ class Repair(TimestampMixin, db.Model):
         return name, day, self.sheet_seq, b
 
     @property
+    def lot_text(self) -> str:
+        """ล็อต · วันที่ · ลำดับ เป็นข้อความเดียว (ใบปะหน้ากล่อง / PDF / รายงาน) — รับทีละเครื่อง = """""
+        t = self.lot_tag
+        if not t:
+            return ""
+        return " · ".join(x for x in (t[0], t[1], f"ลำดับ {t[2]}" if t[2] else "") if x)
+
+    @property
     def intake_channel(self) -> str:
         if self.source_doc:
             return "PDF"
@@ -178,6 +186,10 @@ class ImportBatch(db.Model):
     source_name: Mapped[str | None] = mapped_column(String(255))  # ชื่อไฟล์ CSV หรือรหัสชีต (ไม่เก็บลิงก์เต็ม)
     sheet_title: Mapped[str | None] = mapped_column(String(255))  # บรรทัดเหนือหัวตาราง ตามที่เขียนในชีต เช่น "ส่งซ่อมYB ล็อต 70 26/11/69"
     lot_ref: Mapped[str | None] = mapped_column(String(100), index=True)  # ชื่อ/เลขล็อตของลูกค้า (ผู้นำเข้ายืนยัน/แก้ได้) ไว้สืบกลับ
+    # ล็อตเดียวกันของลูกค้าที่นำเข้าหลายรอบ (เช่น ล็อต 70 มา 20 เครื่อง อีกชั่วโมงมาอีก 5) → รหัสล็อต "70" + รอบที่ 1, 2, …
+    # ลำดับเครื่องยังเป็นเลขตามชีตของลูกค้าเสมอ · ป้าย = ล็อต 70 · รอบ 2 | ลำดับ 3 · ค้นหา 70-2/3
+    lot_key: Mapped[str | None] = mapped_column(String(50), index=True)
+    lot_round: Mapped[int | None] = mapped_column(Integer)
     customer_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("customers.id"))
     qc_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("qc_people.id"))
     default_date: Mapped[date | None] = mapped_column(Date)
@@ -197,13 +209,15 @@ class ImportBatch(db.Model):
         ตัดคำนำหน้าในหัวชีต เช่น "ส่งซ่อมYB ล็อต 70 26/11/69" · วันที่: จากชื่อ / หัวชีต ไม่มีก็ใช้วันที่รับของล็อต"""
         ref = (self.lot_ref or "").strip()
         text = f"{ref} {self.sheet_title or ''}"
-        m = _LOT_NO.search(ref) or _LOT_NO.search(self.sheet_title or "")
+        m = _LOT_NO.search(ref or self.sheet_title or "")  # ชื่อที่ผู้นำเข้าแก้เองมาก่อนหัวชีต
         if m:
             name = f"ล็อต {m.group(1)}"
         elif ref.isdigit():
             name = f"ล็อต {ref}"
         else:
             name = ref or self.batch_code or f"#{self.id}"
+        if self.lot_round and self.lot_round > 1:
+            name += f" · รอบ {self.lot_round}"
         d = _LOT_DATE.search(text)
         if d:
             day = d.group(1)
@@ -215,7 +229,20 @@ class ImportBatch(db.Model):
 
 
 _LOT_NO = re.compile(r"(?:ล็อต|lot)\s*([0-9A-Za-z][0-9A-Za-z\-]*)", re.I)
+def lot_key_of(lot_ref: str | None, sheet_title: str | None) -> str | None:
+    """รหัสล็อตไว้นับรอบ: "ส่งซ่อมYB ล็อต 70 26/11/69" / "70" / "Lot 70" → "70" (ตัวพิมพ์เล็ก)"""
+    ref = (lot_ref or "").strip()
+    m = _LOT_NO.search(ref or sheet_title or "")
+    if m:
+        return m.group(1).lower()[:50]
+    return ref.lower()[:50] or None
+
+
 _LOT_DATE = re.compile(r"(?<![0-9/])(\d{1,2}/\d{1,2}/\d{2,4})(?![0-9/])")
+
+
+# เรียงตามล็อตที่นำเข้า แล้วตามลำดับแถวในชีต (เครื่องที่รับทีละเครื่องไม่มีล็อต → ตามเลขงาน)
+LOT_ORDER = (Repair.import_batch_id, Repair.sheet_seq, Repair.id)
 
 
 class RepairItem(db.Model):

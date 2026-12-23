@@ -21,7 +21,7 @@ from app.modules.customers.models import Customer
 from app.modules.master_data.models import RepairStatus
 from app.modules.repairs import export, import_lots
 from app.modules.repairs.filters import RepairFilter, _date, base_stmt, local_today
-from app.modules.repairs.models import Repair, RepairAttachment
+from app.modules.repairs.models import LOT_ORDER, Repair, RepairAttachment
 
 MAX_ROWS = 500
 # คอลัมน์ที่เลือกแสดงได้ (ลำดับ เครื่อง และราคา แสดงเสมอ)
@@ -234,7 +234,7 @@ def build(opts: SummaryOptions, vat_rate: Decimal) -> Summary:
     if opts.customer_id:
         stmt = stmt.where(Repair.customer_id == opts.customer_id)
     when = Repair.closed_at if opts.date_by == "closed" else Repair.received_at
-    order = (Repair.id.asc(),) if opts.batch_id else (when.asc(), Repair.id.asc())  # ทั้งล็อต: เรียงตามแถวในชีต
+    order = LOT_ORDER if opts.batch_id else (when.asc(), Repair.id.asc())  # ทั้งล็อต: เรียงตามลำดับในชีต
     stmt = stmt.order_by(*order).limit(MAX_ROWS + 1)
     repairs = list(db.session.execute(stmt).unique().scalars())
     s = Summary(options=opts, customer=db.session.get(Customer, opts.customer_id) if opts.customer_id else None,
@@ -291,9 +291,14 @@ def _owner(r: Repair) -> str:
     return r.qc.name if r.qc else (r.technician.name if r.technician else "-")
 
 
+def row_no(o: SummaryOptions, r: Repair, n: int) -> int:
+    """เลือกทั้งล็อต → ลำดับตามชีตที่นำเข้า (ตรงกับเอกสารลูกค้า) · อื่น ๆ → ลำดับในเอกสารนี้"""
+    return r.sheet_seq if o.batch_id and r.sheet_seq else n
+
+
 def columns(s: Summary) -> list[Col]:
     o = s.options
-    cols = [Col("no", "ลำดับ", 9, "center", lambda n, row: str(n))]
+    cols = [Col("no", "ลำดับ", 9, "center", lambda n, row: str(row_no(o, row.repair, n)))]
     if not s.customer:
         cols.append(Col("company", "บริษัท", 24, "left", lambda n, row: row.repair.customer.full_name))
     cols.append(Col("device", "เครื่อง", 30, "left", lambda n, row: row.repair.device.title))
