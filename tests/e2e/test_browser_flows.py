@@ -383,7 +383,15 @@ def test_e2e17_attach_photos_per_device_in_summary(app, page, two):
     page.wait_for_load_state("networkidle")
     page.locator("[data-left='details']").click()
     page.wait_for_selector("[data-detail-fields]:not([disabled])")
-    page.set_input_files("#dt-files", files=[{"name": f"{n}.png", "mimeType": "image/png", "buffer": _png()} for n in range(4)])
+    page.set_input_files("#dt-files", files=[{"name": f"{n}.png", "mimeType": "image/png", "buffer": _png()} for n in range(2)])
+    page.wait_for_selector("[data-live-head]:not(.is-saving)")
+    page.set_input_files("#dt-files", files=[{"name": "clip.mp4", "mimeType": "video/mp4", "buffer": b"x"}])  # วิดีโอ: ไม่ส่ง แจ้งข้อความ
+    page.wait_for_selector("[data-detail-status].text-danger:has-text('เฉพาะรูปภาพ')")
+    page.set_input_files("#dt-files", files=[{"name": "clip.mp4", "mimeType": "video/mp4", "buffer": b"x"},
+                                             {"name": "4.png", "mimeType": "image/png", "buffer": _png()}])  # ปนกัน: รูปขึ้น และยังแจ้งเรื่องวิดีโอ
+    page.wait_for_selector("[data-live-head]:not(.is-saving)")
+    page.wait_for_selector("[data-detail-status].text-danger:has-text('เฉพาะรูปภาพ')")
+    page.set_input_files("#dt-files", files=[{"name": "5.png", "mimeType": "image/png", "buffer": _png()}])
     page.locator("[data-detail-step='1']").click()  # ไปเครื่องถัดไประหว่างอัปโหลด → เครื่องแรกต้องขึ้นครบ
     page.wait_for_selector("[data-live-head]:not(.is-saving)")
     page.wait_for_selector("[data-detail-fields]:not([disabled])")
@@ -436,4 +444,82 @@ def test_e2e18_untick_to_hide_heading_or_device(app, page, two):
     page.locator("[data-detail-pick]").scroll_into_view_if_needed()
     if os.environ.get("SHOT"):
         page.screenshot(path=os.environ["SHOT"])
+    assert not page.errors, (page.errors, page.missing)
+
+
+# ---------------------------------------------------------------- E2E-19 ล้างข้อความแล้วเปลี่ยนเครื่องทันที → เครื่องเดิมหายจากตัวอย่าง (ตรงกับ PDF)
+def test_e2e19_clear_text_then_next_device(page, two):
+    _login(page)
+    page.goto("/repairs/summary?status=all&date_from=2000-01-01")
+    page.wait_for_load_state("networkidle")
+    page.locator("[data-left='details']").click()
+    page.wait_for_selector("[data-detail-fields]:not([disabled])")
+    blocks = page.locator(".doc-sheet-page .case-block")
+    page.fill("#dt-necessity", "พิมพ์ผิดเครื่อง")
+    page.locator("#dt-duration").click()
+    page.wait_for_selector("[data-detail-status]:has-text('บันทึกแล้ว')")
+    assert blocks.count() == 1
+    page.fill("#dt-necessity", "")
+    page.locator("[data-detail-step='1']").click()
+    page.wait_for_selector("[data-detail-fields]:not([disabled])")
+    page.wait_for_selector("[data-live-head]:not(.is-saving)")
+    assert blocks.count() == 0
+    page.reload()
+    page.wait_for_load_state("networkidle")
+    assert blocks.count() == 0
+    assert not page.errors, (page.errors, page.missing)
+
+
+# ---------------------------------------------------------------- E2E-20 ปิดหลายงานในหน้าต่าง + รายการซ่อม → ระบุรายการทีหลัง → ลบหลายงาน
+def test_e2e20_bulk_close_fill_items_and_delete(app, page, two):
+    from sqlalchemy import select
+
+    from app.modules.master_data import services as master
+    from app.modules.repairs.models import RepairItem
+    from app.modules.wages import services as wages
+    j1, j2, j3 = two["jobs"]
+    with app.app_context():
+        closer = master.create_named("closer", "ช่างอี").id
+        wages.save_rates({(two["screen"], closer): "500"}, two["user"])
+    _login(page)
+
+    def jobs(*ids):
+        with app.app_context():
+            return [(r.is_closed, r.is_active, db.session.scalar(select(db.func.count(RepairItem.id)).where(RepairItem.repair_id == r.id)))
+                    for r in (db.session.get(Repair, i) for i in ids)]
+
+    def until(ids, want):
+        for _ in range(50):
+            if jobs(*ids) == want:
+                break
+            page.wait_for_timeout(200)
+        assert jobs(*ids) == want
+        page.wait_for_load_state("networkidle")
+
+    def close(rid, fault):
+        page.goto("/repairs")
+        page.locator(f"input.bulk-check[value='{rid}']").check()
+        page.locator("[data-bs-target='#bulk-close-modal']").click()
+        page.select_option("#bulk-close-modal select[name=closer_id]", str(closer))
+        if fault:
+            page.locator(f"#bulk-close-modal input[name=fault_ids][value='{two['screen']}']").check()
+        page.wait_for_selector("#bulk-close-modal.show")
+        page.locator("#bulk-close-modal input[name=note]").press("Enter")  # Enter = ยืนยันของหน้าต่างนี้ ไม่ใช่ปุ่มอื่น
+    close(j1, True)
+    until([j1, j2, j3], [(True, True, 1), (False, True, 0), (False, True, 0)])
+    close(j2, False)
+    until([j2], [(True, True, 0)])
+    page.goto(f"/wages/{closer}")  # งานที่ลืมระบุรายการ → ระบุจากหน้ารายได้ช่าง
+    page.locator(f"input.bulk-check[value='{j2}']").check()
+    page.locator("[data-bs-target='#wage-fill-modal']").click()
+    page.locator(f"#wage-fill-modal input[value='{two['screen']}']").check()
+    page.locator("#wage-fill-modal button[type=submit]").click()
+    until([j2], [(True, True, 1)])
+    assert "1,000" in page.locator(".wage-big").inner_text()
+    page.goto("/repairs")
+    page.locator(f"input.bulk-check[value='{j3}']").check()
+    page.locator("form#bulk-close [data-bs-target*='delete']").click()
+    page.locator(".modal.show button.btn-danger").click()
+    until([j3], [(False, False, 0)])
+    assert page.locator(f"a[href='/repairs/{j3}']").count() == 0
     assert not page.errors, (page.errors, page.missing)

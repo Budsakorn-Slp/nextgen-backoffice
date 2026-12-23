@@ -9,7 +9,7 @@ from flask import (Blueprint, Response, abort, current_app, flash, jsonify, redi
 from flask_login import current_user
 from flask_wtf import FlaskForm
 
-from app.core.exceptions import DuplicateError, NotFound, ServiceError
+from app.core.exceptions import DuplicateError, NotFound, ServiceError, ValidationError
 from app.core.i18n import translate
 from app.core.forms import apply_service_error
 from app.core.pagination import paginate, paginate_list
@@ -1249,7 +1249,7 @@ def api_photo_search():
         return {"found": False, "read": read, "message": "ไม่พบเครื่องนี้ในระบบ",
                 "url": url_for("repairs.index", q=read[0], state="all")}
     repairs = list(db.session.execute(
-        select(Repair).where(Repair.device_id.in_(list(devices))).order_by(Repair.received_at.desc(), Repair.id.desc())
+        select(Repair).where(Repair.device_id.in_(list(devices)), Repair.is_active.is_(True)).order_by(Repair.received_at.desc(), Repair.id.desc())
         .limit(2)).unique().scalars())
     if len(repairs) == 1:
         url = url_for("repairs.detail", repair_id=repairs[0].id)

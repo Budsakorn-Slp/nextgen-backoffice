@@ -14,6 +14,7 @@ from app.core import audit
 from app.core.audit import AuditAction
 from app.core.db import transaction
 from app.core.exceptions import ValidationError
+from app.core.security import to_id
 from app.extensions import db
 from app.modules.repairs.models import Repair, RepairAttachment
 
@@ -100,7 +101,7 @@ def photo_choices(repair: Repair, stages: tuple[str, ...] = STAGES) -> list[tupl
 
 
 def _photo_ids(repair: Repair, raw: str) -> list[int]:
-    ids = list(dict.fromkeys(int(x) for x in raw.split(",") if x.strip().isdigit()))
+    ids = list(dict.fromkeys(to_id(x) for x in raw.split(",") if x.strip()))  # อ่านไม่ได้ = None → ไม่ใช่รูปของงานนี้
     ours = {i for i, _ in photo_choices(repair)}
     if any(i not in ours for i in ids):
         raise ValidationError("ไม่พบรูปภาพ")

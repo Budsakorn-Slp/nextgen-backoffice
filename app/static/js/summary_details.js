@@ -6,7 +6,7 @@
   if (!card || !pages || !window.fetch) { return; }
   var t = window.t || function (s) { return s; };
   var csrf = document.querySelector('meta[name="csrf-token"]').content;
-  var current = "", device = "", shots = [], hide = [], loadSeq = 0, paint = null, dirty = {}, saving = 0, problem = false, chain = Promise.resolve();
+  var current = "", device = "", shots = [], hide = [], loadSeq = 0, paint = null, dirty = {}, saving = 0, problem = "", chain = Promise.resolve();
 
   function $(sel) { return card.querySelector(sel); }
   function fields() { return Array.prototype.slice.call(card.querySelectorAll("[data-detail-field]")); }
@@ -180,7 +180,12 @@
     var id = current, files = Array.prototype.slice.call(input.files || []);
     input.value = "";
     if (!id || !option(id)) { return; }
-    var url = option(id).getAttribute("data-photo-url");
+    var url = option(id).getAttribute("data-photo-url"), all = files.length;
+    files = files.filter(function (f) { return !/^video\//.test(f.type); });  // เอกสารแนบได้เฉพาะรูป ไม่ต้องเสียเวลาส่งวิดีโอ
+    if (files.length < all) {
+      problem = files.length ? t("แนบในเอกสารได้เฉพาะรูปภาพ") : "";
+      status(t("แนบในเอกสารได้เฉพาะรูปภาพ"), true);
+    }
     files.forEach(function (file, i) {
       var body = new FormData();
       body.append("files", file);
@@ -202,17 +207,20 @@
         fill(data);  // ล้างช่อง = กลับไปใช้ค่าอัตโนมัติ
         if (filled(data) || mode() === "all" || Object.keys(dirty).length) { draw(); }
         else { var el = block(id, false); if (el) { el.remove(); pages.refresh(); } }
-      } else if (filled(data) && o) {  // เปลี่ยนไปเครื่องอื่นระหว่างบันทึก / อัปโหลด → เครื่องเดิมต้องขึ้นครบด้วย
+      } else if (o && (filled(data) || mode() === "all")) {  // เปลี่ยนไปเครื่องอื่นระหว่างบันทึก / อัปโหลด → เครื่องเดิมต้องขึ้นครบด้วย
         render(id, Object.assign({ device: data.device }, data.values), data.photos, data.hide);
+      } else if (block(id, false)) {  // ล้างข้อความแล้วเปลี่ยนเครื่องทันที → เอาเครื่องเดิมออกจากแผ่น
+        block(id, false).remove();
+        pages.refresh();
       }
-      if (!unsaved() && !problem) { status(t("บันทึกแล้ว")); }
-      if (!unsaved()) { problem = false; }
+      if (!unsaved()) { status(problem || t("บันทึกแล้ว"), !!problem); problem = ""; }  // มีไฟล์ที่ไม่สำเร็จในคิว → แจ้งตอนจบ
       lock();
     }).catch(function (e) {
       saving--;
-      problem = saving > 0;  // ยังมีคิวต่อ → อย่าให้ "บันทึกแล้ว" มาทับข้อความผิดพลาด
       var text = failed();
-      status(e.message ? text + " — " + e.message : text, true);
+      text = e.message ? text + " — " + e.message : text;
+      status(text, true);
+      problem = saving > 0 ? text : "";  // ยังมีคิวต่อ → เก็บข้อความไว้แจ้งตอนจบ
       lock();
     });
   }

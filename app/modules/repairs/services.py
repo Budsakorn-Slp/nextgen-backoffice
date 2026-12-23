@@ -21,7 +21,7 @@ from sqlalchemy.orm import lazyload
 
 from app.core import audit
 from app.core.audit import AuditAction
-from app.core.db import transaction
+from app.core.db import atomic, transaction
 from app.core.exceptions import DuplicateError, NotFound, PermissionDenied, ServiceError, ValidationError
 from app.core.normalize import normalize_phone, normalize_serial
 from app.core.sequences import be_year, next_value
@@ -619,9 +619,10 @@ def bulk_close(repair_ids: list[int], to_status_id: int, note: str | None, actor
             problems.append(f"{repair.repair_code}: ปิดงานอยู่แล้ว")
             continue
         try:
-            if fault_ids and target.code != "CLOSED_FAIL" and not repair.items and not repair.claim_count:
-                fill_items(rid, fault_ids, actor_id)
-            change_status(rid, target.id, note, repair.version, actor_id, can_approve, closer_id)
+            with atomic():  # ปิดไม่ได้ → รายการซ่อมที่เพิ่งใส่ต้องไม่ค้างอยู่
+                if fault_ids and target.code != "CLOSED_FAIL" and not repair.items and not repair.claim_count:
+                    fill_items(rid, fault_ids, actor_id)
+                change_status(rid, target.id, note, repair.version, actor_id, can_approve, closer_id)
             done.append(repair.repair_code)
         except ServiceError as e:
             problems.append(f"{repair.repair_code}: {e.message}")
@@ -897,7 +898,12 @@ def delete_attachment(repair_id: int, attachment_id: int, actor_id: int) -> None
         report = repair.case_report or {}
         if attachment_id in (report.get("photos") or []):  # เอาออกจากเอกสารด้วย
             left = [i for i in report["photos"] if i != attachment_id]
-            repair.case_report = {k: v for k, v in (report | {"photos": left}).items() if v} or None
+            from app.modules.repairs import case_report
+            db.session.flush()
+            if not left and not case_report.photo_choices(repair):  # ไม่เหลือรูปแล้ว → รูปที่ถ่ายใหม่ขึ้นเองตามปกติ
+                repair.case_report = {k: v for k, v in report.items() if k != "photos"} or None
+            else:  # [] = รูปที่เหลือเคยเอาออกจากเอกสารแล้ว ต้องไม่กลับมาเอง
+                repair.case_report = report | {"photos": left}
         _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         att.deleted_by_id = actor_id
         audit.log(AuditAction.DELETE, "repair_attachment", repair_id, before={"repair_id": repair_id, "attachment_id": att.id,

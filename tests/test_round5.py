@@ -142,7 +142,7 @@ def test_case_report_auto_fill_save_and_print(app, client, two):
 def test_photos_per_device_in_summary(app, client, two):
     """แนบรูปทีละเครื่องจากหน้าใบสรุป: ได้แม้ปิดงานแล้ว · ขึ้นท้ายใบสรุป · เลือก / เอาออกได้ · ลบรูป = ออกจากเอกสาร"""
     from app.modules.repairs import services as rs
-    from tests.conftest import media_file
+    from tests.conftest import media_file, mp4_bytes
 
     a, b = two["jobs"][:2]
     cid = make_closer(app)
@@ -172,6 +172,9 @@ def test_photos_per_device_in_summary(app, client, two):
     assert client.post(f"/repairs/{b}/case-report.json", data={"photos": str(one)}, headers=head).status_code == 400
     assert client.post(up, data={"files": (io.BytesIO(b"not an image"), "x.png")}, headers=head).status_code == 400
     assert client.post(up, data={"files": media_file("3.png")}).status_code == 400
+    r = client.post(up, data={"files": (io.BytesIO(mp4_bytes(5)), "clip.mp4")}, headers=head)  # วิดีโอแนบในเอกสารไม่ได้
+    assert r.status_code == 400 and "เฉพาะรูปภาพ" in r.json["error"]
+    assert len(client.get(url).json["photos"]) == 2
     r = client.post(f"/repairs/{b}/case-report/photos", data={"files": media_file("b.png")}, headers=head)
     with app.app_context():
         rs.delete_attachment(b, r.json["photos"][0]["id"], two["user"])
