@@ -1,20 +1,130 @@
-/* จอแคบกว่า A4 (มือถือ): ย่อทั้งแผ่นให้พอดีจอ แทนการตัดขอบ — ตอนพิมพ์กลับเป็นขนาดจริง (CSS) */
+/* แบ่งหน้า A4: เนื้อหาเกินหนึ่งแผ่น → ต่อแผ่นใหม่ (ตารางตัดทีละแถว หัวตารางซ้ำทุกหน้า · บล็อกอื่นย้ายทั้งก้อน)
+   ต้นฉบับเก็บซ่อนไว้ (.doc-sheet-src) แล้วสร้างหน้าจากสำเนาทุกครั้งที่เนื้อหาเปลี่ยน (เช่น แนบรูปถ่าย)
+   ตัวอย่างบนจอ = PDF = PNG (หน้าละไฟล์) · จอแคบกว่า A4 (มือถือ): ย่อทุกแผ่นให้พอดีจอ ตอนพิมพ์กลับเป็นขนาดจริง */
 (function () {
   "use strict";
   var box = document.querySelector("[data-fit-sheet]");
-  var sheet = box && box.querySelector(".doc-sheet");
-  if (!sheet) return;
+  var src = box && box.querySelector(".doc-sheet");
+  if (!src) return;
+  var t = window.t || function (s, v) { var r = s; for (var k in (v || {})) { r = r.split("{" + k + "}").join(v[k]); } return r; };
+
+  function a4px() {
+    var probe = document.createElement("div");
+    probe.className = "doc-a4-probe";
+    document.body.appendChild(probe);
+    var h = probe.offsetHeight;
+    probe.remove();
+    return h;
+  }
+  function used(page) {
+    var last = page.lastElementChild;
+    if (!last) return 0;
+    var cs = getComputedStyle(page);
+    return last.offsetTop + last.offsetHeight + parseFloat(getComputedStyle(last).marginBottom || 0) - parseFloat(cs.paddingTop);
+  }
+  function rowsOf(el) {
+    if (el.tagName === "TABLE" && el.tBodies.length) return { body: el.tBodies[0], items: Array.prototype.slice.call(el.tBodies[0].rows) };
+    if (el.classList.contains("doc-photos")) {
+      var items = Array.prototype.filter.call(el.children, function (c) { return c.classList.contains("doc-photo-set"); });
+      return items.length ? { body: el, items: items } : null;
+    }
+    return null;
+  }
+  function shell(el) {
+    var copy = el.cloneNode(true);
+    var p = rowsOf(copy);
+    p.items.forEach(function (n) { n.remove(); });
+    return { el: copy, body: p.body };
+  }
+  function build() {
+    Array.prototype.forEach.call(box.querySelectorAll(".doc-sheet-page"), function (n) { n.remove(); });
+    src.classList.remove("doc-sheet-src");
+    var limit = a4px() - parseFloat(getComputedStyle(src).paddingTop) - parseFloat(getComputedStyle(src).paddingBottom) - 4;
+    src.classList.add("doc-sheet-src");
+    var title = (src.querySelector(".doc-title") || {}).textContent || "";
+    var no = (src.querySelector(".doc-meta td") || {}).textContent || "";
+    var first = src.cloneNode(false);
+    first.classList.remove("doc-sheet-src");
+    first.classList.add("doc-sheet-page");
+    box.appendChild(first);
+    var pages = [first], page = first;
+    function next() {
+      var p = src.cloneNode(false);
+      p.classList.remove("doc-sheet-src");
+      p.classList.add("doc-sheet-page", "doc-sheet-cont");
+      p.removeAttribute("id");
+      var head = document.createElement("div");
+      head.className = "doc-cont-head";
+      var left = document.createElement("span");
+      left.textContent = title.trim() + (no.trim() ? " · " + t("เลขที่") + " " + no.trim() : "");
+      var right = document.createElement("span");
+      right.className = "doc-page-no";
+      head.appendChild(left); head.appendChild(right);
+      p.appendChild(head);
+      box.appendChild(p);
+      pages.push(p);
+      page = p;
+      return p;
+    }
+    Array.prototype.forEach.call(src.children, function (kid) {
+      var el = kid.cloneNode(true);
+      page.appendChild(el);
+      if (used(page) <= limit) return;
+      var parts = rowsOf(el);
+      if (parts) {  // ตาราง / ชุดรูป: ตัดทีละแถว
+        el.remove();
+        var cur = shell(el);
+        page.appendChild(cur.el);
+        parts.items.forEach(function (row) {
+          cur.body.appendChild(row);
+          if (used(page) <= limit) return;
+          row.remove();
+          if (!cur.body.querySelector(row.tagName === "TR" ? "tr" : ".doc-photo-set")) cur.el.remove();
+          next();
+          cur = shell(el);
+          page.appendChild(cur.el);
+          cur.body.appendChild(row);
+        });
+        return;
+      }
+      if (page.children.length > (page === first ? 1 : 2)) {  // ย้ายทั้งก้อนไปหน้าใหม่ (ก้อนเดียวยาวเกินหน้า = ล้นในหน้านั้น)
+        el.remove();
+        next().appendChild(el);
+      }
+    });
+    if (pages.length > 1) {
+      pages.forEach(function (p, i) {
+        var label = t("หน้า {n}/{m}", { n: i + 1, m: pages.length });
+        var slot = p.querySelector(".doc-page-no");
+        if (slot) { slot.textContent = label; return; }
+        var meta = p.querySelector(".doc-meta");
+        if (meta) {
+          var tr = meta.insertRow(-1), th = document.createElement("th"), td = document.createElement("td");
+          th.textContent = t("หน้า"); td.textContent = (i + 1) + "/" + pages.length;
+          tr.appendChild(th); tr.appendChild(td);
+        }
+      });
+    }
+    fit();
+  }
   function fit() {
-    sheet.style.zoom = "";
-    var natural = sheet.offsetWidth, room = box.clientWidth;
+    var sheets = box.querySelectorAll(".doc-sheet-page");
+    Array.prototype.forEach.call(sheets, function (sh) { sh.style.zoom = ""; });
+    var natural = sheets.length ? sheets[0].offsetWidth : 0, room = box.clientWidth;
     var scale = natural > room ? room / natural : 1;
     box.classList.toggle("is-scaled", scale < 1);
-    if (scale < 1) sheet.style.zoom = String(Math.floor(scale * 1000) / 1000);
+    if (scale < 1) Array.prototype.forEach.call(sheets, function (sh) { sh.style.zoom = String(Math.floor(scale * 1000) / 1000); });
   }
-  window.addEventListener("resize", fit);
-  window.addEventListener("beforeprint", function () { sheet.style.zoom = ""; });
+  var timer;
+  window.addEventListener("resize", function () { clearTimeout(timer); timer = setTimeout(fit, 100); });
+  window.addEventListener("beforeprint", function () {
+    Array.prototype.forEach.call(box.querySelectorAll(".doc-sheet-page"), function (sh) { sh.style.zoom = ""; });
+  });
   window.addEventListener("afterprint", fit);
-  fit();
+  window.docPages = { refresh: build, source: src };
+  build();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);  // ฟอนต์มาช้า → ความสูงเปลี่ยน วัดใหม่
+  window.addEventListener("load", build);  // รูป / โลโก้โหลดเสร็จ
 })();
 
 /* หน้าดาวน์โหลด PDF (แผ่น A4 เดียวกับตัวอย่าง): เปิดหน้าต่างบันทึกเป็น PDF ให้ทันที */
@@ -27,17 +137,25 @@
   window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 300); });
 })();
 
-/* เอกสารรับ / ส่งเครื่อง: แนบรูปถ่ายตอนรับ-ส่ง (รถ / คนขับ / กล่อง) จากเครื่อง — แสดงในเอกสารเท่านั้น ไม่อัปโหลดเข้าระบบ */
+/* เอกสารรับ / ส่งเครื่อง: แนบรูปถ่ายตอนรับ-ส่ง (รถ / คนขับ / กล่อง) จากเครื่อง — แสดงในเอกสารเท่านั้น ไม่อัปโหลดเข้าระบบ
+   ใส่ในต้นฉบับ แล้วแบ่งหน้าใหม่ · ปุ่มลบอยู่ในหน้าที่แบ่งแล้ว → อ้างอิงรูปด้วย data-shot */
 (function () {
   "use strict";
   var pick = document.querySelector("[data-handover-pick]");
-  var box = document.querySelector("[data-handover-shots]");
+  var pages = window.docPages;
+  var box = pages && pages.source.querySelector("[data-handover-shots]");
   var grid = box && box.querySelector("[data-handover-grid]");
   if (!pick || !grid) return;
+  var seq = 0;
+  function done() {
+    box.classList.toggle("has-shots", grid.children.length > 0);
+    pages.refresh();
+  }
   pick.addEventListener("change", function () {
     Array.prototype.forEach.call(pick.files || [], function (file) {
       if (!/^image\//.test(file.type)) return;
       var fig = document.createElement("figure");
+      fig.setAttribute("data-shot", String(++seq));
       var img = document.createElement("img");
       img.src = URL.createObjectURL(file);
       img.alt = file.name;
@@ -46,13 +164,21 @@
       rm.className = "btn btn-sm btn-light ho-shot-remove";
       rm.setAttribute("aria-label", "ลบรูป " + file.name);
       rm.innerHTML = '<i class="bi bi-x-lg"></i>';
-      rm.addEventListener("click", function () { fig.remove(); box.classList.toggle("has-shots", grid.children.length > 0); });
       fig.appendChild(img);
       fig.appendChild(rm);
       grid.appendChild(fig);
+      img.addEventListener("load", function () { pages.refresh(); });
     });
     pick.value = "";
-    box.classList.toggle("has-shots", grid.children.length > 0);
+    done();
+  });
+  document.addEventListener("click", function (e) {
+    var rm = e.target.closest && e.target.closest(".ho-shot-remove");
+    var fig = rm && rm.closest("[data-shot]");
+    if (!fig) return;
+    var orig = grid.querySelector('[data-shot="' + fig.getAttribute("data-shot") + '"]');
+    if (orig) orig.remove();
+    done();
   });
 })();
 
@@ -61,9 +187,8 @@
 (function () {
   "use strict";
   var btn = document.querySelector("[data-png-now]");
-  var sheet = document.querySelector(".doc-sheet");
   var status = document.querySelector("[data-png-status]");
-  if (!btn || !sheet) return;
+  if (!btn || !document.querySelector(".doc-sheet")) return;
   var t = window.t || function (s) { return s; };
 
   function toDataUrl(url) {
@@ -104,7 +229,7 @@
     });
     return Promise.all(jobs).then(function (list) { return list.join("\n"); });
   }
-  function render() {
+  function render(sheet) {
     var zoom = sheet.style.zoom;
     sheet.style.zoom = "";
     var w = sheet.offsetWidth, h = sheet.offsetHeight;
@@ -144,17 +269,31 @@
       });
     });
   }
+  function save(blob, name) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name + ".png";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+  }
   function run() {
+    var sheets = document.querySelectorAll(".doc-sheet-page");
+    if (!sheets.length) sheets = document.querySelectorAll(".doc-sheet");
+    var base = (btn.getAttribute("data-png-name") || "document").trim().replace(/[\\/:*?"<>|]+/g, "-");
     btn.disabled = true;
-    if (status) status.textContent = t("กำลังสร้างรูป PNG…");
-    render().then(function (blob) {
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = (btn.getAttribute("data-png-name") || "document").trim().replace(/[\\/:*?"<>|]+/g, "-") + ".png";
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
-      if (status) status.textContent = t("ดาวน์โหลด PNG แล้ว");
+    var chain = Promise.resolve();
+    Array.prototype.forEach.call(sheets, function (sheet, i) {  // เกินหนึ่งหน้า → หน้าละไฟล์ "… หน้า 1.png"
+      chain = chain.then(function () {
+        if (status) status.textContent = t("กำลังสร้างรูป PNG…") + (sheets.length > 1 ? " " + (i + 1) + "/" + sheets.length : "");
+        return render(sheet);
+      }).then(function (blob) {
+        save(blob, sheets.length > 1 ? base + " " + t("หน้า {n}/{m}", { n: i + 1, m: sheets.length }).replace("/", "-") : base);
+        return new Promise(function (ok) { setTimeout(ok, 400); });  // เว้นจังหวะ เบราว์เซอร์จะได้ไม่บล็อกไฟล์ถัดไป
+      });
+    });
+    chain.then(function () {
+      if (status) status.textContent = t("ดาวน์โหลด PNG แล้ว") + (sheets.length > 1 ? " (" + t("{n} ไฟล์", { n: sheets.length }) + ")" : "");
     }).catch(function () {
       if (status) status.textContent = t("สร้างรูป PNG ไม่สำเร็จ — ลองใช้ PDF แทน");
     }).then(function () { btn.disabled = false; });

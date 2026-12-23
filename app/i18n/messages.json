@@ -255,6 +255,10 @@
   "en": "{n} rows · page {page} / {pages}",
   "zh": "{n} 行 · 第 {page} / {pages} 页"
  },
+ "{n} ไฟล์": {
+  "en": "{n} files",
+  "zh": "{n} 个文件"
+ },
  "{same}ตรงกับ {customer_code} {full_name} {v4}{status}": {
   "en": "{same}matches {customer_code} {full_name} {v4}{status}",
   "zh": "{same}与 {customer_code} {full_name} {v4}{status} 相同"
@@ -5106,6 +5110,10 @@
  "หน้า / หลัง / ขอบ / จุดที่มีรอย เก็บไว้อ้างอิง (ระบบไม่อ่านรูปกลุ่มนี้)": {
   "en": "Front / back / edges / marks, kept for reference (not auto-read)",
   "zh": "正面 / 背面 / 边框 / 划痕处，留作参考（系统不识别这些照片）"
+ },
+ "หน้า {n}/{m}": {
+  "en": "Page {n}/{m}",
+  "zh": "第 {n}/{m} 页"
  },
  "หน้าจอเบิร์น": {
   "en": "Screen burn-in",
