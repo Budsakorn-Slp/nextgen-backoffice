@@ -12,7 +12,28 @@
 </div>
 {% endmacro %}
 
-{% macro close_modal(id, form_id, statuses, people) %}
+{# ติ๊กรายการซ่อม (ชุดเดียวกับใบราคา / ค่าแรง) #}
+{% macro fault_ticks(id, form_id, faults) %}
+<div class="border rounded p-2 fault-ticks">
+  {% for f in faults %}<div class="form-check"><input class="form-check-input" type="checkbox" name="fault_ids" value="{{ f.id }}" id="{{ id }}-f{{ f.id }}" form="{{ form_id }}">
+    <label class="form-check-label small" for="{{ id }}-f{{ f.id }}">{{ _(f.name) }}</label></div>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro items_modal(id, form_id, faults) %}
+{% call _shell(id, 'bi-tools text-primary', _('ระบุรายการซ่อม')) %}
+<div class="modal-body">
+  <p class="small text-secondary mb-2">{{ _('ติ๊กสิ่งที่ซ่อมจริง — ทุกงานที่เลือกจะได้รายการเดียวกัน ราคามาจากใบราคาของบริษัท ค่าแรงมาจากอัตราของช่าง') }}</p>
+  {{ fault_ticks(id, form_id, faults) }}
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ยกเลิก') }}</button>
+  <button type="submit" class="btn btn-primary" form="{{ form_id }}"><i class="bi bi-check-lg"></i> {{ _('บันทึก') }}</button>
+</div>
+{% endcall %}
+{% endmacro %}
+
+{% macro close_modal(id, form_id, statuses, people, faults) %}
 {% call _shell(id, 'bi-check2-circle text-success', _('ปิดงานที่เลือก')) %}
 <div class="modal-body">
   <label class="form-label" for="{{ id }}-status">{{ _('ผลการปิดงาน') }}</label>
@@ -24,6 +45,11 @@
     <option value="">— {{ _('เลือกชื่อคนปิดงาน') }} —</option>
     {% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
   </select>
+  {% if faults %}
+  <div class="form-label mb-1">{{ _('รายการซ่อม (ใส่ให้เฉพาะเครื่องที่ยังไม่ได้ระบุ)') }}</div>
+  {{ fault_ticks(id, form_id, faults) }}
+  <div class="form-hint mt-1 mb-3">{{ _('เครื่องที่ไม่มีรายการซ่อม จะไม่มีราคาและค่าแรงช่าง') }}</div>
+  {% endif %}
   <label class="form-label" for="{{ id }}-note">{{ _('หมายเหตุ (ถ้ามี)') }}</label>
   <input class="form-control" id="{{ id }}-note" name="note" form="{{ form_id }}" maxlength="500">
 </div>

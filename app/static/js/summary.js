@@ -24,6 +24,10 @@
   }
   function rowsOf(el) {
     if (el.tagName === "TABLE" && el.tBodies.length) return { body: el.tBodies[0], items: Array.prototype.slice.call(el.tBodies[0].rows) };
+    if (el.classList.contains("case-block")) {  // รายละเอียดเครื่องเดียวยาวเกินหน้า → ตัดทีละหัวข้อ (ชื่อเครื่องซ้ำหน้าถัดไป)
+      var tb = el.querySelector("tbody");
+      return tb && tb.rows.length > 1 ? { body: tb, items: Array.prototype.slice.call(tb.rows) } : null;
+    }
     if (el.classList.contains("doc-photos")) {
       var items = Array.prototype.filter.call(el.children, function (c) { return c.classList.contains("doc-photo-set"); });
       return items.length ? { body: el, items: items } : null;
@@ -68,6 +72,7 @@
       return p;
     }
     Array.prototype.forEach.call(src.children, function (kid) {
+      if (kid.hidden) return;
       var el = kid.cloneNode(true);
       var meta = reserve && page === first && el.querySelector(".doc-meta");
       if (meta) {
@@ -77,6 +82,11 @@
       }
       page.appendChild(el);
       if (used(page) <= limit) return;
+      if (el.classList.contains("case-block") && page.children.length > (page === first ? 1 : 2)) {  // หนึ่งเครื่องอยู่หน้าเดียวกันก่อน
+        el.remove();
+        next().appendChild(el);
+        if (used(page) <= limit) return;
+      }
       var parts = rowsOf(el);
       if (parts) {  // ตาราง / ชุดรูป: ตัดทีละแถว
         el.remove();
@@ -122,7 +132,18 @@
     Array.prototype.forEach.call(box.querySelectorAll(".doc-sheet-page"), function (sh) { sh.style.zoom = ""; });
   });
   window.addEventListener("afterprint", fit);
-  window.docPages = { refresh: build, source: src };
+  function replace(sheet) {  // ตัวอย่างสด (summary_live.js): เปลี่ยนต้นฉบับแล้วแบ่งหน้าใหม่ โดยหน้าจอไม่กระโดด
+    var wait = sheet.querySelectorAll("img");
+    box.style.minHeight = box.offsetHeight + "px";
+    src.replaceWith(sheet);
+    src = window.docPages.source = sheet;
+    build();
+    box.style.minHeight = "";
+    Array.prototype.forEach.call(wait, function (img) {  // รูปที่มาช้ากว่าที่รอ → ความสูงเปลี่ยน วัดใหม่
+      if (!img.complete) { img.addEventListener("load", function () { if (src === sheet) { build(); } }); }
+    });
+  }
+  window.docPages = { refresh: build, replace: replace, source: src };
   build();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);  // ฟอนต์มาช้า → ความสูงเปลี่ยน วัดใหม่
   window.addEventListener("load", build);  // รูป / โลโก้โหลดเสร็จ

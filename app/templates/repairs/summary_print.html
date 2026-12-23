@@ -24,7 +24,7 @@
             data-png-name="{{ _(o.title) }} {{ o.doc_no }}"><i class="bi bi-filetype-png"></i> PNG</button>
   </div>
   <div class="doc-scroll" data-fit-sheet>
-    {% include "repairs/_handover_sheet.html" if o.is_handover else ("repairs/_case_sheet.html" if o.is_case else "repairs/_summary_sheet.html") %}
+    {% include "repairs/_handover_sheet.html" if o.is_handover else "repairs/_summary_sheet.html" %}
   </div>
 <script src="{{ url_for('i18n_js', l=current_lang()) }}"></script>
 <script src="{{ url_for('static', filename='js/summary.js') }}"></script>

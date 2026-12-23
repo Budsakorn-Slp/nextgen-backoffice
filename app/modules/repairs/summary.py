@@ -19,7 +19,7 @@ from app.core.timeutil import format_thai_date
 from app.extensions import db
 from app.modules.customers.models import Customer
 from app.modules.master_data.models import RepairStatus
-from app.modules.repairs import export, import_lots
+from app.modules.repairs import case_report, export, import_lots
 from app.modules.repairs.filters import RepairFilter, _date, base_stmt, local_today
 from app.modules.repairs.models import LOT_ORDER, Repair, RepairAttachment
 
@@ -46,7 +46,6 @@ DOC_TYPES = {
     "summary": ("ใบสรุปรายการซ่อม", "Repair Summary", ("ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้รับรอง (ลูกค้า)")),
     "receive": ("เอกสารรับเครื่อง", "Device Receiving Note", ("ผู้ส่งเครื่อง (ลูกค้า)", "ผู้รับเครื่อง", "ผู้ตรวจสอบ")),
     "deliver": ("เอกสารส่งเครื่อง", "Device Delivery Note", ("ผู้ส่งเครื่อง", "ผู้รับเครื่อง (ลูกค้า)", "ผู้ตรวจสอบ")),
-    "case": ("รายงานการซ่อม", "Repair Case Report", ("ผู้ตรวจสอบ (YB)", "ผู้อนุมัติ", "ผู้รับรอง (ลูกค้า)")),
     "custom": ("", "", ("ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้รับรอง (ลูกค้า)")),
 }
 # แนบรูปเครื่องท้ายเอกสาร (เฉพาะ PDF / ตัวอย่าง) → ช่วงที่ถ่าย (None = ทุกช่วง)
@@ -58,7 +57,11 @@ HANDOVER_TYPES = ("receive", "deliver")
 HANDOVER_FIELDS = {"sender": 100, "receiver": 100, "courier": 60, "plate": 30, "driver": 100, "place": 100}
 # คอลัมน์ของเอกสารรับ / ส่งเครื่อง (เปิด-ปิดได้ · ลำดับและเครื่องแสดงเสมอ) — ใบสรุปรายการซ่อมใช้ COLUMNS ด้านบน
 HANDOVER_COLUMNS = {"sn": "SN / IMEI", "symptom": "อาการ / รายละเอียด", "accessories": "อุปกรณ์ที่มาด้วย", "check": "ช่องตรวจ (ติ๊ก)"}
-EXTRA_MAX, EXTRA_LEN = 3, 30  # หัวข้อที่ผู้ใช้เพิ่มเอง (เอกสารรับ-ส่งเครื่อง = คอลัมน์ว่าง · รายงานการซ่อม = แถวว่าง ไว้เขียนมือ)
+EXTRA_MAX, EXTRA_LEN = 3, 30  # หัวข้อที่ผู้ใช้เพิ่มเอง (เอกสารรับ-ส่งเครื่อง = คอลัมน์ว่าง ไว้เขียนมือ)
+# รายละเอียดการซ่อมรายเครื่อง ต่อท้ายใบสรุป (ข้อมูลจาก case_report.py) → แสดงเครื่องไหนบ้าง
+DETAIL_MODES = {"filled": "เฉพาะเครื่องที่กรอกแล้ว", "all": "ทุกเครื่อง", "none": "ไม่แสดง"}
+DETAIL_ROWS = [("customer_name", "Customer Name"), ("device", "รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)")] + [
+    (k, f[0]) for k, f in case_report.FIELDS.items() if k != "customer_name"] + [("photos", "ภาพประกอบ")]
 COURIERS = ("Grab", "Lalamove", "LINE MAN", "Kerry / Flash", "ลูกค้ามารับเอง", "YB ไปส่งเอง")
 
 
@@ -84,7 +87,8 @@ class SummaryOptions:
     photos: str = "none"
     handover: dict = field(default_factory=dict)  # ผู้ส่ง ผู้รับ การขนส่ง ทะเบียนรถ คนขับ สถานที่ (ดู HANDOVER_FIELDS)
     handover_cols: tuple[str, ...] = tuple(HANDOVER_COLUMNS)
-    case_rows: tuple[str, ...] | None = None  # หัวข้อที่แสดงในรายงานการซ่อม (None = ทุกหัวข้อ)
+    details: str = "filled"  # รายละเอียดรายเครื่องท้ายใบสรุป (ดู DETAIL_MODES)
+    detail_rows: tuple[str, ...] | None = None  # หัวข้อที่แสดง (None = ทุกหัวข้อ)
     extras: tuple[str, ...] = ()
 
     @classmethod
@@ -127,18 +131,17 @@ class SummaryOptions:
                    handover={k: " ".join((args.get(k) or "").split())[:n] for k, n in HANDOVER_FIELDS.items()},
                    handover_cols=tuple(c for c in HANDOVER_COLUMNS if c in args.getlist("hcols"))
                    if args.get("hcols_set") else tuple(HANDOVER_COLUMNS),
-                   case_rows=tuple(c[:30] for c in args.getlist("crows"))[:20] if args.get("crows_set") else None,
+                   details=args.get("details") if args.get("details") in DETAIL_MODES else "filled",
+                   detail_rows=tuple(k for k, _ in DETAIL_ROWS if k in args.getlist("crows")) if args.get("crows_set") else None,
                    extras=tuple(x for x in (" ".join(v.split())[:EXTRA_LEN] for v in args.getlist("extra")) if x)[:EXTRA_MAX])
 
     def shows(self, key: str) -> bool:
-        """เอกสารรับ-ส่งเครื่อง / รายงานการซ่อม: แสดงคอลัมน์ / หัวข้อนี้ไหม"""
-        if self.is_case:
-            return self.case_rows is None or key in self.case_rows
+        """เอกสารรับ-ส่งเครื่อง: แสดงคอลัมน์นี้ไหม"""
         return key in self.handover_cols
 
-    @property
-    def is_case(self) -> bool:
-        return self.doc_type == "case"
+    def shows_detail(self, key: str) -> bool:
+        """รายละเอียดรายเครื่องท้ายใบสรุป: แสดงหัวข้อนี้ไหม"""
+        return self.detail_rows is None or key in self.detail_rows
 
     @property
     def is_handover(self) -> bool:
@@ -294,6 +297,17 @@ def _owner(r: Repair) -> str:
 def row_no(o: SummaryOptions, r: Repair, n: int) -> int:
     """เลือกทั้งล็อต → ลำดับตามชีตที่นำเข้า (ตรงกับเอกสารลูกค้า) · อื่น ๆ → ลำดับในเอกสารนี้"""
     return r.sheet_seq if o.batch_id and r.sheet_seq else n
+
+
+def details(s: Summary) -> list[tuple[int, Repair, dict]]:
+    """รายละเอียดรายเครื่องที่ต้องแสดงท้ายใบสรุป: (ลำดับ, งาน, ค่าแต่ละหัวข้อ)"""
+    o = s.options
+    if o.is_handover or o.details == "none" or o.detail_rows == ():
+        return []
+    shots = case_report.photos([row.repair for row in s.rows]) if o.shows_detail("photos") else {}
+    return [(row_no(o, row.repair, n), row.repair, {**case_report.values(row.repair), "device": case_report.device_line(row.repair),
+                                                    "photos": shots.get(row.repair.id, [])})
+            for n, row in enumerate(s.rows, start=1) if o.details == "all" or case_report.edited(row.repair)]
 
 
 def columns(s: Summary) -> list[Col]:

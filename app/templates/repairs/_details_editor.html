@@ -1,0 +1,36 @@
+{# ช่องพิมพ์รายละเอียดทีละเครื่อง (แสดงท้ายใบสรุป) — เก็บที่งานของเครื่องนั้น ใช้ร่วมกับกรอบเดียวกันในหน้างาน #}
+{% from "repairs/_case_block.html" import case_block with context %}
+{% set open = o.details != 'none' and not o.is_handover and s.rows and can('repairs', 'edit') %}
+<section class="card doc-editor" data-details-editor data-key="{{ o.details }}|{{ o.detail_rows | join(',') if o.detail_rows is not none else '*' }}|{% if open %}{% for row in s.rows %}{{ row.repair.id }},{% endfor %}{% endif %}" {{ 'data-open' if open }} hidden>
+  {% if open %}
+  <div class="card-body">
+    <h2 class="job-h"><i class="bi bi-pencil-square"></i> {{ _('พิมพ์รายละเอียดทีละเครื่อง') }}</h2>
+    <div class="form-hint mb-2">{{ _('เลือกเครื่อง แล้วพิมพ์ — ขึ้นท้ายเอกสารทันที และบันทึกเองเมื่อออกจากช่อง') }}</div>
+    <div class="input-group mb-2">
+      <button class="btn btn-outline-secondary" type="button" data-detail-step="-1" aria-label="{{ _('เครื่องก่อนหน้า') }}"><i class="bi bi-chevron-left"></i></button>
+      <select class="form-select" data-detail-pick aria-label="{{ _('เลือกเครื่อง') }}">
+        <option value="">{{ _('— เลือกเครื่อง —') }}</option>
+        {% for row in s.rows %}{% set r = row.repair %}
+        <option value="{{ r.id }}" data-url="{{ url_for('repairs.case_report_data', repair_id=r.id) }}" data-photo-url="{{ url_for('repairs.case_report_photos', repair_id=r.id) }}" data-no="{{ row_no(o, r, loop.index) }}" data-title="{{ r.device.title }}" {{ 'data-filled' if detail_filled(r) }}>{{ '✓ ' if detail_filled(r) }}{{ row_no(o, r, loop.index) }}. {{ r.device.title }} · {{ r.device.imei1 or r.device.serial_number or '-' }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-outline-secondary" type="button" data-detail-step="1" aria-label="{{ _('เครื่องถัดไป') }}"><i class="bi bi-chevron-right"></i></button>
+    </div>
+    <fieldset disabled data-detail-fields>
+      {% for key, f in case_fields.items() %}
+      <label class="form-label small mb-1" for="dt-{{ key }}">{{ _(f[0]) }}</label>
+      {% if f[2] %}<textarea class="form-control form-control-sm mb-2" id="dt-{{ key }}" data-detail-field="{{ key }}" rows="2" maxlength="{{ f[1] }}"></textarea>
+      {% else %}<input class="form-control form-control-sm mb-2" id="dt-{{ key }}" data-detail-field="{{ key }}" maxlength="{{ f[1] }}" autocomplete="off">{% endif %}
+      {% if key == 'customer_name' %}<div class="small text-secondary mb-2">{{ _('รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)') }}: <span data-detail-device>-</span></div>{% endif %}
+      {% endfor %}
+      <div class="form-label small mb-1">{{ _('ภาพประกอบ') }}</div>
+      <div class="shot-pick mb-1" data-detail-shots></div>
+      <label class="btn btn-sm btn-outline-primary" for="dt-files"><i class="bi bi-camera"></i> {{ _('แนบรูปเครื่องนี้') }}</label>
+      <input class="visually-hidden" type="file" id="dt-files" data-detail-files accept="image/*" multiple>
+      <div class="form-hint mt-1 mb-2">{{ _('กดที่รูปเพื่อเลือก / เอาออกจากเอกสาร · รูปที่แนบเก็บไว้ในงานของเครื่องนี้') }}</div>
+    </fieldset>
+    <div class="small" role="status" aria-live="polite" data-detail-status></div>
+    <template data-detail-template>{{ case_block(o, detail_rows_all) }}</template>
+  </div>
+  {% endif %}
+</section>

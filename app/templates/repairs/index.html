@@ -147,7 +147,7 @@
     {% endif %}
   </div>
 </form>
-{% if bulk_close %}{{ close_modal('bulk-close-modal', 'bulk-close', closers, closer_people) }}{% endif %}
+{% if bulk_close %}{{ close_modal('bulk-close-modal', 'bulk-close', closers, closer_people, faults) }}{% endif %}
 {% if bulk_move %}{{ status_modal('bulk-status-modal', 'bulk-close', movers, url_for('repairs.bulk_status', **f.to_args())) }}{% endif %}
 {% if bulk_del %}
 {# ยืนยันลบหลายงาน: ส่งฟอร์มเดียวกับแถบเลือก (งานที่ติ๊ก / ทุกงานตามตัวกรอง) ไปที่ bulk-delete #}

@@ -280,7 +280,7 @@ def index():
                            lot_progress=import_lots.progress(batch.id) if batch else None,
                            shops=master.named_list("shop"), techs=services.technicians(), brands=brands,
                            models=master.models(), stale_days=stale_days, sorts=SORT_LABELS,
-                           closer_people=master.named_list("closer", active_only=True),
+                           closer_people=master.named_list("closer", active_only=True), faults=master.named_list("fault", active_only=True),
                            qcs=master.named_list("qc"), status_counts=counts, open_total=open_total)
 
 
@@ -344,8 +344,20 @@ def bulk_close():
     """ปิดงานที่ติ๊กในรายการ (หรือทุกงานที่ยังไม่ปิดตามตัวกรองปัจจุบัน) — กลับไปหน้ารายการเดิม"""
     return _bulk(lambda ids: services.bulk_close(
         ids, request.form.get("status_id", 0, type=int), request.form.get("note"), current_user.id,
-        can("repairs", "approve"), request.form.get("closer_id", type=int), closer_required=True),
+        can("repairs", "approve"), request.form.get("closer_id", type=int), closer_required=True, fault_ids=_fault_ids()),
         lambda n: f"ปิดงานแล้ว {n} งาน", lambda n: f"ปิดไม่ได้ {n} งาน: ")
+
+
+def _fault_ids() -> list[int]:
+    return [i for v in request.form.getlist("fault_ids") if (i := to_id(v)) is not None]
+
+
+@bp.post("/repairs/bulk-items")
+@require_permission("repairs", "edit")
+def bulk_items():
+    """ระบุรายการซ่อมให้งานที่ติ๊กในหน้ารายได้ช่าง (งานที่ยังไม่มีรายการ จึงไม่มีราคาและค่าแรง) — กลับไปหน้าเดิม"""
+    return _bulk(lambda ids: services.bulk_fill_items(ids, _fault_ids(), current_user.id),
+                 lambda n: f"ระบุรายการซ่อมแล้ว {n} งาน", lambda n: f"ระบุรายการซ่อมไม่ได้ {n} งาน: ")
 
 
 @bp.post("/repairs/bulk-status")
@@ -499,12 +511,8 @@ def _summary_context() -> dict:
         baht_text=repair_summary.baht_text, query=link_args(request.args.to_dict(flat=False), "fmt", "to"), max_rows=repair_summary.MAX_ROWS,
         today=local_today(), doc_types=repair_summary.DOC_TYPES, photo_modes=repair_summary.PHOTO_MODES,
         photos=repair_summary.photos(s), couriers=repair_summary.COURIERS, case_fields=case_report.FIELDS,
-        case_rows_all=[("customer_name", "Customer Name"), ("device", "รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)")]
-        + [(k, f[0]) for k, f in case_report.FIELDS.items() if k != "customer_name"],
-        handover_columns=repair_summary.HANDOVER_COLUMNS, row_no=repair_summary.row_no, extra_max=repair_summary.EXTRA_MAX, extra_len=repair_summary.EXTRA_LEN,
-        case_photo_note=case_report.PHOTO_NOTE,
-        case_rows=[(row.repair, case_report.values(row.repair), case_report.device_line(row.repair))
-                   for row in s.rows] if s.options.is_case else [])
+        detail_rows_all=repair_summary.DETAIL_ROWS, detail_modes=repair_summary.DETAIL_MODES, details=repair_summary.details(s), detail_filled=case_report.edited,
+        handover_columns=repair_summary.HANDOVER_COLUMNS, row_no=repair_summary.row_no, extra_max=repair_summary.EXTRA_MAX, extra_len=repair_summary.EXTRA_LEN)
 
 
 @bp.get("/repairs/summary")
@@ -1400,8 +1408,42 @@ def set_price(repair_id: int):
 @bp.post("/repairs/<int:repair_id>/case-report")
 @require_permission("repairs", "edit")
 def save_case_report(repair_id: int):
-    """รายงานการซ่อมรายเครื่อง (กรอบท้ายหน้างาน) — แก้ได้แม้ปิดงานแล้ว (ใช้ส่งให้บริษัทพิจารณาหลังซ่อม)"""
-    return _action(repair_id, lambda: case_report.save(repair_id, request.form, current_user.id), "บันทึกรายงานการซ่อมแล้ว")
+    """รายละเอียดการซ่อมรายเครื่อง (กรอบท้ายหน้างาน) — แก้ได้แม้ปิดงานแล้ว (ใช้ส่งให้บริษัทพิจารณาหลังซ่อม)"""
+    return _action(repair_id, lambda: case_report.save(repair_id, request.form, current_user.id), "บันทึกรายละเอียดการซ่อมแล้ว")
+
+
+@bp.route("/repairs/<int:repair_id>/case-report.json", methods=["GET", "POST"])
+@require_permission("repairs", "edit")
+def case_report_data(repair_id: int):
+    """ช่องพิมพ์ทีละเครื่องในหน้าใบสรุป: อ่าน / บันทึกเฉพาะช่องที่แก้ (CSRF ตรวจจาก header)"""
+    repair = _get_or_404(repair_id)
+    if request.method == "POST":
+        try:
+            repair = case_report.save(repair_id, request.form, current_user.id, partial=True)
+        except ServiceError as e:
+            return {"error": translate(e.message)}, 400
+    return _case_report_json(repair)
+
+
+def _case_report_json(repair):
+    return {"values": case_report.values(repair), "device": case_report.device_line(repair), "filled": bool(case_report.edited(repair)),
+            "photos": [{"id": i, "on": on, "url": url_for("repairs.attachment", repair_id=repair.id, attachment_id=i, thumb=1)}
+                       for i, on in case_report.photo_choices(repair)]}
+
+
+@bp.post("/repairs/<int:repair_id>/case-report/photos")
+@require_permission("repairs", "edit")
+def case_report_photos(repair_id: int):
+    """แนบรูปประกอบเอกสารของเครื่องนี้จากหน้าใบสรุป (แนบได้แม้ปิดงานแล้ว) — เก็บเป็นรูปของงาน และขึ้นท้ายใบสรุปทันที"""
+    _get_or_404(repair_id)
+    try:
+        prepared = services.prepare_media(_uploads("files"))
+        if any(p.video for p in prepared):
+            raise ValidationError("แนบในเอกสารได้เฉพาะรูปภาพ")
+        services.save_media(repair_id, prepared, current_user.id, in_report=True)
+    except ServiceError as e:
+        return {"error": translate(e.message)}, 400
+    return _case_report_json(_get_or_404(repair_id))
 
 
 @bp.post("/repairs/<int:repair_id>/notes")

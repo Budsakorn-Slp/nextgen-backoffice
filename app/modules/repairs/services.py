@@ -537,12 +537,64 @@ def change_status(repair_id: int, to_status_id: int, note: str | None, version: 
 BULK_CLOSE_MAX = 500
 
 
+def fill_items(repair_id: int, fault_ids: list[int], actor_id: int) -> Repair:
+    """ระบุรายการซ่อมให้งานที่ยังไม่มีเลย (เช่นนำเข้าจากชีต) — ราคาตามใบราคาของบริษัท ค่าแรงตามอัตราของช่างที่ปิด
+
+    ทำได้แม้ปิดงานแล้ว เพราะยังไม่เคยมีรายการ / ยอดเดิมให้เปลี่ยน · งานที่มีรายการอยู่แล้วต้องเปิดงานอีกครั้งก่อนแก้
+    """
+    from app.modules.repairs.intake import build_items
+
+    with transaction():
+        repair = _locked(repair_id, None)
+        if repair.claim_count:
+            raise ValidationError("งานนี้เปิดเคลมแล้ว ข้อมูลเดิมแก้ไขไม่ได้ — บันทึกในกรอบเคลมแทน")
+        if repair.items:
+            raise ValidationError("มีรายการซ่อมอยู่แล้ว")
+        items = build_items(repair.device.model_id, fault_ids, repair.customer_id)
+        if not items:
+            raise ValidationError("กรุณาเลือกรายการซ่อม")
+        if len(items) > MAX_ITEMS:
+            raise ValidationError(f"รายการซ่อมได้ไม่เกิน {MAX_ITEMS} รายการ")
+        repair.items = [RepairItem(description=i.description[:255], fault_type_id=i.fault_type_id,
+                                   price=master.parse_price(i.price), sort_order=(n + 1) * 10) for n, i in enumerate(items)]
+        _sync_wages(repair)
+        _bump(repair, actor_id)
+        db.session.flush()
+        audit.log(AuditAction.UPDATE, "repair", repair.id, before={"items": []}, after={"items": _items_snapshot(repair.items)},
+                  actor_id=actor_id, summary=f"ระบุรายการซ่อม {repair.repair_code}")
+    return repair
+
+
+def bulk_fill_items(repair_ids: list[int], fault_ids: list[int], actor_id: int) -> tuple[list[str], list[str]]:
+    """ระบุรายการซ่อมชุดเดียวกันให้หลายงาน → (เลขงานที่ใส่แล้ว, ข้อความงานที่ใส่ไม่ได้)"""
+    ids = list(dict.fromkeys(repair_ids))
+    if not ids:
+        raise ValidationError("ยังไม่ได้เลือกงาน")
+    if not fault_ids:
+        raise ValidationError("กรุณาเลือกรายการซ่อม")
+    if len(ids) > BULK_CLOSE_MAX:
+        raise ValidationError(f"เปลี่ยนได้ครั้งละไม่เกิน {BULK_CLOSE_MAX} งาน")
+    done, problems = [], []
+    for rid in ids:
+        repair = db.session.get(Repair, rid)
+        if repair is None:
+            continue
+        code = repair.repair_code
+        try:
+            fill_items(rid, fault_ids, actor_id)
+            done.append(code)
+        except ServiceError as e:
+            problems.append(f"{code}: {e.message}")
+    return done, problems
+
+
 def bulk_close(repair_ids: list[int], to_status_id: int, note: str | None, actor_id: int,
                can_approve: bool, closer_id: int | None = None,
-               closer_required: bool = False) -> tuple[list[str], list[str]]:
+               closer_required: bool = False, fault_ids: list[int] | None = None) -> tuple[list[str], list[str]]:
     """ปิดงานหลายงานพร้อมกัน (จากรายการงานซ่อม) → (เลขงานที่ปิดแล้ว, ข้อความงานที่ปิดไม่ได้)
 
     แต่ละงานบันทึกแยกกัน (ประวัติสถานะ / audit / ล็อตส่งคืนเหมือนปิดทีละงาน) — งานที่ปิดอยู่แล้วข้าม
+    fault_ids = รายการซ่อมที่ใส่ให้เฉพาะงานที่ยังไม่มีรายการ (ไม่มีรายการ = ไม่มีราคาและค่าแรง)
     """
     target = db.session.get(RepairStatus, to_status_id or 0)
     if target is None or not target.is_active or not target.is_closed:
@@ -567,6 +619,8 @@ def bulk_close(repair_ids: list[int], to_status_id: int, note: str | None, actor
             problems.append(f"{repair.repair_code}: ปิดงานอยู่แล้ว")
             continue
         try:
+            if fault_ids and target.code != "CLOSED_FAIL" and not repair.items and not repair.claim_count:
+                fill_items(rid, fault_ids, actor_id)
             change_status(rid, target.id, note, repair.version, actor_id, can_approve, closer_id)
             done.append(repair.repair_code)
         except ServiceError as e:
@@ -738,18 +792,22 @@ def media_count(repair_id: int, stage: str | None = None) -> int:
 
 
 def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kind: str = "PHOTO",
-               stage: str = "WORK", claim_id: int | None = None) -> int:
-    """บันทึกไฟล์ที่ผ่าน prepare_media แล้ว (รูปใช้ kind ที่ส่งมา วิดีโอเป็น VIDEO เสมอ)"""
+               stage: str = "WORK", claim_id: int | None = None, in_report: bool = False) -> int:
+    """บันทึกไฟล์ที่ผ่าน prepare_media แล้ว (รูปใช้ kind ที่ส่งมา วิดีโอเป็น VIDEO เสมอ)
+
+    in_report = รูปประกอบเอกสาร (แนบจากหน้าใบสรุป): แนบได้แม้ปิดงานแล้ว และเลือกให้ขึ้นท้ายใบสรุปทันที
+    """
     if not prepared:
         raise ValidationError("กรุณาเลือกรูปหรือวิดีโอ")
     if kind not in ATTACHMENT_KINDS or stage not in ATTACHMENT_STAGES:
         raise ValidationError("ประเภทไฟล์แนบไม่ถูกต้อง")
     storage = get_storage()
     saved_keys: list[str] = []
+    added: list[RepairAttachment] = []
     try:
         with transaction():
             repair = _locked(repair_id, None)
-            if claim_id is None:
+            if claim_id is None and not in_report:
                 _not_locked(repair)
             existing = sum(a.claim_id == claim_id for a in attachments(repair.id))
             if existing + len(prepared) > MAX_ATTACHMENTS:
@@ -773,10 +831,15 @@ def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kin
                 saved_keys.append(key)
                 storage.save(thumb_key, img.thumb, img.content_type)
                 saved_keys.append(thumb_key)
-                db.session.add(RepairAttachment(
+                added.append(RepairAttachment(
                     repair_id=repair.id, claim_id=claim_id, kind=kind, stage=stage, storage_key=key, thumb_key=thumb_key,
                     original_name=(p.name or "")[:255] or None, content_type=img.content_type,
                     size_bytes=len(img.data), width=img.width, height=img.height, uploaded_by_id=actor_id))
+                db.session.add(added[-1])
+            if in_report:
+                db.session.flush()
+                report = repair.case_report or {}
+                repair.case_report = report | {"photos": [*(report.get("photos") or []), *(a.id for a in added)]}
             n_video = sum(1 for p in prepared if p.video)
             parts = [f"รูป {len(prepared) - n_video} รูป" if len(prepared) > n_video else "",
                      f"วิดีโอ {n_video} ไฟล์" if n_video else ""]
@@ -829,6 +892,10 @@ def delete_attachment(repair_id: int, attachment_id: int, actor_id: int) -> None
         if not repair.open_claim or att.claim_id != repair.open_claim.id:
             _not_locked(repair)
         att.deleted_at = utcnow()
+        report = repair.case_report or {}
+        if attachment_id in (report.get("photos") or []):  # เอาออกจากเอกสารด้วย
+            left = [i for i in report["photos"] if i != attachment_id]
+            repair.case_report = {k: v for k, v in (report | {"photos": left}).items() if v} or None
         _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
         att.deleted_by_id = actor_id
         audit.log(AuditAction.DELETE, "repair_attachment", repair_id, before={"repair_id": repair_id, "attachment_id": att.id,

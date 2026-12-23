@@ -443,16 +443,16 @@
  </div>
 </div>
 
-{# ── รายงานการซ่อมรายเครื่อง (ส่งให้บริษัท / ประกันพิจารณา) — ช่องที่ระบบรู้เติมให้ กรอกเองทับได้ ── #}
+{# ── รายละเอียดการซ่อมรายเครื่อง (ส่งให้บริษัท / ประกันพิจารณา) — ช่องที่ระบบรู้เติมให้ กรอกเองทับได้ ── #}
 {% if not repair.is_deleted and (can('repairs', 'edit') or case_edited) %}
 <div class="card mt-4 case-report" id="case-report">
   <div class="card-header d-flex flex-wrap align-items-center gap-2">
     <button class="btn btn-link p-0 text-reset fw-semibold text-decoration-none me-auto {{ 'collapsed' if not case_edited }}" type="button" data-bs-toggle="collapse"
             data-bs-target="#case-report-body" aria-expanded="{{ 'true' if case_edited else 'false' }}" aria-controls="case-report-body">
-      <i class="bi bi-clipboard2-pulse"></i> {{ _('รายงานการซ่อม (ใบสรุปรายละเอียดรายเครื่อง)') }}
+      <i class="bi bi-clipboard2-pulse"></i> {{ _('รายละเอียดการซ่อม (ต่อท้ายใบสรุปรายการซ่อม)') }}
       {% if case_edited %}<span class="badge text-bg-success ms-1">{{ _('กรอกแล้ว') }} {{ case_edited | length }}</span>{% endif %}</button>
     {% if can('repairs', 'export') %}
-    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('repairs.summary_page', job=repair.repair_code, status='all', doc_type='case', photos='all') }}"><i class="bi bi-printer"></i> {{ _('พิมพ์ / PDF') }}</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('repairs.summary_page', job=repair.repair_code, status='all', details='all', photos='all') }}"><i class="bi bi-printer"></i> {{ _('พิมพ์ / PDF') }}</a>
     {% endif %}
   </div>
   <div class="collapse {{ 'show' if case_edited }}" id="case-report-body"><div class="card-body">
@@ -472,7 +472,7 @@
         </div>
         {% endfor %}
       </div>
-      {% if can('repairs', 'edit') %}<div class="d-flex justify-content-end mt-3"><button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> {{ _('บันทึกรายงาน') }}</button></div>{% endif %}
+      {% if can('repairs', 'edit') %}<div class="d-flex justify-content-end mt-3"><button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> {{ _('บันทึกรายละเอียด') }}</button></div>{% endif %}
     </form>
   </div></div>
 </div>

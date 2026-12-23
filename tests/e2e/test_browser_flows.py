@@ -262,7 +262,7 @@ def test_e2e13_every_document_type_prints(app, page, two):
         code = db.session.get(Repair, two["jobs"][0]).repair_code
     _login(page)
     page.context.add_init_script("window.print = () => {}")
-    for kind in ("summary", "receive", "deliver", "case", "custom"):
+    for kind in ("summary", "receive", "deliver", "custom"):
         resp = page.goto(f"/repairs/summary/print?doc_type={kind}&job={code}&status=all")
         page.wait_for_load_state("networkidle")
         assert resp.status == 200 and "iPhone 15 Plus" in page.inner_text("body"), kind
@@ -296,3 +296,104 @@ def test_e2e14_slow_static_file_does_not_undo_the_session(app, page, super_admin
         return r.status + ' ' + new URL(r.url).pathname;
     }""", PASSWORD)
     assert status == "200 /login", status
+
+
+# ---------------------------------------------------------------- E2E-15 ตัวอย่าง A4 เปลี่ยนทันที ไม่โหลดหน้าใหม่
+def test_e2e15_document_preview_updates_without_reload(app, page, two):
+    _login(page)
+    page.goto("/repairs/summary?status=all&details=all&date_from=2000-01-01")
+    page.wait_for_load_state("networkidle")
+    page.evaluate("window.sameDocument = true")
+    sheet = page.locator(".doc-sheet-page").first
+    label = "SN / IMEI"
+    assert label in sheet.inner_text()
+
+    def settled():
+        page.wait_for_selector(".doc-preview[aria-busy='false']")
+
+    page.locator("#col-sn").click()
+    settled()
+    assert label not in sheet.inner_text() and page.evaluate("document.activeElement.id") == "col-sn"
+    page.locator("#note").press_sequentially("ทดสอบพิมพ์สด", delay=20)
+    settled()
+    assert "ทดสอบพิมพ์สด" in page.locator(".doc-preview").inner_text() and page.input_value("#note") == "ทดสอบพิมพ์สด"
+    pdf = page.locator("[data-live-head] a[href*='/summary/print']").first.get_attribute("href")
+    assert "cols=sn" not in pdf and "cols=detail" in pdf and "note=" in pdf  # ไฟล์ที่ดาวน์โหลด = ตัวอย่าง
+    page.select_option("#doc_type", "custom")  # หัวเอกสารเปลี่ยน → ช่องของเอกสารนั้นขึ้นมา ค่าที่กรอกไว้ยังอยู่
+    page.wait_for_selector("#custom_title")
+    settled()
+    assert page.input_value("#note") == "ทดสอบพิมพ์สด"
+    page.fill("#custom_title", "ใบทดลอง")
+    page.press("#custom_title", "Enter")
+    settled()
+    assert "ใบทดลอง" in page.locator(".doc-sheet-page").first.inner_text()
+    assert page.evaluate("window.sameDocument") is True and "custom_title=" in page.url
+    assert not page.errors, (page.errors, page.missing)
+    page.reload()
+    assert page.input_value("#custom_title") == "ใบทดลอง"
+
+
+# ---------------------------------------------------------------- E2E-16 พิมพ์รายละเอียดทีละเครื่อง ต่อท้ายใบสรุป
+def test_e2e16_type_details_per_device_into_summary(app, page, two):
+    _login(page)
+    page.goto("/repairs/summary?status=all&date_from=2000-01-01")
+    page.wait_for_load_state("networkidle")
+    sheets = page.locator(".doc-sheet-page")
+    blocks = page.locator(".doc-sheet-page .case-block")
+    assert blocks.count() == 0
+    saved = "[data-detail-status]:has-text('บันทึกแล้ว')"
+
+    def write(step, text):
+        page.locator(f"[data-detail-step='{step}']").click()
+        page.wait_for_selector("[data-detail-fields]:not([disabled])")
+        page.locator("#dt-necessity").press_sequentially(text, delay=15)
+        page.wait_for_selector(f".doc-sheet-page .case-block:has-text('{text}')")  # ขึ้นในเอกสารก่อนบันทึก
+        page.locator("#dt-duration").click()
+        page.wait_for_selector(saved)
+
+    page.locator("[data-left='details']").click()  # เปิดมาที่เครื่องแรกเลย
+    page.wait_for_selector("[data-detail-fields]:not([disabled])")
+    page.select_option("[data-detail-pick]", index=2)
+    write(1, "เหตุผลเครื่องสาม")
+    page.select_option("[data-detail-pick]", index=2)
+    write(-1, "เหตุผลเครื่องหนึ่ง")
+    assert blocks.count() == 2 and [b.split()[1] for b in blocks.locator(".case-head").all_inner_texts()] == ["1", "3"]
+    page.locator("#dt-necessity").fill("")  # ล้างช่อง = เครื่องนี้ไม่แสดง
+    page.locator("#dt-duration").click()
+    page.wait_for_selector(saved)
+    page.wait_for_timeout(300)
+    assert blocks.count() == 1
+    page.locator("#dt-duration").press_sequentially("3 วัน")
+    page.locator("[data-left='form']").click()
+    page.locator("#details").select_option("all")  # ตัวอย่างโหลดแผ่นใหม่ ข้อความที่พิมพ์ต้องยังอยู่
+    page.wait_for_selector(".doc-preview[aria-busy='false']")
+    page.wait_for_selector("[data-live-head]:not(.is-saving)")
+    assert blocks.count() == 3 and "3 วัน" in sheets.first.inner_text() + sheets.last.inner_text()
+    assert page.input_value("#dt-duration") == "3 วัน"
+    with app.app_context():
+        rows = sorted(str(db.session.get(Repair, i).case_report) for i in two["jobs"])
+    assert sum("เหตุผลเครื่องสาม" in r for r in rows) == 1 and sum("3 วัน" in r for r in rows) == 1
+    assert not page.errors, (page.errors, page.missing)
+
+
+def test_e2e17_attach_photos_per_device_in_summary(app, page, two):
+    _login(page)
+    page.goto("/repairs/summary?status=all&date_from=2000-01-01")
+    page.wait_for_load_state("networkidle")
+    page.locator("[data-left='details']").click()
+    page.wait_for_selector("[data-detail-fields]:not([disabled])")
+    page.set_input_files("#dt-files", files=[{"name": f"{n}.png", "mimeType": "image/png", "buffer": _png()} for n in range(4)])
+    page.locator("[data-detail-step='1']").click()  # ไปเครื่องถัดไประหว่างอัปโหลด → เครื่องแรกต้องขึ้นครบ
+    page.wait_for_selector("[data-live-head]:not(.is-saving)")
+    page.wait_for_selector("[data-detail-fields]:not([disabled])")
+    shots = page.locator(".doc-sheet-page .case-shots img")
+    assert shots.count() == 4 and page.locator(".doc-sheet-page .case-block").count() == 1
+    page.locator("[data-detail-step='-1']").click()
+    page.wait_for_selector("[data-shot-id]")
+    page.locator("[data-shot-id]").first.click()  # เอาออกจากเอกสาร
+    page.wait_for_selector("[data-detail-status]:has-text('บันทึกแล้ว')")
+    assert shots.count() == 3 and page.locator("[data-shot-id]").count() == 4
+    page.reload()
+    page.wait_for_load_state("networkidle")
+    assert shots.count() == 3 and all(shots.evaluate_all("els => els.map(e => e.naturalWidth > 0)"))
+    assert not page.errors, (page.errors, page.missing)

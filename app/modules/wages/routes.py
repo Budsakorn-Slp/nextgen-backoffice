@@ -47,7 +47,8 @@ def person(closer_id: int):
         row = services.income(period.start, closer_id, period.end)[0]
     except ServiceError:
         abort(404)
-    return render_template("wages/person.html", **_view(period), p=row)
+    return render_template("wages/person.html", **_view(period), p=row, form=FlaskForm(),
+                           faults=master.named_list("fault", active_only=True))
 
 
 def _xlsx(people, period, who: str) -> Response:
@@ -101,6 +102,9 @@ def rates():
             try:
                 n = services.save_rates(typed, current_user.id)
                 flash(f"บันทึกค่าแรงแล้ว ({n} ช่องที่เปลี่ยน)" if n else "ไม่มีค่าแรงที่เปลี่ยน", "success")
+                jobs = services.apply_to_month(local_today(), current_user.id) if request.form.get("apply_month") == "1" else 0
+                if jobs:
+                    flash(f"ปรับค่าแรงงานที่ปิดในเดือนนี้ให้ตรงแล้ว {jobs} งาน", "success")
                 return redirect(url_for("wages.rates"))
             except ServiceError as e:
                 flash(e.message, "danger")

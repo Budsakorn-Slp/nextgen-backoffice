@@ -60,7 +60,7 @@ class Repair(TimestampMixin, db.Model):
     external_ref: Mapped[str | None] = mapped_column(String(100), unique=True)  # External ID จาก Google Sheets
     # ต้นฉบับที่บริษัทแจ้งตอนส่งเครื่อง {"symptom", "note"} — บันทึกครั้งเดียวตอนรับเครื่อง แก้งานทีหลังไม่เปลี่ยน
     reported: Mapped[dict | None] = mapped_column(JSON)
-    case_report: Mapped[dict | None] = mapped_column(JSON)  # รายงานการซ่อมที่ร้านกรอกเอง (ดู case_report.py)
+    case_report: Mapped[dict | None] = mapped_column(JSON)  # รายละเอียดการซ่อมที่ร้านกรอกเอง (ดู case_report.py)
     source_doc: Mapped[dict | None] = mapped_column(JSON)  # ข้อมูลที่อ่านจากเอกสารต้นทาง (แบบฟอร์มส่งมอบ PDF)
     # นำเข้ามาในชุดไหน (รับหลายเครื่องจาก Sheet / CSV) — ว่าง = รับทีละเครื่อง
     import_batch_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("import_batches.id"), index=True)

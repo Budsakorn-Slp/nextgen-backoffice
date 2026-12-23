@@ -115,7 +115,7 @@ def test_repair_summary_closed_only(client, jobs, super_admin):  # noqa: F811
     assert "1,070.00" in html and "หนึ่งพันเจ็ดสิบบาทถ้วน" in html
     vat = client.get(base + "&vat=incl").get_data(as_text=True)
     assert "1,000.00" in vat and "70.00" in vat
-    cols = client.get(base + "&cols_set=1&cols=detail").get_data(as_text=True)
+    cols = client.get(base + "&cols_set=1&cols=detail").get_data(as_text=True).split("<article")[1]  # เฉพาะแผ่นเอกสาร
     assert "SN-DASH-4" not in cols and "ทดสอบ" in cols
     r = client.get(base.replace("/summary?", "/summary.csv?"))
     assert r.status_code == 200 and r.mimetype == "text/csv"

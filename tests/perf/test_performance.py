@@ -138,11 +138,11 @@ def _pages(s) -> list[str]:
             "/repairs/intake-history", "/master-data/price-list", "/audit",
             "/api/customers/search?q=บริษัท", "/api/devices/search?q=SN00001", "/repairs/export.csv?state=all",
             "/repairs/summary.csv", "/repairs/summary.xlsx", f"/repairs/{s['repair']}/export.pdf",
-            # หน้าใหม่: ใบปะหน้ากล่อง เอกสารรับ-ส่ง / รายงานการซ่อม ค่าช่าง ค้นหาล็อต/ลำดับ
+            # หน้าใหม่: ใบปะหน้ากล่อง เอกสารรับ-ส่ง / รายละเอียดรายเครื่อง ค่าช่าง ค้นหาล็อต/ลำดับ
             "/?view=board", "/?view=cards", "/repairs?q=70/3", "/repairs/box-labels",
             f"/repairs/{s['repair']}/box-label", "/repairs/box-labels/batch?" + "&".join(f"ids={i}" for i in range(1, 301)),
             "/repairs/export.xlsx?state=all", "/repairs/import/template.xlsx",
-            "/repairs/summary/print", "/repairs/summary/print?doc_type=receive", "/repairs/summary/print?doc_type=case&status=all",
+            "/repairs/summary/print", "/repairs/summary/print?doc_type=receive", "/repairs/summary/print?details=all&status=all",
             f"/wages/{s['closer']}", "/wages/export.xlsx", "/master-data", "/master-data/shop?edit=1"]
 
 

@@ -112,16 +112,70 @@ def test_case_report_auto_fill_save_and_print(app, client, two):
                                                   "duration": "3-5 วัน", "cause": "เครื่องตกน้ำ"}, token_page=f"/repairs/{jid}")
     with app.app_context():
         assert db.session.get(Repair, jid).case_report == {"necessity": "บอร์ดช็อต ต้องเปลี่ยน", "duration": "3-5 วัน"}
-    html = client.get(f"/repairs/summary?job={code}&status=all&doc_type=case").get_data(as_text=True)
-    sheet = html[html.index('data-doc="case"'):html.index("</article>")]
-    for text in ("รายงานการซ่อม", "Customer Name", "นาย ทดสอบ", "บอร์ดช็อต ต้องเปลี่ยน", "3-5 วัน", "เครื่องตกน้ำ",
-                 "ความเสียหายที่ YB ตรวจพบ", "รบกวนแนบรูปภาพประกอบ"):
+    base = f"/repairs/summary?job={code}&status=all"
+    html = client.get(base).get_data(as_text=True)
+    assert "รายงานการซ่อม" not in html and 'value="case"' not in html  # หัวเอกสารนี้เลิกใช้ ย้ายมาต่อท้ายใบสรุป
+    sheet = html[html.index('<article class="doc-sheet"'):html.index("</article>")]
+    for text in ("ใบสรุปรายการซ่อม", "Customer Name", "นาย ทดสอบ", "บอร์ดช็อต ต้องเปลี่ยน", "3-5 วัน", "เครื่องตกน้ำ",
+                 "ความเสียหายที่ YB ตรวจพบ"):
         assert text in sheet, text
     assert sheet.count('class="case-block"') == 1
+    from openpyxl import load_workbook as load
+    cells = [str(c) for row in load(io.BytesIO(client.get(base.replace("summary?", "summary.xlsx?")).data)).active.iter_rows(values_only=True) for c in row]
+    assert any("บอร์ดช็อต ต้องเปลี่ยน" in c for c in cells)
+    # ช่องพิมพ์ในหน้าใบสรุป: บันทึกเฉพาะช่องที่ส่ง ช่องอื่นคงเดิม
+    url = f"/repairs/{jid}/case-report.json"
+    r = client.post(url, data={"damage": "จอแตก มุมขวา"}, headers={"X-CSRFToken": csrf_token(client, "/repairs")})
+    assert r.status_code == 200 and r.json["filled"] and r.json["values"]["damage"] == "จอแตก มุมขวา"
+    assert client.get(url).json["values"]["necessity"] == "บอร์ดช็อต ต้องเปลี่ยน"
+    r = client.post(url, data={"damage": "ก" * 2001}, headers={"X-CSRFToken": csrf_token(client, "/repairs")})
+    assert r.status_code == 400 and r.json["error"]
+    assert client.post(url, data={"damage": "x"}).status_code == 400  # ไม่มี CSRF
     # ล้างช่อง = กลับไปใช้ค่าอัตโนมัติ
     post(client, f"/repairs/{jid}/case-report", {}, token_page=f"/repairs/{jid}")
     with app.app_context():
         assert db.session.get(Repair, jid).case_report is None
+    assert 'data-detail-cell="damage"' not in client.get(base).get_data(as_text=True).split("<article")[1]  # ยังไม่กรอก = ไม่แสดง
+    assert 'data-detail-cell="damage"' in client.get(base + "&details=all").get_data(as_text=True).split("<article")[1]
+
+
+def test_photos_per_device_in_summary(app, client, two):
+    """แนบรูปทีละเครื่องจากหน้าใบสรุป: ได้แม้ปิดงานแล้ว · ขึ้นท้ายใบสรุป · เลือก / เอาออกได้ · ลบรูป = ออกจากเอกสาร"""
+    from app.modules.repairs import services as rs
+    from tests.conftest import media_file
+
+    a, b = two["jobs"][:2]
+    cid = make_closer(app)
+    with app.app_context():
+        target = db.session.execute(select(RepairStatus).where(RepairStatus.code == "CLOSED_PASS")).scalar_one().id
+        rs.change_status(a, target, None, db.session.get(Repair, a).version, two["user"], True, cid)
+    login(client, "root")
+    head = {"X-CSRFToken": csrf_token(client, "/repairs")}
+    up, url = f"/repairs/{a}/case-report/photos", f"/repairs/{a}/case-report.json"
+    r = client.post(up, data={"files": [media_file("1.png"), media_file("2.png")]}, headers=head)
+    assert r.status_code == 200 and r.json["filled"] and [p["on"] for p in r.json["photos"]] == [True, True]
+    one, two_ = [p["id"] for p in r.json["photos"]]
+    base = "/repairs/summary?status=all&date_from=2000-01-01"
+
+    def sheet(extra=""):
+        return client.get(base + extra).get_data(as_text=True).split("<article")[1].split("</article>")[0]
+    assert sheet().count('class="case-shots"') == 1 and f"/attachments/{one}?thumb=1" in sheet() and f"/attachments/{two_}?" in sheet()
+    assert "case-shots" not in sheet("&crows_set=1&crows=damage")  # ปิดหัวข้อภาพประกอบได้
+    assert client.get(base.replace("summary?", "summary.xlsx?")).status_code == 200
+    # แก้ข้อความ รูปต้องไม่หาย · เอารูปออกจากเอกสาร รูปยังอยู่ในงาน
+    assert [p["on"] for p in client.post(url, data={"duration": "3 วัน"}, headers=head).json["photos"]] == [True, True]
+    post(client, f"/repairs/{a}/case-report", {"duration": "4 วัน"}, token_page=f"/repairs/{a}")
+    r = client.post(url, data={"photos": str(two_)}, headers=head)
+    assert [(p["id"], p["on"]) for p in r.json["photos"]] == [(two_, True), (one, False)] and r.json["values"]["duration"] == "4 วัน"
+    assert f"/attachments/{one}?" not in sheet()
+    # รูปของงานอื่น / ไฟล์ที่ไม่ใช่รูป / ไม่มี CSRF
+    assert client.post(f"/repairs/{b}/case-report.json", data={"photos": str(one)}, headers=head).status_code == 400
+    assert client.post(up, data={"files": (io.BytesIO(b"not an image"), "x.png")}, headers=head).status_code == 400
+    assert client.post(up, data={"files": media_file("3.png")}).status_code == 400
+    r = client.post(f"/repairs/{b}/case-report/photos", data={"files": media_file("b.png")}, headers=head)
+    with app.app_context():
+        rs.delete_attachment(b, r.json["photos"][0]["id"], two["user"])
+        assert db.session.get(Repair, b).case_report is None
 
 
 def test_screen_warranty_separate_and_shown_after_close(app, client, two):
@@ -276,10 +330,10 @@ def test_handover_and_case_columns_toggle_and_custom_headings(app, client, two):
     # ใบสรุปรายการซ่อม: ไม่มีตัวเลือกนี้ (ใช้คอลัมน์ของตัวเอง)
     page = client.get(base + "&doc_type=summary").get_data(as_text=True)
     assert 'name="hcols"' not in page and 'name="extra"' not in page
-    # รายงานการซ่อม: เลือกหัวข้อ + แถวที่เพิ่มเอง
-    page = client.get(base + "&doc_type=case&crows_set=1&crows=device&crows=damage&extra=ความเห็นลูกค้า").get_data(as_text=True)
-    sheet = page[page.index('data-doc="case"'):]
-    assert "Customer Name" not in sheet and "รายละเอียดมือถือ" in sheet and "<th>ความเห็นลูกค้า</th>" in sheet
+    # รายละเอียดรายเครื่องท้ายใบสรุป: เลือกหัวข้อที่แสดงได้
+    page = client.get(base + "&details=all&crows_set=1&crows=device&crows=damage").get_data(as_text=True)
+    sheet = page[page.index('<article class="doc-sheet"'):page.index("</article>")]
+    assert "Customer Name" not in sheet and "รายละเอียดมือถือ" in sheet and sheet.count('class="case-block"') == 3
 
 
 def test_lot_order_and_chip_in_every_export_menu(app, client, job):  # noqa: F811

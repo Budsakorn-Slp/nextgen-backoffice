@@ -277,7 +277,8 @@
   $(bulkRefresh);
   // หน้าต่างปิดงาน / เปลี่ยนสถานะ: เปิดทุกครั้งเริ่มใหม่ · Enter = ปุ่มยืนยันของหน้าต่างนั้น (ฟอร์มเดียวกันมีหลายปุ่ม)
   $(document).on("show.bs.modal", "[data-bulk-modal]", function () {
-    $(this).find("[data-bulk-first], input").val("").trigger("change");
+    $(this).find("[data-bulk-first], input:not([type=checkbox])").val("").trigger("change");
+    $(this).find("input[type=checkbox]").prop("checked", false);
   }).on("shown.bs.modal", "[data-bulk-modal]", function () {
     $(this).find("[data-bulk-first]").trigger("focus");
   }).on("change", "[data-bulk-need]", function () {

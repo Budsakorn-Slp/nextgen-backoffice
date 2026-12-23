@@ -717,8 +717,9 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .doc-layout { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1200px) {
   /* จอคอม: กรอบเงื่อนไขกินพื้นที่ที่เหลือทั้งหมด (ไม่เหลือช่องว่าง) ตัวอย่าง A4 ชิดขวา */
-  .doc-layout { grid-template-columns: minmax(320px, 1fr) auto; align-items: start; }
-  .doc-filter { position: sticky; top: 1rem; }
+  .doc-layout { grid-template-columns: minmax(320px, 1fr) minmax(0, auto); align-items: start; }
+  .doc-layout > .doc-tools { align-self: stretch; }  /* คอลัมน์ซ้ายสูงเท่าเอกสาร → ช่องพิมพ์ทีละเครื่องเลื่อนตามเอกสารได้ */
+  .doc-editor { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
 }
 .doc-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 1.5rem; }
 .doc-filter-actions { max-width: 360px; }
@@ -784,7 +785,7 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .link-days .btn { padding-inline: .25rem; white-space: nowrap; }
 
 @page { size: A4 portrait; margin: 10mm; }
-/* แผ่นเอกสาร (ใบสรุป / รับ-ส่งเครื่อง / รายงานการซ่อม): ขอบกระดาษ 0 → เบราว์เซอร์ไม่มีที่ใส่หัว/ท้ายกระดาษ
+/* แผ่นเอกสาร (ใบสรุป / รับ-ส่งเครื่อง): ขอบกระดาษ 0 → เบราว์เซอร์ไม่มีที่ใส่หัว/ท้ายกระดาษ
    (ชื่อหน้า วันที่ ลิงก์ เลขหน้า) · ระยะขอบใช้ padding ของแผ่นเอง เท่ากับตัวอย่างบนจอ */
 @page doc-sheet { size: A4 portrait; margin: 0; }
 @media print {
@@ -838,6 +839,7 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .bulk-col { width: 2.5rem; }
 .bulk-col .form-check-input { position: relative; z-index: 2; }
 .bulk-bar { position: sticky; top: .5rem; z-index: 5; }
+.fault-ticks { max-height: 14rem; overflow-y: auto; }
 .bulk-note { max-width: 18rem; }
 @media (max-width: 767.98px) { .table-stack .bulk-col { width: auto; } }
 
@@ -1294,15 +1296,20 @@ html.ld-reveal[data-ld="same"] .app-main :is(tbody, .kb-card, .wage-card, .doc-s
   .ho-shots:not(.has-shots), .ho-shot-remove { display: none !important; }
 }
 
-/* ---- รายงานการซ่อมรายเครื่อง (แผ่น A4 + กรอบในหน้างาน) */
+/* ---- รายละเอียดการซ่อมรายเครื่อง (ต่อท้ายใบสรุป + กรอบในหน้างาน) */
 .case-block { margin-top: 5mm; break-inside: avoid; }
 .case-head { font-size: 10pt; font-weight: 600; padding: 1.5mm 0; border-bottom: 1.5px solid #1f2333; }
 .case-table { width: 100%; border-collapse: collapse; font-size: 9pt; }
 .case-table th { width: 58mm; font-weight: 600; color: #444a5e; padding: 1.6mm 3mm 1.6mm 0; vertical-align: top; }
-.case-table th small { display: block; font-weight: 400; color: #8a8fa8; }
 .case-table td { padding: 1.6mm 0; vertical-align: top; }
+.case-shots td > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm; }
+.case-shots img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 1mm; background: #f4f5f9; }
+.shot-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: .4rem; }
+.shot-pick button { position: relative; padding: 0; border: 2px solid transparent; border-radius: .5rem; overflow: hidden; background: #f4f5f9; opacity: .55; }
+.shot-pick button[aria-pressed="true"] { border-color: var(--bs-primary); opacity: 1; }
+.shot-pick img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.shot-pick i { position: absolute; top: .15rem; right: .15rem; color: var(--bs-primary); background: #fff; border-radius: 50%; line-height: 1; }
 .case-table tr + tr th, .case-table tr + tr td { border-top: 1px solid #e4e6ee; }
-.case-photo-note { margin-top: 5mm; font-size: 9pt; color: #444a5e; }
 .ov-table2 .ov-symptom { min-width: 12rem; max-width: 20rem; white-space: normal; }
 .ov-table2 .bulk-col .form-check-input { position: relative; z-index: 2; }
 .ov-bulk { background: var(--bs-body-bg); padding: .5rem .75rem; border-radius: .75rem; box-shadow: 0 1px 4px rgba(30, 34, 60, .08); }
@@ -1342,6 +1349,7 @@ a.lot-chip:hover .lot-chip-lot { background: #ddd6fe; }
 
 /* แบ่งหน้า A4 (summary.js): ต้นฉบับซ่อน · หน้าต่อมีหัวย่อ + เลขหน้า · พิมพ์ = หน้าละแผ่น */
 .doc-sheet-src { display: none !important; }
+[data-live-head]:is(.is-waiting, .is-saving) .dropdown { opacity: .6; pointer-events: none; }  /* ตัวอย่างกำลังเปลี่ยน: ลิงก์ดาวน์โหลดยังไม่ตรง */
 .doc-a4-probe { position: absolute; visibility: hidden; height: 297mm; width: 1px; }
 .doc-sheet-page + .doc-sheet-page { margin-top: 8mm; }
 .doc-cont-head { display: flex; justify-content: space-between; gap: 4mm; padding-bottom: 2mm; margin-bottom: 1mm;
@@ -1355,4 +1363,3 @@ a.lot-chip:hover .lot-chip-lot { background: #ddd6fe; }
 .doc-sheet-page { position: relative; }
 /* หัวข้อที่ผู้ใช้เพิ่มเอง: ช่องว่างไว้เขียนมือ */
 .doc-table .ho-extra { min-width: 22mm; }
-.case-extra td { height: 9mm; }

@@ -1223,10 +1223,6 @@
   "en": "Open jobs",
   "zh": "未结工单"
  },
- "งานที่ยังไม่ระบุรายการซ่อม: กดเลขที่งานแล้วติ๊กรายการซ่อม ระบบจะใส่ค่าแรงให้เอง": {
-  "en": "Jobs with no repair item: open the job and tick the repair items, the wage is then filled in automatically",
-  "zh": "未指定维修项目的工单：打开工单并勾选维修项目，系统会自动填入工钱"
- },
  "งานที่ส่งให้ร้านอื่นซ่อม ไม่นับเป็นค่าแรงช่างของเรา": {
   "en": "Jobs repaired by another shop do not count toward our technicians' wages",
   "zh": "转送其他店维修的工单不计入本店技师工钱"
@@ -2495,14 +2491,6 @@
   "en": "Prices saved ({n} models changed)",
   "zh": "价格已保存（{n} 个型号有变更）"
  },
- "บันทึกรายงาน": {
-  "en": "Save report",
-  "zh": "保存报告"
- },
- "บันทึกรายงานการซ่อมแล้ว": {
-  "en": "Repair report saved",
-  "zh": "维修报告已保存"
- },
  "บันทึกรุ่นแล้ว": {
   "en": "Model saved",
   "zh": "型号已保存"
@@ -3627,10 +3615,6 @@
   "en": "Transfer device owner",
   "zh": "转移设备所属"
  },
- "รบกวนแนบรูปภาพประกอบความเสียหาย หรือจุดที่ตรวจพบความผิดปกติ (ถ้ามี) เพื่อใช้เป็นข้อมูลประกอบการพิจารณาด้วยครับ": {
-  "en": "Please attach photos of the damage or of any faults found (if any) to support the review.",
-  "zh": "如有，请附上损坏或异常部位的照片，以便审核参考。"
- },
  "รวม": {
   "en": "Total",
   "zh": "合计"
@@ -4094,14 +4078,6 @@
  "รายงาน": {
   "en": "Reports",
   "zh": "报表"
- },
- "รายงานการซ่อม": {
-  "en": "Repair Case Report",
-  "zh": "维修报告"
- },
- "รายงานการซ่อม (ใบสรุปรายละเอียดรายเครื่อง)": {
-  "en": "Repair report (per-device detail)",
-  "zh": "维修报告（逐台明细）"
  },
  "รายชื่อช่าง (คนปิดงาน)": {
   "en": "Technicians (closers)",
@@ -5883,10 +5859,6 @@
   "en": "e.g. MTP03TH/A",
   "zh": "例如 MTP03TH/A"
  },
- "เช่น ความเห็นลูกค้า / วันนัดรับ": {
-  "en": "e.g. customer comment / pickup date",
-  "zh": "例如 客户意见 / 取机日期"
- },
  "เช่น จอร้าวมุมขวาบน ขอบมีรอยบุบ": {
   "en": "e.g. cracked top-right screen, dented edge",
   "zh": "例如 屏幕右上角破裂、边框凹陷"
@@ -6599,10 +6571,6 @@
   "en": "Choose the \"Save as PDF\" printer, then save",
   "zh": "选择打印机“另存为 PDF”(Save as PDF)，然后保存"
  },
- "เลือกเงื่อนไขแล้วดูตัวอย่าง A4 — ตัวอย่างคือหน้าที่พิมพ์ออกมาจริง": {
-  "en": "Choose conditions and preview the A4 page — the preview is exactly what prints",
-  "zh": "选择条件后预览 A4 — 预览即实际打印页面"
- },
  "เลือกแล้ว": {
   "en": "Selected",
   "zh": "已选"
@@ -6707,10 +6675,6 @@
   "en": "Export documents",
   "zh": "导出文件"
  },
- "เอกสารรับ-ส่งเครื่อง = เพิ่มเป็นคอลัมน์ว่าง · รายงานการซ่อม = เพิ่มเป็นแถวว่างในแต่ละเครื่อง": {
-  "en": "Receiving/delivery notes: added as blank columns · Case report: added as blank rows per device",
-  "zh": "收发单：添加为空白列 · 维修报告：每台设备添加空白行"
- },
  "เอกสารรับเครื่อง": {
   "en": "Device receiving note",
   "zh": "收机单"
@@ -6746,10 +6710,6 @@
  "แก้ค่าแรงช่าง {n} ช่อง": {
   "en": "Changed {n} technician wages",
   "zh": "修改了 {n} 项技师工钱"
- },
- "แก้ค่าแรงแล้วมีผลกับงานที่ปิดหลังจากนี้ · งานที่ปิดไปแล้วคงยอดเดิม · ปิดแบบซ่อมไม่สำเร็จไม่มีค่าแรง": {
-  "en": "Changes apply to jobs closed from now on · Closed jobs keep their amount · No wage for unsuccessful repairs",
-  "zh": "修改仅对之后结单的工单生效 · 已结单的金额不变 · 维修失败不计工钱"
  },
  "แก้ราคา {name}: {text}": {
   "en": "Changed price {name}: {text}",
@@ -7694,5 +7654,193 @@
  "— เลือกแม่แบบ —": {
   "en": "— Choose a template —",
   "zh": "— 选择模板 —"
+ },
+ "เลือกเงื่อนไขแล้วดูตัวอย่าง A4 — ติ๊กหรือพิมพ์แล้วตัวอย่างเปลี่ยนทันที": {
+  "en": "Choose options and see the A4 preview — it updates as you tick or type",
+  "zh": "选择条件并查看 A4 预览 — 勾选或输入后预览立即更新"
+ },
+ "อัปเดตตัวอย่างไม่สำเร็จ — ตัวอย่างและไฟล์ดาวน์โหลดยังเป็นของเดิม ลองเลือกใหม่อีกครั้ง": {
+  "en": "Could not update the preview — the preview and downloads are still the previous version. Please try again",
+  "zh": "预览更新失败 — 预览和下载文件仍为之前的内容，请重试"
+ },
+ "เครื่องที่": {
+  "en": "Device",
+  "zh": "第"
+ },
+ "พิมพ์รายละเอียดทีละเครื่อง": {
+  "en": "Type details per device",
+  "zh": "逐台填写详情"
+ },
+ "เลือกเครื่อง แล้วพิมพ์ — ขึ้นท้ายเอกสารทันที และบันทึกเองเมื่อออกจากช่อง": {
+  "en": "Pick a device and type — it appears at the end of the document at once and saves when you leave the box",
+  "zh": "选择设备后输入 — 立即显示在单据末尾，离开输入框时自动保存"
+ },
+ "เครื่องก่อนหน้า": {
+  "en": "Previous device",
+  "zh": "上一台"
+ },
+ "เครื่องถัดไป": {
+  "en": "Next device",
+  "zh": "下一台"
+ },
+ "เลือกเครื่อง": {
+  "en": "Choose device",
+  "zh": "选择设备"
+ },
+ "— เลือกเครื่อง —": {
+  "en": "— Choose device —",
+  "zh": "— 选择设备 —"
+ },
+ "รายละเอียดรายเครื่อง (ต่อท้ายตาราง)": {
+  "en": "Details per device (after the table)",
+  "zh": "逐台详情（表格之后）"
+ },
+ "เลือกหัวข้อที่แสดง": {
+  "en": "Choose topics to show",
+  "zh": "选择显示的项目"
+ },
+ "เฉพาะเครื่องที่กรอกแล้ว": {
+  "en": "Only devices filled in",
+  "zh": "仅已填写的设备"
+ },
+ "ทุกเครื่อง": {
+  "en": "All devices",
+  "zh": "所有设备"
+ },
+ "ไม่แสดง": {
+  "en": "Hidden",
+  "zh": "不显示"
+ },
+ "เพิ่มเป็นคอลัมน์ว่างในตาราง": {
+  "en": "Added as empty columns in the table",
+  "zh": "在表格中添加为空白列"
+ },
+ "ล็อตนี้ยังไม่มีเครื่องที่ปิดงาน เอกสารจึงว่าง": {
+  "en": "No device in this lot is closed yet, so the document is empty",
+  "zh": "此批次尚无已结案设备，因此单据为空"
+ },
+ "แสดงทุกสถานะ": {
+  "en": "Show all statuses",
+  "zh": "显示所有状态"
+ },
+ "รายละเอียดการซ่อม (ต่อท้ายใบสรุปรายการซ่อม)": {
+  "en": "Repair details (end of the repair summary)",
+  "zh": "维修详情（维修汇总单末尾）"
+ },
+ "บันทึกรายละเอียด": {
+  "en": "Save details",
+  "zh": "保存详情"
+ },
+ "บันทึกรายละเอียดการซ่อมแล้ว": {
+  "en": "Repair details saved",
+  "zh": "维修详情已保存"
+ },
+ "{v1}: แก้รายละเอียดการซ่อม": {
+  "en": "{v1}: edited repair details",
+  "zh": "{v1}: 修改维修详情"
+ },
+ "เปิดข้อมูลเครื่องนี้ไม่สำเร็จ ลองเลือกใหม่อีกครั้ง": {
+  "en": "Could not open this device. Please choose it again",
+  "zh": "无法打开此设备，请重新选择"
+ },
+ "กำลังบันทึก…": {
+  "en": "Saving…",
+  "zh": "正在保存…"
+ },
+ "บันทึกไม่สำเร็จ — ข้อความยังอยู่ในช่อง กดในช่องแล้วออกอีกครั้งเพื่อลองใหม่": {
+  "en": "Not saved — your text is still in the box. Click in it and leave again to retry",
+  "zh": "保存失败 — 文字仍在输入框中，点击后再离开以重试"
+ },
+ "ตั้งค่าเอกสาร": {
+  "en": "Document settings",
+  "zh": "单据设置"
+ },
+ "ระบุรายการซ่อม": {
+  "en": "Set repair items",
+  "zh": "填写维修项目"
+ },
+ "ติ๊กสิ่งที่ซ่อมจริง — ทุกงานที่เลือกจะได้รายการเดียวกัน ราคามาจากใบราคาของบริษัท ค่าแรงมาจากอัตราของช่าง": {
+  "en": "Tick what was actually repaired — every selected job gets the same items. Prices come from the company price list, wages from the technician's rates",
+  "zh": "勾选实际维修项目 — 所选工单将使用相同项目。价格取自公司价目表，工钱取自技师费率"
+ },
+ "รายการซ่อม (ใส่ให้เฉพาะเครื่องที่ยังไม่ได้ระบุ)": {
+  "en": "Repair items (added only to devices without any)",
+  "zh": "维修项目（仅添加到尚未填写的设备）"
+ },
+ "เครื่องที่ไม่มีรายการซ่อม จะไม่มีราคาและค่าแรงช่าง": {
+  "en": "Devices without repair items have no price and no technician wage",
+  "zh": "没有维修项目的设备将没有价格和技师工钱"
+ },
+ "งาน {n} งานยังไม่ระบุรายการซ่อม จึงไม่มีราคาและค่าแรง": {
+  "en": "{n} jobs have no repair items, so they have no price or wage",
+  "zh": "{n} 个工单未填写维修项目，因此没有价格和工钱"
+ },
+ "กดชื่อช่างเพื่อดูว่างานไหน และระบุรายการซ่อม": {
+  "en": "click a technician to see which jobs and set the repair items",
+  "zh": "点击技师查看具体工单并填写维修项目"
+ },
+ "ปรับงานที่ปิดแล้วในเดือนนี้ด้วย": {
+  "en": "Also update jobs already closed this month",
+  "zh": "同时更新本月已结案的工单"
+ },
+ "งานที่ปิดในเดือนก่อน ๆ คงยอดเดิมเสมอ · ไม่ติ๊กช่องปรับงานเดือนนี้ = มีผลเฉพาะงานที่ปิดหลังจากนี้ · ปิดแบบซ่อมไม่สำเร็จไม่มีค่าแรง": {
+  "en": "Jobs closed in earlier months never change · Leave the box unticked to affect only jobs closed from now on · Failed repairs earn no wage",
+  "zh": "以前月份结案的工单金额不变 · 不勾选则仅影响今后结案的工单 · 维修失败不计工钱"
+ },
+ "ระบุรายการซ่อมแล้ว {n} งาน": {
+  "en": "Repair items set for {n} jobs",
+  "zh": "已为 {n} 个工单填写维修项目"
+ },
+ "ระบุรายการซ่อมไม่ได้ {n} งาน: ": {
+  "en": "Could not set repair items for {n} jobs: ",
+  "zh": "{n} 个工单无法填写维修项目："
+ },
+ "มีรายการซ่อมอยู่แล้ว": {
+  "en": "Already has repair items",
+  "zh": "已有维修项目"
+ },
+ "กรุณาเลือกรายการซ่อม": {
+  "en": "Please choose repair items",
+  "zh": "请选择维修项目"
+ },
+ "ระบุรายการซ่อม {v1}": {
+  "en": "Set repair items {v1}",
+  "zh": "填写维修项目 {v1}"
+ },
+ "ปรับค่าแรงงานที่ปิดในเดือนนี้ {n} งาน": {
+  "en": "Updated wages of {n} jobs closed this month",
+  "zh": "已更新本月结案的 {n} 个工单工钱"
+ },
+ "ปรับค่าแรงงานที่ปิดในเดือนนี้ให้ตรงแล้ว {n} งาน": {
+  "en": "Updated wages of {n} jobs closed this month",
+  "zh": "已更新本月结案的 {n} 个工单工钱"
+ },
+ "แนบรูปเครื่องนี้": {
+  "en": "Add photos of this device",
+  "zh": "添加此设备的照片"
+ },
+ "กดที่รูปเพื่อเลือก / เอาออกจากเอกสาร · รูปที่แนบเก็บไว้ในงานของเครื่องนี้": {
+  "en": "Click a photo to show it in / remove it from the document · Uploaded photos are kept in this device's job",
+  "zh": "点击照片可加入或移出文件 · 上传的照片保存在该设备的工单中"
+ },
+ "แสดงรูปนี้ในเอกสาร": {
+  "en": "Show this photo in the document",
+  "zh": "在文件中显示此照片"
+ },
+ "บันทึกรูปไม่สำเร็จ ลองกดใหม่อีกครั้ง": {
+  "en": "Could not save the photo selection. Click it again",
+  "zh": "照片保存失败，请重新点击"
+ },
+ "กำลังอัปโหลดรูป {n}/{m}…": {
+  "en": "Uploading photo {n}/{m}…",
+  "zh": "正在上传照片 {n}/{m}…"
+ },
+ "แนบรูปไม่สำเร็จ": {
+  "en": "Could not add the photo",
+  "zh": "照片添加失败"
+ },
+ "แนบในเอกสารได้เฉพาะรูปภาพ": {
+  "en": "Only images can be added to the document",
+  "zh": "文件中只能添加图片"
  }
 }

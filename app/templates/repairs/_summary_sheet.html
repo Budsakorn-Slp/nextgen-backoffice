@@ -1,3 +1,4 @@
+{% from "repairs/_case_block.html" import case_block with context %}
 {# แผ่น A4 ใบสรุปรายการซ่อม — template เดียวใช้ทั้งหน้าตัวอย่าง และหน้าดาวน์โหลด / พิมพ์ PDF #}
     <article class="doc-sheet" aria-label="{{ _('ตัวอย่าง') }} {{ _(o.title) }}">
       <header class="doc-head">
@@ -67,6 +68,10 @@
         {% endif %}
       </section>
       {% endif %}
+
+      {# รายละเอียดการซ่อมทีละเครื่อง (พิมพ์จากช่องด้านซ้าย / หน้างาน) · ตัวยึดบอกตำแหน่งที่ช่องพิมพ์วางเครื่องใหม่ #}
+      {% for no, r, v in details %}{{ case_block(o, detail_rows_all, no, r.device.title, r.id, v, v.device) }}{% endfor %}
+      <div data-detail-anchor hidden></div>
 
       {# ภาพประกอบ: รูปของแต่ละเครื่อง (เลือกช่วงที่ถ่ายได้) ต่อท้ายตาราง ก่อนช่องลงชื่อ #}
       {% if photos %}

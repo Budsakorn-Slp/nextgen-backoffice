@@ -20,6 +20,8 @@
     <span class="me-auto small text-secondary"><i class="bi bi-pencil"></i> {{ _('พิมพ์ค่าแรงแต่ละช่อง แล้วกดบันทึกครั้งเดียว') }}</span>
     <span class="small fw-semibold text-warning-emphasis" data-price-count aria-live="polite"></span>
     <button class="btn btn-sm btn-outline-secondary" type="button" data-price-reset hidden>{{ _('ยกเลิกที่แก้') }}</button>
+    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="apply_month" name="apply_month" value="1" checked>
+      <label class="form-check-label small" for="apply_month">{{ _('ปรับงานที่ปิดแล้วในเดือนนี้ด้วย') }}</label></div>
     <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ _('บันทึกทั้งหมด') }}</button>
   </div>
   {% endif %}
@@ -48,7 +50,7 @@
       </tbody>
     </table>
   </div>
-  <div class="card-footer small text-secondary">{{ _('แก้ค่าแรงแล้วมีผลกับงานที่ปิดหลังจากนี้ · งานที่ปิดไปแล้วคงยอดเดิม · ปิดแบบซ่อมไม่สำเร็จไม่มีค่าแรง') }}</div>
+  <div class="card-footer small text-secondary">{{ _('งานที่ปิดในเดือนก่อน ๆ คงยอดเดิมเสมอ · ไม่ติ๊กช่องปรับงานเดือนนี้ = มีผลเฉพาะงานที่ปิดหลังจากนี้ · ปิดแบบซ่อมไม่สำเร็จไม่มีค่าแรง') }}</div>
 </form>
 {% endif %}
 {% endblock %}

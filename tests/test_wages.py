@@ -236,3 +236,59 @@ def test_income_by_day_and_range(app, client, shop):
     assert empty.status_code == 200 and "ยังไม่มีงานที่ปิดในช่วงนี้" in empty.get_data(as_text=True)
     for url in ("/wages?period=day&day=bad", "/wages?period=range&date_from=x&date_to=y", "/wages?period=weird"):
         assert client.get(url).status_code == 200, url
+
+
+def test_closed_job_without_items_gets_price_and_wage(app, client, shop):
+    """งานนำเข้าจากชีตที่ปิดไปโดยไม่มีรายการซ่อม → ระบุทีหลังได้จากหน้ารายได้ช่าง ราคาและค่าแรงขึ้นทันที"""
+    j1, j2, j3 = shop["jobs"]
+    with app.app_context():
+        for rid in (j1, j2, j3):
+            _items(rid, [], shop["user"])
+        r = db.session.get(Repair, j1)
+        model, customer = r.device.model_id, r.customer_id
+        master.save_prices(shop["screen"], {model: "3500"}, shop["user"], customer)
+        _close(j1, shop["ca"], shop["user"])
+        assert _rows(j1) == [(shop["ca"], None, None)]
+    login(client, "root")
+    url = f"/wages/{shop['ca']}"
+    page = client.get(url).get_data(as_text=True)
+    assert "ยังไม่ระบุรายการซ่อม" in page and f'value="{j1}" form="wage-fill"' in page and 'style="' not in page
+    r = post(client, "/repairs/bulk-items", {"repair_ids": str(j1), "fault_ids": str(shop["screen"]), "back": url}, token_page=url)
+    assert r.status_code == 302 and r.headers["Location"].endswith(url)
+    with app.app_context():
+        assert _rows(j1) == [(shop["ca"], shop["screen"], Decimal("1000.00"))]
+        a = _income(shop["ca"])
+        assert (a.amount, a.price, a.missing) == (1000, 3500, 0)
+        done, problems = rs.bulk_fill_items([j1], [shop["battery"]], shop["user"])  # มีรายการแล้ว = ไม่ทับ
+        assert not done and len(problems) == 1 and len(_rows(j1)) == 1
+        with pytest.raises(ValidationError):
+            rs.bulk_fill_items([j2], [], shop["user"])
+    # ปิดหลายงาน: เลือกรายการซ่อมในหน้าต่างปิดงานได้เลย
+    with app.app_context():
+        closed = _status("CLOSED_PASS")
+    post(client, "/repairs/bulk-close", {"repair_ids": [str(j2)], "status_id": closed, "closer_id": shop["cb"],
+                                         "fault_ids": [str(shop["screen"])]}, token_page="/repairs")
+    with app.app_context():
+        assert _rows(j2) == [(shop["cb"], shop["screen"], Decimal("800.00"))]
+        rs.bulk_close([j3], _status("CLOSED_FAIL"), None, shop["user"], True, shop["cb"], fault_ids=[shop["screen"]])
+        assert db.session.get(Repair, j3).is_closed and not db.session.get(Repair, j3).items  # ซ่อมไม่สำเร็จ = ไม่คิดเงิน
+
+
+def test_new_rate_can_update_jobs_closed_this_month(app, client, shop):
+    from datetime import timedelta
+
+    j1, j2, _ = shop["jobs"]
+    with app.app_context():
+        _close(j1, shop["ca"], shop["user"])
+        _close(j2, shop["ca"], shop["user"])
+        db.session.get(Repair, j2).closed_at -= timedelta(days=40)  # ปิดเดือนก่อน
+        db.session.commit()
+    login(client, "root")
+    cell = f"p_{shop['screen']}_{shop['ca']}"
+    assert 'name="apply_month" value="1" checked' in client.get("/wages/rates").get_data(as_text=True)
+    post(client, "/wages/rates", {cell: "1100"}, token_page="/wages/rates")  # ไม่ติ๊ก = งานเก่าคงเดิม
+    with app.app_context():
+        assert _rows(j1)[0][2] == 1000
+    post(client, "/wages/rates", {cell: "1300", "apply_month": "1"}, token_page="/wages/rates")
+    with app.app_context():
+        assert _rows(j1)[0][2] == 1300 and _rows(j2)[0][2] == 1000

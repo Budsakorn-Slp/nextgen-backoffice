@@ -317,6 +317,25 @@ def build(s: sm.Summary, company, status_text: str, today: date, logo: bytes | N
         sh.fit(note_row + 1, [(o.note, sum(widths[:max(1, words_span)]))])
         r = max(r, note_row + 2)
 
+    # ---- รายละเอียดการซ่อมรายเครื่อง (ชุดเดียวกับท้ายแผ่น A4)
+    lab = max(1, n // 3)
+    for no, repair, values in sm.details(s):
+        r += 1
+        sh.put(r, 0, f"เครื่องที่ {no} · {repair.device.title}", "bold", n)
+        r += 1
+        for key, label in sm.DETAIL_ROWS:
+            if key == "photos" or not o.shows_detail(key):  # รูปอยู่ใน PDF / PNG เท่านั้น
+                continue
+            value = values.get(key) or "-"
+            if n > lab:
+                sh.put(r, 0, label, "cell", lab)
+                sh.put(r, lab, value, "cell", n - lab)
+                sh.fit(r, [(label, sum(widths[:lab])), (value, sum(widths[lab:]))])
+            else:
+                sh.put(r, 0, f"{label}: {value}", "cell")
+                sh.fit(r, [(f"{label}: {value}", widths[0])])
+            r += 1
+
     # ---- ช่องลงชื่อ 3 ช่อง
     r += 3
     groups = [(0, 1), (1, 1), (2, 1)] if n < 3 else None

@@ -4,8 +4,8 @@
 {% block body_class %}doc-page{% endblock %}
 {% macro sel(value, current) %}{{ 'selected' if value|string == (current or '')|string }}{% endmacro %}
 {% block content %}
-<div class="doc-tools">
-{% call page_header(_('ใบสรุปรายการซ่อม'), _('เลือกเงื่อนไขแล้วดูตัวอย่าง A4 — ตัวอย่างคือหน้าที่พิมพ์ออกมาจริง')) %}
+<div class="doc-tools" data-live-head>
+{% call page_header(_('ใบสรุปรายการซ่อม'), _('เลือกเงื่อนไขแล้วดูตัวอย่าง A4 — ติ๊กหรือพิมพ์แล้วตัวอย่างเปลี่ยนทันที')) %}
   <div class="dropdown">
     <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" {{ 'disabled' if not s.rows }}>
       <i class="bi bi-download"></i> {{ _('ดาวน์โหลด') }}</button>
@@ -40,7 +40,12 @@
 <div class="doc-layout">
   {# ---------------- เงื่อนไข ---------------- #}
   <div class="doc-tools">
-    <form class="card doc-filter" method="get" data-autosubmit>
+    {# สลับฝั่งซ้าย: ตั้งค่าเอกสาร ↔ พิมพ์รายละเอียดทีละเครื่อง (อยู่ข้างเอกสารเสมอ เห็นผลขณะพิมพ์) #}
+    <div class="nav nav-pills gap-2 mb-2" data-left-tabs>
+      <button class="btn btn-sm btn-primary" type="button" data-left="form" aria-pressed="true"><i class="bi bi-sliders"></i> {{ _('ตั้งค่าเอกสาร') }}</button>
+      <button class="btn btn-sm btn-outline-primary" type="button" data-left="details" aria-pressed="false" {{ 'disabled' if o.details == 'none' or o.is_handover or not s.rows or not can('repairs', 'edit') }}><i class="bi bi-pencil-square"></i> {{ _('พิมพ์รายละเอียดทีละเครื่อง') }}</button>
+    </div>
+    <form class="card doc-filter" method="get" action="{{ url_for('repairs.summary_page') }}" data-live-preview autocomplete="off">
       <div class="card-body">
         <input type="hidden" name="cols_set" value="1">
         {% if request.args.get('job') %}<input type="hidden" name="job" value="{{ request.args.get('job')[:20] }}">
@@ -137,30 +142,35 @@
           <div class="form-check"><input class="form-check-input" type="checkbox" name="hcols" value="{{ key }}" id="hcol-{{ key }}" {{ 'checked' if key in o.handover_cols }}>
             <label class="form-check-label" for="hcol-{{ key }}">{{ _(label) }}</label></div>
           {% endfor %}
-          {% elif o.is_case %}
-          <input type="hidden" name="crows_set" value="1">
-          {% for key, label in case_rows_all %}
-          <div class="form-check"><input class="form-check-input" type="checkbox" name="crows" value="{{ key }}" id="crow-{{ key }}" {{ 'checked' if o.shows(key) }}>
-            <label class="form-check-label" for="crow-{{ key }}">{{ _(label) }}</label></div>
-          {% endfor %}
           {% else %}
           {% for key, label in columns.items() %}
           <div class="form-check"><input class="form-check-input" type="checkbox" name="cols" value="{{ key }}" id="col-{{ key }}" {{ 'checked' if key in o.columns }}>
             <label class="form-check-label" for="col-{{ key }}">{{ _(label) }}</label></div>
           {% endfor %}
+          <label class="form-label small fw-semibold mt-3 mb-1" for="details"><i class="bi bi-card-list"></i> {{ _('รายละเอียดรายเครื่อง (ต่อท้ายตาราง)') }}</label>
+          <select class="form-select mb-1" id="details" name="details">
+            {% for key, label in detail_modes.items() %}<option value="{{ key }}" {{ 'selected' if o.details == key }}>{{ _(label) }}</option>{% endfor %}
+          </select>
+          <input type="hidden" name="crows_set" value="1">
+          <details class="small"><summary>{{ _('เลือกหัวข้อที่แสดง') }}</summary>
+          {% for key, label in detail_rows_all %}
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="crows" value="{{ key }}" id="crow-{{ key }}" {{ 'checked' if o.shows_detail(key) }}>
+            <label class="form-check-label" for="crow-{{ key }}">{{ _(label) }}</label></div>
+          {% endfor %}
+          </details>
           {% endif %}
-          {% if o.is_handover or o.is_case %}{% for c in o.columns %}<input type="hidden" name="cols" value="{{ c }}">{% endfor %}{% endif %}
+          {% if o.is_handover %}{% for c in o.columns %}<input type="hidden" name="cols" value="{{ c }}">{% endfor %}{% endif %}
           {% if not o.is_handover and request.args.get('hcols_set') %}<input type="hidden" name="hcols_set" value="1">{% for c in o.handover_cols %}<input type="hidden" name="hcols" value="{{ c }}">{% endfor %}{% endif %}
-          {% if not o.is_case and request.args.get('crows_set') %}<input type="hidden" name="crows_set" value="1">{% for c in o.case_rows or [] %}<input type="hidden" name="crows" value="{{ c }}">{% endfor %}{% endif %}
+          {% if o.is_handover and request.args.get('crows_set') %}<input type="hidden" name="details" value="{{ o.details }}"><input type="hidden" name="crows_set" value="1">{% for c in o.detail_rows or [] %}<input type="hidden" name="crows" value="{{ c }}">{% endfor %}{% endif %}
         </div>
-        {% if o.is_handover or o.is_case %}
+        {% if o.is_handover %}
         <fieldset class="mb-3">
           <legend class="form-label small mb-1 fw-semibold"><i class="bi bi-plus-square"></i> {{ _('หัวข้อที่เพิ่มเอง (เว้นว่างไว้เขียนมือ)') }}</legend>
           {% for i in range(extra_max) %}
           <input class="form-control form-control-sm mb-1" name="extra" maxlength="{{ extra_len }}" value="{{ o.extras[i] if i < o.extras | length else '' }}"
-                 placeholder="{{ _('เช่น สภาพเครื่อง / รหัสกล่อง / หมายเหตุ') if o.is_handover else _('เช่น ความเห็นลูกค้า / วันนัดรับ') }}" aria-label="{{ _('หัวข้อที่เพิ่มเอง') }} {{ i + 1 }}">
+                 placeholder="{{ _('เช่น สภาพเครื่อง / รหัสกล่อง / หมายเหตุ') }}" aria-label="{{ _('หัวข้อที่เพิ่มเอง') }} {{ i + 1 }}">
           {% endfor %}
-          <div class="form-hint">{{ _('เอกสารรับ-ส่งเครื่อง = เพิ่มเป็นคอลัมน์ว่าง · รายงานการซ่อม = เพิ่มเป็นแถวว่างในแต่ละเครื่อง') }}</div>
+          <div class="form-hint">{{ _('เพิ่มเป็นคอลัมน์ว่างในตาราง') }}</div>
         </fieldset>
         {% elif o.extras %}{% for x in o.extras %}<input type="hidden" name="extra" value="{{ x }}">{% endfor %}{% endif %}
         <h2 class="job-h"><span class="step-no">4</span> {{ _('ภาษีมูลค่าเพิ่ม') }}</h2>
@@ -185,18 +195,25 @@
         </div>
       </div>
     </form>
+    {% include "repairs/_details_editor.html" %}
   </div>
 
   {# ---------------- ตัวอย่าง A4 ---------------- #}
   <div class="doc-preview">
+    <div class="alert alert-danger doc-tools small" role="alert" data-live-error hidden></div>
+    <div data-live-alerts>
     {% if s.truncated %}<div class="alert alert-warning doc-tools small">{{ _('งานเกิน {n} งาน แสดงเฉพาะ {n} งานแรก — กรุณาเลือกช่วงวันที่ให้แคบลง').replace('{n}', max_rows|string) }}</div>{% endif %}
     {% if o.batch_id %}<div class="alert {{ 'alert-success' if s.lot_total and s.lot_closed == s.lot_total else 'alert-secondary' }} doc-tools small"><i class="bi bi-tags"></i> {{ _('ล็อต') }} {{ o.lot_label }} — {{ _('ปิดงานแล้ว {done} จาก {total} เครื่อง').replace('{done}', s.lot_closed|string).replace('{total}', s.lot_total|string) }}</div>{% endif %}
+    {% if s.lot_total and not s.rows and o.closed_only %}<div class="alert alert-info doc-tools small d-flex flex-wrap align-items-center gap-2"><span class="me-auto">{{ _('ล็อตนี้ยังไม่มีเครื่องที่ปิดงาน เอกสารจึงว่าง') }}</span><button class="btn btn-sm btn-primary" type="button" data-live-status="all">{{ _('แสดงทุกสถานะ') }}</button></div>{% endif %}
     {% if s.unpriced %}<div class="alert alert-info doc-tools small"><i class="bi bi-info-circle"></i> {{ _('มี {n} งานที่ยังไม่มีราคา (แสดงเป็น -) ไม่ถูกนับในยอดรวม').replace('{n}', s.unpriced|string) }}</div>{% endif %}
+    </div>
     <div class="doc-preview-tag"><i class="bi bi-eye"></i> {{ _('ตัวอย่าง A4 — ไฟล์ PDF ที่ดาวน์โหลดจะออกมาแบบนี้') }}</div>
     <div class="doc-scroll" data-fit-sheet>
-    {% include "repairs/_handover_sheet.html" if o.is_handover else ("repairs/_case_sheet.html" if o.is_case else "repairs/_summary_sheet.html") %}
+    {% include "repairs/_handover_sheet.html" if o.is_handover else "repairs/_summary_sheet.html" %}
     </div>
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/summary.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/summary.js') }}"></script>
+<script src="{{ url_for('static', filename='js/summary_live.js') }}"></script>
+<script src="{{ url_for('static', filename='js/summary_details.js') }}"></script>{% endblock %}

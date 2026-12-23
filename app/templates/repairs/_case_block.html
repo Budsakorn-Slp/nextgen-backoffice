@@ -1,0 +1,15 @@
+{# รายละเอียดการซ่อมของเครื่องเดียว ต่อท้ายใบสรุปรายการซ่อม — ใช้ทั้งในแผ่น A4 และเป็นแม่แบบให้ช่องพิมพ์ (summary_details.js) #}
+{% macro case_block(o, rows, no='', title='', id='', v={}, device='') %}
+      <section class="case-block" data-detail="{{ id }}" {{ 'data-shots' if o.shows_detail('photos') }}>
+        <div class="case-head">{{ _('เครื่องที่') }} <span data-detail-no>{{ no }}</span> · <span data-detail-title>{{ title }}</span></div>
+        <table class="case-table"><tbody>
+          {% for key, label in rows if key != 'photos' and o.shows_detail(key) %}
+          <tr><th>{{ _(label) }}</th><td class="text-pre-line" data-detail-cell="{{ key }}">{{ (device if key == 'device' else v[key]) or '-' }}</td></tr>
+          {% endfor %}
+          {# รูปแถวละ 3 → เกินหน้า A4 ตัดไปหน้าใหม่ได้ทีละแถว (summary_details.js วาดแบบเดียวกัน) #}
+          {% for group in (v.photos or []) | batch(3) %}
+          <tr class="case-shots"><th>{{ _('ภาพประกอบ') if loop.first }}</th><td><div>{% for a in group %}<img src="{{ url_for('repairs.attachment', repair_id=id, attachment_id=a, thumb=1) }}" alt="{{ _('ภาพประกอบ') }}">{% endfor %}</div></td></tr>
+          {% endfor %}
+        </tbody></table>
+      </section>
+{% endmacro %}

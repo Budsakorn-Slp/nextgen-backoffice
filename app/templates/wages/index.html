@@ -27,6 +27,9 @@
 <div class="alert alert-warning">{{ _('มี {n} งานที่ปิดแล้วแต่ไม่ได้เลือกคนปิดงาน จึงไม่นับเป็นรายได้ของช่างคนไหน').replace('{n}', unassigned | string) }}</div>
 {% endif %}
 
+{% set missing = people | sum(attribute='missing') %}
+{% if missing %}<div class="alert alert-warning">{{ _('มี {n} รายการที่ยังไม่มีค่าแรง จึงยังไม่รวมในรายได้').replace('{n}', missing | string) }} — {{ _('กดชื่อช่างเพื่อดูว่างานไหน และระบุรายการซ่อม') }}</div>{% endif %}
+
 <div class="row g-3">
   {% for p in people %}
   <div class="col-md-6 col-xl-4">

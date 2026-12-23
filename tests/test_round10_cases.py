@@ -143,7 +143,7 @@ def test_r1007_case_report_text_is_escaped_and_limited(app, client, two):  # noq
     with app.app_context():
         code = db.session.get(Repair, jid).repair_code
         assert "script" in db.session.get(Repair, jid).case_report["damage"]
-    for url in (f"/repairs/{jid}", f"/repairs/summary/print?doc_type=case&job={code}&status=all"):
+    for url in (f"/repairs/{jid}", f"/repairs/summary/print?details=all&job={code}&status=all"):
         html = client.get(url).get_data(as_text=True)
         assert "&lt;script&gt;alert(1)" in html and "<script>alert(1)" not in html, url
     post(client, f"/repairs/{jid}/case-report", {"damage": "ก" * 2001}, token_page=f"/repairs/{jid}")

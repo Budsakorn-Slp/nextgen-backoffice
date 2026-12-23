@@ -1,7 +1,8 @@
 """รายได้ช่าง = ผลรวมค่าแรงของงานที่ช่างปิด
 
 - ตั้งค่าแรงเป็นบาท ต่อช่าง × รายการซ่อม (รายการเดียวกับใบราคา เพิ่มรายการที่ใบราคา = มีให้ตั้งที่นี่ทันที)
-- ปิดงาน → ล็อกค่าแรง ณ วันปิด แก้อัตราทีหลังงานเก่าไม่เปลี่ยน ยกเว้นงานที่ยังไม่มีค่าแรง จะเติมให้
+- ปิดงาน → ล็อกค่าแรง ณ วันปิด แก้อัตราทีหลังงานเก่าไม่เปลี่ยน ยกเว้นงานที่ยังไม่มีค่าแรง (เติมให้)
+  และงานที่ปิดในเดือนนี้ ถ้าติ๊ก "ปรับงานที่ปิดแล้วในเดือนนี้ด้วย" ตอนบันทึก (apply_to_month)
 - ปิดแบบ "ซ่อมไม่สำเร็จ" และงานที่ส่งต่อให้ร้านอื่นซ่อม ไม่มีค่าแรง · งานเคลมไม่เพิ่มและไม่หักค่าแรงรอบแรก
   · เปิดงานอีกครั้ง / ลบงาน → ไม่นับ
 """
@@ -119,6 +120,27 @@ def save_rates(raw: dict[tuple[int, int], str], actor_id: int | None) -> int:
             audit.log(AuditAction.UPDATE, "closer_wage", None, before=before, after=after, actor_id=actor_id,
                       only_changes=False, summary=f"แก้ค่าแรงช่าง {len(after)} ช่อง")
     return len(after)
+
+
+def apply_to_month(today: date, actor_id: int | None) -> int:
+    """ปรับค่าแรงของงานที่ปิดในเดือนนี้ให้ตรงกับอัตราปัจจุบัน → จำนวนงานที่เปลี่ยน (เดือนก่อน ๆ คงยอดเดิม)"""
+    rates, jobs, before, after = rate_table(), set(), {}, {}
+    with transaction():
+        rows = db.session.execute(select(RepairWage, Repair.repair_code).join(Repair, Repair.id == RepairWage.repair_id)
+                                  .where(*_closed_in(today.replace(day=1)), RepairWage.fault_type_id.is_not(None))
+                                  .with_for_update(of=RepairWage)).all()
+        for wage, code in rows:
+            new = rates.get((wage.fault_type_id, wage.closer_id))
+            if new is None or new == wage.amount:
+                continue
+            key = f"{code} · {wage.description}"
+            before[key], after[key] = _plain(wage.amount), _plain(new)
+            wage.amount = new
+            jobs.add(wage.repair_id)
+        if jobs:
+            audit.log(AuditAction.UPDATE, "repair_wage", None, before=before, after=after, actor_id=actor_id,
+                      only_changes=False, summary=f"ปรับค่าแรงงานที่ปิดในเดือนนี้ {len(jobs)} งาน")
+    return len(jobs)
 
 
 # ---------------------------------------------------------------- รายได้
