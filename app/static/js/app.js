@@ -552,4 +552,18 @@
     var allOn = $boxes.length === $boxes.filter(":checked").length;
     $boxes.prop("checked", !allOn);
   });
+
+  // แก้ค่าในแถวแล้วยังไม่บันทึก → ปุ่ม "บันทึก" ของแถวนั้นเป็นสีเข้ม (ช่องอยู่คนละ <td> ผูกด้วย form="…")
+  $(document).on("input change", "input, select", function () {
+    var form = this.form;
+    if (!form || !form.hasAttribute("data-save-dirty")) { return; }
+    var dirty = Array.prototype.some.call(form.elements, function (el) {
+      if (el.tagName === "SELECT") {
+        var start = Array.prototype.findIndex.call(el.options, function (o) { return o.defaultSelected; });
+        return el.selectedIndex !== Math.max(start, 0);
+      }
+      return el.tagName === "INPUT" && el.type !== "hidden" && el.value !== el.defaultValue;
+    });
+    $(form).find('[type="submit"]').toggleClass("btn-primary", dirty).toggleClass("btn-outline-primary", !dirty);
+  });
 })(jQuery);

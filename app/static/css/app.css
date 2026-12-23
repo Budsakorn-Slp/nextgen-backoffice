@@ -1026,8 +1026,18 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .move-claim-in { background: #fff3b8; color: #6b5000; }
 .stock-table th { white-space: nowrap; }
 .rounds-table { min-width: 36rem; }
-.return-rules { min-width: 19rem; flex-wrap: wrap; }
-.return-rules .input-group { width: 9.5rem; flex-shrink: 0; }
+/* หน้าบริษัท: ตั้งค่าการส่งคืน / ประกัน แถวละบรรทัด (มือถือ = การ์ด) */
+.company-return { width: 9.5rem; }
+.company-days { width: 7rem; flex-wrap: nowrap; }
+.company-actions { display: flex; gap: .375rem; justify-content: flex-end; white-space: nowrap; }
+.company-table > :not(caption) > * > * { padding-right: .5rem; }
+.company-table > thead > tr > th { white-space: nowrap; }
+@media (max-width: 767.98px) {
+  .company-table td { align-items: center; }
+  .company-table .company-actions { width: 100%; margin-top: .35rem; }
+  .company-table .company-actions > * { flex: 1; }
+  .company-table .company-actions .btn { width: 100%; }
+}
 
 /* ---------- Loading + ปุ่มย้อนกลับ ---------- */
 .page-loading { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(245, 246, 250, .72); animation: fade-in .15s ease-out; }

@@ -1991,6 +1991,10 @@
   "en": "Full lot only",
   "zh": "须整批归还"
  },
+ "ต้องครบล็อต = ทุกเครื่องในล็อตต้องเสร็จก่อนจึงส่งคืนได้": {
+  "en": "Full lot only = every device in the lot must be finished before returning",
+  "zh": "须整批 = 批次内所有设备完成后才能交还"
+ },
  "ต้องครบล็อต = ทุกเครื่องในล็อตต้องเสร็จก่อนจึงส่งคืนได้ · ประกันนับจากวันที่ส่งคืนบริษัท": {
   "en": "Full lot only = every device in the lot must be finished before returning · Warranty starts on the return date",
   "zh": "须整批归还 = 批次内所有设备完成后才能归还 · 保修从归还日起算"
@@ -2359,6 +2363,10 @@
   "en": "The company sees this note in the inspection report — do not enter prices or internal matters",
   "zh": "公司会在设备验收单中看到此备注 — 请勿填写价格或内部事项"
  },
+ "บริษัทในรายการนี้จะขึ้นให้เลือกตอนรับเครื่อง · ประกันเริ่มนับจากวันที่ส่งคืนบริษัท": {
+  "en": "Companies listed here can be chosen when receiving a device · Warranty starts on the day it is returned to the company",
+  "zh": "此处的公司可在收机时选择 · 保修从交还公司之日起计算"
+ },
  "บัญชี / การเงิน": {
   "en": "Accounting / finance",
   "zh": "会计 / 财务"
@@ -2579,6 +2587,14 @@
   "en": "Warranty: Screen = screen jobs (faults containing จอ / LCD / Screen), blank = same as other jobs · Other = all other repairs",
   "zh": "保修：屏幕 = 屏幕维修（故障含 จอ / LCD / Screen），留空 = 与其他维修相同 · 其他 = 其他所有维修"
  },
+ "ประกันงานจอ": {
+  "en": "Screen warranty",
+  "zh": "屏幕保修"
+ },
+ "ประกันงานจอ = อาการที่มีคำว่า จอ / LCD / Screen · เว้นว่างไว้ = ใช้จำนวนวันเท่างานอื่น": {
+  "en": "Screen warranty = symptoms containing จอ / LCD / Screen · Leave blank = same days as other repairs",
+  "zh": "屏幕保修 = 故障含有 จอ / LCD / Screen · 留空 = 与其他维修天数相同"
+ },
  "ประกันงานซ่อม": {
   "en": "Repair warranty",
   "zh": "维修保修"
@@ -2594,6 +2610,10 @@
  "ประกันงานหน้าจอ (ว่าง = เท่างานอื่น)": {
   "en": "Screen job warranty (blank = same as other jobs)",
   "zh": "屏幕维修保修（留空 = 与其他相同）"
+ },
+ "ประกันงานอื่น": {
+  "en": "Other repairs warranty",
+  "zh": "其他维修保修"
  },
  "ประกันถึง": {
   "en": "Warranty until",

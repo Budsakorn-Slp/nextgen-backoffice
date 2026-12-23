@@ -142,7 +142,10 @@ def test_screen_warranty_separate_and_shown_after_close(app, client, two):
     page = client.get(f"/repairs/{jid}").get_data(as_text=True)
     assert "ประกันงานซ่อม" in page and "งานหน้าจอ" in page and "(90 วัน)" in page
     companies = client.get("/companies").get_data(as_text=True)
-    assert 'name="screen_warranty_days"' in companies
+    # ช่องอยู่คนละคอลัมน์ ผูกกับฟอร์มของแถวด้วย form="…" → ต้องบันทึกได้ครบ
+    fid = f'rules-{two["a"]}'
+    assert f'<form id="{fid}"' in companies and companies.count(f'form="{fid}"') == 3
+    assert f'form="{fid}" type="number" name="screen_warranty_days"' in companies
 
 
 def test_wages_show_imei_and_export(app, client, two):

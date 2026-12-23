@@ -5,9 +5,7 @@
 {% call page_header(_('บริษัทที่ส่งซ่อม')) %}
   {% if can('repairs', 'create') %}<a class="btn btn-primary" href="{{ url_for('repairs.create') }}"><i class="bi bi-plus-lg"></i> {{ _('รับเครื่อง') }}</a>{% endif %}
 {% endcall %}
-<p class="text-secondary small">{{ _('รายชื่อนี้คือตัวเลือกในช่อง') }} "{{ _('บริษัท') }}" {{ _('ของหน้ารับเครื่อง (เก็บเป็นลูกค้าประเภทนิติบุคคล)') }}<br>
-{{ _('ต้องครบล็อต = ทุกเครื่องในล็อตต้องเสร็จก่อนจึงส่งคืนได้ · ประกันนับจากวันที่ส่งคืนบริษัท') }}<br>
-{{ _('ประกัน: จอ = งานหน้าจอ (อาการที่มีคำว่า จอ / LCD / Screen) ว่างไว้ = เท่างานอื่น · อื่น = งานซ่อมอื่นทั้งหมด') }}</p>
+<p class="text-secondary small">{{ _('บริษัทในรายการนี้จะขึ้นให้เลือกตอนรับเครื่อง · ประกันเริ่มนับจากวันที่ส่งคืนบริษัท') }}</p>
 <div class="row g-4">
   {% if can('customers', 'create') %}
   <div class="col-xxl-3 order-2">
@@ -36,43 +34,57 @@
           <option value="inactive" {{ 'selected' if filters.status == 'inactive' }}>{{ _('ปิดใช้งาน') }}</option>
         </select>
         <button class="btn btn-sm btn-outline-secondary" type="submit">{{ _('ค้นหา') }}</button></form></div>
-      <div class="table-responsive"><table class="table table-hover">
-        <thead><tr><th>{{ _('บริษัท') }}</th><th class="d-none d-md-table-cell">{{ _('เบอร์โทร') }}</th><th class="text-end">{{ _('งานค้าง') }}</th><th>{{ _('การส่งคืน / ประกัน') }}</th><th>{{ _('สถานะ') }}</th><th></th></tr></thead>
+      {% set can_edit = can('customers', 'edit') %}
+      <div class="table-responsive"><table class="table table-hover table-stack company-table">
+        <thead><tr>
+          <th>{{ _('บริษัท') }}</th>
+          <th class="text-end">{{ _('งานค้าง') }}</th>
+          <th>{{ _('การส่งคืน') }}</th>
+          <th>{{ _('ประกันงานจอ') }}</th>
+          <th>{{ _('ประกันงานอื่น') }}</th>
+          <th></th>
+        </tr></thead>
         <tbody>
         {% for c in pagination.items %}
+          {% set fid = 'rules-%d' % c.id %}
           <tr>
-            <td><a href="{{ url_for('customers.detail', customer_id=c.id) }}">{{ c.full_name }}</a><div class="small text-secondary text-nowrap">{{ c.customer_code }}</div></td>
-            <td class="d-none d-md-table-cell">{{ c.phone or '-' }}</td>
-            <td class="text-end">{{ open_counts.get(c.id, 0) }}</td>
-            <td>
-              {% if can('customers', 'edit') %}
-              <form class="d-flex gap-1 return-rules" method="post" action="{{ url_for('customers.return_rules', customer_id=c.id) }}">
+            <td><div><a class="fw-semibold" href="{{ url_for('customers.detail', customer_id=c.id) }}">{{ c.full_name }}</a>
+              {% if not c.is_active %}<span class="badge text-bg-secondary">{{ _('ปิดใช้งาน') }}</span>{% endif %}
+              <div class="small text-secondary">{{ c.customer_code }}{% if c.phone %} · <span class="text-nowrap">{{ c.phone }}</span>{% endif %}</div></div></td>
+            <td class="text-end" data-label="{{ _('งานค้าง') }}">{{ open_counts.get(c.id, 0) }}</td>
+            {% if can_edit %}
+            <td data-label="{{ _('การส่งคืน') }}"><select class="form-select form-select-sm company-return" form="{{ fid }}" name="full_lot" aria-label="{{ _('การส่งคืน') }} {{ c.full_name }}">
+                <option value="0">{{ _('ทยอยส่งคืนได้') }}</option>
+                <option value="1" {{ 'selected' if c.return_full_lot }}>{{ _('ต้องครบล็อต') }}</option>
+              </select></td>
+            <td data-label="{{ _('ประกันงานจอ') }}"><div class="input-group input-group-sm company-days">
+                <input class="form-control" form="{{ fid }}" type="number" name="screen_warranty_days" min="0" max="3650" value="{{ c.screen_warranty_days if c.screen_warranty_days is not none else '' }}" placeholder="{{ c.warranty_days }}" aria-label="{{ _('ประกันงานหน้าจอ (วัน)') }} {{ c.full_name }}">
+                <span class="input-group-text">{{ _('วัน') }}</span></div></td>
+            <td data-label="{{ _('ประกันงานอื่น') }}"><div class="input-group input-group-sm company-days">
+                <input class="form-control" form="{{ fid }}" type="number" name="warranty_days" min="0" max="3650" required value="{{ c.warranty_days }}" aria-label="{{ _('ประกัน (วัน)') }} {{ c.full_name }}">
+                <span class="input-group-text">{{ _('วัน') }}</span></div></td>
+            {% else %}
+            <td data-label="{{ _('การส่งคืน') }}">{{ _('ต้องครบล็อต') if c.return_full_lot else _('ทยอยส่งคืนได้') }}</td>
+            <td data-label="{{ _('ประกันงานจอ') }}">{{ c.screen_warranty_days if c.screen_warranty_days is not none else c.warranty_days }} {{ _('วัน') }}</td>
+            <td data-label="{{ _('ประกันงานอื่น') }}">{{ c.warranty_days }} {{ _('วัน') }}</td>
+            {% endif %}
+            <td><div class="company-actions">
+              {% if can_edit %}<form id="{{ fid }}" method="post" action="{{ url_for('customers.return_rules', customer_id=c.id) }}" data-save-dirty>
                 <input type="hidden" name="csrf_token" value="{{ form.csrf_token.current_token }}">
-                <select class="form-select form-select-sm" name="full_lot" aria-label="{{ _('การส่งคืน') }} {{ c.full_name }}">
-                  <option value="0">{{ _('ทยอยส่งคืนได้') }}</option>
-                  <option value="1" {{ 'selected' if c.return_full_lot }}>{{ _('ต้องครบล็อต') }}</option>
-                </select>
-                <div class="input-group input-group-sm flex-nowrap" title="{{ _('ประกันงานหน้าจอ (ว่าง = เท่างานอื่น)') }}"><span class="input-group-text"><i class="bi bi-phone"></i> {{ _('จอ') }}</span>
-                  <input class="form-control warranty-input" type="number" name="screen_warranty_days" min="0" max="3650" value="{{ c.screen_warranty_days if c.screen_warranty_days is not none else '' }}" placeholder="{{ c.warranty_days }}" aria-label="{{ _('ประกันงานหน้าจอ (วัน)') }} {{ c.full_name }}">
-                  <span class="input-group-text">{{ _('วัน') }}</span></div>
-                <div class="input-group input-group-sm flex-nowrap" title="{{ _('ประกันงานซ่อมอื่น') }}"><span class="input-group-text"><i class="bi bi-tools"></i> {{ _('อื่น') }}</span>
-                  <input class="form-control warranty-input" type="number" name="warranty_days" min="0" max="3650" required value="{{ c.warranty_days }}" aria-label="{{ _('ประกัน (วัน)') }} {{ c.full_name }}">
-                  <span class="input-group-text">{{ _('วัน') }}</span></div>
-                <button class="btn btn-sm btn-outline-primary" type="submit">{{ _('บันทึก') }}</button>
-              </form>
-              {% else %}{{ _('ต้องครบล็อต') if c.return_full_lot else _('ทยอยส่งคืนได้') }} · {% if c.screen_warranty_days is not none %}{{ _('จอ') }} {{ c.screen_warranty_days }} {{ _('วัน') }} · {{ _('อื่น') }} {% endif %}{{ c.warranty_days }} {{ _('วัน') }}{% endif %}
-            </td>
-            <td>{% if c.is_active %}<span class="badge text-bg-success">{{ _('ใช้งาน') }}</span>{% else %}<span class="badge text-bg-secondary">{{ _('ปิดใช้งาน') }}</span>{% endif %}</td>
-            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary" type="submit">{{ _('บันทึก') }}</button></form>{% endif %}
               {% if c.is_active and can('repairs', 'create') %}<a class="btn btn-sm btn-light" href="{{ url_for('repairs.create', customer_id=c.id) }}">{{ _('รับเครื่อง') }}</a>{% endif %}
-              {% if can('customers', 'edit') %}<a class="btn btn-sm btn-light" href="{{ url_for('customers.edit', customer_id=c.id) }}">{{ _('แก้ไข') }}</a>{% endif %}
-            </td>
+              {% if can_edit %}<a class="btn btn-sm btn-light" href="{{ url_for('customers.edit', customer_id=c.id) }}">{{ _('แก้ไข') }}</a>{% endif %}
+            </div></td>
           </tr>
         {% else %}
           <tr><td colspan="6" class="text-center text-secondary py-4">{{ _('ยังไม่มีบริษัท') }}</td></tr>
         {% endfor %}
         </tbody>
       </table></div>
+      <div class="card-body border-top small text-secondary py-2">
+        <div>{{ _('ต้องครบล็อต = ทุกเครื่องในล็อตต้องเสร็จก่อนจึงส่งคืนได้') }}</div>
+        <div>{{ _('ประกันงานจอ = อาการที่มีคำว่า จอ / LCD / Screen · เว้นว่างไว้ = ใช้จำนวนวันเท่างานอื่น') }}</div>
+      </div>
       <div class="card-footer">{{ pager(pagination) }}</div>
     </div>
   </div>
