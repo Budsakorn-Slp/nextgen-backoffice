@@ -143,6 +143,14 @@
   "en": "PDF up to 15 MB · the same document (same Service Number) can be received only once",
   "zh": "PDF 不超过 15 MB · 同一文件（服务合同号相同）只能接收一次"
  },
+ "PDF: เลือกเครื่องพิมพ์ \"บันทึกเป็น PDF\" (Save as PDF) แล้วกดบันทึก · PNG: ได้ไฟล์รูปภาพทันที": {
+  "en": "PDF: choose the \"Save as PDF\" printer and save · PNG: downloads an image right away",
+  "zh": "PDF：选择\"另存为 PDF\"打印机并保存 · PNG：立即下载图片"
+ },
+ "PNG (รูปภาพ)": {
+  "en": "PNG (image)",
+  "zh": "PNG（图片）"
+ },
  "PNG / JPG / WebP ไม่เกิน 5 MB · แนะนำพื้นหลังโปร่งใสหรือพื้นเข้ม รูปเก็บใน Cloudflare R2": {
   "en": "PNG / JPG / WebP up to 5 MB · a transparent or dark background works best · stored in Cloudflare R2",
   "zh": "PNG / JPG / WebP，不超过 5 MB · 建议透明或深色背景 · 存储于 Cloudflare R2"
@@ -190,6 +198,10 @@
  "{code}: ปิดงานอยู่แล้ว": {
   "en": "{code}: already closed",
   "zh": "{code}：已结单"
+ },
+ "{code}: อยู่สถานะนี้อยู่แล้ว": {
+  "en": "{code}: already in this status",
+  "zh": "{code}：已是该状态"
  },
  "{label}: ต้องเป็นตัวเลข": {
   "en": "{label}: must be a number",
@@ -618,6 +630,10 @@
  "กำลังรวบรวมรายการงาน…": {
   "en": "Collecting the jobs…",
   "zh": "正在汇总工单…"
+ },
+ "กำลังสร้างรูป PNG…": {
+  "en": "Creating PNG…",
+  "zh": "正在生成 PNG…"
  },
  "กำลังส่งรอบ {i} จาก {n} (ครั้งละ {c} งาน) — สำเร็จแล้ว {d} งาน": {
   "en": "Sending batch {i} of {n} ({c} jobs each) — {d} done",
@@ -1591,9 +1607,17 @@
   "en": "labels",
   "zh": "张"
  },
+ "ดาวน์โหลด": {
+  "en": "Download",
+  "zh": "下载"
+ },
  "ดาวน์โหลด PDF": {
   "en": "Download PDF",
   "zh": "下载 PDF"
+ },
+ "ดาวน์โหลด PNG แล้ว": {
+  "en": "PNG downloaded",
+  "zh": "PNG 已下载"
  },
  "ดาวน์โหลดเทมเพลต": {
   "en": "Download template",
@@ -4891,6 +4915,10 @@
   "en": "User {username} created — they must change the password at first sign-in",
   "zh": "已创建用户 {username}，用户首次登录时须修改密码"
  },
+ "สร้างรูป PNG ไม่สำเร็จ — ลองใช้ PDF แทน": {
+  "en": "Could not create the PNG — try PDF instead",
+  "zh": "无法生成 PNG — 请改用 PDF"
+ },
  "สร้างลิงก์": {
   "en": "Create link",
   "zh": "创建链接"
@@ -7594,6 +7622,10 @@
  "— เลือกบทบาท —": {
   "en": "— Choose role —",
   "zh": "— 选择角色 —"
+ },
+ "— เลือกสถานะใหม่ —": {
+  "en": "— Choose new status —",
+  "zh": "— 选择新状态 —"
  },
  "— เลือกแม่แบบ —": {
   "en": "— Choose a template —",

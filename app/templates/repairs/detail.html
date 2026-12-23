@@ -35,7 +35,7 @@
       <div class="job-eyebrow">{{ repair.repair_code }} · {{ _('รับเครื่อง ') }}{{ repair.received_at | thai_datetime }}
 </div>
       {% if repair.lot_tag %}<div class="job-lot">{{ lot_chip(repair, link=True) }}
-        <span class="small text-secondary">{{ _('นำเข้า') }} {{ repair.import_batch.created_at | thai_datetime }} · {{ repair.import_batch.batch_code }}
+        <span class="small text-secondary">{% if repair.import_batch.lot_ref %}{{ repair.import_batch.lot_ref }} · {% endif %}{{ _('นำเข้า') }} {{ repair.import_batch.created_at | thai_datetime }} · {{ repair.import_batch.batch_code }}
           {%- if repair.sheet_seq %} · {{ _('แถวลำดับที่ {n} ในชีต').replace('{n}', repair.sheet_seq|string) }}{% endif %}</span></div>{% endif %}
       <h1 class="job-title">
         {% if can('customers', 'view') %}<a href="{{ url_for('customers.detail', customer_id=repair.customer_id) }}">{{ repair.customer.full_name }}</a>{% else %}{{ repair.customer.full_name }}{% endif %}

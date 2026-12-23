@@ -1360,3 +1360,8 @@ a.lot-chip:hover .lot-chip-lot { background: #ddd6fe; }
 .sym-empty { color: var(--bs-secondary-color); font-weight: 700; }
 .job-h .step-no { display: inline-flex; align-items: center; justify-content: center; width: 1.35rem; height: 1.35rem; border-radius: 50%;
   background: var(--bs-primary); color: #fff; font-size: .75rem; font-weight: 700; margin-right: .25rem; vertical-align: .05em; }
+.lot-chip-date { background: #f5f3ff; color: #6d28d9; padding: .05rem .45rem; border-left: 1px solid #c4b5fd; font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-bs-theme="dark"] .lot-chip-date { background: #231b45; color: #c4b5fd; border-left-color: #5b4a9e; }
+/* ดาวน์โหลด PNG (summary.js วาดแผ่นลงรูป) */
+.doc-png { font-family: var(--bs-body-font-family); color: #1f2333; font-size: 1rem; line-height: 1.5; background: #fff; }
+.doc-png .doc-sheet { width: 210mm; min-height: 297mm; padding: 14mm 13mm; box-shadow: none; margin: 0; border-radius: 0; }  /* ทับกฎ @media print ที่ใช้ขอบกระดาษแทน */

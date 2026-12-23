@@ -12,16 +12,21 @@
 </head>
 <body class="doc-print">
   <div class="doc-print-bar">
-    <span class="me-auto"><i class="bi bi-info-circle"></i> {{ _('เลือกเครื่องพิมพ์ "บันทึกเป็น PDF" (Save as PDF) แล้วกดบันทึก') }}</span>
+    <span class="me-auto"><i class="bi bi-info-circle"></i> {{ _('PDF: เลือกเครื่องพิมพ์ "บันทึกเป็น PDF" (Save as PDF) แล้วกดบันทึก · PNG: ได้ไฟล์รูปภาพทันที') }}</span>
     {% if o.is_handover %}
     <label class="btn btn-outline-primary btn-sm mb-0"><i class="bi bi-camera"></i> {{ _('แนบรูปถ่าย') }}
       <input class="visually-hidden" type="file" accept="image/*" multiple data-handover-pick></label>
     {% endif %}
-    <button class="btn btn-primary btn-sm" type="button" data-print-now {{ 'data-no-auto' if o.is_handover }}>{{ _('ดาวน์โหลด PDF') }}</button>
+    {% set png = request.args.get('fmt') == 'png' %}
+    <span class="small text-secondary" data-png-status role="status" aria-live="polite"></span>
+    <button class="btn {{ 'btn-outline-primary' if png else 'btn-primary' }} btn-sm" type="button" data-print-now {{ 'data-no-auto' if o.is_handover or png }}><i class="bi bi-filetype-pdf"></i> PDF</button>
+    <button class="btn {{ 'btn-primary' if png else 'btn-outline-primary' }} btn-sm" type="button" data-png-now {{ 'data-auto' if png and not o.is_handover }}
+            data-png-name="{{ _(o.title) }} {{ o.doc_no }}"><i class="bi bi-filetype-png"></i> PNG</button>
   </div>
   <div class="doc-scroll" data-fit-sheet>
     {% include "repairs/_handover_sheet.html" if o.is_handover else ("repairs/_case_sheet.html" if o.is_case else "repairs/_summary_sheet.html") %}
   </div>
+<script src="{{ url_for('i18n_js', l=current_lang()) }}"></script>
 <script src="{{ url_for('static', filename='js/summary.js') }}"></script>
 </body>
 </html>

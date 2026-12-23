@@ -86,6 +86,8 @@ class SummaryOptions:
         statuses = statuses or {}
         today = local_today()
         raw = (args.get("status") or "").strip()
+        if not raw and args.get("doc_type") == "receive":
+            raw = SCOPE_ALL  # เอกสารรับเครื่อง: เครื่องเพิ่งรับเข้ามา ยังไม่ปิดงาน → ค่าเริ่มต้นทุกสถานะ (ไม่งั้นได้ 0 เครื่อง)
         status_id = _int(raw) if _int(raw) in statuses else None
         scope = str(status_id) if status_id else (SCOPE_ALL if raw == SCOPE_ALL else SCOPE_CLOSED)
         closed_scope = scope == SCOPE_CLOSED or bool(status_id and statuses[status_id].is_closed)

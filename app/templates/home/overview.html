@@ -133,7 +133,8 @@
     {{ form.hidden_tag() }}
     <input type="hidden" name="back" value="{{ request.full_path }}">
     <span class="fw-semibold small me-1"><i class="bi bi-check2-square"></i> {{ _('เลือกแล้ว') }} <span data-bulk-count>0</span> {{ _('งาน') }}</span>
-    <select class="form-select form-select-sm w-auto" name="to_status_id" aria-label="{{ _('เปลี่ยนสถานะเป็น') }}">
+    <select class="form-select form-select-sm w-auto" name="to_status_id" required aria-label="{{ _('เปลี่ยนสถานะเป็น') }}">
+      <option value="">{{ _('— เลือกสถานะใหม่ —') }}</option>
       {% for s in statuses %}<option value="{{ s.id }}">{{ _(s.name) }}</option>{% endfor %}
     </select>
     <input class="form-control form-control-sm bulk-note" name="note" maxlength="500" placeholder="{{ _('หมายเหตุ (ถ้ามี)') }}" aria-label="{{ _('หมายเหตุ') }}">

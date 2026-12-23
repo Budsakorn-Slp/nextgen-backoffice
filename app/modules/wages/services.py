@@ -12,6 +12,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select, update
+from sqlalchemy.orm import selectinload
 
 from app.core import audit
 from app.core.audit import AuditAction
@@ -259,7 +260,8 @@ def income(start: date, closer_id: int | None = None, end: date | None = None) -
     from app.modules.repairs.export import final_price
 
     stmt = (select(RepairWage, Repair).join(Repair, Repair.id == RepairWage.repair_id).where(*_closed_in(start, end))
-            .order_by(Repair.closed_at.desc(), Repair.id.desc(), RepairWage.id))
+            .order_by(Repair.closed_at.desc(), Repair.id.desc(), RepairWage.id)
+            .options(selectinload(Repair.import_batch)))
     if closer_id is None:
         people = {c.id: Person(c) for c in named_list("closer", active_only=True)}
     else:

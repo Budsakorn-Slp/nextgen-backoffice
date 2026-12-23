@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -137,15 +139,13 @@ class Repair(TimestampMixin, db.Model):
         return "" if own == src else own
 
     @property
-    def lot_tag(self) -> tuple[str, bool, int | None, ImportBatch] | None:
-        """ป้าย ล็อต · ลำดับ → (ชื่อล็อต, ต้องเติมคำว่า "ล็อต" หน้าชื่อไหม, ลำดับในชีต, ล็อต) — รับทีละเครื่อง = None"""
+    def lot_tag(self) -> tuple[str, str, int | None, ImportBatch] | None:
+        """ป้าย ล็อต · วันที่ · ลำดับ → (ชื่อล็อตแบบสั้น, วันที่ของล็อต, ลำดับในชีต, ล็อต) — รับทีละเครื่อง = None"""
         b = self.import_batch
         if b is None:
             return None
-        name = (b.lot_ref or "").strip()
-        if not name:
-            return b.batch_code or f"#{b.id}", False, self.sheet_seq, b
-        return name, not name.lower().startswith(("ล็อต", "lot")), self.sheet_seq, b
+        name, day = b.short_name
+        return name, day, self.sheet_seq, b
 
     @property
     def intake_channel(self) -> str:
@@ -190,6 +190,32 @@ class ImportBatch(db.Model):
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
     customer: Mapped[Customer | None] = relationship(lazy="joined")
+
+    @property
+    def short_name(self) -> tuple[str, str]:
+        """ชื่อล็อตแบบสั้นสำหรับป้าย → ("ล็อต 70", "26/11/69")
+        ตัดคำนำหน้าในหัวชีต เช่น "ส่งซ่อมYB ล็อต 70 26/11/69" · วันที่: จากชื่อ / หัวชีต ไม่มีก็ใช้วันที่รับของล็อต"""
+        ref = (self.lot_ref or "").strip()
+        text = f"{ref} {self.sheet_title or ''}"
+        m = _LOT_NO.search(ref) or _LOT_NO.search(self.sheet_title or "")
+        if m:
+            name = f"ล็อต {m.group(1)}"
+        elif ref.isdigit():
+            name = f"ล็อต {ref}"
+        else:
+            name = ref or self.batch_code or f"#{self.id}"
+        d = _LOT_DATE.search(text)
+        if d:
+            day = d.group(1)
+        elif self.default_date:
+            day = f"{self.default_date.day:02d}/{self.default_date.month:02d}/{(self.default_date.year + 543) % 100:02d}"
+        else:
+            day = ""
+        return name, day
+
+
+_LOT_NO = re.compile(r"(?:ล็อต|lot)\s*([0-9A-Za-z][0-9A-Za-z\-]*)", re.I)
+_LOT_DATE = re.compile(r"(?<![0-9/])(\d{1,2}/\d{1,2}/\d{2,4})(?![0-9/])")
 
 
 class RepairItem(db.Model):

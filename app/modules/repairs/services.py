@@ -578,7 +578,7 @@ def bulk_status(repair_ids: list[int], to_status_id: int, note: str | None, acto
                 can_approve: bool) -> tuple[list[str], list[str]]:
     """เปลี่ยนสถานะระหว่างซ่อม (ยังไม่ปิดงาน) หลายงานพร้อมกัน → (เลขงานที่เปลี่ยนแล้ว, ข้อความงานที่เปลี่ยนไม่ได้)
 
-    ปิดงานใช้ bulk_close (ต้องเลือกคนปิดงาน) · งานที่ปิดแล้ว / อยู่สถานะนี้อยู่แล้ว ข้าม
+    ปิดงานใช้ bulk_close (ต้องเลือกคนปิดงาน) · งานที่ปิดแล้ว / อยู่สถานะนี้อยู่แล้ว ข้าม (แจ้งในรายการที่เปลี่ยนไม่ได้)
     """
     target = db.session.get(RepairStatus, to_status_id or 0)
     if target is None or not target.is_active or target.is_closed or target.code in (stock.PARTNER, stock.CLAIM):
@@ -597,8 +597,8 @@ def bulk_status(repair_ids: list[int], to_status_id: int, note: str | None, acto
             problems.append(f"{repair.repair_code}: งานถูกลบแล้ว")
         elif repair.is_closed:
             problems.append(f"{repair.repair_code}: ปิดงานอยู่แล้ว")
-        elif repair.status_id == target.id:
-            continue
+        elif repair.status_id == target.id:  # บอกด้วย ไม่งั้นกดแล้วเงียบ ไม่รู้ว่าทำไมไม่เปลี่ยน
+            problems.append(f"{repair.repair_code}: อยู่สถานะนี้อยู่แล้ว")
         else:
             try:
                 change_status(rid, target.id, note, repair.version, actor_id, can_approve)

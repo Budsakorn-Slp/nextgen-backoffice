@@ -146,6 +146,7 @@
     {% if bulk_move %}
     <span class="vr d-none d-md-inline-block"></span>
     <select class="form-select form-select-sm w-auto" name="to_status_id" aria-label="{{ _('เปลี่ยนสถานะเป็น') }}">
+      <option value="">{{ _('— เลือกสถานะใหม่ —') }}</option>
       {% for s in movers %}<option value="{{ s.id }}">{{ _(s.name) }}</option>{% endfor %}
     </select>
     <button class="btn btn-sm btn-outline-primary" type="submit" disabled data-bulk-submit formnovalidate

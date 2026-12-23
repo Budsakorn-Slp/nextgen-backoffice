@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import page_header %}
+{% from "repairs/_status.html" import lot_chip %}
 {% from "wages/_works.html" import baht, works with context %}
 {% block title %}{{ p.closer.name }} · {{ _('รายได้ช่าง') }}{% endblock %}
 {% block content %}
@@ -39,7 +40,8 @@
         {% for j in p.jobs.values() %}
           <tr>
             <td><div>{% if can('repairs', 'view') %}<a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=j.repair.id) }}">{{ j.repair.repair_code }}</a>{% else %}{{ j.repair.repair_code }}{% endif %}
-              <div class="small text-secondary">{{ j.repair.closed_at | thai_date }}</div></div></td>
+              <div class="small text-secondary">{{ j.repair.closed_at | thai_date }}</div>
+              {% if j.repair.lot_tag %}<div class="mt-1">{{ lot_chip(j.repair) }}</div>{% endif %}</div></td>
             <td data-label="{{ _('รุ่น') }}"><div>{{ j.repair.device.model.name if j.repair.device.model else '-' }}<div class="small text-secondary">{{ j.repair.customer.full_name }}</div></div></td>
             <td data-label="SN / IMEI" class="small"><div><div><span class="text-secondary">SN</span> <span class="font-monospace">{{ j.repair.device.serial_number or '-' }}</span></div>
               <div><span class="text-secondary">IMEI</span> <span class="font-monospace">{{ j.repair.device.imei1 or '-' }}</span></div></div></td>

@@ -41,8 +41,8 @@ def _lot(r: Repair) -> str:
     b = r.import_batch
     if not b:
         return ""
-    name = b.lot_ref or b.batch_code or ""
-    return f"{name} ลำดับ {r.sheet_seq}" if r.sheet_seq else name
+    name, day = b.short_name
+    return " · ".join(x for x in (name, day, f"ลำดับ {r.sheet_seq}" if r.sheet_seq else "") if x)
 
 
 def values(r: Repair) -> dict[str, str]:

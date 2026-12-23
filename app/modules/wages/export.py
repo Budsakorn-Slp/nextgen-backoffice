@@ -92,13 +92,17 @@ def build(people: list[Person], period_text: str) -> bytes:
             r, d = j.repair, j.repair.device
             works = ", ".join(w.description + (f" ({w.amount:,.0f})" if w.amount is not None and len(j.rows) > 1 else "")
                               for w in j.rows)
+            b = r.import_batch
+            lot = " ".join(x for x in b.short_name if x) if b else ""
             rows.append([p.closer.name, r.customer.full_name, format_thai_date(to_local(r.closed_at).date()),
-                         r.repair_code, d.title, d.serial_number or "", d.imei1 or "", works, float(j.amount)])
-    rows.append(["รวม", "", "", "", "", "", "", "", float(grand)])
+                         r.repair_code, lot, r.sheet_seq if b else None, d.title, d.serial_number or "", d.imei1 or "",
+                         works, float(j.amount)])
+    rows.append(["รวม", "", "", "", "", None, "", "", "", "", float(grand)])
     _sheet(wb.create_sheet("รายละเอียด"), "รายละเอียดค่าช่าง ทีละงาน", period_text,
-           ["ช่าง", "บริษัท", "วันที่ปิดงาน", "เลขที่งาน", "เครื่อง", "SN", "IMEI", "ประเภทงาน", "ค่าแรง (บาท)"], rows,
-           [20, 28, 14, 16, 30, 18, 18, 36, 14], money_cols=(9,), totals={len(rows) - 1})
-    for row in wb["รายละเอียด"].iter_rows(min_row=5, min_col=6, max_col=7):
+           ["ช่าง", "บริษัท", "วันที่ปิดงาน", "เลขที่งาน", "ล็อต", "ลำดับ", "เครื่อง", "SN", "IMEI", "ประเภทงาน",
+            "ค่าแรง (บาท)"], rows,
+           [20, 28, 14, 16, 22, 8, 30, 18, 18, 36, 14], money_cols=(11,), totals={len(rows) - 1})
+    for row in wb["รายละเอียด"].iter_rows(min_row=5, min_col=8, max_col=9):
         for cell in row:
             cell.number_format = "@"  # SN / IMEI เป็นข้อความ (ไม่ให้ Excel ปัดเป็นเลขยกกำลัง)
 

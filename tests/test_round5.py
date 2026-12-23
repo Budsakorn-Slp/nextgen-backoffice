@@ -55,6 +55,12 @@ def test_bulk_change_status(app, client, two):
     with app.app_context():
         assert db.session.get(Repair, j1).status_id == target and db.session.get(Repair, j2).status_id == target
         assert db.session.get(Repair, j3).status_id != target
+    client.get("/repairs")  # ล้าง flash
+    # เลือกสถานะเดิมซ้ำ → ต้องบอก ไม่เงียบ
+    post(client, "/repairs/bulk-status", {"repair_ids": [str(j1)], "to_status_id": target}, token_page="/repairs")
+    assert "อยู่สถานะนี้อยู่แล้ว" in client.get("/repairs").get_data(as_text=True)
+    post(client, "/repairs/bulk-status", {"repair_ids": [str(j1)], "to_status_id": ""}, token_page="/repairs")
+    assert "กรุณาเลือกสถานะที่จะเปลี่ยน" in client.get("/repairs").get_data(as_text=True)
     # สถานะปิดงาน / สถานะที่ระบบตั้งเอง เลือกไม่ได้ (ต้องใช้ปุ่มปิดงาน)
     with app.app_context():
         closed = _closed_status().id
@@ -143,11 +149,18 @@ def test_wages_show_imei_and_export(app, client, two):
     jid = two["jobs"][0]
     cid = make_closer(app, "ช่างเอ")
     with app.app_context():
+        from app.modules.repairs.models import ImportBatch
+        b = ImportBatch(batch_code="IMP691222-0099", source="PASTE", lot_ref="ล็อต 12", created_by_id=two["user"])
+        db.session.add(b)
+        db.session.flush()
         r = db.session.get(Repair, jid)
+        r.import_batch_id, r.sheet_seq = b.id, 5
+        db.session.commit()
         rs.change_status(jid, _closed_status().id, None, r.version, two["user"], True, cid)
         imei = r.device.imei1
     login(client, "root")
     page = client.get(f"/wages/{cid}").get_data(as_text=True)
+    assert 'class="lot-chip"' in page and "ล็อต 12" in page and ">ลำดับ 5<" in page
     assert imei in page and "SN / IMEI" in page and f"/wages/{cid}/export.xlsx" in page
     assert "/wages/export.xlsx" in client.get("/wages").get_data(as_text=True)
     for url in ("/wages/export.xlsx", f"/wages/{cid}/export.xlsx"):
@@ -157,6 +170,14 @@ def test_wages_show_imei_and_export(app, client, two):
         assert wb.sheetnames == ["สรุปรายคน", "สรุปรายบริษัท", "รายละเอียด"]
         detail = [[c.value for c in row] for row in wb["รายละเอียด"].iter_rows(min_row=5)]
         assert any(imei in row for row in detail) and any("Alpha Co" in row for row in detail)
+        assert ["ล็อต", "ลำดับ"] == [c.value for c in wb["รายละเอียด"][4]][4:6]
+        assert any(row[4] == "ล็อต 12" and row[5] == 5 for row in detail)
+    with app.app_context():
+        b = db.session.get(Repair, jid).import_batch
+        b.lot_ref, b.sheet_title = "ส่งซ่อมYB ล็อต 70 26/11/69", None
+        assert b.short_name == ("ล็อต 70", "26/11/69")
+        b.lot_ref = "ล็อตA-3"
+        assert b.short_name == ("ล็อต A-3", "")
         companies = [row[0] for row in wb["สรุปรายบริษัท"].iter_rows(min_row=5, values_only=True)]
         assert "Alpha Co" in companies and "รวม Alpha Co" in companies
 
@@ -201,7 +222,8 @@ def test_lot_and_sheet_sequence_shown_and_searchable(app, client, job):  # noqa:
         assert set(rows) == {1, 7} and rows[7].sheet_row["sn"] == "SNLOT00002"
         code7, id7 = rows[7].repair_code, rows[7].id
     listing = client.get(f"/repairs?batch_id={batch.id}").get_data(as_text=True)
-    assert 'class="lot-chip"' in listing and ">ลำดับ 7<" in listing and "ล็อต 70" in listing and 'style="' not in listing
+    assert 'class="lot-chip"' in listing and ">ลำดับ 7<" in listing and "ล็อต 70</span>" in listing
+    assert '<span class="lot-chip-date">26/11/69</span>' in listing and 'style="' not in listing
     assert listing.index(">ลำดับ 1<") < listing.index(">ลำดับ 7<")  # ดูทีละล็อต = เรียงตามลำดับในชีต
     found = client.get("/repairs?q=70/7&state=all").get_data(as_text=True)
     assert code7 in found and found.count('class="lot-chip"') == 1
@@ -224,3 +246,13 @@ def test_bulk_json_chunks(app, client, two):
     r = client.post("/repairs/bulk-status", headers=hdr,
                     data={"csrf_token": token, "repair_ids": [str(i) for i in range(1, 102)], "to_status_id": target})
     assert r.status_code == 400 and "100" in r.get_json()["error"]
+
+
+def test_download_menu_pdf_png_and_receive_counts_open_jobs(app, client, two):
+    login(client, "root")
+    page = client.get("/repairs/summary?doc_type=receive&cols_set=1&date_from=2000-01-01").get_data(as_text=True)
+    assert "fmt=png" in page and "PNG (รูปภาพ)" in page and "PDF (A4)" in page
+    assert "ไม่มีงานตามเงื่อนไขนี้" not in page  # เอกสารรับเครื่อง: งานยังไม่ปิด ก็ต้องขึ้น (ค่าเริ่มต้นทุกสถานะ)
+    printed = client.get("/repairs/summary/print?fmt=png&doc_type=summary&status=all&date_from=2000-01-01").get_data(as_text=True)
+    assert "data-png-now" in printed and "data-auto" in printed and "/i18n.js" in printed and 'style="' not in printed
+    assert "data-auto" not in client.get("/repairs/summary/print?status=all").get_data(as_text=True)

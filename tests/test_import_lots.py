@@ -83,7 +83,7 @@ def test_lt_02_import_keeps_lot_and_list_summary_filter_by_it(app, client, job):
     with app.app_context():
         rid = db.session.execute(select(Repair.id).where(Repair.repair_code == codes[0])).scalar_one()
     detail = client.get(f"/repairs/{rid}").get_data(as_text=True)
-    assert f"/repairs?batch_id={batch_id}" in detail and "ล็อต YB ล็อต 70" in detail
+    assert f"/repairs?batch_id={batch_id}" in detail and "ล็อต 70</span>" in detail and "YB ล็อต 70 ·" in detail
     assert "YB ล็อต 70" in client.get("/repairs/intake-history").get_data(as_text=True)
 
     # ใบสรุป A4: เลือกล็อต = ทุกเครื่องในล็อต ไม่สนช่วงวันที่ ใช้บริษัทของล็อต
