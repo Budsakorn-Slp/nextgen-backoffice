@@ -21,6 +21,7 @@ from sqlalchemy import update
 
 from app.core.exceptions import ServiceError
 from app.core.normalize import imei_problem, normalize_imei, normalize_serial
+from app.core import xlsx
 from app.core.timeutil import format_thai_date, utcnow
 from app.extensions import db
 from app.modules.devices.services import DeviceData
@@ -432,6 +433,11 @@ def parse_date(text: str) -> date | None:
     return date(y, mo, d)
 
 
+def _seq(text: str, row: int) -> int:
+    """เลขลำดับในชีต — ไม่มี / ไม่ใช่ตัวเลข (เช่น ①) / ใหญ่เกินช่องเก็บ (INT) → ใช้ลำดับแถว"""
+    return int(text) if text.isdecimal() and int(text[:11]) <= 2_147_483_647 and len(text) < 12 else row
+
+
 def _received_at(day: date | None) -> datetime | None:
     """วันที่ในชีต → เวลารับ (UTC); วันนี้/ว่าง = เวลาตอนบันทึก, วันก่อนหน้า = 09:00 ของวันนั้น"""
     if day is None or day >= local_today():
@@ -481,7 +487,7 @@ def parse(text: str, default_date: date | None = None, customer_id: int | None =
         if not any(raw.get(k) for k in ("model", "symptom", "sn", "imei", "imei2")):
             skipped.append(next(v for v in raw.values() if v))  # แถวสรุป เช่น "รวมราคา"
             continue
-        r = Row(line=int(raw["no"]) if raw.get("no", "").isdigit() else i, raw=raw)
+        r = Row(line=_seq(raw.get("no", ""), i), raw=raw)
         rows.append(r)
 
         # รุ่น
@@ -734,6 +740,14 @@ def template_rows(mode: str = REPAIR) -> list[list[str]]:
                 ["2", "15 Pro Max", "512GB", "Natural Titanium", "", "", "แบตบวม", "ORI", "ส่งไป YB", "", "", "", ""]]
     return [[ex for _, _, ex in COLUMNS],
             ["2", "15 Pro Max", "512GB", "Natural Titanium", "", "", "ค้างโลโก้", "ORI", "ส่งไป YB", ""]]
+
+
+def template_xlsx(mode: str = REPAIR) -> bytes:
+    """เทมเพลต Excel: ทุกช่องเป็นข้อความรวมแถวว่างครบ MAX_ROWS → พิมพ์ / วาง IMEI แล้วไม่กลายเป็น 3.5E+14"""
+    cols, filled = columns_for(mode), template_rows(mode)
+    widths = {"no": 7, "model": 20, "color": 20, "sn": 18, "imei": 20, "symptom": 26, "note": 26, "old_date": 20, "old_symptom": 22}
+    return xlsx.table([TEMPLATE_LOT, [label for _, label, _ in cols], *filled], [widths.get(k, 13) for k, _, _ in cols],
+                      "นำเข้า", head=2, blank_rows=MAX_ROWS - len(filled))
 
 
 def template_csv(mode: str = REPAIR) -> bytes:

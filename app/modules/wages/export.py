@@ -9,6 +9,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
@@ -34,8 +35,11 @@ def _sheet(ws, title: str, period: str, headers: list[str], rows: list[list], wi
         cell.font, cell.fill, cell.border = Font(bold=True), _HEAD, _LINE
         cell.alignment = Alignment(vertical="center", wrap_text=True)
     for i, values in enumerate(rows):
-        ws.append(values)
+        ws.append([ILLEGAL_CHARACTERS_RE.sub("", v) if isinstance(v, str) else v for v in values])
         r = ws.max_row
+        for cell in ws[r]:
+            if cell.data_type == "f":  # ชื่อที่ขึ้นต้นด้วย = ให้เป็นข้อความ ไม่ใช่สูตร
+                cell.data_type = "s"
         for c in money_cols:
             ws.cell(row=r, column=c).number_format = _MONEY
         if i in totals:

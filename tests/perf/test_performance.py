@@ -93,7 +93,7 @@ def seeded(app):
         from app.modules.repairs.models import Lot
         lot = db.session.execute(select(Lot.id).order_by(Lot.id)).scalar()
     RESULTS["seed_seconds"] = round(time.perf_counter() - started, 1)
-    yield {"user": uid, "company": companies[0], "repair": first, "open": still_open, "lot": lot}
+    yield {"user": uid, "company": companies[0], "repair": first, "open": still_open, "lot": lot, "closer": closer}
     report = os.getenv("PERF_REPORT")
     if report:
         with open(report, "w", encoding="utf-8") as fh:
@@ -137,7 +137,13 @@ def _pages(s) -> list[str]:
             "/stock/log", "/wages", "/repairs/summary", f"/repairs/intake-report?customer_id={s['company']}",
             "/repairs/intake-history", "/master-data/price-list", "/audit",
             "/api/customers/search?q=บริษัท", "/api/devices/search?q=SN00001", "/repairs/export.csv?state=all",
-            "/repairs/summary.csv", "/repairs/summary.xlsx", f"/repairs/{s['repair']}/export.pdf"]
+            "/repairs/summary.csv", "/repairs/summary.xlsx", f"/repairs/{s['repair']}/export.pdf",
+            # หน้าใหม่: ใบปะหน้ากล่อง เอกสารรับ-ส่ง / รายงานการซ่อม ค่าช่าง ค้นหาล็อต/ลำดับ
+            "/?view=board", "/?view=cards", "/repairs?q=70/3", "/repairs/box-labels",
+            f"/repairs/{s['repair']}/box-label", "/repairs/box-labels/batch?" + "&".join(f"ids={i}" for i in range(1, 301)),
+            "/repairs/export.xlsx?state=all", "/repairs/import/template.xlsx",
+            "/repairs/summary/print", "/repairs/summary/print?doc_type=receive", "/repairs/summary/print?doc_type=case&status=all",
+            f"/wages/{s['closer']}", "/wages/export.xlsx", "/master-data", "/master-data/shop?edit=1"]
 
 
 def test_perf01_pages_within_budget(app, client, seeded):

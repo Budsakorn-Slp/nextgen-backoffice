@@ -96,7 +96,7 @@ def test_bulk_delete_everything_matching_filter(app, client, two):  # noqa: F811
     assert gone == set(two["jobs"][:2])  # เฉพาะงานของบริษัท A ตามตัวกรอง
 
 
-def test_delete_hides_from_list_but_search_finds_it(app, client, two):  # noqa: F811
+def test_delete_hides_from_list_and_search(app, client, two):  # noqa: F811
     login(client, "root")
     jid = two["jobs"][0]
     with app.app_context():
@@ -109,10 +109,8 @@ def test_delete_hides_from_list_but_search_finds_it(app, client, two):  # noqa: 
     assert "ลบงาน" in client.get("/repairs").get_data(as_text=True)  # ข้อความแจ้งผล (แสดงครั้งเดียว)
     for url in ("/repairs", "/repairs?state=all", f"/repairs?customer_id={two['a']}"):
         assert code not in client.get(url).get_data(as_text=True), url
-    found = client.get(f"/repairs?q={code}").get_data(as_text=True)
-    assert code in found and "ลบแล้ว" in found and f'data-delete-url="/repairs/{jid}/delete"' not in found
-    found = client.get(f"/repairs?q={IMEIS[0]}").get_data(as_text=True)
-    assert code in found  # ค้นด้วย IMEI ก็เจอ
+    for q in (code, IMEIS[0]):  # ลบ = ไม่ใช้งานแล้ว ค้นด้วยเลขงาน / IMEI ก็ไม่เจอ
+        assert f'href="/repairs/{jid}"' not in client.get(f"/repairs?q={q}&state=all").get_data(as_text=True), q
     detail = client.get(f"/repairs/{jid}").get_data(as_text=True)
     assert "งานนี้ถูกลบแล้ว (ไม่ใช้งาน)" in detail and f"/repairs/{jid}/edit" not in detail
 

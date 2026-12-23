@@ -79,7 +79,7 @@ class Repair(TimestampMixin, db.Model):
     is_updated: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow, onupdate=utcnow)
     created_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     updated_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
-    # ลบแบบซ่อน (soft delete): is_active=false = ลบแล้ว ไม่แสดงในรายการ (ค้นหาเจอ) กู้คืนไม่ได้
+    # ลบแบบซ่อน (soft delete): is_active=false = ลบแล้ว ไม่แสดงในรายการและผลค้นหา กู้คืนไม่ได้
     # รับเครื่องเดิมใหม่ = เปิดงานใหม่ ไม่นับว่าซ้ำ · deleted_* เก็บว่าใครลบ เมื่อไร
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="1")
     deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime, index=True)

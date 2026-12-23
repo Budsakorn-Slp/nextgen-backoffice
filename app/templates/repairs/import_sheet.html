@@ -72,7 +72,7 @@
     {% if claiming %}<li><b>{{ _('วันที่ซ่อมครั้งก่อน') }}</b> {{ _('วว/ดด/ปป พ.ศ. เช่น 02/09/69 · เว้นว่างได้') }}</li>
     {% else %}<li><b>PDF</b> {{ _('ใช้ได้เฉพาะแบบฟอร์มส่งมอบอุปกรณ์ ทีละ 1 เครื่อง — ระบบเปิดหน้าตรวจทานให้แก้ก่อนบันทึก') }}</li>{% endif %}
   </ul>
-  <a class="btn btn-sm btn-light" href="{{ url_for('repairs.import_template', mode=mode_arg) }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลตเคลม') if claiming else _('ดาวน์โหลดเทมเพลต') }}</a>
+  <a class="btn btn-sm btn-light" href="{{ url_for('repairs.import_template', fmt='xlsx', mode=mode_arg) }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลตเคลม') if claiming else _('ดาวน์โหลดเทมเพลต') }}</a>
   </div></div>
 </section>
 
@@ -161,7 +161,7 @@
         <h2 class="import-head-title">{{ _('อัปโหลดไฟล์') }}</h2>
         <div class="text-secondary">{{ _('ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์') }}</div>
       </div>
-      <a class="btn btn-light btn-sm" href="{{ url_for('repairs.import_template', mode=mode_arg) }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลตเคลม') if claiming else _('ดาวน์โหลดเทมเพลต') }}</a>
+      <a class="btn btn-light btn-sm" href="{{ url_for('repairs.import_template', fmt='xlsx', mode=mode_arg) }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลตเคลม') if claiming else _('ดาวน์โหลดเทมเพลต') }}</a>
     </div>
 
     {# ปุ่มไฟล์เดียว: ตาราง (CSV / Excel) → ตัวอย่างในหน้านี้ · PDF แบบฟอร์มส่งมอบ → หน้าตรวจทานทีละเครื่อง #}
@@ -252,7 +252,7 @@
         <div>{{ _('นำเข้าซ้ำได้ถ้าเป็นการส่งกลับมาซ่อมรอบใหม่ — ตรวจก่อนว่าไม่ได้กดนำเข้าซ้ำ') }}</div>
         <ul class="mb-0">{% for b in lot.previous %}
           <li><a href="{{ url_for('repairs.index', batch_id=b.id) }}" target="_blank" rel="noopener">{{ b.batch_code }}</a>
-            · {{ b.lot_ref or '-' }} · {{ b.created_at | thai_datetime }} · {{ b.created_count }} {{ _('เครื่อง') }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %}</li>
+            · {{ b.lot_ref or '-' }} · {{ b.created_at | thai_datetime }} · {{ b.live }} {{ _('เครื่อง') }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %}</li>
         {% endfor %}</ul>
       </div>
       {% endif %}
@@ -382,7 +382,7 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ปิด') }}</button>
-      <a class="btn btn-primary" href="{{ url_for('repairs.import_template', mode=mode_arg) }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลตเคลม') if claiming else _('ดาวน์โหลดเทมเพลต') }}</a>
+      <a class="btn btn-primary" href="{{ url_for('repairs.import_template', fmt='xlsx', mode=mode_arg) }}"><i class="bi bi-download"></i> {{ _('ดาวน์โหลดเทมเพลตเคลม') if claiming else _('ดาวน์โหลดเทมเพลต') }}</a>
     </div>
   </div></div>
 </div>

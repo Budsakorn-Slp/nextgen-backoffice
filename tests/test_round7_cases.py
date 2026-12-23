@@ -274,8 +274,8 @@ def test_del_14_import_result_page_pages_and_hides_deleted(app, client, two):  #
     assert f'href="/repairs/{ids[0]}#symptoms"' not in _text(client, "/repairs/import?done=1")
 
 
-def test_del_15_search_by_original_document_ref_after_delete(app, client, two):  # noqa: F811
-    """ลบงานที่มาจาก PDF แล้ว ยังค้นด้วยเลขเอกสารเจอ"""
+def test_del_15_deleted_job_not_found_by_original_document_ref(app, client, two):  # noqa: F811
+    """ลบงานที่มาจาก PDF แล้ว ค้นด้วยเลขเอกสารไม่เจอ"""
     with app.app_context():
         device_id = db.session.get(Repair, two["jobs"][0]).device_id
         rs.delete_repair(two["jobs"][0], two["user"])
@@ -284,7 +284,7 @@ def test_del_15_search_by_original_document_ref_after_delete(app, client, two): 
         rs.delete_repair(rid, two["user"])
     login(client, "root")
     page = _text(client, "/repairs?q=SR-R7-0001&state=all")
-    assert f'href="/repairs/{rid}"' in page and "ลบแล้ว" in page
+    assert f'href="/repairs/{rid}"' not in page
 
 
 # ================================================================ TEC — ช่างที่รับงานต่อ
@@ -783,8 +783,8 @@ def test_usr_06_deleted_user_still_named_in_history(app, client, two, make_user)
 # ================================================================ TRN — คำแปลของข้อความใหม่
 @pytest.mark.parametrize("lang", ["en", "zh"])
 @pytest.mark.parametrize("message", [
-    "ลบงาน R6912-0001 แล้ว (ยังค้นหาเจอ แต่กู้คืนไม่ได้)",
-    "ลบงานแล้ว 3 งาน (ยังค้นหาเจอ แต่กู้คืนไม่ได้)",
+    "ลบงาน R6912-0001 แล้ว (กู้คืนไม่ได้)",
+    "ลบงานแล้ว 3 งาน (กู้คืนไม่ได้)",
     "ลบไม่ได้ 1 งาน: R6912-0001: งานนี้ถูกลบไปแล้ว",
     "ยังไม่ได้เลือกงาน",
     'วันที่ในแถวบนสุด "07-12-79" เป็นวันในอนาคต — ยังไม่ได้ใช้ ให้เลือกในช่อง "วันที่รับ (ถ้าในชีตว่าง)" ด้านบน '

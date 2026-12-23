@@ -17,7 +17,8 @@ from tests.test_round4 import two  # noqa: F401 — fixture ข้อมูล�
 
 MENU = ["/", "/repairs", "/repairs/new", "/repairs/import", "/repairs/intake-report", "/repairs/summary", "/stock",
         "/wages", "/customers", "/companies", "/devices", "/master-data", "/master-data/price-list", "/users",
-        "/roles", "/audit", "/settings"]
+        "/roles", "/audit", "/settings", "/repairs/box-labels", "/master-data?edit=1", "/master-data/shop?edit=1",
+        "/master-data/statuses?edit=1", "/?view=board", "/?view=cards"]
 
 
 def _login(page, username="root", password=PASSWORD):
@@ -208,3 +209,90 @@ def test_e2e10_new_user_must_change_password_first(page, make_user):
     page.locator("form button[type=submit]").last.click()
     page.wait_for_load_state("networkidle")
     assert "/account/password" not in page.url
+
+
+# ---------------------------------------------------------------- E2E-11 ใบปะหน้ากล่อง: แก้ข้อความ → ตัวอย่างเปลี่ยน → พิมพ์
+def test_e2e11_box_label_edit_and_print(page, two):
+    _login(page)
+    page.goto(f"/repairs/{two['jobs'][0]}/box-label")
+    page.fill("[data-lbl-input=device]", "เครื่องทดสอบ <b>E2E</b>")
+    assert "เครื่องทดสอบ <b>E2E</b>" in page.inner_text(".lbl")  # ตัวอย่างเปลี่ยนทันที และไม่กลายเป็น HTML
+    page.context.add_init_script("window.print = () => { window.__printed = true }")
+    with page.context.expect_page() as popup:
+        page.locator("[data-lbl-form] button[type=submit]").click()
+    pop = popup.value
+    pop.wait_for_load_state("networkidle")
+    for _ in range(50):  # wait_for_function ใช้ eval ซึ่ง CSP ของระบบห้ามไว้
+        if pop.evaluate("window.__printed === true"):
+            break
+        pop.wait_for_timeout(100)
+    assert pop.evaluate("window.__printed === true")
+    assert "เครื่องทดสอบ <b>E2E</b>" in pop.inner_text("body") and pop.locator("svg path").count() >= 1
+    assert not page.errors, (page.errors, page.missing)
+
+
+# ---------------------------------------------------------------- E2E-12 ติ๊กหลายงาน → เปลี่ยนสถานะ
+def test_e2e12_bulk_change_status(app, page, two):
+    _login(page)
+    page.goto("/repairs")
+    with app.app_context():
+        before = {i: db.session.get(Repair, i).status_id for i in two["jobs"]}
+    for i in two["jobs"][:2]:
+        page.locator(f"input.bulk-check[value='{i}']").check()
+    assert page.locator("[data-bulk-count]").first.inner_text() == "2"
+    page.locator("[data-bs-target='#bulk-status-modal']").click()  # กดปุ่มก่อน แล้วค่อยเลือกในหน้าต่าง
+    options = page.locator("select[name=to_status_id] option").evaluate_all("o => o.map(x => x.value).filter(Boolean)")
+    target = next(v for v in options if int(v) != before[two["jobs"][0]])
+    page.select_option("select[name=to_status_id]", target)
+    page.locator("button[formaction*='bulk-status']").click()
+    for _ in range(50):
+        page.wait_for_timeout(200)
+        with app.app_context():
+            now = {i: db.session.get(Repair, i).status_id for i in two["jobs"]}
+        if now[two["jobs"][1]] == int(target):
+            break
+    assert [now[i] for i in two["jobs"]] == [int(target), int(target), before[two["jobs"][2]]]
+    page.wait_for_load_state("networkidle")
+    assert not page.errors, (page.errors, page.missing)
+
+
+# ---------------------------------------------------------------- E2E-13 เอกสารทุกแบบเปิดพิมพ์ได้ ไม่มี error
+def test_e2e13_every_document_type_prints(app, page, two):
+    with app.app_context():
+        code = db.session.get(Repair, two["jobs"][0]).repair_code
+    _login(page)
+    page.context.add_init_script("window.print = () => {}")
+    for kind in ("summary", "receive", "deliver", "case", "custom"):
+        resp = page.goto(f"/repairs/summary/print?doc_type={kind}&job={code}&status=all")
+        page.wait_for_load_state("networkidle")
+        assert resp.status == 200 and "iPhone 15 Plus" in page.inner_text("body"), kind
+    assert not page.errors, (page.errors, page.missing)
+
+
+# ---------------------------------------------------------------- E2E-14 ไฟล์ประกอบหน้าเว็บที่โหลดช้า ต้องไม่ทับ session ใหม่
+def test_e2e14_slow_static_file_does_not_undo_the_session(app, page, super_admin, monkeypatch):
+    """ไฟล์ที่ขอไว้ก่อนเปิดหน้าแรก แต่ตอบกลับทีหลัง เคยส่งคุกกี้เก่ามาทับ → กดบันทึก / ออกจากระบบแล้วขึ้น "แบบฟอร์มหมดอายุ" """
+    import time
+
+    from flask import request
+    original = app.view_functions["static"]
+
+    def slow(**kw):
+        if request.args.get("slow"):
+            time.sleep(1.5)
+        return original(**kw)
+
+    monkeypatch.setitem(app.view_functions, "static", slow)
+    page.goto("/login")
+    status = page.evaluate("""async (password) => {
+        const token = html => new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name=csrf-token]').content;
+        const send = (url, data) => fetch(url, {method: 'POST', body: new URLSearchParams(data), redirect: 'manual'});
+        await send('/login', {username: 'root', password, csrf_token: token(document.documentElement.outerHTML)});
+        const late = fetch('/static/css/app.css?slow=1', {cache: 'no-store'});
+        await new Promise(r => setTimeout(r, 300));
+        const home = token(await (await fetch('/')).text());
+        await (await late).text();
+        const r = await fetch('/logout', {method: 'POST', body: new URLSearchParams({csrf_token: home})});
+        return r.status + ' ' + new URL(r.url).pathname;
+    }""", PASSWORD)
+    assert status == "200 /login", status

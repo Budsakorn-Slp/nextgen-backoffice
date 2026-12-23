@@ -336,3 +336,57 @@ def test_same_lot_again_gets_round_and_keeps_sheet_numbers(app, client, job):  #
     assert code2 in only and first not in only and "ล็อต 70 · รอบ 2" in only
     only1 = client.get("/repairs?q=70-1/1&state=all").get_data(as_text=True)
     assert first in only1 and code2 not in only1
+
+
+def test_lot_disappears_everywhere_when_all_its_jobs_are_deleted(app, client, job):  # noqa: F811
+    from tests.test_import_lots import SHEET, TITLE
+    from app.modules.repairs.models import ImportBatch
+
+    login(client, "root")
+    base = {"customer_id": job["co"], "default_date": "2026-11-26", "lot_ref": "LOTDEL 70", "sheet_text": SHEET, "lot_title_seen": TITLE}
+    assert post(client, "/repairs/import", {**base, "action": "import"}, token_page="/repairs/import").status_code == 302
+    menus = ("/repairs?state=all", "/repairs/summary", "/repairs/intake-report", "/repairs/box-labels")
+    with app.app_context():
+        bid = db.session.execute(select(ImportBatch.id)).scalar_one()
+        ids = list(db.session.execute(select(Repair.id).where(Repair.import_batch_id == bid)).scalars())
+        actor = db.session.get(Repair, ids[0]).received_by_id
+        rs.delete_repair(ids[0], actor)
+    left = f"{len(ids) - 1} เครื่อง"
+    for url in menus:  # ลบบางเครื่อง: ล็อตยังอยู่ จำนวน = ที่เหลือจริง
+        page = client.get(url).get_data(as_text=True)
+        option = page[page.index(f'<option value="{bid}"', page.index('name="batch_id"')):].split("</option>")[0]
+        assert "LOTDEL 70" in option and left in option, url
+    with app.app_context():
+        for i in ids[1:]:
+            rs.delete_repair(i, actor)
+    for url in menus + (f"/repairs/intake-report?batch_id={bid}", f"/repairs/summary?batch_id={bid}", "/repairs/intake-history"):
+        page = client.get(url).get_data(as_text=True)
+        assert f'<option value="{bid}"' not in page.split('name="batch_id"')[-1].split("</select>")[0], url
+    assert "LOTDEL 70" not in client.get("/repairs/intake-history").get_data(as_text=True)
+    # นำเข้าล็อตเดิมใหม่: ไม่เตือนว่าเคยนำเข้า และเป็นรอบ 1 ไม่ใช่รอบ 2
+    check = post(client, "/repairs/import", {**base, "action": "preview"}, token_page="/repairs/import").get_data(as_text=True)
+    assert "ล็อตนี้เคยนำเข้าแล้ว" not in check
+    assert post(client, "/repairs/import", {**base, "action": "import"}, token_page="/repairs/import").status_code == 302
+    with app.app_context():
+        assert db.session.execute(select(ImportBatch.lot_round).where(ImportBatch.id != bid)).scalar_one() == 1
+
+
+def test_bulk_actions_ask_in_a_window_first(app, client, two):  # noqa: F811
+    """แถบเลือกมีแค่ปุ่ม — ช่าง / สถานะ เลือกในหน้าต่างหลังกดปุ่ม แล้วค่อยยืนยัน"""
+    login(client, "root")
+    page = client.get("/repairs").get_data(as_text=True)
+    bar = page[page.index('id="bulk-close"'):].split("</form>")[0]
+    assert "<select" not in bar and "#bulk-close-modal" in bar and "#bulk-status-modal" in bar
+    window = page[page.index('id="bulk-close-modal"'):page.index('id="bulk-status-modal"')]
+    assert 'name="closer_id" form="bulk-close" required' in window and "ยืนยันปิดงาน" in window
+    home = client.get("/").get_data(as_text=True)
+    bar = home[home.index('id="ov-bulk"'):].split("</form>")[0]
+    assert "<select" not in bar and "#ov-status-modal" in bar and 'name="to_status_id" form="ov-bulk"' in home
+    with app.app_context():
+        target = db.session.execute(select(RepairStatus.id).where(RepairStatus.code == "WAIT_PARTS")).scalar() or db.session.execute(
+            select(RepairStatus.id).where(RepairStatus.is_closed.is_(False), RepairStatus.is_initial.is_(False),
+                                          RepairStatus.code.not_in(["PARTNER", "CLAIM"]))).scalars().first()
+    # ช่องหมายเหตุของหน้าต่างปิดงาน (note) ติดมาด้วยเสมอ → ต้องใช้ของหน้าต่างเปลี่ยนสถานะ (to_note)
+    post(client, "/repairs/bulk-status", {"repair_ids": [str(two["jobs"][0])], "to_status_id": target, "note": "", "to_note": "รออะไหล่จอ"},
+         token_page="/repairs")
+    assert "รออะไหล่จอ" in client.get(f"/repairs/{two['jobs'][0]}").get_data(as_text=True)

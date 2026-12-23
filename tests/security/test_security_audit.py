@@ -324,3 +324,47 @@ def test_sec23_oversized_request_is_refused(app, client, super_admin):
     resp = client.post("/repairs/api/ocr", data=b"x" * 10, headers={"Content-Length": str(limit + 1),
                                                                  "Content-Type": "application/octet-stream"})
     assert resp.status_code in (400, 413)
+
+
+# ---------------------------------------------------------------- SEC-24 พารามิเตอร์ขยะใน URL ต้องไม่ทำให้หน้าไหนพัง
+def test_sec24_junk_query_on_every_page_never_500(app, client, super_admin):
+    from urllib.parse import urlencode
+
+    _job_with(app, super_admin, "บริษัทขยะ")
+    login(client, "root")
+    ids = ("ids", "batch_id", "customer_id", "brand_id", "model_id", "device_id", "qc_id", "shop_id", "status_id", "page",
+           "per_page", "issuer", "f")
+    words = ("q", "tab", "view", "state", "sort", "mode", "period", "day", "month", "date", "date_from", "date_to", "doc_type",
+             "photos", "vat", "cols", "job", "back", "edit", "status")
+    names = ("endpoint", "kind", "fmt", "to", "filename", "code", "repair_id", "_external", "_scheme", "_anchor", "_method")
+    probes = [urlencode({k: "²" for k in ids + words}), urlencode({k: "9" * 30 for k in ids + words}),
+              urlencode({k: "%00'\"<x>\\" for k in words}), urlencode({k: "x" for k in names})]
+    bad = []
+    for endpoint, url in _rules(app, "GET"):
+        if endpoint in ("static", "auth.logout"):
+            continue
+        for q in probes:
+            if (code := client.get(f"{url}?{q}").status_code) >= 500:
+                bad.append((url, q[:40], code))
+    assert not bad, bad
+
+
+# ---------------------------------------------------------------- SEC-25 คุกกี้ session
+def test_sec25_only_pages_renew_the_session_cookie(app, client, super_admin):
+    """ไฟล์ประกอบหน้า / รูป / JSON ไม่ส่งคุกกี้ (กันคุกกี้เก่าทับใหม่) แต่เปิดหน้าเว็บต้องต่ออายุ session เหมือนเดิม"""
+    fresh = app.test_client()
+    assert "Set-Cookie" not in fresh.get("/static/css/app.css").headers
+    rid = _job_with(app, super_admin, "บริษัทคุกกี้")
+    login(client, "root")
+    post(client, f"/repairs/{rid}/attachments", {"files": media_file()}, token_page=f"/repairs/{rid}")
+    with app.app_context():
+        from app.modules.repairs.models import RepairAttachment
+        aid = db.session.execute(select(RepairAttachment.id)).scalar_one()
+    client.get("/")
+    for url in ("/static/css/app.css", "/i18n.js?l=th", "/api/customers/search?q=x", f"/repairs/{rid}/attachments/{aid}"):
+        r = client.get(url)
+        assert r.status_code == 200 and "Set-Cookie" not in r.headers, url
+    for url in ("/", "/repairs"):
+        cookie = client.get(url).headers["Set-Cookie"]
+        assert "bo_session=" in cookie and "Expires=" in cookie and "HttpOnly" in cookie, url
+    assert client.get("/repairs").status_code == 200

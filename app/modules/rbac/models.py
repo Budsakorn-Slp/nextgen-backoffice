@@ -21,7 +21,7 @@ class Role(TimestampMixin, db.Model):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     role_permissions: Mapped[list[RolePermission]] = relationship(
-        back_populates="role", cascade="all, delete-orphan", lazy="selectin"
+        back_populates="role", cascade="all, delete-orphan", lazy="select"  # สิทธิ์จริงอ่านครั้งเดียวต่อ request (core/rbac.py) — ไม่ต้องดึงทุกครั้งที่โหลดผู้ใช้
     )
 
     def __repr__(self) -> str:

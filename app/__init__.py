@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 
-from flask import Flask
+from flask import Flask, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import get_config
@@ -77,3 +77,21 @@ def _static_cache_busting(app: Flask) -> None:
             except OSError:
                 return
         values["v"] = cache[name]
+
+    @app.after_request
+    def _cache_static(resp):
+        """ไฟล์ static ไม่ต้องถามเซิร์ฟเวอร์ซ้ำทุกหน้า (หน้าถัดไปขึ้นเร็ว ฟอนต์ไม่กระพริบ)
+        — เฉพาะ URL ที่ ?v= ตรงกับไฟล์ตอนนี้ (ไฟล์เปลี่ยน = URL เปลี่ยน) และฟอนต์ ซึ่งไม่เคยแก้"""
+        if request.endpoint != "static" or resp.status_code not in (200, 304):
+            return resp
+        name = (request.view_args or {}).get("filename", "")
+        if name.endswith(".woff2"):
+            resp.headers["Cache-Control"] = "public, max-age=2592000"
+        elif request.args.get("v"):
+            try:
+                current = int(os.stat(os.path.join(app.static_folder, name)).st_mtime)
+            except OSError:
+                return resp
+            if request.args["v"] == str(current):
+                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return resp

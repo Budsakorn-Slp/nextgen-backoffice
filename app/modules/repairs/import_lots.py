@@ -92,6 +92,17 @@ def title_date(title: str, today: date) -> date | None:
     return None
 
 
+def _with_live(stmt) -> list[ImportBatch]:
+    """ล็อตที่ยังมีงานใช้งานอยู่ + จำนวนเครื่องตอนนี้ (b.live) — ลบงานหมดทั้งล็อต = ล็อตไม่แสดงที่ไหนอีก"""
+    live = (select(Repair.import_batch_id.label("batch_id"), func.count(Repair.id).label("n"))
+            .where(Repair.is_active.is_(True), Repair.import_batch_id.is_not(None)).group_by(Repair.import_batch_id).subquery())
+    rows = []
+    for batch, n in db.session.execute(stmt.add_columns(live.c.n).join(live, live.c.batch_id == ImportBatch.id)).unique():
+        batch.live = n
+        rows.append(batch)
+    return rows
+
+
 def previous(lot_ref: str, sheet_id: str | None, limit: int = 5) -> list[ImportBatch]:
     """ชุดนำเข้าก่อนหน้าที่ชื่อล็อตเดียวกัน หรือมาจากชีตเดียวกัน (ไว้เตือนก่อนนำเข้าซ้ำ)"""
     conds = []
@@ -101,9 +112,7 @@ def previous(lot_ref: str, sheet_id: str | None, limit: int = 5) -> list[ImportB
         conds.append(and_(ImportBatch.source == "GSHEET", ImportBatch.source_name == sheet_id))
     if not conds:
         return []
-    stmt = (select(ImportBatch).where(or_(*conds), ImportBatch.created_count > 0)
-            .order_by(ImportBatch.created_at.desc()).limit(limit))
-    return list(db.session.execute(stmt).unique().scalars())
+    return _with_live(select(ImportBatch).where(or_(*conds)).order_by(ImportBatch.created_at.desc()).limit(limit))
 
 
 def tag(batch_code: str, title: str, lot_ref: str) -> None:
@@ -116,11 +125,11 @@ def tag(batch_code: str, title: str, lot_ref: str) -> None:
     batch.sheet_title, batch.lot_ref = (title or None) and title[:255], clean_ref(lot_ref) or None
     batch.lot_key = lot_key_of(batch.lot_ref, batch.sheet_title)
     batch.lot_round = None
-    if batch.lot_key:  # ล็อตนี้ของบริษัทนี้เคยนำเข้ามาแล้วกี่รอบ → รอบถัดไป
-        before = db.session.execute(select(func.count()).select_from(ImportBatch).where(
-            ImportBatch.customer_id == batch.customer_id, ImportBatch.lot_key == batch.lot_key,
-            ImportBatch.id < batch.id, ImportBatch.created_count > 0)).scalar()
-        batch.lot_round = before + 1
+    if batch.lot_key:  # รอบล่าสุดของล็อตนี้ (บริษัทเดียวกัน ที่ยังมีงานอยู่) + 1 — รอบที่ลบงานหมดแล้วไม่นับ
+        last = db.session.execute(select(func.max(func.coalesce(ImportBatch.lot_round, 1))).where(
+            ImportBatch.customer_id == batch.customer_id, ImportBatch.lot_key == batch.lot_key, ImportBatch.id < batch.id,
+            select(Repair.id).where(Repair.import_batch_id == ImportBatch.id, Repair.is_active.is_(True)).exists())).scalar()
+        batch.lot_round = (last or 0) + 1
     db.session.commit()
 
 
@@ -134,16 +143,13 @@ def label(batch: ImportBatch) -> str:
 
 
 def choices(selected: int | None = None, customer_id: int | None = None) -> list[ImportBatch]:
-    """ล็อตล่าสุดที่มีงาน (ใหม่ → เก่า) สำหรับช่องเลือกล็อต — ล็อตที่เลือกอยู่แสดงเสมอแม้เก่ากว่า"""
-    stmt = select(ImportBatch).where(ImportBatch.created_count > 0)
+    """ล็อตล่าสุดที่ยังมีงาน (ใหม่ → เก่า) สำหรับช่องเลือกล็อต — ล็อตที่เลือกอยู่แสดงแม้เก่ากว่า (ถ้างานยังไม่ถูกลบหมด)"""
+    stmt = select(ImportBatch)
     if customer_id:
         stmt = stmt.where(ImportBatch.customer_id == customer_id)
-    rows = list(db.session.execute(stmt.order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc())
-                                   .limit(CHOICES)).unique().scalars())
+    rows = _with_live(stmt.order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc()).limit(CHOICES))
     if selected and all(b.id != selected for b in rows):
-        extra = get(selected)
-        if extra:
-            rows.append(extra)
+        rows += _with_live(select(ImportBatch).where(ImportBatch.id == selected))
     return rows
 
 

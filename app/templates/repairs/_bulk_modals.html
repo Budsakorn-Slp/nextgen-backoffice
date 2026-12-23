@@ -1,0 +1,53 @@
+{# แถบเลือกหลายงาน: กดปุ่มก่อน → หน้าต่างให้เลือก → กดยืนยัน (ช่องผูกกับฟอร์มของแถบด้วย form="...")
+   ปิดงาน = ผล + ช่างที่ปิดงาน · เปลี่ยนสถานะ = สถานะใหม่ (หมายเหตุใช้ชื่อ to_note แยกจากช่องของปิดงาน) #}
+{% macro _shell(id, icon, title) %}
+<div class="modal fade" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}-title" aria-hidden="true" data-bulk-modal>
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header">
+      <h2 class="modal-title fs-5" id="{{ id }}-title"><i class="bi {{ icon }}"></i> {{ title }} <span class="fw-normal text-secondary">(<span data-bulk-count>0</span> {{ _('งาน') }})</span></h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('ปิด') }}"></button>
+    </div>
+    {{ caller() }}
+  </div></div>
+</div>
+{% endmacro %}
+
+{% macro close_modal(id, form_id, statuses, people) %}
+{% call _shell(id, 'bi-check2-circle text-success', _('ปิดงานที่เลือก')) %}
+<div class="modal-body">
+  <label class="form-label" for="{{ id }}-status">{{ _('ผลการปิดงาน') }}</label>
+  <select class="form-select mb-3" id="{{ id }}-status" name="status_id" form="{{ form_id }}" required>
+    {% for s in statuses %}<option value="{{ s.id }}">{{ _(s.name) }}</option>{% endfor %}
+  </select>
+  <label class="form-label" for="{{ id }}-closer">{{ _('ช่างที่ปิดงาน') }} <span class="text-danger">*</span></label>
+  <select class="form-select mb-3" id="{{ id }}-closer" name="closer_id" form="{{ form_id }}" required data-bulk-first>
+    <option value="">— {{ _('เลือกชื่อคนปิดงาน') }} —</option>
+    {% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+  </select>
+  <label class="form-label" for="{{ id }}-note">{{ _('หมายเหตุ (ถ้ามี)') }}</label>
+  <input class="form-control" id="{{ id }}-note" name="note" form="{{ form_id }}" maxlength="500">
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ยกเลิก') }}</button>
+  <button type="submit" class="btn btn-success" form="{{ form_id }}"><i class="bi bi-check2-circle"></i> {{ _('ยืนยันปิดงาน') }}</button>
+</div>
+{% endcall %}
+{% endmacro %}
+
+{% macro status_modal(id, form_id, statuses, url) %}
+{% call _shell(id, 'bi-arrow-left-right text-primary', _('เปลี่ยนสถานะ')) %}
+<div class="modal-body">
+  <label class="form-label" for="{{ id }}-status">{{ _('เปลี่ยนสถานะเป็น') }} <span class="text-danger">*</span></label>
+  <select class="form-select mb-3" id="{{ id }}-status" name="to_status_id" form="{{ form_id }}" data-bulk-first data-bulk-need>
+    <option value="">{{ _('— เลือกสถานะใหม่ —') }}</option>
+    {% for s in statuses %}<option value="{{ s.id }}">{{ _(s.name) }}</option>{% endfor %}
+  </select>
+  <label class="form-label" for="{{ id }}-note">{{ _('หมายเหตุ (ถ้ามี)') }}</label>
+  <input class="form-control" id="{{ id }}-note" name="to_note" form="{{ form_id }}" maxlength="500">
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ยกเลิก') }}</button>
+  <button type="submit" class="btn btn-primary" form="{{ form_id }}" formaction="{{ url }}" formnovalidate disabled><i class="bi bi-arrow-left-right"></i> {{ _('ยืนยันเปลี่ยนสถานะ') }}</button>
+</div>
+{% endcall %}
+{% endmacro %}

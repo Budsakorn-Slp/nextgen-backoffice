@@ -1,5 +1,4 @@
 <!doctype html>
-{% from "_skeleton.html" import skeleton_host %}
 <html lang="{{ current_lang() }}">
 <head>
   <meta charset="utf-8">
@@ -7,10 +6,14 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}{{ _('ระบบงานซ่อม') }}{% endblock %} · NextGen Backoffice</title>
   <link rel="icon" href="data:,">{# ไม่มีไอคอน: กันเบราว์เซอร์ขอ /favicon.ico แล้วได้ 404 ทุกหน้า #}
+  {# ฟอนต์มาพร้อมหน้า ไม่ใช่สลับทีหลัง (ตัวอักษรเปลี่ยนความกว้าง = หน้าขยับ) — URL ต้องตรงกับใน app.css #}
+  {% for name in ['thai-400', 'latin-400', 'thai-600', 'latin-600', 'thai-700', 'latin-700'] %}
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='css/app.css').split('css/app.css')[0] }}fonts/sarabun/sarabun-{{ name }}-normal.woff2">
+  {% endfor %}
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-  {# ต้องโหลดก่อนเนื้อหา: มาจากหน้าที่โชว์ Skeleton แล้ว → ค้าง Skeleton ให้ครบเวลาขั้นต่ำ แล้วค่อย Fade-in #}
+  {# ต้องโหลดก่อนเนื้อหา: มาจากหน้าที่ขึ้น "กำลังโหลด" แล้ว → ค้างต่อจนหน้านี้ครบ แล้วค่อย Fade-in #}
   <script src="{{ url_for('static', filename='js/boot.js') }}"></script>
 </head>
 {% macro lang_menu() -%}
@@ -26,6 +29,9 @@
   </div>
 {%- endmacro %}
 <body class="app-bg {{ 'sb-collapsed' if request.cookies.get('sb_collapsed') == '1' }} {% block body_class %}{% endblock %}">
+{# หน้าโหลด: อยู่บนสุดของ body → ขึ้นก่อนเนื้อหาหน้าใหม่ #}
+<div class="page-loading" id="page-loading" role="status" aria-live="polite" hidden>
+  <div class="page-loading-box"><span class="spinner-border" aria-hidden="true"></span><span>{{ _('กำลังโหลด…') }}</span></div></div>
 {% if current_user.is_authenticated and not current_user.must_change_password %}
   {# เมนูแยกกลุ่ม: (หัวข้อ, [(endpoint, icon, label, module, action, url args)]) — แสดงเฉพาะที่มีสิทธิ์ #}
   {% set nav_groups = [
@@ -153,7 +159,6 @@
         </div>
       </header>
       <main class="app-main">
-        {{ skeleton_host() }}
         {% include "_flash.html" %}
         {% block content %}{% endblock %}
       </main>
@@ -166,8 +171,6 @@
     {% block bare_content %}{% endblock %}
   </main>
 {% endif %}
-<div class="page-loading" id="page-loading" role="status" aria-live="polite" hidden>
-  <div class="page-loading-box"><span class="spinner-border" aria-hidden="true"></span><span>{{ _('กำลังโหลด…') }}</span></div></div>
 <div class="ajax-loading" id="ajax-loading" aria-hidden="true" hidden></div>
 <script src="{{ url_for('i18n_js', l=current_lang()) }}"></script>
 <script src="{{ url_for('static', filename='vendor/jquery/jquery.min.js') }}"></script>

@@ -264,7 +264,8 @@ def test_lotx_03_lot_choices_by_company_and_only_with_jobs(app, two):  # noqa: F
     with app.app_context():
         assert [x.id for x in import_lots.choices(customer_id=two["a"])] == [a]
         assert {x.id for x in import_lots.choices()} == {a, b}
-        assert empty in {x.id for x in import_lots.choices(selected=empty)}  # ที่เลือกอยู่แสดงเสมอ
+        assert empty not in {x.id for x in import_lots.choices(selected=empty)}  # ไม่มีงานเหลือ = ไม่แสดงแม้มากับลิงก์เก่า
+        assert b in {x.id for x in import_lots.choices(selected=b, customer_id=two["a"])}  # ที่เลือกอยู่และยังมีงาน = แสดง
         assert import_lots.progress(a) == (1, 0)
 
 
@@ -277,8 +278,8 @@ def test_lotx_04_summary_uses_lot_company_over_customer_param(app, client, two):
 
 
 def test_lotx_05_previous_matches_same_google_sheet(app, two):  # noqa: F811
-    _batch(app, two["a"], two["user"], None, source="GSHEET", source_name="SHEETID123")
-    _batch(app, two["a"], two["user"], "x", source="PASTE", source_name="SHEETID123")
+    _batch(app, two["a"], two["user"], None, source="GSHEET", source_name="SHEETID123", rid=two["jobs"][0])
+    _batch(app, two["a"], two["user"], "x", source="PASTE", source_name="SHEETID123", rid=two["jobs"][1])
     with app.app_context():
         assert len(import_lots.previous("", "SHEETID123")) == 1
         assert import_lots.previous("", None) == []

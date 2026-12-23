@@ -10,6 +10,7 @@ from flask_wtf import FlaskForm
 from app.core.exceptions import NotFound, ServiceError
 from app.core.pagination import paginate
 from app.core.rbac import can, require_permission
+from app.core.security import to_id
 from app.extensions import db
 from app.modules.customers import services as customer_services
 from app.modules.repairs import claims, services, stock
@@ -87,7 +88,7 @@ def action():
     lot_id, repair_id = request.form.get("lot_id", type=int), request.form.get("repair_id", type=int)
     back = (url_for("stock.lot", lot_id=lot_id) if lot_id
             else url_for("repairs.detail", repair_id=repair_id) if repair_id else url_for("stock.index"))
-    ids = [int(i) for i in request.form.getlist("repair_ids") if i.isdigit()]
+    ids = [i for v in request.form.getlist("repair_ids") if (i := to_id(v)) is not None]
     if repair_id and not lot_id:
         ids = [repair_id]
     note, what = request.form.get("note"), request.form.get("action")
@@ -139,7 +140,7 @@ def save_claim(repair_id: int, claim_id: int):
     def run():
         if request.form.get("action") == "close":  # ตรวจก่อนบันทึก จะได้ไม่บันทึกครึ่งเดียว
             services.need_closer(request.form.get("closer_id", type=int))
-        faults = [int(i) for i in request.form.getlist("claim_faults") if i.isdigit()]
+        faults = [i for v in request.form.getlist("claim_faults") if (i := to_id(v)) is not None]
         files = [f for f in request.files.getlist("claim_files") if f and f.filename]
         prepared = services.prepare_media(files) if files else []
         claims.save_claim(repair_id, claim_id, faults, request.form.get("claim_note"), current_user.id)

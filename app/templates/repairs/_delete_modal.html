@@ -1,5 +1,5 @@
 {# ยืนยันลบงานซ่อม (ทีละงาน): ปุ่มที่มี data-bs-target="#delete-modal" data-delete-url / data-delete-code / data-delete-device
-   ไม่ลบข้อมูลจริง — ซ่อนจากรายการ ค้นหาเจอ กู้คืนไม่ได้ #}
+   ไม่ลบข้อมูลจริง — ซ่อนจากทุกเมนูและผลค้นหา กู้คืนไม่ได้ #}
 <div class="modal fade" id="delete-modal" tabindex="-1" aria-labelledby="delete-modal-title" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <form class="modal-content" method="post" action="" data-delete-form>
@@ -14,7 +14,7 @@
         <div class="fw-semibold" data-delete-code></div>
         <div class="small text-secondary mb-3" data-delete-device></div>
         <ul class="small text-secondary mb-0">
-          <li>{{ _('งานจะหายจากรายการ แต่ยังค้นหาเจอ (ดูย้อนหลังได้)') }}</li>
+          <li>{{ _('งานจะหายจากทุกเมนูและค้นหาไม่เจออีก (ดูย้อนหลังได้ที่ประวัติการใช้งาน)') }}</li>
           <li>{{ _('กู้คืนไม่ได้ — ถ้าจะรับเครื่องนี้อีก ให้เปิดเป็นงานใหม่ (ไม่นับว่ารับเครื่องซ้ำ)') }}</li>
         </ul>
       </div>

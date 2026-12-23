@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import io
+import re
 from datetime import date, timedelta
 
 from sqlalchemy import case, func, select
@@ -143,6 +144,8 @@ def moves_stmt(kind: str | None = None, customer_id: int | None = None, lot_id: 
         stmt = stmt.where(StockMove.repair_id == repair_id)
     if doc_code:
         stmt = stmt.where(StockMove.doc_code == doc_code)
+    if not repair_id and not doc_code:  # รายการเคลื่อนไหวไม่แสดงงานที่ลบแล้ว · ใบส่งของที่ออกไปแล้วยังพิมพ์ซ้ำได้ครบ
+        stmt = stmt.where(Repair.is_active.is_(True))
     return stmt.order_by(StockMove.id.desc())
 
 
@@ -257,6 +260,7 @@ def _initial() -> RepairStatus:
 # ---------------------------------------------------------------- ส่งคืนบริษัท
 # งานหน้าจอ: บริษัทตั้งประกันแยกได้ (เช่น หน้าจอ 90 วัน งานอื่น 30 วัน) — ดูจากชื่ออาการ / ประเภทอาการ
 SCREEN_WORDS = ("จอ", "screen", "lcd", "oled", "display", "touch", "ทัช")
+NOT_SCREEN = re.compile(r"touch\s*(?:id|ic)\b", re.I)  # Touch ID = ปุ่มสแกนนิ้ว · Touch IC = งานบอร์ด
 
 
 def is_screen_job(repair) -> bool:
@@ -265,7 +269,7 @@ def is_screen_job(repair) -> bool:
     names = [i.description or "" for i in repair.items] + [i.fault_type.name for i in repair.items if i.fault_type]
     if not names:  # ยังไม่ได้ติ๊กรายการซ่อม → ดูจากอาการที่บันทึก
         names = [repair.problem_description or ""]
-    return any(w in n.lower() for n in names for w in SCREEN_WORDS)
+    return any(w in NOT_SCREEN.sub("", n).lower() for n in names for w in SCREEN_WORDS)
 
 
 def warranty_days(customer: Customer, repair=None) -> int:

@@ -183,6 +183,9 @@ def history(day, kind: str | None = None, customer_id: int | None = None) -> dic
     made_today = (ImportBatch.created_at >= lo) & (ImportBatch.created_at < hi)
     if customer_id:
         made_today &= ImportBatch.customer_id == customer_id
+    # งานในชุดถูกลบหมดแล้ว = ไม่แสดง · ชุดที่ไม่ผ่านเลยสักแถว (ไม่เคยสร้างงาน) ยังแสดงให้เห็นว่านำเข้าไม่สำเร็จ
+    made_today &= (ImportBatch.created_count == 0) | select(Repair.id).where(
+        Repair.import_batch_id == ImportBatch.id, Repair.is_active.is_(True)).exists()
     keys += [(at, "batch", bid) for bid, at in db.session.execute(
         select(ImportBatch.id, ImportBatch.created_at).where(made_today | ImportBatch.id.in_(per_batch or {0})))]
     counts["total"] = counts["single"] + counts["pdf"] + counts["batch"]

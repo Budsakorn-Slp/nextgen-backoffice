@@ -14,6 +14,7 @@ from app.core.i18n import translate
 from app.core.forms import apply_service_error
 from app.core.pagination import paginate, paginate_list
 from app.core.rbac import can, require_permission
+from app.core.security import link_args, safe_next, to_id
 from app.core.timeutil import to_local, utcnow
 from app.core.warnings import NeedsConfirmation, parse_ack
 from app.extensions import db
@@ -31,7 +32,7 @@ from app.modules.repairs import summary as repair_summary
 from app.modules.repairs.models import ImportBatch, Repair
 from app.extensions import limiter
 from app.services import ocr
-from app.core import audit
+from app.core import audit, xlsx
 from app.core.audit import AuditAction
 from app.core.db import transaction
 from app.core.timeutil import format_thai_date
@@ -90,7 +91,7 @@ def _items() -> list[ItemData]:
     for i in range(min(max(len(faults), len(descs), len(prices)), services.MAX_ITEMS + 1)):
         fault = faults[i] if i < len(faults) else ""
         items.append(ItemData(description=descs[i] if i < len(descs) else "",
-                              fault_type_id=int(fault) if fault.isdigit() else None,
+                              fault_type_id=to_id(fault),
                               price=prices[i] if i < len(prices) else ""))
     return items
 
@@ -294,10 +295,7 @@ def _bulk_json() -> bool:
 
 
 def _bulk_back() -> str:
-    back = request.form.get("back") or ""
-    if back.startswith("/") and not back.startswith("//") and "\\" not in back:
-        return back
-    return url_for("repairs.index", **request.args.to_dict(flat=True))
+    return safe_next(request.form.get("back")) or url_for("repairs.index", **link_args(request.args))
 
 
 def _bulk_ids(limit: int) -> list[int]:
@@ -307,7 +305,7 @@ def _bulk_ids(limit: int) -> list[int]:
                 .where(Repair.closed_at.is_(None), Repair.is_active.is_(True)).with_only_columns(Repair.id).distinct()
                 .order_by(Repair.id).limit(limit))
         return list(db.session.execute(stmt).scalars())
-    return [int(i) for i in request.form.getlist("repair_ids") if i.isdigit()]
+    return [i for v in request.form.getlist("repair_ids") if (i := to_id(v)) is not None]
 
 
 def _bulk(run, ok_text, fail_text):
@@ -355,7 +353,7 @@ def bulk_close():
 def bulk_status():
     """เปลี่ยนสถานะงานที่ติ๊ก (สถานะระหว่างซ่อม) — กลับไปหน้าเดิม (รายการงานซ่อม / หน้าภาพรวมที่ส่ง back มา)"""
     return _bulk(lambda ids: services.bulk_status(
-        ids, request.form.get("to_status_id", 0, type=int), request.form.get("note"), current_user.id,
+        ids, request.form.get("to_status_id", 0, type=int), request.form.get("to_note", request.form.get("note")), current_user.id,
         can("repairs", "approve")),
         lambda n: f"เปลี่ยนสถานะแล้ว {n} งาน", lambda n: f"เปลี่ยนสถานะไม่ได้ {n} งาน: ")
 
@@ -365,13 +363,13 @@ def bulk_status():
 def bulk_delete():
     """ลบ (ซ่อน) งานที่ติ๊กในรายการ หรือทุกงานที่ยังไม่ปิดตามตัวกรองปัจจุบัน — กลับไปหน้ารายการเดิม"""
     return _bulk(lambda ids: services.bulk_delete(ids, current_user.id),
-                 lambda n: f"ลบงานแล้ว {n} งาน (ยังค้นหาเจอ แต่กู้คืนไม่ได้)", lambda n: f"ลบไม่ได้ {n} งาน: ")
+                 lambda n: f"ลบงานแล้ว {n} งาน (กู้คืนไม่ได้)", lambda n: f"ลบไม่ได้ {n} งาน: ")
 
 
 @bp.post("/repairs/<int:repair_id>/delete")
 @require_permission("repairs", "delete")
 def delete(repair_id: int):
-    """ลบงาน (ไอคอนถังขยะในรายการ → ยืนยันใน modal) — ซ่อนจากรายการ ข้อมูลยังเก็บไว้ ค้นหาเจอ กู้คืนไม่ได้"""
+    """ลบงาน (ไอคอนถังขยะในรายการ → ยืนยันใน modal) — ซ่อนจากทุกเมนูและผลค้นหา ข้อมูลยังเก็บไว้ กู้คืนไม่ได้"""
     back = request.form.get("next") or ""
     if not back.startswith("/repairs") or back.startswith("//"):
         back = url_for("repairs.index")
@@ -383,7 +381,7 @@ def delete(repair_id: int):
     except ServiceError as e:
         flash(e.message, "danger")
         return redirect(back)
-    flash(f"ลบงาน {repair.repair_code} แล้ว (ยังค้นหาเจอ แต่กู้คืนไม่ได้)", "success")
+    flash(f"ลบงาน {repair.repair_code} แล้ว (กู้คืนไม่ได้)", "success")
     if back.split("?")[0].rstrip("/") == f"/repairs/{repair_id}":  # ลบจากหน้างาน → กลับไปรายการ
         back = url_for("repairs.index")
     return redirect(back)
@@ -440,7 +438,7 @@ def _log_export(fmt: str, n: int, f: RepairFilter | None = None, repair: Repair 
                   summary=f"Export {fmt.upper()} " + (repair.repair_code if repair else f"งานซ่อม {n} งาน"))
 
 
-@bp.get("/repairs/export.<any(csv, pdf):fmt>")
+@bp.get("/repairs/export.<any(csv, xlsx, pdf):fmt>")
 @require_permission("repairs", "export")
 def export_list(fmt: str):
     f, rows = _export_query()
@@ -452,6 +450,9 @@ def export_list(fmt: str):
     if fmt == "csv":
         data, mime = export.to_csv(rows, stale_days, bom=not gsheet), "text/csv"
         name = export.filename("repairs-google-sheet" if gsheet else "repairs", "csv")
+    elif fmt == "xlsx":
+        data, mime = export.to_xlsx(rows, stale_days), xlsx.MIME
+        name = export.filename("repairs", "xlsx")
     else:
         data, mime = export.list_pdf(rows, _describe(f, len(rows)), stale_days), "application/pdf"
         name = export.filename("repairs", "pdf")
@@ -469,7 +470,7 @@ def _summary():
     s = repair_summary.build(opts, Decimal(str(settings_services.get("tax.vat_rate") or "7")))
     from app.modules.settings import companies as issuers
     issuer = request.args.get("issuer", "")
-    company = issuers.for_document(int(issuer) if issuer.isdigit() else None)  # หัวบิล: บริษัทที่เลือก / ค่าเริ่มต้น
+    company = issuers.for_document(to_id(issuer))  # หัวบิล: บริษัทที่เลือก / ค่าเริ่มต้น
     return s, statuses, company, repair_summary.status_label(s, statuses)
 
 
@@ -495,7 +496,7 @@ def _summary_context() -> dict:
         table_cols=cols, table_rows=rows, totals=repair_summary.totals(s), status_text=status_text,
         period_label=repair_summary.period_label(s), customer_lines=repair_summary.customer_lines(s.customer),
         vat_modes=repair_summary.VAT_MODES, statuses=list(statuses.values()), date_bases=repair_summary.DATE_BASES,
-        baht_text=repair_summary.baht_text, query=request.args.to_dict(flat=False), max_rows=repair_summary.MAX_ROWS,
+        baht_text=repair_summary.baht_text, query=link_args(request.args.to_dict(flat=False), "fmt", "to"), max_rows=repair_summary.MAX_ROWS,
         today=local_today(), doc_types=repair_summary.DOC_TYPES, photo_modes=repair_summary.PHOTO_MODES,
         photos=repair_summary.photos(s), couriers=repair_summary.COURIERS, case_fields=case_report.FIELDS,
         case_rows_all=[("customer_name", "Customer Name"), ("device", "รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)")]
@@ -572,7 +573,7 @@ def intake_report_page():
 
 
 def _report_ids() -> list[int]:
-    return [int(v) for v in request.args.getlist("ids") if v.isascii() and v.isdigit() and len(v) < 19]
+    return [i for v in request.args.getlist("ids") if (i := to_id(v)) is not None]
 
 
 @bp.get("/repairs/intake-report/preview")
@@ -766,7 +767,7 @@ DEVICE_FIELDS = ("model_id", "model_text", "capacity", "model_number", "color", 
 
 
 def _ids(name: str) -> list[int]:
-    return [int(v) for v in request.form.getlist(name) if v.isdigit()]
+    return [i for v in request.form.getlist(name) if (i := to_id(v)) is not None]
 
 
 def _intake_values(device) -> dict:
@@ -786,12 +787,12 @@ def _intake_values(device) -> dict:
 
 
 def _intake_data(v: dict, shops) -> tuple[DeviceData, RepairData]:
-    model_id = int(v["model_id"]) if str(v.get("model_id", "")).isdigit() else None
+    model_id = to_id(v.get("model_id"))
     model = db.session.get(DeviceModel, model_id) if model_id else None
-    brand_id = model.brand_id if model else (int(v["brand_id"]) if str(v.get("brand_id", "")).isdigit() else 0)
+    brand_id = model.brand_id if model else (to_id(v.get("brand_id")) or 0)
     device = DeviceData(brand_id=brand_id, model_id=model_id,
                         **{k: v.get(k) for k in DEVICE_FIELDS if k != "model_id"})
-    customer_id = int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None
+    customer_id = to_id(v.get("customer_id"))
     items = intake.build_items(model_id, v["fault_ids"], customer_id)
     problem = (v.get("problem_description") or "").strip()
     told = problem  # ต้นฉบับที่บริษัทแจ้ง (ว่าง = ไม่ได้แจ้ง)
@@ -800,10 +801,10 @@ def _intake_data(v: dict, shops) -> tuple[DeviceData, RepairData]:
     estimated = (v.get("estimated_price") or "").strip() if _sees_price() else ""
     if not estimated and items:
         estimated = str(sum(master.parse_price(i.price) or 0 for i in items))
-    shop_id = int(v["repair_shop_id"]) if str(v.get("repair_shop_id", "")).isdigit() else None
+    shop_id = to_id(v.get("repair_shop_id"))
     if shop_id is None and len(shops) == 1:
         shop_id = shops[0].id
-    qc_id = int(v["qc_id"]) if str(v.get("qc_id", "")).isdigit() else None
+    qc_id = to_id(v.get("qc_id"))
     repair = RepairData(problem_description=problem, received_at=_parse_local(v.get("received_at")),
                         accessories=_accessories(), condition_note=v.get("condition_note"), repair_shop_id=shop_id,
                         qc_id=qc_id, estimated_price=estimated, items=items,
@@ -856,8 +857,8 @@ def _save_intake(v: dict, shops, extra: tuple = (), doc: dict | None = None):
         if doc and doc.get("ref"):
             pdf_import.ensure_new(doc["ref"])
         device_data, repair_data = _intake_data(v, shops)
-        device_id = int(v["device_id"]) if str(v.get("device_id", "")).isdigit() else None
-        result = intake.run(int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None,
+        device_id = to_id(v.get("device_id"))
+        result = intake.run(to_id(v.get("customer_id")),
                             device_id, device_data, repair_data, current_user.id,
                             parse_ack(request.form.getlist("ack")), external_ref=(doc or {}).get("ref"))
     except NeedsConfirmation as e:
@@ -890,8 +891,8 @@ def _save_intake(v: dict, shops, extra: tuple = (), doc: dict | None = None):
 
 
 def _intake_page(v: dict, shops, device=None, warning=None, error=None, status=200, **extra):
-    customer_id = int(v["customer_id"]) if str(v.get("customer_id", "")).isdigit() else None
-    found = device or (device_services.get(int(v["device_id"])) if str(v.get("device_id", "")).isdigit() else None)
+    customer_id = to_id(v.get("customer_id"))
+    found = device or (device_services.get(to_id(v.get("device_id"))) if to_id(v.get("device_id")) else None)
     return render_template(
         "repairs/intake.html", v=v, form=FlaskForm(), warning=warning, error=error, found=found,
         companies=intake.companies(customer_id), qcs=master.named_list("qc", active_only=True), shops=shops,
@@ -979,7 +980,7 @@ def _import_options() -> dict:
         day = sheet_import.parse_date(f.get("default_date", "")) if f.get("default_date") else None
     except ValueError:
         pass
-    as_int = lambda k: int(f[k]) if str(f.get(k, "")).isdigit() else None  # noqa: E731
+    as_int = lambda k: to_id(f.get(k))  # noqa: E731
     return {"customer_id": as_int("customer_id"), "qc_id": as_int("qc_id"), "default_date": day, "mode": _import_mode()}
 
 
@@ -1164,11 +1165,13 @@ def intake_history():
                            next_day=day + timedelta(days=1) if day < today else None, **data)
 
 
-@bp.get("/repairs/import/template.csv")
+@bp.get("/repairs/import/template.<any(xlsx, csv):fmt>")
 @require_permission("repairs", "create")
-def import_template():
+def import_template(fmt: str):
     mode = _import_mode()
-    name = "repair-claim-template.csv" if mode == sheet_import.CLAIM else "repair-import-template.csv"
+    name = ("repair-claim-template." if mode == sheet_import.CLAIM else "repair-import-template.") + fmt
+    if fmt == "xlsx":
+        return _download(sheet_import.template_xlsx(mode), xlsx.MIME, name)
     return _download(sheet_import.template_csv(mode), "text/csv", name)
 
 

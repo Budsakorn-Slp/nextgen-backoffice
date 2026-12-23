@@ -9,6 +9,7 @@ from app.core.audit import AuditAction
 from app.core.db import transaction
 from app.core.exceptions import ServiceError
 from app.core.rbac import can, require_permission
+from app.core.security import to_id
 from app.modules.master_data import services as master
 from app.modules.repairs.filters import local_today
 from app.modules.wages import services
@@ -94,7 +95,7 @@ def rates():
             abort(403)
         for key, value in request.form.items():  # ช่อง = p_<รายการซ่อม>_<ช่าง>
             part = key.split("_")
-            if len(part) == 3 and part[0] == "p" and part[1].isdigit() and part[2].isdigit():
+            if len(part) == 3 and part[0] == "p" and to_id(part[1]) is not None and to_id(part[2]) is not None:
                 typed[int(part[1]), int(part[2])] = value
         if form.validate_on_submit():
             try:

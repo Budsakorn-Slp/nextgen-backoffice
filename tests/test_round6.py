@@ -67,7 +67,7 @@ def test_is_active_alone_hides_job_everywhere(app, client, two):  # noqa: F811
     for url in ("/", "/repairs?state=all", "/repairs/summary?status=all"):
         assert code not in _text(client, url), url
     assert '<div class="ov-stat-num">2</div>' in _text(client, "/")
-    assert code in _text(client, f"/repairs?q={code}")  # หน้ารายการ: ค้นหาแล้วยังเจอ (มีป้ายลบแล้ว)
+    assert f'href="/repairs/{jid}"' not in _text(client, f"/repairs?q={code}&state=all")  # ค้นหาก็ไม่เจอ
 
 
 # ================================================================ 3. ช่างที่รับงานต่อ

@@ -59,7 +59,7 @@ _XF = {  # ชื่อ: (font, fill, border, numFmt, แนวนอน, แน
     "cell": (0, 0, 2, 0, None, "top", True),
     "cell_c": (0, 0, 2, 0, "center", "top", True),
     "cell_r": (0, 0, 2, 0, "right", "top", True),
-    "cell_mono": (6, 0, 2, 0, None, "top", True),
+    "cell_mono": (6, 0, 2, 49, None, "top", True),
     "cell_money": (0, 0, 2, MONEY, "right", "top", False),
     "tot_l": (0, 0, 0, 0, None, "center", False),
     "tot_v": (0, 0, 0, MONEY, "right", "center", False),

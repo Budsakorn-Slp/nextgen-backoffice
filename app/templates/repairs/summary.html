@@ -25,7 +25,8 @@
       <li><a class="dropdown-item" href="{{ url_for('repairs.summary_csv', to='gsheet', **query) }}" data-open-after="https://sheets.new"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Google Sheet</a></li>
       <li><hr class="dropdown-divider"></li>
       <li><h6 class="dropdown-header">{{ _('รายการงานซ่อมทั้งหมด (ทุกสถานะ)') }}</h6></li>
-      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', state='all') }}"><i class="bi bi-filetype-csv me-2"></i>CSV (Excel)</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='xlsx', state='all') }}"><i class="bi bi-file-earmark-excel me-2"></i>Excel</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', state='all') }}"><i class="bi bi-filetype-csv me-2"></i>{{ _('CSV (ข้อมูลล้วน)') }}</a></li>
       <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='csv', to='gsheet', state='all') }}" data-open-after="https://sheets.new"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Google Sheet</a></li>
       <li><a class="dropdown-item" href="{{ url_for('repairs.export_list', fmt='pdf', state='all') }}"><i class="bi bi-filetype-pdf me-2"></i>{{ _('ตาราง PDF (A4 แนวนอน)') }}</a></li>
       <li><hr class="dropdown-divider"></li>
@@ -91,7 +92,7 @@
         <label class="form-label small mb-1" for="batch_id"><i class="bi bi-tags"></i> {{ _('ล็อต (นำเข้าหลายเครื่อง)') }}</label>
         <select class="form-select mb-1" id="batch_id" name="batch_id">
           <option value="">{{ _('ไม่เลือกล็อต — ใช้ช่วงวันที่') }}</option>
-          {% for b in lots %}<option value="{{ b.id }}" {{ sel(b.id, o.batch_id) }}>{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }} · {{ b.batch_code }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %} · {{ b.created_count }} {{ _('เครื่อง') }}</option>{% endfor %}
+          {% for b in lots %}<option value="{{ b.id }}" {{ sel(b.id, o.batch_id) }}>{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }} · {{ b.batch_code }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %} · {{ b.live }} {{ _('เครื่อง') }}</option>{% endfor %}
         </select>
         <div class="form-hint mb-2">{{ _('เลือกล็อต = ทุกเครื่องในล็อตนั้น ไม่จำกัดช่วงวันที่ และใช้บริษัทของล็อต') }}</div>
         <label class="form-label small mb-1" for="customer_id">{{ _('บริษัท') }}</label>

@@ -12,7 +12,7 @@
     <div class="col-12 col-lg-6"><label class="form-label small fw-semibold mb-1" for="batch_id"><i class="bi bi-tags"></i> {{ _('ล็อต (นำเข้าหลายเครื่อง)') }}</label>
       <select class="form-select" id="batch_id" name="batch_id" data-auto-submit>
         <option value="">{{ _('ไม่เลือกล็อต') }}</option>
-        {% for b in lots %}<option value="{{ b.id }}" {{ 'selected' if b.id == sel.batch_id }}>{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %} · {{ b.created_count }} {{ _('เครื่อง') }} · {{ b.created_at | thai_date }}</option>{% endfor %}
+        {% for b in lots %}<option value="{{ b.id }}" {{ 'selected' if b.id == sel.batch_id }}>{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %} · {{ b.live }} {{ _('เครื่อง') }} · {{ b.created_at | thai_date }}</option>{% endfor %}
       </select></div>
     <div class="col-12 col-lg-6"><label class="form-label small fw-semibold mb-1" for="report-q"><i class="bi bi-search"></i> {{ _('หรือค้นหาเครื่องเดียว (ทุกล็อต)') }}</label>
       <div class="d-flex gap-2"><input class="form-control" type="search" id="report-q" name="q" value="{{ sel.q }}" placeholder="{{ _('เลขที่งาน / SN / IMEI') }}">

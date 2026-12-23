@@ -10,6 +10,7 @@ from app.core.db import atomic
 from app.core.exceptions import ServiceError, ValidationError
 from app.core.pagination import paginate_list
 from app.core.rbac import can, require_permission
+from app.core.security import link_args, to_id
 from app.modules.master_data import services
 
 bp = Blueprint("master_data", __name__, url_prefix="/master-data", template_folder="templates")
@@ -55,13 +56,15 @@ def _save_rows(items: list, typed: dict, update) -> int:
 
 def _view_url(**extra) -> str:
     """หน้าเดิม (ตัวกรอง / เลขหน้าเดิม) แบบดูอย่างเดียว"""
-    args = {k: v for k, v in request.args.items() if k != "edit"} | extra
-    return url_for(request.endpoint.removesuffix("_save"), **(request.view_args or {}), **args)
+    here = request.view_args or {}
+    args = link_args(request.args, "edit", *here) | extra
+    return url_for(request.endpoint.removesuffix("_save"), **here, **args)
 
 
 def _save_url() -> str:
     """ปุ่มบันทึกทั้งหมด → /save ของหน้านี้ (ตัวกรอง / เลขหน้าเดิมไปด้วย)"""
-    return url_for(request.endpoint.removesuffix("_save") + "_save", **(request.view_args or {}), **request.args)
+    here = request.view_args or {}
+    return url_for(request.endpoint.removesuffix("_save") + "_save", **here, **link_args(request.args, *here))
 
 
 def _saved(n: int) -> None:
@@ -206,7 +209,7 @@ def _save_faults(items: list, typed: dict) -> int:
         raw = typed.get(item.id, {}).get("fault")
         if raw is None:
             continue
-        fault_id, label = (int(raw) if raw.isdigit() else None), item.name
+        fault_id, label = to_id(raw), item.name
         if fault_id != item.fault_type_id:
             try:
                 services.set_condition_fault(item.id, fault_id)
@@ -267,7 +270,7 @@ def prices():
         if not customer_id:
             flash("ยังไม่มีบริษัท — เพิ่มบริษัท (ลูกค้านิติบุคคล) ก่อนใส่ราคา", "warning")
         elif form.validate_on_submit() and fault_id:
-            raw = {k[6:]: v for k, v in request.form.items() if k.startswith("price_") and k[6:].isdigit()}
+            raw = {k[6:]: v for k, v in request.form.items() if k.startswith("price_") and to_id(k[6:]) is not None}
             try:
                 n = services.save_prices(fault_id, raw, current_user.id, customer_id)
                 flash(f"บันทึกราคาแล้ว ({n} รุ่นที่เปลี่ยน)", "success")
@@ -367,7 +370,7 @@ def price_list():
             abort(403)
         for key, value in request.form.items():  # ช่องราคา = p_<รายการ>_<รุ่น>
             part = key.split("_")
-            if len(part) == 3 and part[0] == "p" and part[1].isdigit() and part[2].isdigit():
+            if len(part) == 3 and part[0] == "p" and to_id(part[1]) is not None and to_id(part[2]) is not None:
                 typed[int(part[1]), int(part[2])] = value
         if not company or company.id != request.form.get("customer_id", type=int):
             flash("ไม่พบบริษัท", "danger")  # ห้ามบันทึกลงใบราคาของบริษัทอื่นแทน
@@ -444,7 +447,7 @@ def price_item(fault_id: int):
         if not customer_id:
             flash("ยังไม่มีบริษัท — เพิ่มบริษัท (ลูกค้านิติบุคคล) ก่อนใส่ราคา", "warning")
         elif form.validate_on_submit():
-            raw = {k[6:]: v for k, v in request.form.items() if k.startswith("price_") and k[6:].isdigit()}
+            raw = {k[6:]: v for k, v in request.form.items() if k.startswith("price_") and to_id(k[6:]) is not None}
             try:
                 n = services.save_prices(fault.id, raw, current_user.id, customer_id)
                 flash(f"บันทึกราคาแล้ว ({n} รุ่นที่เปลี่ยน)" if n else "ไม่มีราคาที่เปลี่ยน", "success")

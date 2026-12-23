@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "repairs/_bulk_modals.html" import status_modal with context %}
 {% from "repairs/_status.html" import status_pill, lot_chip %}
 {% block title %}{{ _('ภาพรวมงานซ่อม') }}{% endblock %}
 {% block content %}
@@ -133,14 +134,10 @@
     {{ form.hidden_tag() }}
     <input type="hidden" name="back" value="{{ request.full_path }}">
     <span class="fw-semibold small me-1"><i class="bi bi-check2-square"></i> {{ _('เลือกแล้ว') }} <span data-bulk-count>0</span> {{ _('งาน') }}</span>
-    <select class="form-select form-select-sm w-auto" name="to_status_id" required aria-label="{{ _('เปลี่ยนสถานะเป็น') }}">
-      <option value="">{{ _('— เลือกสถานะใหม่ —') }}</option>
-      {% for s in statuses %}<option value="{{ s.id }}">{{ _(s.name) }}</option>{% endfor %}
-    </select>
-    <input class="form-control form-control-sm bulk-note" name="note" maxlength="500" placeholder="{{ _('หมายเหตุ (ถ้ามี)') }}" aria-label="{{ _('หมายเหตุ') }}">
-    <button class="btn btn-sm btn-primary" type="submit" disabled data-bulk-submit
-            data-confirm-submit="{{ _('ยืนยันเปลี่ยนสถานะงานที่เลือก?') }}"><i class="bi bi-arrow-left-right"></i> {{ _('เปลี่ยนสถานะ') }}</button>
+    <button class="btn btn-sm btn-primary" type="button" disabled data-bulk-submit data-bs-toggle="modal"
+            data-bs-target="#ov-status-modal"><i class="bi bi-arrow-left-right"></i> {{ _('เปลี่ยนสถานะ') }}</button>
   </form>
+  {{ status_modal('ov-status-modal', 'ov-bulk', statuses, url_for('repairs.bulk_status')) }}
   {% endif %}
   <div class="table-responsive">
     <table class="table align-middle mb-0 ov-table2">

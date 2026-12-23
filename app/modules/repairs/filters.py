@@ -169,7 +169,6 @@ class RepairFilter:
         if self.q:
             q = self.q
             conds = [Repair.repair_code.startswith(q.upper(), autoescape=True), Repair.external_ref == q,
-                     Repair.deleted_ref == q,
                      Customer.full_name.contains(q, autoescape=True),
                      Customer.customer_code.startswith(q, autoescape=True)]
             if all(ch.isdigit() or ch in " +-()" for ch in q):
@@ -212,8 +211,7 @@ class RepairFilter:
                 conds.append(Repair.device_id.in_(
                     select(DeviceIdentifier.device_id).where(DeviceIdentifier.value_normalized.contains(ident))))
             stmt = stmt.where(or_(*conds))
-        else:  # งานที่ลบแล้วซ่อนจากรายการ — แสดงเฉพาะตอนค้นหา
-            stmt = stmt.where(Repair.is_active.is_(True))
+        stmt = stmt.where(Repair.is_active.is_(True))  # งานที่ลบแล้วไม่ใช้งาน — ไม่ขึ้นทั้งในรายการและผลค้นหา (ดูย้อนหลังได้ในประวัติการใช้งาน)
         if self.state == "open":
             stmt = stmt.where(RepairStatus.is_closed.is_(False))
         elif self.state == "closed" and not (self.closed_from or self.closed_to):  # มีช่วงวันที่ปิด → ดูวันที่ปิดด้านล่าง

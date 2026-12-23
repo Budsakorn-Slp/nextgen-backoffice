@@ -396,7 +396,8 @@ def to_csv(s: Summary, company: dict, status_text: str, today: date, bom: bool =
     cols, rows = table(s)
     w.writerow([c.header for c in cols])
     for row in rows:
-        w.writerow(safe([v.replace("\n", " / ") for v in row]))
+        cells = [v.replace("\n", " / ") for v in row]
+        w.writerow([export.excel_id(v) if bom and c.mono else export._safe(v) for c, v in zip(cols, cells)])
     w.writerow([])
     pad = [""] * (len(cols) - 2)
     for label, amount, _grand in totals(s):

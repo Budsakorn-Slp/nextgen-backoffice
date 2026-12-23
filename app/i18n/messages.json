@@ -1179,9 +1179,9 @@
   "en": "Open jobs",
   "zh": "未结工单"
  },
- "งานจะหายจากรายการ แต่ยังค้นหาเจอ (ดูย้อนหลังได้)": {
-  "en": "The job disappears from the list but can still be found by search",
-  "zh": "工单将从列表中隐藏，但仍可搜索查看"
+ "งานจะหายจากทุกเมนูและค้นหาไม่เจออีก (ดูย้อนหลังได้ที่ประวัติการใช้งาน)": {
+  "en": "The job disappears from every menu and from search (history stays in the audit log)",
+  "zh": "工单将从所有菜单和搜索中消失（可在操作记录中查看历史）"
  },
  "งานซ่อม": {
   "en": "Repair jobs",
@@ -1550,6 +1550,10 @@
  "ช่างซ่อม": {
   "en": "Repair shop",
   "zh": "维修方"
+ },
+ "ช่างที่ปิดงาน": {
+  "en": "Technician closing the job",
+  "zh": "结案技师"
  },
  "ช่างที่รับงานต่อ": {
   "en": "Technician taking over",
@@ -3587,6 +3591,10 @@
   "en": "Confirm return to the company?",
   "zh": "确认归还公司？"
  },
+ "ยืนยันเปลี่ยนสถานะ": {
+  "en": "Confirm status change",
+  "zh": "确认更改状态"
+ },
  "ยืนยันเปลี่ยนสถานะงานที่เลือก?": {
   "en": "Change the status of the selected jobs?",
   "zh": "确认更改所选工单的状态？"
@@ -4339,9 +4347,9 @@
   "en": "Delete job",
   "zh": "删除工单"
  },
- "ลบงาน {code} แล้ว (ยังค้นหาเจอ แต่กู้คืนไม่ได้)": {
-  "en": "Job {code} deleted (still searchable, but cannot be restored)",
-  "zh": "已删除工单 {code}（仍可搜索，但无法恢复）"
+ "ลบงาน {code} แล้ว (กู้คืนไม่ได้)": {
+  "en": "Job {code} deleted (cannot be restored)",
+  "zh": "已删除工单 {code}（无法恢复）"
  },
  "ลบงานซ่อม {code} (ซ่อนจากรายการ ข้อมูลยังเก็บไว้)": {
   "en": "Deleted job {code} (hidden from lists, data kept)",
@@ -4351,9 +4359,9 @@
   "en": "Delete this job",
   "zh": "删除此工单"
  },
- "ลบงานแล้ว {n} งาน (ยังค้นหาเจอ แต่กู้คืนไม่ได้)": {
-  "en": "{n} jobs deleted (still searchable, but cannot be restored)",
-  "zh": "已删除 {n} 个工单（仍可搜索，但无法恢复）"
+ "ลบงานแล้ว {n} งาน (กู้คืนไม่ได้)": {
+  "en": "{n} jobs deleted (cannot be restored)",
+  "zh": "已删除 {n} 个工单（无法恢复）"
  },
  "ลบที่เลือก": {
   "en": "Delete selected",

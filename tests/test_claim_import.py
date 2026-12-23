@@ -28,7 +28,7 @@ def test_template_has_claim_columns(app, client, two):  # noqa: F811
     assert "ล็อตเดิม" in lines[1] and "วันที่ซ่อมครั้งก่อน" in lines[1] and "อาการครั้งก่อน" in lines[1]
     assert "ล็อตเดิม" not in client.get("/repairs/import/template.csv").data.decode("utf-8-sig")
     page = client.get("/repairs/import?mode=claim").get_data(as_text=True)
-    assert 'name="mode" value="claim"' in page and "ดาวน์โหลดเทมเพลตเคลม" in page and "template.csv?mode=claim" in page
+    assert 'name="mode" value="claim"' in page and "ดาวน์โหลดเทมเพลตเคลม" in page and "template.xlsx?mode=claim" in page
     assert 'style="' not in page
 
 

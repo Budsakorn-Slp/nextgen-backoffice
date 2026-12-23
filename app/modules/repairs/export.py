@@ -12,6 +12,7 @@ from pathlib import Path
 from fpdf import FPDF
 from fpdf.fonts import FontFace
 
+from app.core import xlsx
 from app.core.timeutil import format_thai_date, format_thai_datetime, to_local, utcnow
 from app.modules.repairs.models import Repair
 
@@ -49,6 +50,7 @@ LIST_COLUMNS = [
     ("วันที่ปิดงาน", lambda r, d: format_thai_date(r.closed_at) if r.closed_at else "", 16, False),
     ("ราคา (บาท)", lambda r, d: _num(final_price(r)), 14, True),
 ]
+ID_COLUMN = [c[0] for c in LIST_COLUMNS].index("SN / IMEI")
 LIST_PAGE_WIDTH = 277  # A4 แนวนอน 297 มม. − ขอบซ้ายขวา 10 มม.
 assert sum(c[2] for c in LIST_COLUMNS) == LIST_PAGE_WIDTH
 
@@ -86,6 +88,13 @@ def _safe(value) -> str:
     return text
 
 
+def excel_id(value) -> str:
+    """SN / IMEI ใน CSV ที่เปิดด้วย Excel: เลขล้วน (หรือแบบ 12E45) ใส่ Tab นำ → Excel เก็บเป็นข้อความ ไม่ขึ้น 3.56E+14
+    (Tab มองไม่เห็น และตอนนำเข้ากลับระบบตัดออกให้)"""
+    text = _safe(value)
+    return "\t" + text if text and _is_number(text) else text
+
+
 def _is_number(text: str) -> bool:
     try:
         float(text)
@@ -100,8 +109,16 @@ def to_csv(repairs: list[Repair], stale_days: int, bom: bool = True) -> bytes:
     w = csv.writer(buf, lineterminator="\r\n")
     w.writerow([c[0] for c in LIST_COLUMNS])
     for row in list_rows(repairs, stale_days):
-        w.writerow([_safe(v) for v in row])
+        w.writerow([excel_id(v) if bom and i == ID_COLUMN else _safe(v) for i, v in enumerate(row)])
     return (("﻿" if bom else "") + buf.getvalue()).encode("utf-8")
+
+
+def to_xlsx(repairs: list[Repair], stale_days: int) -> bytes:
+    """Excel ตาม LIST_COLUMNS — SN / IMEI เป็นข้อความ ราคา / SOH เป็นตัวเลข"""
+    rows = [[c[0] for c in LIST_COLUMNS], *list_rows(repairs, stale_days)]
+    formats = {"SOH (%)": "0", "ราคา (บาท)": "#,##0.00"}
+    return xlsx.table(rows, [round(c[2] * 0.8) + 4 for c in LIST_COLUMNS], "งานซ่อม",
+                      numbers={i: formats[c[0]] for i, c in enumerate(LIST_COLUMNS, start=1) if c[0] in formats})
 
 
 # ---------------------------------------------------------------- PDF
