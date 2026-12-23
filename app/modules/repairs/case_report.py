@@ -3,7 +3,8 @@
 ร้านกรอกเองที่หน้าใบสรุป (ช่องพิมพ์ทีละเครื่อง) หรือที่หน้างาน เก็บใน repairs.case_report
 ช่องที่ระบบรู้อยู่แล้วเติมให้อัตโนมัติ (ยี่ห้อ / รุ่น / IMEI, อาการที่ตรวจพบ, รายการอะไหล่, อาการที่บริษัทแจ้ง)
 ช่องที่กรอกเองแล้วจะใช้ค่าที่กรอก · ล้างช่องให้ว่าง = กลับไปใช้ค่าอัตโนมัติ
-รูปประกอบ: case_report["photos"] = เลขไฟล์แนบของงานที่เลือกให้ขึ้นในเอกสาร (ตามลำดับที่แนบ)
+รูปประกอบ: case_report["photos"] = เลขไฟล์แนบที่เลือกให้ขึ้นในเอกสาร · ไม่มีคีย์นี้ = ใช้รูปที่มีอยู่แล้วของงาน
+ไม่แสดง: case_report["hide"] = หัวข้อที่ไม่ให้ขึ้นในเอกสารของเครื่องนี้ ("*" = ไม่แสดงทั้งเครื่อง) ข้อมูลที่กรอกยังเก็บไว้
 """
 from __future__ import annotations
 
@@ -16,7 +17,10 @@ from app.core.exceptions import ValidationError
 from app.extensions import db
 from app.modules.repairs.models import Repair, RepairAttachment
 
+HIDE_ALL = "*"
 PHOTO_KINDS = ("PHOTO", "STICKER", "REF")
+STAGES = ("INTAKE", "WORK", "CLOSE")
+PHOTOS_AUTO = 6  # ยังไม่ได้เลือกเอง: ใส่รูปที่มีอยู่แล้วให้เครื่องละไม่เกินนี้
 
 # คีย์ → (หัวข้อ, ความยาวสูงสุด, หลายบรรทัด)
 FIELDS: dict[str, tuple[str, int, bool]] = {
@@ -60,24 +64,35 @@ def values(r: Repair) -> dict[str, str]:
 
 
 def edited(r: Repair) -> set[str]:
-    return {k for k, v in (r.case_report or {}).items() if v}
+    return {k for k, v in (r.case_report or {}).items() if v and k in FIELDS}
 
 
-def photos(repairs: list[Repair]) -> dict[int, list[int]]:
-    """รูปที่เลือกให้ขึ้นในเอกสาร ต่องาน (query เดียว · ไม่มีงานไหนเลือกรูป = ไม่ query)"""
-    want = {r.id: list((r.case_report or {}).get("photos") or []) for r in repairs}
-    ids = [i for v in want.values() for i in v]
-    if not ids:
-        return {}
-    live = {(rid, aid) for rid, aid in db.session.execute(
-        select(RepairAttachment.repair_id, RepairAttachment.id)
-        .where(RepairAttachment.id.in_(ids), RepairAttachment.deleted_at.is_(None)))}
-    return {rid: [i for i in v if (rid, i) in live] for rid, v in want.items()}
+def hidden(r: Repair) -> list[str]:
+    return list((r.case_report or {}).get("hide") or [])
 
 
-def photo_choices(repair: Repair) -> list[tuple[int, bool]]:
-    """รูปทั้งหมดของงาน (ไม่รวมวิดีโอ / PDF): (เลขไฟล์, ขึ้นในเอกสารไหม) — รูปที่เลือกอยู่หน้า ตามลำดับในเอกสาร"""
-    chosen = photos([repair]).get(repair.id, [])
+def photos(repairs: list[Repair], stages: tuple[str, ...] = STAGES) -> dict[int, list[int]]:
+    """รูปที่ขึ้นในเอกสาร ต่องาน (query เดียว): เลือกเองไว้ = ตามที่เลือก · ยังไม่เคยเลือก = รูปที่มีอยู่แล้ว PHOTOS_AUTO รูปแรก"""
+    live: dict[int, list[tuple[int, str]]] = {}
+    for rid, aid, stage in db.session.execute(
+            select(RepairAttachment.repair_id, RepairAttachment.id, RepairAttachment.stage)
+            .where(RepairAttachment.repair_id.in_([r.id for r in repairs] or [0]), RepairAttachment.deleted_at.is_(None),
+                   RepairAttachment.kind.in_(PHOTO_KINDS)).order_by(RepairAttachment.id)):
+        live.setdefault(rid, []).append((aid, stage))
+    out = {}
+    for r in repairs:
+        have, chosen = live.get(r.id, []), (r.case_report or {}).get("photos")
+        if chosen is None:
+            out[r.id] = [i for i, stage in have if stage in stages][:PHOTOS_AUTO]
+        else:
+            ids = {i for i, _ in have}
+            out[r.id] = [i for i in chosen if i in ids]
+    return out
+
+
+def photo_choices(repair: Repair, stages: tuple[str, ...] = STAGES) -> list[tuple[int, bool]]:
+    """รูปทั้งหมดของงาน (ไม่รวมวิดีโอ / PDF): (เลขไฟล์, ขึ้นในเอกสารไหม) — รูปที่ขึ้นอยู่หน้า ตามลำดับในเอกสาร"""
+    chosen = photos([repair], stages)[repair.id]
     rest = db.session.execute(select(RepairAttachment.id).where(
         RepairAttachment.repair_id == repair.id, RepairAttachment.deleted_at.is_(None),
         RepairAttachment.kind.in_(PHOTO_KINDS), RepairAttachment.id.not_in(chosen or [0])).order_by(RepairAttachment.id)).scalars()
@@ -114,8 +129,14 @@ def save(repair_id: int, form, actor_id: int, partial: bool = False) -> Repair:
                 data[key] = raw
         before = repair.case_report or {}
         shots = _photo_ids(repair, form["photos"]) if partial and "photos" in form else before.get("photos")
-        if shots:
+        if shots is not None:  # [] = เลือกไว้ว่าไม่เอารูปไหนเลย
             data["photos"] = shots
+        hide = hidden(repair)
+        if partial and "hide" in form:
+            asked = set(form["hide"].split(","))
+            hide = [k for k in (HIDE_ALL, "device", *FIELDS, "photos") if k in asked]
+        if hide:
+            data["hide"] = hide
         if data != before:
             repair.case_report = data or None
             services._bump(repair, actor_id)

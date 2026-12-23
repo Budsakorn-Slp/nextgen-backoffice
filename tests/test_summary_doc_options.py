@@ -29,7 +29,7 @@ def _sheet(html):
 def test_doc_type_title_and_signers(client, jobs, super_admin):  # noqa: F811
     login(client, "root")
     page = client.get(_base()).get_data(as_text=True)
-    assert 'name="doc_type"' in page and 'name="photos"' in page and 'value="price"' in page
+    assert 'name="doc_type"' in page and 'name="shots"' in page and 'value="price"' in page
     sheet = _sheet(client.get(_base() + "&doc_type=receive").get_data(as_text=True))
     assert "เอกสารรับเครื่อง" in sheet and "Device Receiving Note" in sheet and "ผู้ส่งเครื่อง (ลูกค้า)" in sheet
     assert "ใบสรุปรายการซ่อม" not in sheet
@@ -79,8 +79,12 @@ def test_photos_attached_to_document(client, jobs, super_admin):  # noqa: F811
         shots = [_photo(ids[0], super_admin, "INTAKE") for _ in range(7)]  # งานที่ยังเปิด (ปิดแล้วแนบรูปไม่ได้)
         closing = _photo(ids[0], super_admin, "CLOSE")
     login(client, "root")
-    none = _sheet(client.get(base).get_data(as_text=True))
-    assert "doc-photos" not in none
+    none = _sheet(client.get(base + "&shots=none").get_data(as_text=True))
+    assert "attachments/" not in none
+    receive = client.get(base + "&doc_type=receive").get_data(as_text=True)  # เอกสารรับเครื่อง: แนบเมื่อเลือกเท่านั้น
+    assert "attachments/" not in receive.split("<article")[1]
+    receive = client.get(base + "&doc_type=receive&photos=intake").get_data(as_text=True)
+    assert receive.split("<article")[1].count('<img src="/repairs/') == 6
     intake = _sheet(client.get(base + "&photos=intake").get_data(as_text=True))
     assert intake.count("<img src=\"/repairs/") == 6  # เครื่องละไม่เกิน 6 รูป
     assert f"attachments/{shots[0]}" in intake and f"attachments/{closing}" not in intake

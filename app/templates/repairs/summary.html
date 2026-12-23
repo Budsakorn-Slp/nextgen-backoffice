@@ -151,6 +151,11 @@
           <select class="form-select mb-1" id="details" name="details">
             {% for key, label in detail_modes.items() %}<option value="{{ key }}" {{ 'selected' if o.details == key }}>{{ _(label) }}</option>{% endfor %}
           </select>
+          <label class="form-label small mb-1" for="shots"><i class="bi bi-images"></i> {{ _('รูปของแต่ละเครื่อง') }}</label>
+          <select class="form-select mb-1" id="shots" name="shots">
+            {% for key, label in photo_modes.items() %}<option value="{{ key }}" {{ 'selected' if o.photos == key }}>{{ _(label) }}</option>{% endfor %}
+          </select>
+          <div class="form-hint mb-2">{{ _('รูปที่มีอยู่แล้วขึ้นให้เอง เครื่องละไม่เกิน {n} รูป · เครื่องที่ไม่มีรูปไม่แสดง · เลือกรูปเองได้ที่ พิมพ์รายละเอียดทีละเครื่อง').replace('{n}', photos_auto | string) }}</div>
           <input type="hidden" name="crows_set" value="1">
           <details class="small"><summary>{{ _('เลือกหัวข้อที่แสดง') }}</summary>
           {% for key, label in detail_rows_all %}
@@ -181,11 +186,13 @@
           {% endfor %}
         </div>
         <h2 class="job-h"><span class="step-no">5</span> {{ _('ท้ายเอกสาร') }}</h2>
+        {% if o.is_handover %}
         <label class="form-label small mb-1" for="photos"><i class="bi bi-images"></i> {{ _('แนบรูปเครื่อง') }}</label>
         <select class="form-select mb-1" id="photos" name="photos">
           {% for key, label in photo_modes.items() %}<option value="{{ key }}" {{ 'selected' if o.photos == key }}>{{ _(label) }}</option>{% endfor %}
         </select>
         <div class="form-hint mb-2">{{ _('รูปต่อท้ายตารางในตัวอย่างและ PDF เครื่องละไม่เกิน 6 รูป (Excel / CSV ไม่มีรูป)') }}</div>
+        {% endif %}
         <label class="form-label small mb-1" for="note">{{ _('หมายเหตุในเอกสาร') }}</label>
         <textarea class="form-control mb-3" id="note" name="note" rows="2" maxlength="500">{{ o.note }}</textarea>
         </div>

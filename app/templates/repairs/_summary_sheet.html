@@ -73,23 +73,6 @@
       {% for no, r, v in details %}{{ case_block(o, detail_rows_all, no, r.device.title, r.id, v, v.device) }}{% endfor %}
       <div data-detail-anchor hidden></div>
 
-      {# ภาพประกอบ: รูปของแต่ละเครื่อง (เลือกช่วงที่ถ่ายได้) ต่อท้ายตาราง ก่อนช่องลงชื่อ #}
-      {% if photos %}
-      <section class="doc-photos">
-        <div class="doc-label">{{ _('ภาพประกอบ') }} · {{ _(photo_modes[o.photos]) }}</div>
-        {% for row in s.rows if photos.get(row.repair.id) %}
-        <div class="doc-photo-set">
-          <div class="doc-photo-head"><b>{{ row_no(o, row.repair, s.rows.index(row) + 1) }}.</b> {{ row.repair.device.title }}
-            {%- set ident = row.repair.device.serial_number or row.repair.device.imei1 %}{% if ident %} · <span class="font-monospace">{{ ident }}</span>{% endif %}</div>
-          <div class="doc-photo-grid">{% for a in photos[row.repair.id] %}
-            <figure><img src="{{ url_for('repairs.attachment', repair_id=row.repair.id, attachment_id=a.id, thumb=1) }}" alt="{{ _('รูปเครื่อง') }} {{ loop.index }}" loading="eager">
-              <figcaption>{{ {'INTAKE': _('รับเครื่อง'), 'WORK': _('ระหว่างงาน'), 'CLOSE': _('ปิดงาน')}.get(a.stage, '') }}</figcaption></figure>{% endfor %}
-          </div>
-        </div>
-        {% endfor %}
-      </section>
-      {% endif %}
-
       <section class="doc-signs">
         {% for role in o.signers %}
         <div class="doc-sign"><div class="doc-sign-line"></div><div>{{ _(role) }}</div><div class="doc-sign-date">{{ _('วันที่') }} ......../......../........</div></div>

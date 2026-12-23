@@ -48,7 +48,8 @@ DOC_TYPES = {
     "deliver": ("เอกสารส่งเครื่อง", "Device Delivery Note", ("ผู้ส่งเครื่อง", "ผู้รับเครื่อง (ลูกค้า)", "ผู้ตรวจสอบ")),
     "custom": ("", "", ("ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้รับรอง (ลูกค้า)")),
 }
-# แนบรูปเครื่องท้ายเอกสาร (เฉพาะ PDF / ตัวอย่าง) → ช่วงที่ถ่าย (None = ทุกช่วง)
+# แนบรูปเครื่องท้ายเอกสาร (เฉพาะ PDF / ตัวอย่าง) → ช่วงที่ถ่าย · ใบสรุป: อยู่ในรายละเอียดของแต่ละเครื่อง (ค่าเริ่มต้นทุกรูป)
+# เอกสารรับ / ส่งเครื่อง: ต่อท้ายตาราง (ค่าเริ่มต้นไม่แนบ)
 PHOTO_MODES = {"none": "ไม่แนบรูป", "intake": "รูปตอนรับเครื่อง", "close": "รูปตอนปิดงาน", "all": "ทุกรูป"}
 PHOTO_STAGES = {"intake": ("INTAKE",), "close": ("CLOSE",), "all": ("INTAKE", "WORK", "CLOSE")}
 PHOTOS_PER_DEVICE = 6
@@ -59,9 +60,9 @@ HANDOVER_FIELDS = {"sender": 100, "receiver": 100, "courier": 60, "plate": 30, "
 HANDOVER_COLUMNS = {"sn": "SN / IMEI", "symptom": "อาการ / รายละเอียด", "accessories": "อุปกรณ์ที่มาด้วย", "check": "ช่องตรวจ (ติ๊ก)"}
 EXTRA_MAX, EXTRA_LEN = 3, 30  # หัวข้อที่ผู้ใช้เพิ่มเอง (เอกสารรับ-ส่งเครื่อง = คอลัมน์ว่าง ไว้เขียนมือ)
 # รายละเอียดการซ่อมรายเครื่อง ต่อท้ายใบสรุป (ข้อมูลจาก case_report.py) → แสดงเครื่องไหนบ้าง
-DETAIL_MODES = {"filled": "เฉพาะเครื่องที่กรอกแล้ว", "all": "ทุกเครื่อง", "none": "ไม่แสดง"}
+DETAIL_MODES = {"filled": "เฉพาะเครื่องที่กรอกแล้ว / มีรูป", "all": "ทุกเครื่อง", "none": "ไม่แสดง"}
 DETAIL_ROWS = [("customer_name", "Customer Name"), ("device", "รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)")] + [
-    (k, f[0]) for k, f in case_report.FIELDS.items() if k != "customer_name"] + [("photos", "ภาพประกอบ")]
+    (k, f[0]) for k, f in case_report.FIELDS.items() if k != "customer_name"]
 COURIERS = ("Grab", "Lalamove", "LINE MAN", "Kerry / Flash", "ลูกค้ามารับเอง", "YB ไปส่งเอง")
 
 
@@ -127,7 +128,7 @@ class SummaryOptions:
                    note=(args.get("note") or "").strip()[:500],
                    doc_type=args.get("doc_type") if args.get("doc_type") in DOC_TYPES else "summary",
                    custom_title=" ".join((args.get("custom_title") or "").split())[:60],
-                   photos=args.get("photos") if args.get("photos") in PHOTO_MODES else "none",
+                   photos=_photo_mode(args),
                    handover={k: " ".join((args.get(k) or "").split())[:n] for k, n in HANDOVER_FIELDS.items()},
                    handover_cols=tuple(c for c in HANDOVER_COLUMNS if c in args.getlist("hcols"))
                    if args.get("hcols_set") else tuple(HANDOVER_COLUMNS),
@@ -141,6 +142,8 @@ class SummaryOptions:
 
     def shows_detail(self, key: str) -> bool:
         """รายละเอียดรายเครื่องท้ายใบสรุป: แสดงหัวข้อนี้ไหม"""
+        if key == "photos":
+            return self.photos != "none"
         return self.detail_rows is None or key in self.detail_rows
 
     @property
@@ -210,6 +213,16 @@ class Summary:
     unpriced: int = 0
     lot_total: int = 0  # เลือกล็อต: งานทั้งหมดในล็อต / ปิดแล้ว
     lot_closed: int = 0
+
+
+def _photo_mode(args) -> str:
+    """ใบสรุปกับเอกสารรับ-ส่งใช้คนละช่อง (shots / photos) เพราะค่าเริ่มต้นต่างกัน"""
+    old = args.get("photos") if args.get("photos") in PHOTO_MODES else "none"
+    if args.get("doc_type") in HANDOVER_TYPES:
+        return old
+    if args.get("shots") in PHOTO_MODES:
+        return args.get("shots")
+    return old if old != "none" else "all"
 
 
 def _int(value) -> int | None:
@@ -300,14 +313,22 @@ def row_no(o: SummaryOptions, r: Repair, n: int) -> int:
 
 
 def details(s: Summary) -> list[tuple[int, Repair, dict]]:
-    """รายละเอียดรายเครื่องที่ต้องแสดงท้ายใบสรุป: (ลำดับ, งาน, ค่าแต่ละหัวข้อ)"""
+    """รายละเอียดรายเครื่องที่ต้องแสดงท้ายใบสรุป: (ลำดับ, งาน, ค่าแต่ละหัวข้อ)
+
+    "เฉพาะเครื่องที่กรอกแล้ว" = พิมพ์รายละเอียดไว้ หรือมีรูป (ที่ไม่ได้ติ๊กไม่แนบ)
+    """
     o = s.options
-    if o.is_handover or o.details == "none" or o.detail_rows == ():
+    if o.is_handover or o.details == "none" or (o.detail_rows == () and o.photos == "none"):
         return []
-    shots = case_report.photos([row.repair for row in s.rows]) if o.shows_detail("photos") else {}
+    shots = case_report.photos([row.repair for row in s.rows], PHOTO_STAGES[o.photos]) if o.shows_detail("photos") else {}
+
+    def filled(r: Repair) -> bool:
+        return bool(case_report.edited(r) or (shots.get(r.id) and "photos" not in case_report.hidden(r)))
+
     return [(row_no(o, row.repair, n), row.repair, {**case_report.values(row.repair), "device": case_report.device_line(row.repair),
-                                                    "photos": shots.get(row.repair.id, [])})
-            for n, row in enumerate(s.rows, start=1) if o.details == "all" or case_report.edited(row.repair)]
+                                                    "photos": shots.get(row.repair.id, []), "hide": case_report.hidden(row.repair)})
+            for n, row in enumerate(s.rows, start=1) if (o.details == "all" or filled(row.repair))
+            and case_report.HIDE_ALL not in case_report.hidden(row.repair)]
 
 
 def columns(s: Summary) -> list[Col]:
@@ -353,6 +374,8 @@ def totals(s: Summary) -> list[tuple[str, Decimal, bool]]:
 def photos(s: Summary) -> dict[int, list[RepairAttachment]]:
     """รูปเครื่องที่แนบท้ายเอกสาร (รูปเท่านั้น ไม่รวมวิดีโอ / PDF) เครื่องละไม่เกิน PHOTOS_PER_DEVICE รูป"""
     stages = PHOTO_STAGES.get(s.options.photos)
+    if not s.options.is_handover:
+        return {}  # ใบสรุป: รูปอยู่ในรายละเอียดของแต่ละเครื่อง (details)
     if not stages or not s.rows:
         return {}
     ids = [row.repair.id for row in s.rows]

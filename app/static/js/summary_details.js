@@ -6,7 +6,7 @@
   if (!card || !pages || !window.fetch) { return; }
   var t = window.t || function (s) { return s; };
   var csrf = document.querySelector('meta[name="csrf-token"]').content;
-  var current = "", device = "", shots = [], loadSeq = 0, paint = null, dirty = {}, saving = 0, problem = false, chain = Promise.resolve();
+  var current = "", device = "", shots = [], hide = [], loadSeq = 0, paint = null, dirty = {}, saving = 0, problem = false, chain = Promise.resolve();
 
   function $(sel) { return card.querySelector(sel); }
   function fields() { return Array.prototype.slice.call(card.querySelectorAll("[data-detail-field]")); }
@@ -40,15 +40,23 @@
     img.alt = t("ภาพประกอบ");
     return img;
   }
-  function render(id, values, list) {  // ค่าของเครื่องหนึ่ง → กรอบในแผ่น A4
-    var el = block(id, true);
+  function filled(data) {  // เครื่องนี้มีอะไรให้แสดงไหม: พิมพ์ไว้ หรือมีรูป (เงื่อนไขเดียวกับ summary.details)
+    var tpl = $("[data-detail-template]");
+    return data.edited || (!!tpl && tpl.content.querySelector(".case-block").hasAttribute("data-shots") &&
+      data.hide.indexOf("photos") < 0 && data.photos.some(function (p) { return p.on; }));
+  }
+  function render(id, values, list, off) {  // ค่าของเครื่องหนึ่ง → กรอบในแผ่น A4 (สร้างใหม่ทุกครั้ง หัวข้อที่เคยซ่อนจะได้กลับมา)
+    var el = block(id, false);
+    if (el) { el.remove(); }
+    if (off.indexOf("*") >= 0) { pages.refresh(); return; }
+    el = block(id, true);
     if (!el) { return; }
     Object.keys(values).forEach(function (key) {
       var cell = el.querySelector('[data-detail-cell="' + key + '"]');
-      if (cell) { cell.textContent = (values[key] || "").trim() || "-"; }
+      if (cell && off.indexOf(key) >= 0) { cell.parentNode.remove(); }
+      else if (cell) { cell.textContent = (values[key] || "").trim() || "-"; }
     });
-    var on = el.hasAttribute("data-shots") ? list.filter(function (p) { return p.on; }) : [];
-    Array.prototype.forEach.call(el.querySelectorAll(".case-shots"), function (tr) { tr.remove(); });
+    var on = el.hasAttribute("data-shots") && off.indexOf("photos") < 0 ? list.filter(function (p) { return p.on; }) : [];
     for (var i = 0; i < on.length; i += 3) {  // แถวละ 3 รูป เหมือน _case_block.html
       var tr = document.createElement("tr"), th = document.createElement("th"), grid = document.createElement("div");
       tr.className = "case-shots";
@@ -65,7 +73,7 @@
     if (!current) { return; }
     var made = !block(current, false), values = { device: device };
     fields().forEach(function (f) { values[f.getAttribute("data-detail-field")] = f.value; });
-    render(current, values, shots);
+    render(current, values, shots, hide);
     if (made) { show(); }  // เพิ่งเพิ่มเครื่องนี้ → เลื่อนให้เห็นตรงที่กำลังพิมพ์
   }
   function show() {
@@ -86,8 +94,14 @@
       return btn;
     }));
   }
+  function ticks() {  // ช่องติ๊กแสดง / ไม่แสดง ตามเครื่องที่เลือก
+    Array.prototype.forEach.call(card.querySelectorAll("[data-detail-show]"), function (c) {
+      c.checked = hide.indexOf(c.getAttribute("data-detail-show")) < 0;
+    });
+  }
   function fill(data) {
     device = data.device;
+    if (!saving) { hide = data.hide; ticks(); }  // ยังมีคิวบันทึก → คงที่เพิ่งติ๊กไว้
     shots = data.photos;
     thumbs();
     $("[data-detail-device]").textContent = data.device;
@@ -107,8 +121,8 @@
   }
   function pick(id) {
     var opt = option(id), mine = ++loadSeq;
-    current = ""; dirty = {}; device = ""; shots = [];
-    thumbs();
+    current = ""; dirty = {}; device = ""; shots = []; hide = [];
+    thumbs(); ticks();
     $("[data-detail-fields]").disabled = true;
     fields().forEach(function (f) { f.value = ""; });
     status("");
@@ -148,6 +162,20 @@
       return t("บันทึกรูปไม่สำเร็จ ลองกดใหม่อีกครั้ง");
     });
   }
+  function showing(box) {  // ติ๊ก = แสดง · เอาออก = ไม่แสดงในเอกสาร (ข้อมูลยังเก็บไว้)
+    var id = current, key = box.getAttribute("data-detail-show");
+    if (!id) { return; }
+    function flip(on) { hide = hide.filter(function (k) { return k !== key; }).concat(on ? [] : [key]); }
+    flip(box.checked);
+    var on = box.checked, body = new FormData();
+    body.append("hide", hide.join(","));
+    var filled = option(id).hasAttribute("data-filled");
+    if (filled || mode() === "all" || Object.keys(dirty).length) { draw(); }
+    send(id, option(id).getAttribute("data-url"), body, t("กำลังบันทึก…"), function () {
+      if (id === current) { flip(!on); ticks(); draw(); }
+      return t("บันทึกไม่สำเร็จ ลองกดใหม่อีกครั้ง");
+    });
+  }
   function upload(input) {  // ส่งทีละรูป: เห็นความคืบหน้า และรูปที่ผิดไม่ทำให้รูปอื่นหาย
     var id = current, files = Array.prototype.slice.call(input.files || []);
     input.value = "";
@@ -167,15 +195,15 @@
       saving--;
       var o = option(id);
       if (o) {
-        o.toggleAttribute("data-filled", data.filled);
-        o.textContent = (data.filled ? "✓ " : "") + o.textContent.replace(/^✓ /, "");
+        o.toggleAttribute("data-filled", filled(data));
+        o.textContent = (data.edited ? "✓ " : "") + o.textContent.replace(/^✓ /, "");
       }
       if (id === current) {
         fill(data);  // ล้างช่อง = กลับไปใช้ค่าอัตโนมัติ
-        if (data.filled || mode() === "all" || Object.keys(dirty).length) { draw(); }
+        if (filled(data) || mode() === "all" || Object.keys(dirty).length) { draw(); }
         else { var el = block(id, false); if (el) { el.remove(); pages.refresh(); } }
-      } else if (data.filled && o) {  // เปลี่ยนไปเครื่องอื่นระหว่างบันทึก / อัปโหลด → เครื่องเดิมต้องขึ้นครบด้วย
-        render(id, Object.assign({ device: data.device }, data.values), data.photos);
+      } else if (filled(data) && o) {  // เปลี่ยนไปเครื่องอื่นระหว่างบันทึก / อัปโหลด → เครื่องเดิมต้องขึ้นครบด้วย
+        render(id, Object.assign({ device: data.device }, data.values), data.photos, data.hide);
       }
       if (!unsaved() && !problem) { status(t("บันทึกแล้ว")); }
       if (!unsaved()) { problem = false; }
@@ -218,6 +246,7 @@
   });
   card.addEventListener("focusout", function (e) { if (e.target.hasAttribute("data-detail-field")) { save(e.target); } });
   card.addEventListener("change", function (e) { if (e.target.hasAttribute("data-detail-pick")) { pick(e.target.value); } });
+  card.addEventListener("change", function (e) { if (e.target.hasAttribute("data-detail-show")) { showing(e.target); } });
   card.addEventListener("change", function (e) { if (e.target.hasAttribute("data-detail-files")) { upload(e.target); } });
   card.addEventListener("click", function (e) {
     var shot = e.target.closest("[data-shot-id]");
@@ -245,7 +274,7 @@
         fields().forEach(function (f) { f.value = values[f.getAttribute("data-detail-field")] || ""; });
         $("[data-detail-device]").textContent = device;
         $("[data-detail-fields]").disabled = false;
-        thumbs();
+        thumbs(); ticks();
       } else { current = ""; dirty = {}; loadSeq++; lock(); }
     }
     if (current && unsaved()) { draw(); }

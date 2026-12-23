@@ -7699,10 +7699,6 @@
   "en": "Choose topics to show",
   "zh": "选择显示的项目"
  },
- "เฉพาะเครื่องที่กรอกแล้ว": {
-  "en": "Only devices filled in",
-  "zh": "仅已填写的设备"
- },
  "ทุกเครื่อง": {
   "en": "All devices",
   "zh": "所有设备"
@@ -7842,5 +7838,37 @@
  "แนบในเอกสารได้เฉพาะรูปภาพ": {
   "en": "Only images can be added to the document",
   "zh": "文件中只能添加图片"
+ },
+ "แสดงในเอกสาร": {
+  "en": "Show in document",
+  "zh": "在文件中显示"
+ },
+ "แสดงเครื่องนี้ในเอกสาร": {
+  "en": "Show this device in the document",
+  "zh": "在文件中显示此设备"
+ },
+ "เอาติ๊กหน้าหัวข้อออก = ไม่แสดงหัวข้อนั้นของเครื่องนี้ · ข้อมูลที่พิมพ์ไว้ไม่หาย": {
+  "en": "Untick a heading to hide it for this device · What you typed is kept",
+  "zh": "取消勾选标题即不显示此设备的该项 · 已填写的内容不会丢失"
+ },
+ "บันทึกไม่สำเร็จ ลองกดใหม่อีกครั้ง": {
+  "en": "Could not save. Click it again",
+  "zh": "保存失败，请重新点击"
+ },
+ "รูปของแต่ละเครื่อง": {
+  "en": "Photos of each device",
+  "zh": "每台设备的照片"
+ },
+ "รูปที่มีอยู่แล้วขึ้นให้เอง เครื่องละไม่เกิน {n} รูป · เครื่องที่ไม่มีรูปไม่แสดง · เลือกรูปเองได้ที่ พิมพ์รายละเอียดทีละเครื่อง": {
+  "en": "Existing photos appear automatically, up to {n} per device · Devices without photos show none · Pick photos yourself in the per-device details tab",
+  "zh": "已有照片自动显示，每台最多 {n} 张 · 无照片的设备不显示 · 可在逐台填写页自行选择"
+ },
+ "แนบรูปของเครื่องนี้": {
+  "en": "Attach this device's photos",
+  "zh": "附上此设备的照片"
+ },
+ "เฉพาะเครื่องที่กรอกแล้ว / มีรูป": {
+  "en": "Only devices with details or photos",
+  "zh": "仅已填写或有照片的设备"
  }
 }

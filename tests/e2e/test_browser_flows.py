@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import io
+import os
 import re
 
 import pytest
@@ -396,4 +397,43 @@ def test_e2e17_attach_photos_per_device_in_summary(app, page, two):
     page.reload()
     page.wait_for_load_state("networkidle")
     assert shots.count() == 3 and all(shots.evaluate_all("els => els.map(e => e.naturalWidth > 0)"))
+    page.locator("[data-left='details']").click()
+    page.wait_for_selector("[data-detail-fields]:not([disabled])")
+    for on in (False, True):  # ติ๊กแนบ / ไม่แนบรูปของเครื่องนี้ · ไม่มีรูปและไม่ได้พิมพ์ = ไม่แสดงเครื่อง
+        page.locator("[data-detail-show='photos']").set_checked(on)
+        page.wait_for_selector("[data-live-head]:not(.is-saving)")
+        assert (shots.count(), page.locator(".doc-sheet-page .case-block").count()) == ((3, 1) if on else (0, 0))
+    assert not page.errors, (page.errors, page.missing)
+
+
+def test_e2e18_untick_to_hide_heading_or_device(app, page, two):
+    _login(page)
+    page.goto("/repairs/summary?status=all&date_from=2000-01-01&details=all")
+    page.wait_for_load_state("networkidle")
+    page.locator("[data-left='details']").click()
+    page.wait_for_selector("[data-detail-fields]:not([disabled])")
+    saved = "[data-live-head]:not(.is-saving)"
+    blocks = page.locator(".doc-sheet-page .case-block")
+    names = page.locator(".doc-sheet-page .case-block th:has-text('Customer Name')")
+    assert blocks.count() == 3 and names.count() == 3
+    page.locator("[data-detail-show='customer_name']").uncheck()
+    page.locator("[data-detail-show='device']").uncheck()
+    page.wait_for_selector(saved)
+    assert names.count() == 2 and blocks.count() == 3
+    page.locator("#dt-show-all").uncheck()
+    page.wait_for_selector(saved)
+    assert blocks.count() == 2
+    page.reload()
+    page.wait_for_load_state("networkidle")
+    assert blocks.count() == 2
+    page.locator("[data-left='details']").click()
+    page.wait_for_selector("[data-detail-fields]:not([disabled])")
+    page.locator("#dt-show-all").check()
+    page.locator("[data-detail-show='customer_name']").check()
+    page.wait_for_selector(saved)
+    assert blocks.count() == 3 and names.count() == 3 and not page.is_checked("[data-detail-show='device']")
+    assert "1" in blocks.first.locator(".case-head").inner_text()  # กลับมาอยู่ลำดับเดิม
+    page.locator("[data-detail-pick]").scroll_into_view_if_needed()
+    if os.environ.get("SHOT"):
+        page.screenshot(path=os.environ["SHOT"])
     assert not page.errors, (page.errors, page.missing)

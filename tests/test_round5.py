@@ -126,7 +126,7 @@ def test_case_report_auto_fill_save_and_print(app, client, two):
     # ช่องพิมพ์ในหน้าใบสรุป: บันทึกเฉพาะช่องที่ส่ง ช่องอื่นคงเดิม
     url = f"/repairs/{jid}/case-report.json"
     r = client.post(url, data={"damage": "จอแตก มุมขวา"}, headers={"X-CSRFToken": csrf_token(client, "/repairs")})
-    assert r.status_code == 200 and r.json["filled"] and r.json["values"]["damage"] == "จอแตก มุมขวา"
+    assert r.status_code == 200 and r.json["edited"] and r.json["values"]["damage"] == "จอแตก มุมขวา"
     assert client.get(url).json["values"]["necessity"] == "บอร์ดช็อต ต้องเปลี่ยน"
     r = client.post(url, data={"damage": "ก" * 2001}, headers={"X-CSRFToken": csrf_token(client, "/repairs")})
     assert r.status_code == 400 and r.json["error"]
@@ -153,14 +153,14 @@ def test_photos_per_device_in_summary(app, client, two):
     head = {"X-CSRFToken": csrf_token(client, "/repairs")}
     up, url = f"/repairs/{a}/case-report/photos", f"/repairs/{a}/case-report.json"
     r = client.post(up, data={"files": [media_file("1.png"), media_file("2.png")]}, headers=head)
-    assert r.status_code == 200 and r.json["filled"] and [p["on"] for p in r.json["photos"]] == [True, True]
+    assert r.status_code == 200 and not r.json["edited"] and [p["on"] for p in r.json["photos"]] == [True, True]
     one, two_ = [p["id"] for p in r.json["photos"]]
     base = "/repairs/summary?status=all&date_from=2000-01-01"
 
     def sheet(extra=""):
         return client.get(base + extra).get_data(as_text=True).split("<article")[1].split("</article>")[0]
     assert sheet().count('class="case-shots"') == 1 and f"/attachments/{one}?thumb=1" in sheet() and f"/attachments/{two_}?" in sheet()
-    assert "case-shots" not in sheet("&crows_set=1&crows=damage")  # ปิดหัวข้อภาพประกอบได้
+    assert "case-shots" not in sheet("&shots=none")  # ไม่แนบรูปทั้งเอกสาร
     assert client.get(base.replace("summary?", "summary.xlsx?")).status_code == 200
     # แก้ข้อความ รูปต้องไม่หาย · เอารูปออกจากเอกสาร รูปยังอยู่ในงาน
     assert [p["on"] for p in client.post(url, data={"duration": "3 วัน"}, headers=head).json["photos"]] == [True, True]
@@ -176,6 +176,58 @@ def test_photos_per_device_in_summary(app, client, two):
     with app.app_context():
         rs.delete_attachment(b, r.json["photos"][0]["id"], two["user"])
         assert db.session.get(Repair, b).case_report is None
+
+
+def test_existing_photos_appear_by_themselves(app, client, two):
+    """รูปที่มีอยู่แล้วของงานขึ้นท้ายใบสรุปเอง (ไม่เกิน 6) · เครื่องที่ไม่มีรูปไม่แสดง · ติ๊กไม่แนบได้ · ถ่ายเพิ่มต่อท้าย"""
+    from tests.conftest import media_file
+
+    a, b = two["jobs"][:2]
+    with app.app_context():
+        rs.save_media(a, rs.prepare_media([(f"{n}.png", media_file()[0].getvalue()) for n in range(8)]), two["user"], stage="INTAKE")
+    login(client, "root")
+    head = {"X-CSRFToken": csrf_token(client, "/repairs")}
+    url, base = f"/repairs/{a}/case-report.json", "/repairs/summary?status=all&date_from=2000-01-01"
+
+    def sheet(extra=""):
+        return client.get(base + extra).get_data(as_text=True).split("<article")[1].split("</article>")[0]
+    html = sheet()
+    assert html.count('class="case-block"') == 1 and html.count("?thumb=1") == 6
+    assert sheet("&details=all").count('class="case-block"') == 3 and sheet("&details=all").count("?thumb=1") == 6
+    assert "case-block" not in sheet("&shots=close") and "case-block" not in sheet("&shots=none")
+    client.post(url, data={"hide": "photos"}, headers=head)  # ติ๊กไม่แนบเฉพาะเครื่องนี้
+    assert "case-block" not in sheet()
+    client.post(url, data={"hide": ""}, headers=head)
+    r = client.post(f"/repairs/{a}/case-report/photos", data={"files": media_file("more.png")}, headers=head)
+    assert sum(p["on"] for p in r.json["photos"]) == 7 and len(r.json["photos"]) == 9 and sheet().count("?thumb=1") == 7
+    client.post(url, data={"photos": ""}, headers=head)  # เอาออกทุกรูป = ไม่กลับมาเอง
+    assert "case-block" not in sheet()
+
+
+def test_hide_headings_or_whole_device_in_summary(app, client, two):
+    a = two["jobs"][0]
+    login(client, "root")
+    head = {"X-CSRFToken": csrf_token(client, "/repairs")}
+    url, base = f"/repairs/{a}/case-report.json", "/repairs/summary?status=all&date_from=2000-01-01"
+
+    def sheet(extra=""):
+        return client.get(base + extra).get_data(as_text=True).split("<article")[1].split("</article>")[0]
+    assert client.post(url, data={"hide": "duration"}, headers=head).json["edited"] is False  # ซ่อนอย่างเดียว = ยังไม่ถือว่ากรอก
+    client.post(url, data={"necessity": "เหตุผลหนึ่ง", "customer_name": "ชื่อลับ"}, headers=head)
+    r = client.post(url, data={"hide": "customer_name,device,xx"}, headers=head)
+    assert r.json["hide"] == ["device", "customer_name"] and r.json["values"]["customer_name"] == "ชื่อลับ"
+    html = sheet()
+    assert "เหตุผลหนึ่ง" in html and "ชื่อลับ" not in html and "รายละเอียดมือถือ" not in html
+    assert sheet("&details=all").count("รายละเอียดมือถือ") == 2  # เครื่องอื่นยังแสดงครบ
+    rows = load_workbook(io.BytesIO(client.get(base.replace("summary?", "summary.xlsx?")).data)).active.iter_rows(values_only=True)
+    text = " ".join(str(c) for row in rows for c in row)
+    assert "เหตุผลหนึ่ง" in text and "ชื่อลับ" not in text
+    post(client, f"/repairs/{a}/case-report", {"necessity": "เหตุผลสอง"}, token_page=f"/repairs/{a}")  # แก้ที่หน้างาน ที่ซ่อนไว้คงเดิม
+    assert client.get(url).json["hide"] == ["device", "customer_name"]
+    client.post(url, data={"hide": "*"}, headers=head)
+    assert "case-block" not in sheet() and sheet("&details=all").count('class="case-block"') == 2
+    client.post(url, data={"hide": ""}, headers=head)
+    assert "เหตุผลสอง" in sheet() and "Customer Name" in sheet()
 
 
 def test_screen_warranty_separate_and_shown_after_close(app, client, two):

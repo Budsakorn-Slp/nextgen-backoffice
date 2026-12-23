@@ -792,10 +792,10 @@ def media_count(repair_id: int, stage: str | None = None) -> int:
 
 
 def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kind: str = "PHOTO",
-               stage: str = "WORK", claim_id: int | None = None, in_report: bool = False) -> int:
+               stage: str = "WORK", claim_id: int | None = None, in_report: tuple[str, ...] = ()) -> int:
     """บันทึกไฟล์ที่ผ่าน prepare_media แล้ว (รูปใช้ kind ที่ส่งมา วิดีโอเป็น VIDEO เสมอ)
 
-    in_report = รูปประกอบเอกสาร (แนบจากหน้าใบสรุป): แนบได้แม้ปิดงานแล้ว และเลือกให้ขึ้นท้ายใบสรุปทันที
+    in_report = รูปประกอบเอกสาร (แนบจากหน้าใบสรุป): แนบได้แม้ปิดงานแล้ว และขึ้นท้ายใบสรุปทันที ต่อจากรูปที่ขึ้นอยู่ (ช่วงที่ถ่ายตามที่ส่งมา)
     """
     if not prepared:
         raise ValidationError("กรุณาเลือกรูปหรือวิดีโอ")
@@ -813,6 +813,9 @@ def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kin
             if existing + len(prepared) > MAX_ATTACHMENTS:
                 raise ValidationError(f"แนบไฟล์ได้ไม่เกิน {MAX_ATTACHMENTS} ไฟล์ต่องาน (มีแล้ว {existing})")
             _touch(repair_id, actor_id)  # แก้ไขล่าสุด = เวลาที่มีการเปลี่ยนแปลงใด ๆ ของงาน
+            if in_report:
+                from app.modules.repairs import case_report
+                shown = case_report.photos([repair], in_report)[repair.id]
             for p in prepared:
                 if p.video:
                     v = p.video
@@ -838,8 +841,7 @@ def save_media(repair_id: int, prepared: list[PreparedMedia], actor_id: int, kin
                 db.session.add(added[-1])
             if in_report:
                 db.session.flush()
-                report = repair.case_report or {}
-                repair.case_report = report | {"photos": [*(report.get("photos") or []), *(a.id for a in added)]}
+                repair.case_report = (repair.case_report or {}) | {"photos": [*shown, *(a.id for a in added)]}
             n_video = sum(1 for p in prepared if p.video)
             parts = [f"รูป {len(prepared) - n_video} รูป" if len(prepared) > n_video else "",
                      f"วิดีโอ {n_video} ไฟล์" if n_video else ""]

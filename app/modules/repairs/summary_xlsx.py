@@ -324,7 +324,7 @@ def build(s: sm.Summary, company, status_text: str, today: date, logo: bytes | N
         sh.put(r, 0, f"เครื่องที่ {no} · {repair.device.title}", "bold", n)
         r += 1
         for key, label in sm.DETAIL_ROWS:
-            if key == "photos" or not o.shows_detail(key):  # รูปอยู่ใน PDF / PNG เท่านั้น
+            if key in values["hide"] or not o.shows_detail(key):  # รูปอยู่ใน PDF / PNG เท่านั้น
                 continue
             value = values.get(key) or "-"
             if n > lab:

@@ -1,7 +1,14 @@
 {# ช่องพิมพ์รายละเอียดทีละเครื่อง (แสดงท้ายใบสรุป) — เก็บที่งานของเครื่องนั้น ใช้ร่วมกับกรอบเดียวกันในหน้างาน #}
 {% from "repairs/_case_block.html" import case_block with context %}
+{% macro show_tick(key, label, for='') %}
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <input class="form-check-input m-0 flex-shrink-0" type="checkbox" data-detail-show="{{ key }}" checked {{ 'disabled' if not o.shows_detail(key) }} aria-label="{{ _('แสดงในเอกสาร') }}: {{ _(label) }}" title="{{ _('แสดงในเอกสาร') }}">
+        {% if for %}<label class="form-label small mb-0" for="{{ for }}">{{ _(label) }}</label>{% else %}<span class="form-label small mb-0">{{ _(label) }}{{ caller() if caller }}</span>{% endif %}
+      </div>
+{% endmacro %}
+{% set in_doc = details | map(attribute='1.id') | list %}
 {% set open = o.details != 'none' and not o.is_handover and s.rows and can('repairs', 'edit') %}
-<section class="card doc-editor" data-details-editor data-key="{{ o.details }}|{{ o.detail_rows | join(',') if o.detail_rows is not none else '*' }}|{% if open %}{% for row in s.rows %}{{ row.repair.id }},{% endfor %}{% endif %}" {{ 'data-open' if open }} hidden>
+<section class="card doc-editor" data-details-editor data-key="{{ o.details }}|{{ o.detail_rows | join(',') if o.detail_rows is not none else '*' }}|{{ o.photos }}|{% if open %}{% for row in s.rows %}{{ row.repair.id }},{% endfor %}{% endif %}" {{ 'data-open' if open }} hidden>
   {% if open %}
   <div class="card-body">
     <h2 class="job-h"><i class="bi bi-pencil-square"></i> {{ _('พิมพ์รายละเอียดทีละเครื่อง') }}</h2>
@@ -11,19 +18,22 @@
       <select class="form-select" data-detail-pick aria-label="{{ _('เลือกเครื่อง') }}">
         <option value="">{{ _('— เลือกเครื่อง —') }}</option>
         {% for row in s.rows %}{% set r = row.repair %}
-        <option value="{{ r.id }}" data-url="{{ url_for('repairs.case_report_data', repair_id=r.id) }}" data-photo-url="{{ url_for('repairs.case_report_photos', repair_id=r.id) }}" data-no="{{ row_no(o, r, loop.index) }}" data-title="{{ r.device.title }}" {{ 'data-filled' if detail_filled(r) }}>{{ '✓ ' if detail_filled(r) }}{{ row_no(o, r, loop.index) }}. {{ r.device.title }} · {{ r.device.imei1 or r.device.serial_number or '-' }}</option>
+        <option value="{{ r.id }}" data-url="{{ url_for('repairs.case_report_data', repair_id=r.id, shots=o.photos) }}" data-photo-url="{{ url_for('repairs.case_report_photos', repair_id=r.id, shots=o.photos) }}" data-no="{{ row_no(o, r, loop.index) }}" data-title="{{ r.device.title }}" {{ 'data-filled' if r.id in in_doc }}>{{ '✓ ' if detail_filled(r) }}{{ row_no(o, r, loop.index) }}. {{ r.device.title }} · {{ r.device.imei1 or r.device.serial_number or '-' }}</option>
         {% endfor %}
       </select>
       <button class="btn btn-outline-secondary" type="button" data-detail-step="1" aria-label="{{ _('เครื่องถัดไป') }}"><i class="bi bi-chevron-right"></i></button>
     </div>
     <fieldset disabled data-detail-fields>
+      <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="dt-show-all" data-detail-show="*" checked>
+        <label class="form-check-label fw-semibold" for="dt-show-all">{{ _('แสดงเครื่องนี้ในเอกสาร') }}</label></div>
+      <div class="form-hint mb-2">{{ _('เอาติ๊กหน้าหัวข้อออก = ไม่แสดงหัวข้อนั้นของเครื่องนี้ · ข้อมูลที่พิมพ์ไว้ไม่หาย') }}</div>
       {% for key, f in case_fields.items() %}
-      <label class="form-label small mb-1" for="dt-{{ key }}">{{ _(f[0]) }}</label>
+      {{ show_tick(key, f[0], 'dt-' ~ key) }}
       {% if f[2] %}<textarea class="form-control form-control-sm mb-2" id="dt-{{ key }}" data-detail-field="{{ key }}" rows="2" maxlength="{{ f[1] }}"></textarea>
       {% else %}<input class="form-control form-control-sm mb-2" id="dt-{{ key }}" data-detail-field="{{ key }}" maxlength="{{ f[1] }}" autocomplete="off">{% endif %}
-      {% if key == 'customer_name' %}<div class="small text-secondary mb-2">{{ _('รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)') }}: <span data-detail-device>-</span></div>{% endif %}
+      {% if key == 'customer_name' %}{% call show_tick('device', 'รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)') %}: <span class="text-secondary" data-detail-device>-</span>{% endcall %}{% endif %}
       {% endfor %}
-      <div class="form-label small mb-1">{{ _('ภาพประกอบ') }}</div>
+      {{ show_tick('photos', 'แนบรูปของเครื่องนี้') }}
       <div class="shot-pick mb-1" data-detail-shots></div>
       <label class="btn btn-sm btn-outline-primary" for="dt-files"><i class="bi bi-camera"></i> {{ _('แนบรูปเครื่องนี้') }}</label>
       <input class="visually-hidden" type="file" id="dt-files" data-detail-files accept="image/*" multiple>

@@ -511,7 +511,7 @@ def _summary_context() -> dict:
         baht_text=repair_summary.baht_text, query=link_args(request.args.to_dict(flat=False), "fmt", "to"), max_rows=repair_summary.MAX_ROWS,
         today=local_today(), doc_types=repair_summary.DOC_TYPES, photo_modes=repair_summary.PHOTO_MODES,
         photos=repair_summary.photos(s), couriers=repair_summary.COURIERS, case_fields=case_report.FIELDS,
-        detail_rows_all=repair_summary.DETAIL_ROWS, detail_modes=repair_summary.DETAIL_MODES, details=repair_summary.details(s), detail_filled=case_report.edited,
+        detail_rows_all=repair_summary.DETAIL_ROWS, detail_modes=repair_summary.DETAIL_MODES, details=repair_summary.details(s), detail_filled=case_report.edited, photos_auto=case_report.PHOTOS_AUTO,
         handover_columns=repair_summary.HANDOVER_COLUMNS, row_no=repair_summary.row_no, extra_max=repair_summary.EXTRA_MAX, extra_len=repair_summary.EXTRA_LEN)
 
 
@@ -1425,10 +1425,16 @@ def case_report_data(repair_id: int):
     return _case_report_json(repair)
 
 
+def _shot_stages() -> tuple[str, ...]:
+    return repair_summary.PHOTO_STAGES.get(request.args.get("shots"), case_report.STAGES)
+
+
 def _case_report_json(repair):
-    return {"values": case_report.values(repair), "device": case_report.device_line(repair), "filled": bool(case_report.edited(repair)),
+    """edited = พิมพ์ไว้แล้ว · on = รูปที่ขึ้นในเอกสาร (ถ้าหัวข้อรูปไม่ได้ซ่อน)"""
+    return {"values": case_report.values(repair), "device": case_report.device_line(repair), "edited": bool(case_report.edited(repair)),
+            "hide": case_report.hidden(repair),
             "photos": [{"id": i, "on": on, "url": url_for("repairs.attachment", repair_id=repair.id, attachment_id=i, thumb=1)}
-                       for i, on in case_report.photo_choices(repair)]}
+                       for i, on in case_report.photo_choices(repair, _shot_stages())]}
 
 
 @bp.post("/repairs/<int:repair_id>/case-report/photos")
@@ -1440,7 +1446,7 @@ def case_report_photos(repair_id: int):
         prepared = services.prepare_media(_uploads("files"))
         if any(p.video for p in prepared):
             raise ValidationError("แนบในเอกสารได้เฉพาะรูปภาพ")
-        services.save_media(repair_id, prepared, current_user.id, in_report=True)
+        services.save_media(repair_id, prepared, current_user.id, in_report=_shot_stages())
     except ServiceError as e:
         return {"error": translate(e.message)}, 400
     return _case_report_json(_get_or_404(repair_id))
