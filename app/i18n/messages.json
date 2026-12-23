@@ -1531,6 +1531,10 @@
   "en": "Previous lot / previous repair date / previous problem are optional — fill in what the company told you; they are kept in the job's original data",
   "zh": "原批次 / 上次维修日期 / 上次故障为选填 — 按公司提供的填写，保存在维修单的原始资料中"
  },
+ "ช่องตรวจ (ติ๊ก)": {
+  "en": "Check box",
+  "zh": "勾选框"
+ },
  "ช่องทาง": {
   "en": "Channel",
   "zh": "渠道"
@@ -5247,6 +5251,14 @@
   "en": "Bulk",
   "zh": "批量"
  },
+ "หัวข้อที่เพิ่มเอง": {
+  "en": "Custom heading",
+  "zh": "自定义栏目"
+ },
+ "หัวข้อที่เพิ่มเอง (เว้นว่างไว้เขียนมือ)": {
+  "en": "Your own headings (left blank to write by hand)",
+  "zh": "自定义栏目（留空手写）"
+ },
  "หัวชาร์จ": {
   "en": "Charger",
   "zh": "充电头"
@@ -5839,6 +5851,10 @@
   "en": "e.g. MTP03TH/A",
   "zh": "例如 MTP03TH/A"
  },
+ "เช่น ความเห็นลูกค้า / วันนัดรับ": {
+  "en": "e.g. customer comment / pickup date",
+  "zh": "例如 客户意见 / 取机日期"
+ },
  "เช่น จอร้าวมุมขวาบน ขอบมีรอยบุบ": {
   "en": "e.g. cracked top-right screen, dented edge",
   "zh": "例如 屏幕右上角破裂、边框凹陷"
@@ -5850,6 +5866,10 @@
  "เช่น รอลูกค้ารับเครื่อง": {
   "en": "e.g. Waiting for pickup",
   "zh": "例如：等待客户取机"
+ },
+ "เช่น สภาพเครื่อง / รหัสกล่อง / หมายเหตุ": {
+  "en": "e.g. condition / box code / note",
+  "zh": "例如 外观 / 箱号 / 备注"
  },
  "เช่น ส่งซ่อมYB ล็อต 70": {
   "en": "e.g. YB repair lot 70",
@@ -6654,6 +6674,10 @@
  "เอกสารที่ส่งออก": {
   "en": "Export documents",
   "zh": "导出文件"
+ },
+ "เอกสารรับ-ส่งเครื่อง = เพิ่มเป็นคอลัมน์ว่าง · รายงานการซ่อม = เพิ่มเป็นแถวว่างในแต่ละเครื่อง": {
+  "en": "Receiving/delivery notes: added as blank columns · Case report: added as blank rows per device",
+  "zh": "收发单：添加为空白列 · 维修报告：每台设备添加空白行"
  },
  "เอกสารรับเครื่อง": {
   "en": "Device receiving note",

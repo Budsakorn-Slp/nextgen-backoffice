@@ -36,7 +36,8 @@
     p.items.forEach(function (n) { n.remove(); });
     return { el: copy, body: p.body };
   }
-  function build() {
+  function build(reserve) {  // reserve: มีหลายหน้า → ใส่แถว "หน้า" ในกล่องเลขที่ก่อนวัด (ไม่งั้นหน้าแรกล้น)
+    reserve = reserve === true;
     Array.prototype.forEach.call(box.querySelectorAll(".doc-sheet-page"), function (n) { n.remove(); });
     src.classList.remove("doc-sheet-src");
     var limit = a4px() - parseFloat(getComputedStyle(src).paddingTop) - parseFloat(getComputedStyle(src).paddingBottom) - 4;
@@ -68,6 +69,12 @@
     }
     Array.prototype.forEach.call(src.children, function (kid) {
       var el = kid.cloneNode(true);
+      var meta = reserve && page === first && el.querySelector(".doc-meta");
+      if (meta) {
+        var mr = meta.insertRow(-1), mh = document.createElement("th"), md = document.createElement("td");
+        mh.textContent = t("หน้า"); md.className = "doc-page-no"; md.textContent = "1/1";
+        mr.appendChild(mh); mr.appendChild(md);
+      }
       page.appendChild(el);
       if (used(page) <= limit) return;
       var parts = rowsOf(el);
@@ -92,19 +99,13 @@
         next().appendChild(el);
       }
     });
-    if (pages.length > 1) {
-      pages.forEach(function (p, i) {
-        var label = t("หน้า {n}/{m}", { n: i + 1, m: pages.length });
-        var slot = p.querySelector(".doc-page-no");
-        if (slot) { slot.textContent = label; return; }
-        var meta = p.querySelector(".doc-meta");
-        if (meta) {
-          var tr = meta.insertRow(-1), th = document.createElement("th"), td = document.createElement("td");
-          th.textContent = t("หน้า"); td.textContent = (i + 1) + "/" + pages.length;
-          tr.appendChild(th); tr.appendChild(td);
-        }
-      });
-    }
+    if (pages.length > 1 && !reserve) { build(true); return; }
+    if (pages.length === 1 && reserve) { build(false); return; }
+    pages.forEach(function (p, i) {
+      var slot = p.querySelector(".doc-page-no");
+      if (!slot) return;
+      slot.textContent = slot.tagName === "TD" ? (i + 1) + "/" + pages.length : t("หน้า {n}/{m}", { n: i + 1, m: pages.length });
+    });
     fit();
   }
   function fit() {

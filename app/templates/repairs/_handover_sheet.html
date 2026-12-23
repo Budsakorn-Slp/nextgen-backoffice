@@ -48,22 +48,28 @@
       </section>
 
       <table class="doc-table">
+        {% set ncols = 2 + (o.handover_cols | length) + (o.extras | length) %}
         <thead><tr>
-          <th class="c-center c-no">#</th><th class="c-left">{{ _('เครื่อง') }}</th><th class="c-left">SN / IMEI</th>
-          <th class="c-left">{{ _('อาการ / รายละเอียด') }}</th><th class="c-left">{{ _('อุปกรณ์ที่มาด้วย') }}</th><th class="c-center">{{ _('ตรวจ') }}</th>
+          <th class="c-center c-no">#</th><th class="c-left">{{ _('เครื่อง') }}</th>
+          {% if o.shows('sn') %}<th class="c-left">SN / IMEI</th>{% endif %}
+          {% if o.shows('symptom') %}<th class="c-left">{{ _('อาการ / รายละเอียด') }}</th>{% endif %}
+          {% if o.shows('accessories') %}<th class="c-left">{{ _('อุปกรณ์ที่มาด้วย') }}</th>{% endif %}
+          {% for x in o.extras %}<th class="c-left ho-extra">{{ x }}</th>{% endfor %}
+          {% if o.shows('check') %}<th class="c-center">{{ _('ตรวจ') }}</th>{% endif %}
         </tr></thead>
         <tbody>
         {% for row in s.rows %}{% set r = row.repair %}
           <tr>
             <td class="c-center">{{ loop.index }}</td>
             <td class="c-left">{{ r.device.title }}</td>
-            <td class="c-left c-mono text-pre-line">{{ [r.device.serial_number, r.device.imei1] | select | join('\n') or '-' }}</td>
-            <td class="c-left">{{ (r.items | map(attribute='description') | join(', ')) or r.problem_description }}</td>
-            <td class="c-left">{{ r.accessories or '-' }}</td>
-            <td class="c-center"><span class="ho-check" aria-hidden="true"></span></td>
+            {% if o.shows('sn') %}<td class="c-left c-mono text-pre-line">{{ [r.device.serial_number, r.device.imei1] | select | join('\n') or '-' }}</td>{% endif %}
+            {% if o.shows('symptom') %}<td class="c-left">{{ (r.items | map(attribute='description') | join(', ')) or r.problem_description }}</td>{% endif %}
+            {% if o.shows('accessories') %}<td class="c-left">{{ r.accessories or '-' }}</td>{% endif %}
+            {% for x in o.extras %}<td class="ho-extra"></td>{% endfor %}
+            {% if o.shows('check') %}<td class="c-center"><span class="ho-check" aria-hidden="true"></span></td>{% endif %}
           </tr>
         {% else %}
-          <tr><td colspan="6" class="doc-empty">{{ _('ไม่มีงานตามเงื่อนไขนี้') }}</td></tr>
+          <tr><td colspan="{{ ncols }}" class="doc-empty">{{ _('ไม่มีงานตามเงื่อนไขนี้') }}</td></tr>
         {% endfor %}
         </tbody>
       </table>

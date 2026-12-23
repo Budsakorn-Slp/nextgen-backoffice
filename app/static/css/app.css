@@ -784,6 +784,9 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .link-days .btn { padding-inline: .25rem; white-space: nowrap; }
 
 @page { size: A4 portrait; margin: 10mm; }
+/* แผ่นเอกสาร (ใบสรุป / รับ-ส่งเครื่อง / รายงานการซ่อม): ขอบกระดาษ 0 → เบราว์เซอร์ไม่มีที่ใส่หัว/ท้ายกระดาษ
+   (ชื่อหน้า วันที่ ลิงก์ เลขหน้า) · ระยะขอบใช้ padding ของแผ่นเอง เท่ากับตัวอย่างบนจอ */
+@page doc-sheet { size: A4 portrait; margin: 0; }
 @media print {
   .doc-page .app-sidebar, .doc-page .app-layout header, .doc-page .doc-tools, .doc-page .alert,
   .doc-page .doc-preview-tag { display: none !important; }
@@ -791,7 +794,7 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
   .doc-page .row { display: block; margin: 0; }
   .doc-page .doc-preview { width: 100%; }
   .doc-scroll { overflow: visible; padding: 0; }
-  .doc-sheet { width: auto; min-height: 0; padding: 0; box-shadow: none; border-radius: 0; margin: 0; zoom: 1 !important; }
+  .doc-sheet { page: doc-sheet; width: auto; min-height: 0; padding: 14mm 13mm; box-shadow: none; border-radius: 0; margin: 0; zoom: 1 !important; }
   .doc-layout { display: block; }
 }
 
@@ -1379,3 +1382,6 @@ a.lot-chip:hover .lot-chip-lot { background: #ddd6fe; }
   .doc-sheet-page + .doc-sheet-page { margin-top: 0; }
 }
 .doc-sheet-page { position: relative; }
+/* หัวข้อที่ผู้ใช้เพิ่มเอง: ช่องว่างไว้เขียนมือ */
+.doc-table .ho-extra { min-width: 22mm; }
+.case-extra td { height: 9mm; }

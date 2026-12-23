@@ -56,6 +56,9 @@ PHOTOS_PER_DEVICE = 6
 # เอกสารรับ / ส่งเครื่อง ใช้แผ่นแยก (_handover_sheet.html): ผู้ส่ง ผู้รับ การขนส่ง ทะเบียนรถ รูปถ่ายตอนรับ-ส่ง ไม่มีราคา
 HANDOVER_TYPES = ("receive", "deliver")
 HANDOVER_FIELDS = {"sender": 100, "receiver": 100, "courier": 60, "plate": 30, "driver": 100, "place": 100}
+# คอลัมน์ของเอกสารรับ / ส่งเครื่อง (เปิด-ปิดได้ · ลำดับและเครื่องแสดงเสมอ) — ใบสรุปรายการซ่อมใช้ COLUMNS ด้านบน
+HANDOVER_COLUMNS = {"sn": "SN / IMEI", "symptom": "อาการ / รายละเอียด", "accessories": "อุปกรณ์ที่มาด้วย", "check": "ช่องตรวจ (ติ๊ก)"}
+EXTRA_MAX, EXTRA_LEN = 3, 30  # หัวข้อที่ผู้ใช้เพิ่มเอง (เอกสารรับ-ส่งเครื่อง = คอลัมน์ว่าง · รายงานการซ่อม = แถวว่าง ไว้เขียนมือ)
 COURIERS = ("Grab", "Lalamove", "LINE MAN", "Kerry / Flash", "ลูกค้ามารับเอง", "YB ไปส่งเอง")
 
 
@@ -80,6 +83,9 @@ class SummaryOptions:
     custom_title: str = ""
     photos: str = "none"
     handover: dict = field(default_factory=dict)  # ผู้ส่ง ผู้รับ การขนส่ง ทะเบียนรถ คนขับ สถานที่ (ดู HANDOVER_FIELDS)
+    handover_cols: tuple[str, ...] = tuple(HANDOVER_COLUMNS)
+    case_rows: tuple[str, ...] | None = None  # หัวข้อที่แสดงในรายงานการซ่อม (None = ทุกหัวข้อ)
+    extras: tuple[str, ...] = ()
 
     @classmethod
     def from_args(cls, args, statuses: dict[int, RepairStatus] | None = None) -> SummaryOptions:
@@ -118,7 +124,17 @@ class SummaryOptions:
                    doc_type=args.get("doc_type") if args.get("doc_type") in DOC_TYPES else "summary",
                    custom_title=" ".join((args.get("custom_title") or "").split())[:60],
                    photos=args.get("photos") if args.get("photos") in PHOTO_MODES else "none",
-                   handover={k: " ".join((args.get(k) or "").split())[:n] for k, n in HANDOVER_FIELDS.items()})
+                   handover={k: " ".join((args.get(k) or "").split())[:n] for k, n in HANDOVER_FIELDS.items()},
+                   handover_cols=tuple(c for c in HANDOVER_COLUMNS if c in args.getlist("hcols"))
+                   if args.get("hcols_set") else tuple(HANDOVER_COLUMNS),
+                   case_rows=tuple(c[:30] for c in args.getlist("crows"))[:20] if args.get("crows_set") else None,
+                   extras=tuple(x for x in (" ".join(v.split())[:EXTRA_LEN] for v in args.getlist("extra")) if x)[:EXTRA_MAX])
+
+    def shows(self, key: str) -> bool:
+        """เอกสารรับ-ส่งเครื่อง / รายงานการซ่อม: แสดงคอลัมน์ / หัวข้อนี้ไหม"""
+        if self.is_case:
+            return self.case_rows is None or key in self.case_rows
+        return key in self.handover_cols
 
     @property
     def is_case(self) -> bool:

@@ -256,3 +256,24 @@ def test_download_menu_pdf_png_and_receive_counts_open_jobs(app, client, two):
     printed = client.get("/repairs/summary/print?fmt=png&doc_type=summary&status=all&date_from=2000-01-01").get_data(as_text=True)
     assert "data-png-now" in printed and "data-auto" in printed and "/i18n.js" in printed and 'style="' not in printed
     assert "data-auto" not in client.get("/repairs/summary/print?status=all").get_data(as_text=True)
+
+
+def test_handover_and_case_columns_toggle_and_custom_headings(app, client, two):
+    login(client, "root")
+    base = "/repairs/summary?status=all&cols_set=1&date_from=2000-01-01"
+    page = client.get(base + "&doc_type=receive").get_data(as_text=True)
+    assert 'name="hcols"' in page and "ช่องตรวจ (ติ๊ก)" in page and 'name="extra"' in page
+    sheet = page[page.index('data-doc="handover"'):]
+    assert "อุปกรณ์ที่มาด้วย" in sheet and "ho-check" in sheet
+    # ปิด "ตรวจ" กับ "อุปกรณ์ที่มาด้วย" + เพิ่มหัวข้อเอง
+    page = client.get(base + "&doc_type=receive&hcols_set=1&hcols=sn&hcols=symptom&extra=สภาพเครื่อง&extra=").get_data(as_text=True)
+    sheet = page[page.index('data-doc="handover"'):]
+    assert "อุปกรณ์ที่มาด้วย" not in sheet and "ho-check" not in sheet and ">สภาพเครื่อง</th>" in sheet
+    assert 'style="' not in page
+    # ใบสรุปรายการซ่อม: ไม่มีตัวเลือกนี้ (ใช้คอลัมน์ของตัวเอง)
+    page = client.get(base + "&doc_type=summary").get_data(as_text=True)
+    assert 'name="hcols"' not in page and 'name="extra"' not in page
+    # รายงานการซ่อม: เลือกหัวข้อ + แถวที่เพิ่มเอง
+    page = client.get(base + "&doc_type=case&crows_set=1&crows=device&crows=damage&extra=ความเห็นลูกค้า").get_data(as_text=True)
+    sheet = page[page.index('data-doc="case"'):]
+    assert "Customer Name" not in sheet and "รายละเอียดมือถือ" in sheet and "<th>ความเห็นลูกค้า</th>" in sheet

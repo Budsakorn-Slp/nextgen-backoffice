@@ -26,11 +26,12 @@
       <section class="case-block">
         <div class="case-head"><b>{{ loop.index }}.</b> {{ r.device.title }}{% if r.external_ref %} · <span class="font-monospace">{{ r.external_ref }}</span>{% endif %}</div>
         <table class="case-table">
-          <tr><th>Customer Name</th><td>{{ v.customer_name or '-' }}</td></tr>
-          <tr><th>{{ _('รายละเอียดมือถือ') }}<small>{{ _('(ยี่ห้อ / รุ่น / IMEI)') }}</small></th><td>{{ device }}</td></tr>
-          {% for key, f in case_fields.items() if key != 'customer_name' %}
+          {% if o.shows('customer_name') %}<tr><th>Customer Name</th><td>{{ v.customer_name or '-' }}</td></tr>{% endif %}
+          {% if o.shows('device') %}<tr><th>{{ _('รายละเอียดมือถือ') }}<small>{{ _('(ยี่ห้อ / รุ่น / IMEI)') }}</small></th><td>{{ device }}</td></tr>{% endif %}
+          {% for key, f in case_fields.items() if key != 'customer_name' and o.shows(key) %}
           <tr><th>{{ _(f[0]) }}</th><td class="text-pre-line">{{ v[key] or '-' }}</td></tr>
           {% endfor %}
+          {% for x in o.extras %}<tr class="case-extra"><th>{{ x }}</th><td></td></tr>{% endfor %}
         </table>
         {% if photos.get(r.id) %}
         <div class="doc-photo-grid mt-2">{% for a in photos[r.id] %}

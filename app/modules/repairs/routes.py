@@ -498,6 +498,9 @@ def _summary_context() -> dict:
         baht_text=repair_summary.baht_text, query=request.args.to_dict(flat=False), max_rows=repair_summary.MAX_ROWS,
         today=local_today(), doc_types=repair_summary.DOC_TYPES, photo_modes=repair_summary.PHOTO_MODES,
         photos=repair_summary.photos(s), couriers=repair_summary.COURIERS, case_fields=case_report.FIELDS,
+        case_rows_all=[("customer_name", "Customer Name"), ("device", "รายละเอียดมือถือ (ยี่ห้อ / รุ่น / IMEI)")]
+        + [(k, f[0]) for k, f in case_report.FIELDS.items() if k != "customer_name"],
+        handover_columns=repair_summary.HANDOVER_COLUMNS, extra_max=repair_summary.EXTRA_MAX, extra_len=repair_summary.EXTRA_LEN,
         case_photo_note=case_report.PHOTO_NOTE,
         case_rows=[(row.repair, case_report.values(row.repair), case_report.device_line(row.repair))
                    for row in s.rows] if s.options.is_case else [])

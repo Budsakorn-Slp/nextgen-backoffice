@@ -128,12 +128,40 @@
         </div>
         <div>
         <h2 class="job-h"><span class="step-no">3</span> {{ _('คอลัมน์ที่แสดง') }}</h2>
+        {# แต่ละชนิดเอกสารมีชุดคอลัมน์ของตัวเอง · ชุดที่ไม่ได้แสดงเก็บค่าไว้ (hidden) เปลี่ยนชนิดกลับมาแล้วไม่หาย #}
         <div class="mb-3">
+          {% if o.is_handover %}
+          <input type="hidden" name="hcols_set" value="1">
+          {% for key, label in handover_columns.items() %}
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="hcols" value="{{ key }}" id="hcol-{{ key }}" {{ 'checked' if key in o.handover_cols }}>
+            <label class="form-check-label" for="hcol-{{ key }}">{{ _(label) }}</label></div>
+          {% endfor %}
+          {% elif o.is_case %}
+          <input type="hidden" name="crows_set" value="1">
+          {% for key, label in case_rows_all %}
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="crows" value="{{ key }}" id="crow-{{ key }}" {{ 'checked' if o.shows(key) }}>
+            <label class="form-check-label" for="crow-{{ key }}">{{ _(label) }}</label></div>
+          {% endfor %}
+          {% else %}
           {% for key, label in columns.items() %}
           <div class="form-check"><input class="form-check-input" type="checkbox" name="cols" value="{{ key }}" id="col-{{ key }}" {{ 'checked' if key in o.columns }}>
             <label class="form-check-label" for="col-{{ key }}">{{ _(label) }}</label></div>
           {% endfor %}
+          {% endif %}
+          {% if o.is_handover or o.is_case %}{% for c in o.columns %}<input type="hidden" name="cols" value="{{ c }}">{% endfor %}{% endif %}
+          {% if not o.is_handover and request.args.get('hcols_set') %}<input type="hidden" name="hcols_set" value="1">{% for c in o.handover_cols %}<input type="hidden" name="hcols" value="{{ c }}">{% endfor %}{% endif %}
+          {% if not o.is_case and request.args.get('crows_set') %}<input type="hidden" name="crows_set" value="1">{% for c in o.case_rows or [] %}<input type="hidden" name="crows" value="{{ c }}">{% endfor %}{% endif %}
         </div>
+        {% if o.is_handover or o.is_case %}
+        <fieldset class="mb-3">
+          <legend class="form-label small mb-1 fw-semibold"><i class="bi bi-plus-square"></i> {{ _('หัวข้อที่เพิ่มเอง (เว้นว่างไว้เขียนมือ)') }}</legend>
+          {% for i in range(extra_max) %}
+          <input class="form-control form-control-sm mb-1" name="extra" maxlength="{{ extra_len }}" value="{{ o.extras[i] if i < o.extras | length else '' }}"
+                 placeholder="{{ _('เช่น สภาพเครื่อง / รหัสกล่อง / หมายเหตุ') if o.is_handover else _('เช่น ความเห็นลูกค้า / วันนัดรับ') }}" aria-label="{{ _('หัวข้อที่เพิ่มเอง') }} {{ i + 1 }}">
+          {% endfor %}
+          <div class="form-hint">{{ _('เอกสารรับ-ส่งเครื่อง = เพิ่มเป็นคอลัมน์ว่าง · รายงานการซ่อม = เพิ่มเป็นแถวว่างในแต่ละเครื่อง') }}</div>
+        </fieldset>
+        {% elif o.extras %}{% for x in o.extras %}<input type="hidden" name="extra" value="{{ x }}">{% endfor %}{% endif %}
         <h2 class="job-h"><span class="step-no">4</span> {{ _('ภาษีมูลค่าเพิ่ม') }}</h2>
         <div class="mb-3">
           {% for key, label in vat_modes.items() %}
