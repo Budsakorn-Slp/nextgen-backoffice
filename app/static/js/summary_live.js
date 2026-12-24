@@ -1,13 +1,13 @@
 /* ใบสรุป / เอกสาร: ติ๊กหรือพิมพ์ฝั่งซ้าย → ตัวอย่าง A4 ฝั่งขวาเปลี่ยนทันที ไม่โหลดหน้าใหม่
    ขอหน้าเดิมด้วยเงื่อนไขใหม่เบื้องหลัง แล้วเปลี่ยนเฉพาะ: แผ่น A4 · ข้อความเตือน · ลิงก์ดาวน์โหลด · URL (รีเฟรช / ส่งลิงก์ต่อได้)
-   ช่องฝั่งซ้ายคงเดิม (เคอร์เซอร์ไม่หลุด) ยกเว้นเปลี่ยนหัวเอกสาร / ล็อต / บริษัท ที่ทำให้ตัวเลือกเปลี่ยนชุด */
+   ช่องฝั่งซ้ายคงเดิม (เคอร์เซอร์ไม่หลุด) ยกเว้นเปลี่ยนหัวเอกสาร / ล็อต / บริษัท / เลือกเครื่องเอง ที่ทำให้ตัวเลือกเปลี่ยนชุด */
 (function () {
   "use strict";
   var form = document.querySelector("form[data-live-preview]");
   var pages = window.docPages;
   if (!form || !pages || !window.fetch || !window.DOMParser) { return; }
   var t = window.t || function (s) { return s; };
-  var RESHAPE = ["doc_type", "batch_id", "customer_id"];
+  var RESHAPE = ["doc_type", "batch_id", "customer_id", "picks"];
   var TICK = 120, TYPE = 350, IMG_WAIT = 1500;
   var timer = null, seq = 0, ctl = null, reshape = false;
   var preview = document.querySelector(".doc-preview"), error = document.querySelector("[data-live-error]");

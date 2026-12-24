@@ -6,6 +6,13 @@
 {{ page_header(_('ใบตรวจรับเครื่อง'), _('ส่งให้บริษัทดูว่าแจ้งมาอย่างไร และร้านตรวจพบอะไร — ไม่แสดงราคา')) }}
 {% include "repairs/_export_tabs.html" %}
 
+<form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get" action="{{ url_for('repairs.intake_report_page') }}" data-pick-form data-pick-submit>
+  <input type="hidden" name="picks" value="{{ sel.picks | join('.') }}">
+  <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#device-picker"><i class="bi bi-check2-square"></i> {{ _('เพิ่ม / แก้ที่เลือก') if sel.picks else _('เลือกเครื่องเอง') }}</button>
+  {% if sel.picks %}<span class="fw-semibold">{{ _('เลือกเครื่องเอง') }} {{ devices | length }} {{ _('เครื่อง') }}</span><button class="btn btn-link btn-sm" type="button" data-pick-clear>{{ _('เลิกเลือกเอง') }}</button>
+  {% else %}<span class="small text-secondary">{{ _('ติ๊กทีละเครื่อง ข้ามล็อตได้ — หรือใช้เงื่อนไขด้านล่าง') }}</span>{% endif %}
+</form>
+
 {# ---- เลือกเครื่อง ---- #}
 <form class="card mb-3" method="get"><div class="card-body">
   <div class="row g-3 align-items-end">
@@ -87,5 +94,7 @@
   {% if links.pages > 1 %}<div class="card-footer">{{ pager(links, 'lp') }}</div>{% endif %}
 </section>
 {% endif %}
+{% with pick_max = max_rows, pick_single = true, pick_rows = devices | map(attribute='repair') | list if sel.picks else [] %}{% include "repairs/_device_picker.html" %}{% endwith %}
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/intake_report.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/device_picker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/intake_report.js') }}"></script>{% endblock %}

@@ -523,3 +523,77 @@ def test_e2e20_bulk_close_fill_items_and_delete(app, page, two):
     until([j3], [(False, False, 0)])
     assert page.locator(f"a[href='/repairs/{j3}']").count() == 0
     assert not page.errors, (page.errors, page.missing)
+
+
+# ---------------------------------------------------------------- E2E-21 ติ๊กหลายงาน → ส่งต่อร้านอื่น (เลือก / เพิ่มชื่อปลายทาง)
+def test_e2e21_bulk_forward_to_partner(app, page, two):
+    j1, j2, j3 = two["jobs"]
+    _login(page)
+
+    def open_modal(jid):
+        page.goto("/repairs")
+        page.locator(f"input.bulk-check[value='{jid}']").check()
+        page.locator("[data-bs-target='#bulk-status-modal']").click()
+        page.wait_for_selector("#bulk-status-modal.show")
+        assert not page.locator("[data-forward-box]").is_visible()
+        page.select_option("select[name=to_status_id]", page.locator("option[data-forward]").get_attribute("value"))
+        assert page.locator("[data-forward-box]").is_visible() and confirm.is_disabled()
+
+    confirm = page.locator("button[formaction*='bulk-status']")
+    open_modal(j1)  # ยังไม่มีรายชื่อ → เปิดช่องพิมพ์ชื่อให้เลย
+    page.fill("[data-forward-new]", "ช่าง นอก")
+    assert confirm.is_enabled()
+    confirm.click()
+    page.wait_for_selector("text=ส่งต่อแล้ว 1 เครื่อง")
+    open_modal(j2)  # ชื่อที่เคยส่งอยู่ในรายการให้เลือก
+    assert not page.locator("[data-forward-new]").is_visible()
+    page.select_option("[data-forward-pick]", "ช่าง นอก")
+    confirm.click()
+    page.wait_for_selector("text=ส่งต่อแล้ว 1 เครื่อง")
+    assert page.locator("input.bulk-check").count() == 1  # เหลือเฉพาะเครื่องที่อยู่กับเรา
+    with app.app_context():
+        assert [db.session.get(Repair, i).partner_name for i in (j1, j2, j3)] == ["ช่าง นอก", "ช่าง นอก", None]
+
+
+# ---------------------------------------------------------------- E2E-22 เมนู Export: เลือกรายเครื่องเอง
+def test_e2e22_pick_devices_for_export(app, page, two):
+    j1, j2, j3 = two["jobs"]
+    with app.app_context():
+        imei = {i: db.session.get(Repair, i).device.imei1 for i in two["jobs"]}
+    _login(page)
+    page.goto("/repairs/summary")
+    page.locator("[data-bs-target='#device-picker']").click()
+    page.locator(f"#pick-{j1}").check()
+    page.fill("#device-picker [name=q]", imei[j3])  # ค้นหาเครื่องอื่นต่อ ที่ติ๊กไว้ไม่หาย
+    page.wait_for_selector(f"#pick-{j1}", state="detached")
+    page.locator(f"#pick-{j3}").check()
+    assert page.locator("[data-pick-count]").inner_text() == "2"
+    page.locator("[data-pick-only]").click()
+    page.wait_for_selector(f"#pick-{j1}")
+    assert page.locator("[data-pick]:checked").count() == 2
+    page.locator("[data-pick-apply]").click()
+    page.wait_for_selector(f".doc-sheet-page >> text={imei[j3]}")
+    assert page.locator(".doc-sheet-page", has_text=imei[j1]).count() and not page.locator(".doc-sheet-page", has_text=imei[j2]).count()
+    assert f"picks={j1}.{j3}" in page.url and f"picks={j1}.{j3}" in page.locator("a[href*='summary.xlsx']").get_attribute("href")
+    page.locator(f"[data-pick-remove='{j1}']").click()
+    page.wait_for_selector(f"[data-pick-remove='{j1}']", state="detached")
+    page.locator("[data-pick-clear]").click()
+    page.wait_for_selector("#batch_id")
+    assert page.locator("#date_from").input_value()  # เงื่อนไขเดิมกลับมา
+
+    page.goto("/repairs/intake-report")  # เอกสารนี้ 1 บริษัท
+    page.locator("[data-bs-target='#device-picker']").click()
+    page.locator(f"#pick-{j1}").check()
+    page.locator(f"#pick-{j3}").click()
+    assert page.locator("[data-pick-error]").is_visible() and not page.locator(f"#pick-{j3}").is_checked()
+    page.locator("[data-pick-apply]").click()
+    page.wait_for_url(f"**picks={j1}")
+    assert page.locator("[name=ids]:checked").count() == 1
+
+    page.goto("/repairs/box-labels")
+    page.locator("[data-bs-target='#device-picker']").click()
+    page.wait_for_selector(f"#pick-{j1}")
+    page.locator("[data-pick-page]").check()
+    page.locator("[data-pick-apply]").click()
+    page.wait_for_url("**picks=*")
+    assert page.locator(".bulk-check:checked").count() == 3 and page.locator("[data-bulk-submit]").is_enabled()

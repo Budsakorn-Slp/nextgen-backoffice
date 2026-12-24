@@ -45,7 +45,7 @@
       <button class="btn btn-sm btn-primary" type="button" data-left="form" aria-pressed="true"><i class="bi bi-sliders"></i> {{ _('ตั้งค่าเอกสาร') }}</button>
       <button class="btn btn-sm btn-outline-primary" type="button" data-left="details" aria-pressed="false" {{ 'disabled' if o.details == 'none' or o.is_handover or not s.rows or not can('repairs', 'edit') }}><i class="bi bi-pencil-square"></i> {{ _('พิมพ์รายละเอียดทีละเครื่อง') }}</button>
     </div>
-    <form class="card doc-filter" method="get" action="{{ url_for('repairs.summary_page') }}" data-live-preview autocomplete="off">
+    <form class="card doc-filter" method="get" data-pick-form action="{{ url_for('repairs.summary_page') }}" data-live-preview autocomplete="off">
       <div class="card-body">
         <input type="hidden" name="cols_set" value="1">
         {% if request.args.get('job') %}<input type="hidden" name="job" value="{{ request.args.get('job')[:20] }}">
@@ -94,43 +94,64 @@
         </div>
         <div>
         <h2 class="job-h"><span class="step-no">2</span> {{ _('เลือกงาน') }}</h2>
+        {# เลือกเครื่องเอง: เงื่อนไขด้านล่างถูกซ่อนไว้ (ค่าไม่หาย) เลิกเลือกแล้วใช้ต่อได้ #}
+        {% set fo = o.base or o %}
+        <input type="hidden" name="picks" value="{{ o.picks | join('.') }}">
+        {% if o.picks %}
+        <div class="blue-block mb-2">
+          <div class="fw-semibold mb-2"><i class="bi bi-check2-square"></i> {{ _('เลือกเครื่องเอง') }} {{ s.rows | length }} {{ _('เครื่อง') }}</div>
+          <ul class="list-unstyled small pick-list mb-2">
+            {% for row in s.rows %}{% set r = row.repair %}
+            <li><span class="text-truncate"><b>{{ r.repair_code }}</b> {{ r.device.title }}</span>
+              <button class="btn-close" type="button" data-pick-remove="{{ r.id }}" aria-label="{{ _('เอาออก') }} {{ r.repair_code }}"></button></li>
+            {% endfor %}
+          </ul>
+          <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#device-picker"><i class="bi bi-plus-lg"></i> {{ _('เพิ่ม / แก้ที่เลือก') }}</button>
+          <button class="btn btn-sm btn-link" type="button" data-pick-clear>{{ _('เลิกเลือกเอง') }}</button>
+        </div>
+        {% else %}
+        <button class="btn btn-outline-primary w-100 mb-1" type="button" data-bs-toggle="modal" data-bs-target="#device-picker"><i class="bi bi-check2-square"></i> {{ _('เลือกเครื่องเอง') }}</button>
+        <div class="form-hint mb-2">{{ _('ติ๊กทีละเครื่อง ข้ามล็อตได้ — หรือใช้เงื่อนไขด้านล่าง') }}</div>
+        {% endif %}
+        <div {{ 'hidden' if o.picks }}>
         <label class="form-label small mb-1" for="batch_id"><i class="bi bi-tags"></i> {{ _('ล็อต (นำเข้าหลายเครื่อง)') }}</label>
         <select class="form-select mb-1" id="batch_id" name="batch_id">
           <option value="">{{ _('ไม่เลือกล็อต — ใช้ช่วงวันที่') }}</option>
-          {% for b in lots %}<option value="{{ b.id }}" {{ sel(b.id, o.batch_id) }}>{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }} · {{ b.batch_code }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %} · {{ b.live }} {{ _('เครื่อง') }}</option>{% endfor %}
+          {% for b in lots %}<option value="{{ b.id }}" {{ sel(b.id, fo.batch_id) }}>{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }} · {{ b.batch_code }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %} · {{ b.live }} {{ _('เครื่อง') }}</option>{% endfor %}
         </select>
         <div class="form-hint mb-2">{{ _('เลือกล็อต = ทุกเครื่องในล็อตนั้น ไม่จำกัดช่วงวันที่ และใช้บริษัทของล็อต') }}</div>
         <label class="form-label small mb-1" for="customer_id">{{ _('บริษัท') }}</label>
         <select class="form-select mb-2" id="customer_id" name="customer_id">
           <option value="">{{ _('ทุกบริษัท') }}</option>
-          {% for c in companies %}<option value="{{ c.id }}" {{ sel(c.id, o.customer_id) }}>{{ c.full_name }}</option>{% endfor %}
+          {% for c in companies %}<option value="{{ c.id }}" {{ sel(c.id, fo.customer_id) }}>{{ c.full_name }}</option>{% endfor %}
         </select>
         <label class="form-label small mb-1" for="status">{{ _('สถานะงาน') }}</label>
         <select class="form-select mb-2" id="status" name="status">
-          <option value="" {{ 'selected' if o.scope == '' }}>{{ _('งานที่ปิดแล้วทั้งหมด (สรุปค่าซ่อม)') }}</option>
-          <option value="all" {{ 'selected' if o.scope == 'all' }}>{{ _('ทุกสถานะ') }}</option>
-          {% for st in statuses %}<option value="{{ st.id }}" {{ sel(st.id, o.status_id) }}>{{ _(st.name) }}</option>{% endfor %}
+          <option value="" {{ 'selected' if fo.scope == '' }}>{{ _('งานที่ปิดแล้วทั้งหมด (สรุปค่าซ่อม)') }}</option>
+          <option value="all" {{ 'selected' if fo.scope == 'all' }}>{{ _('ทุกสถานะ') }}</option>
+          {% for st in statuses %}<option value="{{ st.id }}" {{ sel(st.id, fo.status_id) }}>{{ _(st.name) }}</option>{% endfor %}
         </select>
         <label class="form-label small mb-1" for="date_by">{{ _('ช่วงวันที่ตาม') }}</label>
         <select class="form-select mb-2" id="date_by" name="date_by">
-          {% for key, label in date_bases.items() %}<option value="{{ key }}" {{ 'selected' if o.date_by == key }}>{{ _(label) }}</option>{% endfor %}
+          {% for key, label in date_bases.items() %}<option value="{{ key }}" {{ 'selected' if fo.date_by == key }}>{{ _(label) }}</option>{% endfor %}
         </select>
         <div class="row g-2 mb-2">
           <div class="col-6"><label class="form-label small mb-1" for="date_from">{{ _('ตั้งแต่') }}</label>
-            <input class="form-control" type="date" id="date_from" name="date_from" value="{{ o.date_from.isoformat() if o.date_from else '' }}"></div>
+            <input class="form-control" type="date" id="date_from" name="date_from" value="{{ fo.date_from.isoformat() if fo.date_from else '' }}"></div>
           <div class="col-6"><label class="form-label small mb-1" for="date_to">{{ _('ถึง') }}</label>
-            <input class="form-control" type="date" id="date_to" name="date_to" value="{{ o.date_to.isoformat() if o.date_to else '' }}"></div>
+            <input class="form-control" type="date" id="date_to" name="date_to" value="{{ fo.date_to.isoformat() if fo.date_to else '' }}"></div>
         </div>
         <div class="row g-2 mb-2">
           <div class="col-6"><label class="form-label small mb-1" for="qc_id">{{ _('ผู้รับผิดชอบ') }}</label>
             <select class="form-select" id="qc_id" name="qc_id"><option value="">{{ _('ทุกคน') }}</option>
-              {% for q in qcs %}<option value="{{ q.id }}" {{ sel(q.id, o.qc_id) }}>{{ q.name }}</option>{% endfor %}</select></div>
+              {% for q in qcs %}<option value="{{ q.id }}" {{ sel(q.id, fo.qc_id) }}>{{ q.name }}</option>{% endfor %}</select></div>
           <div class="col-6"><label class="form-label small mb-1" for="shop_id">{{ _('ร้านซ่อม') }}</label>
             <select class="form-select" id="shop_id" name="shop_id"><option value="">{{ _('ทุกร้าน') }}</option>
-              {% for sh in shops %}<option value="{{ sh.id }}" {{ sel(sh.id, o.shop_id) }}>{{ sh.name }}</option>{% endfor %}</select></div>
+              {% for sh in shops %}<option value="{{ sh.id }}" {{ sel(sh.id, fo.shop_id) }}>{{ sh.name }}</option>{% endfor %}</select></div>
         </div>
         <label class="form-label small mb-1" for="q">{{ _('ค้นหา') }}</label>
-        <input class="form-control mb-3" type="search" id="q" name="q" value="{{ o.q }}" placeholder="{{ _('เลขที่งาน / รุ่น / SN / IMEI') }}">
+        <input class="form-control mb-3" type="search" id="q" name="q" value="{{ fo.q }}" placeholder="{{ _('เลขที่งาน / รุ่น / SN / IMEI') }}">
+        </div>
         </div>
         <div>
         <h2 class="job-h"><span class="step-no">3</span> {{ _('คอลัมน์ที่แสดง') }}</h2>
@@ -220,7 +241,9 @@
     </div>
   </div>
 </div>
+{% with pick_max = picks_max, pick_rows = s.rows | map(attribute='repair') | list if o.picks else [] %}{% include "repairs/_device_picker.html" %}{% endwith %}
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/summary.js') }}"></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/device_picker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/summary.js') }}"></script>
 <script src="{{ url_for('static', filename='js/summary_live.js') }}"></script>
 <script src="{{ url_for('static', filename='js/summary_details.js') }}"></script>{% endblock %}

@@ -22,12 +22,14 @@ bp = Blueprint("stock", __name__)
 @bp.get("/stock")
 @require_permission("repairs", "view")
 def index():
-    """ล็อตทั้งหมด: รับมากี่เครื่อง ตอนนี้อยู่ที่ไหนบ้าง"""
+    """ล็อตทั้งหมด: รับมากี่เครื่อง ตอนนี้อยู่ที่ไหนบ้าง · กดการ์ดยอด (?state=) = รายเครื่องของกลุ่มนั้น"""
     customer_id = request.args.get("customer_id", type=int)
     everything = request.args.get("show") == "all"
-    pages = paginate(stock.lots_stmt(customer_id, everything))
-    return render_template("stock/index.html", pagination=pages, counts=stock.lot_counts([x.id for x in pages.items]),
-                           totals=stock.totals(customer_id), customer_id=customer_id, everything=everything,
+    state = request.args.get("state") if request.args.get("state") in stock.GROUPS else None
+    pages = paginate(stock.units_stmt(state, customer_id) if state else stock.lots_stmt(customer_id, everything))
+    return render_template("stock/index.html", pagination=pages, counts={} if state else stock.lot_counts([x.id for x in pages.items]),
+                           state=state, states=stock.STATES, state_of=stock.state_of, symptoms=stock.symptoms,
+                           totals=stock.totals(customer_id), partner_stock=stock.partner_totals(customer_id), customer_id=customer_id, everything=everything,
                            companies=customer_services.companies(customer_id))
 
 

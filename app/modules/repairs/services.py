@@ -663,6 +663,55 @@ def bulk_status(repair_ids: list[int], to_status_id: int, note: str | None, acto
     return done, problems
 
 
+def _bulk_split(repair_ids: list[int], reason) -> tuple[list[Repair], list[str]]:
+    """แยกงานที่ทำได้ กับข้อความของงานที่ทำไม่ได้ · reason(repair) → เหตุผลที่ทำไม่ได้ หรือ None"""
+    ids = list(dict.fromkeys(int(i) for i in repair_ids))
+    if not ids:
+        raise ValidationError("ยังไม่ได้เลือกงาน")
+    if len(ids) > BULK_CLOSE_MAX:
+        raise ValidationError(f"เปลี่ยนได้ครั้งละไม่เกิน {BULK_CLOSE_MAX} งาน")
+    ready, problems = [], []
+    for rid in ids:
+        repair = db.session.get(Repair, rid)
+        if repair is None:
+            continue
+        why = "งานถูกลบแล้ว" if repair.is_deleted else reason(repair)
+        if why:
+            problems.append(f"{repair.repair_code}: {why}")
+        else:
+            ready.append(repair)
+    return ready, problems
+
+
+def is_forward(status_id: int | None) -> bool:
+    status = db.session.get(RepairStatus, status_id or 0)
+    return status is not None and status.is_active and status.code == stock.PARTNER
+
+
+def bulk_forward(repair_ids: list[int], partner: str | None, note: str | None,
+                 actor_id: int) -> tuple[list[str], list[str], str | None]:
+    """ส่งต่อหลายงานในใบส่งเดียว → (เลขงานที่ส่ง, ข้อความงานที่ส่งไม่ได้, เลขใบส่ง) · งานที่ส่งไม่ได้ข้าม"""
+    if not (partner or "").strip():
+        raise ValidationError("กรุณาเลือกช่าง / บริษัทที่ส่งต่อ", field="partner_name")
+
+    def reason(r: Repair) -> str | None:
+        if r.is_closed:
+            return "ปิดงานอยู่แล้ว"
+        return "ส่งต่อไปแล้ว ต้องกดรับคืนก่อนจึงส่งที่อื่นได้" if r.status.code == stock.PARTNER else None
+
+    ready, problems = _bulk_split(repair_ids, reason)
+    doc = stock.send_to_partner([r.id for r in ready], partner, note, actor_id)[0] if ready else None
+    return [r.repair_code for r in ready], problems, doc
+
+
+def bulk_receive(repair_ids: list[int], actor_id: int) -> tuple[list[str], list[str]]:
+    """รับคืนจากร้านหลายงานพร้อมกัน (กลับไปสถานะก่อนส่งต่อ) · งานที่ไม่ได้ส่งต่ออยู่ข้าม"""
+    ready, problems = _bulk_split(repair_ids, lambda r: None if r.status.code == stock.PARTNER else "ไม่ได้ส่งต่ออยู่")
+    if ready:
+        stock.receive_from_partner([r.id for r in ready], None, actor_id)
+    return [r.repair_code for r in ready], problems
+
+
 def set_actual_price(repair_id: int, price: str | None, version: int, actor_id: int, can_approve: bool) -> Repair:
     if not can_approve:
         raise PermissionDenied("แก้ราคาซ่อมจริงได้เฉพาะผู้มีสิทธิ์อนุมัติ")
@@ -937,15 +986,16 @@ def open_count_by_customer(customer_ids: list[int]) -> dict[int, int]:
         return {}
     rows = db.session.execute(
         select(Repair.customer_id, func.count(Repair.id)).join(Repair.status)
-        .where(Repair.customer_id.in_(customer_ids), RepairStatus.is_closed.is_(False), Repair.is_active.is_(True))
+        .where(Repair.customer_id.in_(customer_ids), RepairStatus.is_closed.is_(False), RepairStatus.code != stock.PARTNER,
+               Repair.is_active.is_(True))
         .group_by(Repair.customer_id))
     return {c: n for c, n in rows}
 
 
 def status_counts() -> tuple[list[tuple[RepairStatus, int]], int]:
-    """[(สถานะ, จำนวนงาน)] เรียงตามลำดับสถานะ + จำนวนงานที่ยังไม่ปิด (ใช้ทำแท็บสถานะ)"""
+    """[(สถานะ, จำนวนงาน)] เรียงตามลำดับสถานะ + จำนวนงานที่ยังไม่ปิดและอยู่กับเรา (ไม่รวมที่ส่งต่อ)"""
     counts = dict(db.session.execute(select(Repair.status_id, func.count(Repair.id)).where(Repair.is_active.is_(True))
                                      .group_by(Repair.status_id)).all())
     statuses = db.session.execute(select(RepairStatus).order_by(RepairStatus.sort_order, RepairStatus.id)).scalars()
     rows = [(st, counts.get(st.id, 0)) for st in statuses if st.is_active or counts.get(st.id)]
-    return rows, sum(n for st, n in rows if not st.is_closed)
+    return rows, sum(n for st, n in rows if not st.is_closed and st.code != stock.PARTNER)

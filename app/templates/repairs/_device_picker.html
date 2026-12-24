@@ -1,0 +1,20 @@
+{# เลือกรายเครื่องเอง (เมนู Export ทั้ง 3 เอกสาร): หน้าต่างค้นหาแล้วติ๊ก → เขียนเลขงานลงช่อง picks ของฟอร์ม [data-pick-form]
+   pick_max = เลือกได้กี่เครื่อง · pick_rows = งานที่เลือกอยู่ · pick_single = ต้องเป็นบริษัทเดียวกัน (ใบตรวจรับเครื่อง) #}
+<div class="modal fade" id="device-picker" tabindex="-1" aria-labelledby="device-picker-title" aria-hidden="true"
+     data-url="{{ url_for('repairs.device_picker') }}" data-max="{{ pick_max }}" {% if pick_single %}data-single{% endif %}
+     data-known='{ {%- for r in pick_rows %}"{{ r.id }}": {{ r.customer_id }}{{ ', ' if not loop.last }}{% endfor -%} }'>
+  <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-md-down"><div class="modal-content">
+    <div class="modal-header">
+      <h2 class="modal-title fs-5" id="device-picker-title"><i class="bi bi-check2-square text-primary"></i> {{ _('เลือกเครื่องเอง') }}</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('ปิด') }}"></button>
+    </div>
+    <div class="modal-body" data-pick-body><div class="text-center text-secondary py-5">{{ _('กำลังโหลด…') }}</div></div>
+    <div class="modal-footer">
+      <div class="text-danger small w-100" role="alert" data-pick-error hidden></div>
+      <span class="me-auto">{{ _('เลือกแล้ว') }} <b data-pick-count>0</b> {{ _('เครื่อง') }} <span class="small text-secondary">({{ _('ไม่เกิน') }} {{ pick_max }})</span></span>
+      <button type="button" class="btn btn-link btn-sm" data-pick-only aria-pressed="false">{{ _('ดูเฉพาะที่เลือก') }}</button>
+      <button type="button" class="btn btn-link btn-sm text-danger" data-pick-none>{{ _('ล้างที่เลือก') }}</button>
+      <button type="button" class="btn btn-primary" data-pick-apply><i class="bi bi-check-lg"></i> {{ _('ใช้เครื่องที่เลือก') }}</button>
+    </div>
+  </div></div>
+</div>

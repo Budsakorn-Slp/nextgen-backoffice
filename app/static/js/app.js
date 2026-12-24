@@ -277,12 +277,21 @@
   $(bulkRefresh);
   // หน้าต่างปิดงาน / เปลี่ยนสถานะ: เปิดทุกครั้งเริ่มใหม่ · Enter = ปุ่มยืนยันของหน้าต่างนั้น (ฟอร์มเดียวกันมีหลายปุ่ม)
   $(document).on("show.bs.modal", "[data-bulk-modal]", function () {
-    $(this).find("[data-bulk-first], input:not([type=checkbox])").val("").trigger("change");
+    $(this).find("[data-bulk-first], [data-forward-pick], input:not([type=checkbox])").val("").trigger("change");
     $(this).find("input[type=checkbox]").prop("checked", false);
   }).on("shown.bs.modal", "[data-bulk-modal]", function () {
     $(this).find("[data-bulk-first]").trigger("focus");
-  }).on("change", "[data-bulk-need]", function () {
-    $(this).closest(".modal").find("[type=submit]").prop("disabled", !this.value);
+  }).on("change input", "[data-bulk-need], [data-forward-pick], [data-forward-new]", function (e) {
+    // เลือก "ส่งต่อร้านอื่น" → ต้องเลือกปลายทาง (หรือพิมพ์ชื่อใหม่) ก่อนจึงยืนยันได้
+    var $m = $(this).closest(".modal"), need = $m.find("[data-bulk-need]")[0];
+    var forward = $(need.options[need.selectedIndex]).is("[data-forward]");
+    var pick = $m.find("[data-forward-pick]")[0], fresh = $m.find("[data-forward-new]")[0];
+    if (forward && this === need && !pick.value && pick.options.length === 2) { pick.value = "+new"; }  // ยังไม่มีรายชื่อเลย
+    $m.find("[data-forward-box]").prop("hidden", !forward);
+    fresh.hidden = pick.value !== "+new";
+    if (this === pick && e.type === "change" && !fresh.hidden) { fresh.focus(); }
+    var to = fresh.hidden ? pick.value : fresh.value.trim();
+    $m.find("[type=submit]").prop("disabled", !need.value || (forward && !to));
   }).on("keydown", "[data-bulk-modal] input", function (e) {
     if (e.key !== "Enter" || e.originalEvent.isComposing) { return; }
     e.preventDefault();

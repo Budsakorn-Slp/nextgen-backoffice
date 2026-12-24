@@ -81,7 +81,10 @@ body.app-bg {
   --bs-btn-hover-bg: #f5f6fc; --bs-btn-hover-color: var(--app-text); --bs-btn-hover-border-color: #dfe2f0; }
 .form-control, .form-select { border-radius: 12px; border-color: var(--app-border); background-color: #fff; }
 .form-control:focus, .form-select:focus { border-color: #b9b9fb; box-shadow: 0 0 0 .2rem rgba(91, 91, 240, .15); }
-.form-check-input:checked { background-color: var(--app-primary); border-color: var(--app-primary); }
+/* ช่องติ๊กที่ยังไม่เลือก: ขอบเข้มพอให้เห็นบนพื้นขาว / พื้นอ่อน (ต่างจากพื้นเกิน 3:1) */
+.form-check-input { background-color: #fff; border: 1.5px solid #747b9c; }
+.form-check-input:hover:not(:disabled) { border-color: var(--app-primary); }
+.form-check-input:checked, .form-check-input[type=checkbox]:indeterminate { background-color: var(--app-primary); border-color: var(--app-primary); }
 .nav-pills { --bs-nav-pills-link-active-bg: var(--app-primary); }
 .pagination { --bs-pagination-active-bg: var(--app-primary); --bs-pagination-active-border-color: var(--app-primary);
   --bs-pagination-color: #545a78; --bs-pagination-border-radius: 10px; gap: 4px; }
@@ -381,6 +384,8 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .status-tab:hover { border-color: var(--bs-primary); color: var(--bs-primary); }
 .status-tab.active { background: var(--bs-primary); border-color: var(--bs-primary); color: #fff; }
 .status-tab .status-dot { width: .6rem; height: .6rem; border-radius: 50%; display: inline-block; background: currentColor; }
+.status-tab .status-dot.status-dark { background: #2b2f45; }
+.partner-at { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status-tab.active .status-dot { box-shadow: 0 0 0 2px #fff; }
 .status-count { font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -493,7 +498,7 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
   box-shadow: 0 6px 14px rgba(91, 91, 240, .28); white-space: nowrap; }
 .ov-primary:hover, .ov-primary:focus { background: #4a4ae0; color: #fff; }
 
-.ov-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.ov-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
 .ov-card-stat { display: block; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 16px;
   padding: 1rem 1.15rem; color: var(--app-text); text-decoration: none; transition: box-shadow .15s ease, border-color .15s ease; }
 .ov-card-stat:hover { box-shadow: var(--app-shadow); color: var(--app-text); }
@@ -504,6 +509,7 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(31,
 .ov-icon-amber { background: #eaa93a; }
 .ov-icon-green { background: #3bb273; }
 .ov-icon-rose { background: #e8677a; }
+.ov-icon-slate { background: #5d6280; }
 .ov-stat-num { font-size: 1.9rem; font-weight: 700; line-height: 1.1; margin: .8rem 0 .5rem; font-variant-numeric: tabular-nums; }
 .ov-card-unit { font-size: .85rem; color: #5d6280; }
 
@@ -962,7 +968,7 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
   background: repeating-linear-gradient(135deg, #f1f2f6 0 6px, #f5f6f9 6px 12px); }
 .kb-col-head { display: flex; align-items: center; gap: .5rem; padding: .25rem .25rem .6rem .4rem; }
 .kb-ring { width: 16px; height: 16px; border-radius: 50%; border: 3px solid currentColor; flex-shrink: 0; }
-.kb-ring-amber { color: #eaa93a; } .kb-ring-blue { color: #257de0; } .kb-ring-green { color: #3bb273; }
+.kb-ring-amber { color: #eaa93a; } .kb-ring-blue { color: #257de0; } .kb-ring-green { color: #3bb273; } .kb-ring-violet { color: #6d4fd1; }
 .kb-col-title { margin: 0; font-size: 1rem; font-weight: 700; }
 .kb-count { min-width: 1.5rem; padding: .05rem .4rem; border-radius: 999px; background: #fff; border: 1px solid #e3e5ee; font-size: .78rem; font-weight: 600; text-align: center; }
 .kb-col-jobs { margin-left: auto; font-size: .82rem; color: #5d6280; white-space: nowrap; }
@@ -988,7 +994,9 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .kb-empty { padding: 1.5rem .5rem; text-align: center; color: #5d6280; font-size: .88rem; }
 .kb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: .9rem; }
 .kb-grid .kb-empty { grid-column: 1 / -1; }
-@media (max-width: 1199.98px) { .kb-board { grid-template-columns: 1fr; } }
+.kb-board-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1499.98px) { .kb-board-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1199.98px) { .kb-board, .kb-board-4 { grid-template-columns: 1fr; } }
 @media (max-width: 575.98px) { .kb-grid { grid-template-columns: 1fr; } .kb-switch { flex: 1; } .kb-switch a { flex: 1; justify-content: center; } }
 
 /* ---------- ใบตรวจรับเครื่อง ---------- */
@@ -1013,6 +1021,8 @@ a.flow-link:hover { color: var(--tone-blue); text-decoration: underline; }
 .stock-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; margin-bottom: 1rem; }
 .stock-card { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border: 1px solid var(--app-border); border-radius: 14px; background: var(--app-surface); color: var(--app-text); text-decoration: none; }
 .stock-card > i { font-size: 1.35rem; color: var(--st); }
+a.stock-card:hover { border-color: #c9c9f7; box-shadow: var(--app-shadow); }
+.stock-card > .stock-go { margin-left: auto; font-size: .85rem; color: #8a8fa8; }
 .stock-card.active { border-color: var(--app-primary); box-shadow: inset 0 0 0 1px var(--app-primary); }
 .stock-n { font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
 .tone-blue { --st: #257de0; } .tone-amber { --st: #b86a00; } .tone-violet { --st: #6d4fd1; }
@@ -1256,6 +1266,9 @@ html.ld-reveal[data-ld="same"] .app-main :is(tbody, .kb-card, .wage-card, .doc-s
 .lbl-stack { display: flex; flex-direction: column; gap: .75rem; max-height: 75vh; overflow-y: auto; }
 .lbl-stack > .lbl { flex: 0 0 auto; }  /* ห้ามบีบดวงให้เตี้ยลงเมื่อมีหลายดวง */
 .lbl-pick-col { width: 2.5rem; }
+.pick-list { max-height: 14rem; overflow-y: auto; }
+.pick-list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .2rem 0; }
+.pick-list .btn-close { flex-shrink: 0; font-size: .65rem; }
 .lbl-pick-bar { position: sticky; top: 0; z-index: 2; background: var(--bs-body-bg) !important; }
 @media (max-width: 575.98px) { .lbl-checks { grid-template-columns: 1fr; } }
 

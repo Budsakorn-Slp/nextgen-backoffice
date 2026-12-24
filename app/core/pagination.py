@@ -21,9 +21,9 @@ def get_page_args(param: str = "page", default: int | None = None) -> tuple[int,
     return min(max(page, 1), PAGE_MAX), min(max(per_page, 1), maximum)
 
 
-def paginate(stmt: Select, param: str = "page"):
+def paginate(stmt: Select, param: str = "page", per_page: int | None = None):
     """param = ชื่อ query param ของเลขหน้า (หน้าที่มีหลายตารางใช้คนละชื่อ)"""
-    page, per_page = get_page_args(param)
+    page, per_page = get_page_args(param, per_page)
     result = db.paginate(stmt, page=page, per_page=per_page, error_out=False, count=True)
     if result.total and page > result.pages:  # เลขหน้าเกิน (เช่น ลบรายการสุดท้ายของหน้า) → หน้าสุดท้ายที่มีข้อมูล
         result = db.paginate(stmt, page=result.pages, per_page=per_page, error_out=False, count=True)

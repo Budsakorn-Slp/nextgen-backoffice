@@ -1,5 +1,5 @@
 {# แถบเลือกหลายงาน: กดปุ่มก่อน → หน้าต่างให้เลือก → กดยืนยัน (ช่องผูกกับฟอร์มของแถบด้วย form="...")
-   ปิดงาน = ผล + ช่างที่ปิดงาน · เปลี่ยนสถานะ = สถานะใหม่ (หมายเหตุใช้ชื่อ to_note แยกจากช่องของปิดงาน) #}
+   ปิดงาน = ผล + ช่างที่ปิดงาน · เปลี่ยนสถานะ = สถานะใหม่ (ส่งต่อร้านอื่น = เลือกปลายทางด้วย · หมายเหตุใช้ชื่อ to_note แยกจากช่องของปิดงาน) #}
 {% macro _shell(id, icon, title) %}
 <div class="modal fade" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}-title" aria-hidden="true" data-bulk-modal>
   <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
@@ -60,14 +60,26 @@
 {% endcall %}
 {% endmacro %}
 
-{% macro status_modal(id, form_id, statuses, url) %}
+{% macro status_modal(id, form_id, statuses, url, partners=[]) %}
 {% call _shell(id, 'bi-arrow-left-right text-primary', _('เปลี่ยนสถานะ')) %}
 <div class="modal-body">
   <label class="form-label" for="{{ id }}-status">{{ _('เปลี่ยนสถานะเป็น') }} <span class="text-danger">*</span></label>
   <select class="form-select mb-3" id="{{ id }}-status" name="to_status_id" form="{{ form_id }}" data-bulk-first data-bulk-need>
     <option value="">{{ _('— เลือกสถานะใหม่ —') }}</option>
-    {% for s in statuses %}<option value="{{ s.id }}">{{ _(s.name) }}</option>{% endfor %}
+    {% for s in statuses %}<option value="{{ s.id }}"{% if s.code == 'PARTNER' %} data-forward{% endif %}>{{ _(s.name) }}</option>{% endfor %}
   </select>
+  <div class="mb-3" data-forward-box hidden>
+    <label class="form-label" for="{{ id }}-partner">{{ _('ส่งต่อไปที่ (ช่าง / บริษัท)') }} <span class="text-danger">*</span></label>
+    <select class="form-select" id="{{ id }}-partner" name="partner_pick" form="{{ form_id }}" data-forward-pick>
+      <option value="">{{ _('— เลือกปลายทาง —') }}</option>
+      {% for p in partners %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+      <option value="+new">+ {{ _('เพิ่มชื่อใหม่') }}</option>
+    </select>
+    <input class="form-control mt-2" name="partner_new" form="{{ form_id }}" maxlength="100" autocomplete="off" data-forward-new hidden
+           placeholder="{{ _('พิมพ์ชื่อช่าง หรือบริษัท') }}" aria-label="{{ _('พิมพ์ชื่อช่าง หรือบริษัท') }}">
+    <div class="form-hint mt-1">{{ _('เครื่องจะย้ายไปนับในสต็อกที่ส่งต่อ ไม่รวมกับงานที่ยังไม่ปิดของเรา และไม่คิดค่าแรงช่างของเรา') }}
+      {% if can('master_data', 'view') %}<a href="{{ url_for('master_data.named_index', kind='shop') }}">{{ _('จัดการรายชื่อ') }}</a>{% endif %}</div>
+  </div>
   <label class="form-label" for="{{ id }}-note">{{ _('หมายเหตุ (ถ้ามี)') }}</label>
   <input class="form-control" id="{{ id }}-note" name="to_note" form="{{ form_id }}" maxlength="500">
 </div>

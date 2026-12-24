@@ -15,6 +15,7 @@ from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.core.normalize import normalize_phone, normalize_serial
+from app.core.security import to_id
 from app.core.timeutil import parse_thai_date, to_local, utcnow
 from app.modules.customers.models import Customer
 from app.modules.devices.models import Device, DeviceIdentifier
@@ -29,11 +30,11 @@ SORTS = {
     "status_changed": (Repair.status_changed_at.asc(), Repair.id.asc()),
     "price_desc": (func.coalesce(Repair.actual_price, Repair.estimated_price).desc(), Repair.id.desc()),
 }
-# แท็บหน้าภาพรวม: ทั้งหมด / กำลังซ่อม / รอดำเนินการ (งานเปิดที่ยังไม่เริ่มซ่อม) / เกินกำหนด / เสร็จแล้ว
-TABS = ("all", "repairing", "waiting", "overdue", "done")
+# แท็บหน้าภาพรวม: ทั้งหมด / กำลังซ่อม / รอดำเนินการ (งานเปิดที่ยังไม่เริ่มซ่อม ไม่รวมที่ส่งต่อ) / เกินกำหนด / เสร็จแล้ว / ส่งต่อร้านอื่น
+TABS = ("all", "repairing", "waiting", "overdue", "done", "partner")
 TAB_LABELS = {"all": "ทั้งหมด", "repairing": "กำลังซ่อม", "waiting": "รอดำเนินการ", "overdue": "เกินกำหนด",
-              "done": "เสร็จแล้ว"}
-REPAIRING = "REPAIRING"
+              "done": "เสร็จแล้ว", "partner": "ส่งต่อร้านอื่น"}
+REPAIRING, PARTNER = "REPAIRING", "PARTNER"
 
 
 def apply_tab(stmt: Select, tab: str) -> Select:
@@ -41,12 +42,16 @@ def apply_tab(stmt: Select, tab: str) -> Select:
     if tab == "repairing":
         return stmt.where(RepairStatus.code == REPAIRING)
     if tab == "waiting":
-        return stmt.where(RepairStatus.is_closed.is_(False), RepairStatus.code != REPAIRING)
+        return stmt.where(RepairStatus.is_closed.is_(False), RepairStatus.code.not_in((REPAIRING, PARTNER)))
     if tab == "overdue":
         return stmt.where(RepairStatus.is_closed.is_(False), overdue_clause())
     if tab == "done":
         return stmt.where(RepairStatus.is_closed.is_(True))
+    if tab == "partner":
+        return stmt.where(RepairStatus.code == PARTNER)
     return stmt
+
+
 MAX_RANGE_DAYS = 366
 
 
@@ -63,6 +68,15 @@ def _date(value) -> date | None:
         return parse_thai_date(value) if value else None
     except (ValueError, TypeError):
         return None
+
+
+PICKS_MAX = 300  # เลือกรายเครื่องเองในเมนู Export ได้ครั้งละไม่เกิน
+
+
+def parse_picks(raw, limit: int = PICKS_MAX) -> tuple[int, ...]:
+    """เครื่องที่เลือกเอง ?picks=12.15.80 → (12, 15, 80) ไม่ซ้ำ · คั่นด้วยจุด (ไม่ถูกแปลงเป็น %2C ลิงก์จึงไม่ยาว)"""
+    ids = (to_id(v) for v in re.split(r"[.,\s]+", str(raw or "")[:8000]))
+    return tuple(dict.fromkeys(i for i in ids if i))[:limit]
 
 
 def tz() -> ZoneInfo:
@@ -107,6 +121,7 @@ class RepairFilter:
     closed_from: date | None = None
     closed_to: date | None = None
     batch_id: int | None = None  # ล็อตของลูกค้า (ชุดนำเข้า)
+    partner: str = ""  # เครื่องที่ส่งต่อไปอยู่กับช่าง / บริษัทนี้
     stale: bool = False
     mine: bool = False
     sort: str = "received_desc"
@@ -128,6 +143,7 @@ class RepairFilter:
             closed_from=_date(args.get("closed_from")),
             closed_to=_date(args.get("closed_to")),
             batch_id=_int(args.get("batch_id")),
+            partner=" ".join((args.get("partner") or "").split())[:100],
             stale=args.get("stale") == "1",
             mine=args.get("mine") == "1",
             sort=args.get("sort") if args.get("sort") in SORTS else "received_desc",
@@ -141,6 +157,8 @@ class RepairFilter:
             f.state = "all"  # แท็บสถานะ (ไม่ได้ระบุงานเปิด/ปิด) → ดูตามสถานะนั้นอย่างเดียว
         if f.batch_id and not explicit_state and not f.status_id:
             f.state = "all"  # ดูทั้งล็อต (ทั้งงานที่ยังเปิดและปิดแล้ว)
+        if f.partner and not explicit_state:
+            f.state = "all"
         if f.stale:
             f.state = "open"  # งานค้างเป็นงานเปิดเสมอ
         return f
@@ -214,10 +232,15 @@ class RepairFilter:
         stmt = stmt.where(Repair.is_active.is_(True))  # งานที่ลบแล้วไม่ใช้งาน — ไม่ขึ้นทั้งในรายการและผลค้นหา (ดูย้อนหลังได้ในประวัติการใช้งาน)
         if self.state == "open":
             stmt = stmt.where(RepairStatus.is_closed.is_(False))
+            # เครื่องที่ส่งต่อไม่อยู่ในมือเรา → ไม่นับรวม (ดูที่แท็บส่งต่อร้านอื่น) · ค้นหา / ดูงานค้างนาน ยังต้องเจอ
+            if not (self.q or self.status_id or self.partner or self.stale):
+                stmt = stmt.where(RepairStatus.code != PARTNER)
         elif self.state == "closed" and not (self.closed_from or self.closed_to):  # มีช่วงวันที่ปิด → ดูวันที่ปิดด้านล่าง
             stmt = stmt.where(RepairStatus.is_closed.is_(True))
         if self.status_id:
             stmt = stmt.where(Repair.status_id == self.status_id)
+        if self.partner:
+            stmt = stmt.where(RepairStatus.code == PARTNER, Repair.partner_name == self.partner)
         if self.customer_id:
             stmt = stmt.where(Repair.customer_id == self.customer_id)
         if self.shop_id:

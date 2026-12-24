@@ -25,11 +25,11 @@ from app.modules.devices.services import CAPACITIES, DeviceData
 from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
 from app.modules.repairs import case_report, services
-from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, list_options, local_today
+from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, list_options, local_today, parse_picks, PICKS_MAX
 from app.modules.repairs import (claims, export, gsheet, handover_pdf, import_files, import_lots, intake, intake_pdf, intake_report,
                                  log_retention, lots, pdf_import, sheet_import, stock)
 from app.modules.repairs import summary as repair_summary
-from app.modules.repairs.models import ImportBatch, Repair
+from app.modules.repairs.models import LOT_ORDER, ImportBatch, Repair
 from app.extensions import limiter
 from app.services import ocr
 from app.core import audit, xlsx
@@ -273,7 +273,14 @@ def index():
         f.apply(base_stmt(), current_user.id, stale_days).where(Repair.closed_at.is_(None), Repair.is_active.is_(True))
         .with_only_columns(Repair.id).distinct().subquery())).scalar() \
         if can("repairs", "edit") or can("repairs", "delete") else 0
-    return render_template("repairs/index.html", pagination=pagination, f=f, statuses=master.statuses(),
+    statuses = master.statuses()
+    away = next((s.id for s in statuses if s.code == stock.PARTNER), None)
+    if f.partner and not f.status_id:  # ลิงก์จากหน้าสต็อก → เปิดแท็บส่งต่อร้านอื่น
+        f.status_id = away
+    forwarded = bool(f.status_id) and f.status_id == away
+    return render_template("repairs/index.html", pagination=pagination, f=f, statuses=statuses,
+                           forwarded=forwarded, partner_stock=stock.partner_totals(f.customer_id) if forwarded else [],
+                           partners=stock.partner_names() if can("repairs", "edit") else [],
                            open_matching=open_matching, form=FlaskForm(),
                            lots=import_lots.choices(f.batch_id), batch=batch,
                            companies=customer_services.companies(f.customer_id),
@@ -288,6 +295,7 @@ def index():
 # เลือก "ทุกงานตามตัวกรอง" → ขอรายการเลขงานก่อน (ids_only=1) แล้วค่อยแบ่งส่ง · ไม่มี JS = ส่งครั้งเดียวไม่เกิน BULK_CLOSE_MAX
 BULK_CHUNK = 100
 BULK_GATHER_MAX = 5000
+NEW_PARTNER = "+new"  # ตัวเลือก "เพิ่มชื่อใหม่" ในช่องส่งต่อไปที่
 
 
 def _bulk_json() -> bool:
@@ -364,10 +372,26 @@ def bulk_items():
 @require_permission("repairs", "edit")
 def bulk_status():
     """เปลี่ยนสถานะงานที่ติ๊ก (สถานะระหว่างซ่อม) — กลับไปหน้าเดิม (รายการงานซ่อม / หน้าภาพรวมที่ส่ง back มา)"""
-    return _bulk(lambda ids: services.bulk_status(
-        ids, request.form.get("to_status_id", 0, type=int), request.form.get("to_note", request.form.get("note")), current_user.id,
-        can("repairs", "approve")),
-        lambda n: f"เปลี่ยนสถานะแล้ว {n} งาน", lambda n: f"เปลี่ยนสถานะไม่ได้ {n} งาน: ")
+    target, note = request.form.get("to_status_id", 0, type=int), request.form.get("to_note", request.form.get("note"))
+    if services.is_forward(target):  # ส่งต่อ: ต้องบอกว่าไปที่ไหน (เลือกจากรายชื่อ หรือพิมพ์ชื่อใหม่)
+        pick, doc = request.form.get("partner_pick", ""), None
+        partner = request.form.get("partner_new") if pick == NEW_PARTNER else pick
+
+        def forward(ids):
+            nonlocal doc
+            done, problems, doc = services.bulk_forward(ids, partner, note, current_user.id)
+            return done, problems
+        return _bulk(forward, lambda n: f"ส่งต่อแล้ว {n} เครื่อง เลขใบส่ง {doc}", lambda n: f"ส่งต่อไม่ได้ {n} งาน: ")
+    return _bulk(lambda ids: services.bulk_status(ids, target, note, current_user.id, can("repairs", "approve")),
+                 lambda n: f"เปลี่ยนสถานะแล้ว {n} งาน", lambda n: f"เปลี่ยนสถานะไม่ได้ {n} งาน: ")
+
+
+@bp.post("/repairs/bulk-receive")
+@require_permission("repairs", "edit")
+def bulk_receive():
+    """รับเครื่องที่ติ๊กคืนจากร้านที่ส่งต่อ — กลับไปหน้ารายการเดิม"""
+    return _bulk(lambda ids: services.bulk_receive(ids, current_user.id),
+                 lambda n: f"รับคืนจากร้านแล้ว {n} เครื่อง", lambda n: f"รับคืนไม่ได้ {n} งาน: ")
 
 
 @bp.post("/repairs/bulk-delete")
@@ -420,6 +444,8 @@ def _describe(f: RepairFilter, n: int) -> str:
     if f.status_id:
         s = next((s for s in master.statuses() if s.id == f.status_id), None)
         parts = [f"สถานะ {s.name}" if s else ""]
+    if f.partner:
+        parts.append(f"ส่งต่อไปที่ {f.partner}")
     if f.date_from or f.date_to:
         parts.append(f"รับเครื่อง {format_thai_date(f.date_from) if f.date_from else '...'} – "
                      f"{format_thai_date(f.date_to) if f.date_to else '...'}")
@@ -473,6 +499,26 @@ def export_list(fmt: str):
     return _download(data, mime, name)
 
 
+# ---------------------------------------------------------------- เลือกรายเครื่องเอง (ใช้ร่วมกันทั้ง 3 เอกสารในเมนู Export)
+PICKER_ROWS = 30
+
+
+@bp.get("/repairs/device-picker")
+@require_permission("repairs", "view")
+def device_picker():
+    """เนื้อหาในหน้าต่างเลือกเครื่อง: ค้นหา / กรอง แล้วติ๊ก (device_picker.js จำที่ติ๊กไว้ข้ามการค้นหา) · only=1 → เฉพาะที่เลือกแล้ว"""
+    picks = parse_picks(request.args.get("picks")) if request.args.get("only") == "1" else None
+    f = RepairFilter.from_args(request.args, default_state="all")
+    if picks is not None:
+        stmt = base_stmt().where(Repair.is_active.is_(True), Repair.id.in_(picks or (0,))).order_by(*LOT_ORDER)
+    else:
+        f.state = "all"
+        stmt = f.apply(base_stmt(), None, 0).order_by(*(LOT_ORDER if f.batch_id else (Repair.received_at.desc(), Repair.id.desc())))
+    return render_template("repairs/_device_picker_list.html", f=f, only=picks is not None,
+                           pagination=paginate(stmt.options(*list_options()), per_page=PICKER_ROWS), lots=import_lots.choices(f.batch_id),
+                           companies=customer_services.companies(f.customer_id), statuses=master.statuses())
+
+
 # ---------------------------------------------------------------- ใบสรุปรายการซ่อม (เมนู Export)
 def _summary():
     """ข้อมูลชุดเดียวกันสำหรับหน้าตัวอย่าง / PDF / CSV / Google Sheet"""
@@ -508,7 +554,7 @@ def _summary_context() -> dict:
         table_cols=cols, table_rows=rows, totals=repair_summary.totals(s), status_text=status_text,
         period_label=repair_summary.period_label(s), customer_lines=repair_summary.customer_lines(s.customer),
         vat_modes=repair_summary.VAT_MODES, statuses=list(statuses.values()), date_bases=repair_summary.DATE_BASES,
-        baht_text=repair_summary.baht_text, query=link_args(request.args.to_dict(flat=False), "fmt", "to"), max_rows=repair_summary.MAX_ROWS,
+        baht_text=repair_summary.baht_text, query=link_args(request.args.to_dict(flat=False), "fmt", "to"), max_rows=repair_summary.MAX_ROWS, picks_max=PICKS_MAX,
         today=local_today(), doc_types=repair_summary.DOC_TYPES, photo_modes=repair_summary.PHOTO_MODES,
         photos=repair_summary.photos(s), couriers=repair_summary.COURIERS, case_fields=case_report.FIELDS,
         detail_rows_all=repair_summary.DETAIL_ROWS, detail_modes=repair_summary.DETAIL_MODES, details=repair_summary.details(s), detail_filled=case_report.edited, photos_auto=case_report.PHOTOS_AUTO,
@@ -672,7 +718,10 @@ def box_labels():
     from app.modules.repairs import box_label
     from app.modules.repairs.filters import RepairFilter, base_stmt
     q = (request.args.get("q") or "").strip()[:100]
-    batch = import_lots.get(request.args.get("batch_id", type=int))
+    picks = parse_picks(request.args.get("picks"), box_label.MAX_BATCH)
+    batch = None if picks else import_lots.get(request.args.get("batch_id", type=int))
+    if picks:
+        q = ""
     if q and not batch:
         exact = db.session.execute(select(Repair.id).where(Repair.repair_code == q.upper(),
                                                            Repair.is_active.is_(True))).scalar()
@@ -680,14 +729,15 @@ def box_labels():
             return redirect(url_for("repairs.box_label_page", repair_id=exact))
     stmt = RepairFilter(q=q, state="all", batch_id=batch.id if batch else None).apply(base_stmt(), None, 0) \
         .where(Repair.is_active.is_(True))
-    if batch:  # ทั้งล็อต เรียงตามลำดับในชีต
-        from app.modules.repairs.models import LOT_ORDER
+    if picks:
+        stmt = stmt.where(Repair.id.in_(picks))
+    if batch or picks:  # ทั้งล็อต / เลือกเอง เรียงตามล็อตและลำดับในชีต
         limit, order = box_label.MAX_BATCH, LOT_ORDER
     else:
         limit, order = BOX_LABEL_ROWS, (Repair.received_at.desc(), Repair.id.desc())
     rows = list(db.session.execute(stmt.order_by(*order).limit(limit + 1)).unique().scalars())
     return render_template("repairs/box_labels.html", q=q, rows=rows[:limit], truncated=len(rows) > limit,
-                           max_rows=limit, batch=batch, lots=import_lots.choices(batch.id if batch else None),
+                           max_rows=limit, batch=batch, picks=picks, picks_max=box_label.MAX_BATCH, lots=import_lots.choices(batch.id if batch else None),
                            lot_label=import_lots.label(batch) if batch else "")
 
 

@@ -11,6 +11,7 @@ import re
 from datetime import date, timedelta
 
 from sqlalchemy import case, func, select
+from sqlalchemy.orm import selectinload
 
 from app.core import audit
 from app.core.audit import AuditAction
@@ -68,6 +69,19 @@ def totals(customer_id: int | None = None) -> dict[str, int]:
     return summary({s: n for s, n in db.session.execute(stmt)})
 
 
+# การ์ดบนหน้าสต็อก → ขั้นตอนที่รวมอยู่ (ชุดเดียวกับที่ summary() ใช้รวมยอด)
+GROUPS = {"here": (WAIT, WORKING, CLAIMING, FIXED), "todo": (WAIT, WORKING, CLAIMING), "partner": (AWAY,), "fixed": (FIXED,)}
+
+
+def units_stmt(group: str, customer_id: int | None = None):
+    """เครื่องทุกเครื่องในกลุ่มของการ์ด (เงื่อนไขเดียวกับ totals จำนวนจึงตรงกัน) — รับล่าสุดก่อน"""
+    stmt = (select(Repair).join(RepairStatus, RepairStatus.id == Repair.status_id)
+            .where(Repair.is_active.is_(True), Repair.returned_at.is_(None), state_expr().in_(GROUPS[group]))
+            .options(selectinload(Repair.items), selectinload(Repair.lot))
+            .order_by(Repair.received_at.desc(), Repair.id.desc()))
+    return stmt.where(Repair.customer_id == customer_id) if customer_id else stmt
+
+
 def lots_stmt(customer_id: int | None = None, everything: bool = False):
     """ล็อตรับเข้า ใหม่ก่อน — ปกติแสดงเฉพาะล็อตที่ยังมีเครื่องไม่ได้ส่งคืน"""
     has = select(LotItem.id).join(Repair, Repair.id == LotItem.repair_id).where(
@@ -118,10 +132,40 @@ def state_of(repair: Repair) -> str:
 
 
 def partner_names() -> list[str]:
-    """ชื่อร้านที่เคยส่ง (ให้เลือกซ้ำได้ ไม่ต้องพิมพ์ใหม่)"""
-    return list(db.session.execute(select(StockMove.partner_name).where(StockMove.kind == "TO_PARTNER")
-                                   .group_by(StockMove.partner_name).order_by(func.max(StockMove.id).desc()).limit(50))
-                .scalars())
+    """ช่าง / บริษัทที่ส่งต่อได้: ที่เคยส่ง (ล่าสุดก่อน) + ข้อมูลหลัก "ร้านซ่อม" (ไม่รวมร้านของเราเอง)
+
+    ปิดใช้งานชื่อนั้นในข้อมูลหลัก = ไม่ขึ้นให้เลือกอีก แม้เคยส่ง
+    """
+    from app.modules.master_data.services import DEFAULT_SHOPS, named_list
+
+    used = db.session.execute(select(StockMove.partner_name).where(StockMove.kind == "TO_PARTNER")
+                              .group_by(StockMove.partner_name).order_by(func.max(StockMove.id).desc()).limit(50)).scalars()
+    shops = named_list("shop")
+    skip = {s.name.casefold() for s in shops if not s.is_active} | {n.casefold() for n in DEFAULT_SHOPS}
+    out: dict[str, str] = {}
+    for name in [*used, *(s.name for s in shops)]:
+        if name and name.casefold() not in skip:
+            out.setdefault(name.casefold(), name)
+    return list(out.values())
+
+
+def partner_totals(customer_id: int | None = None) -> list[dict]:
+    """เครื่องที่ส่งต่ออยู่ตอนนี้ แยกตามปลายทาง: [{name, n, since, companies: [(บริษัท, จำนวน)]}] มากก่อน"""
+    stmt = (select(Repair.partner_name, Customer.full_name, func.count(Repair.id), func.min(Repair.status_changed_at))
+            .join(RepairStatus, RepairStatus.id == Repair.status_id).join(Customer, Customer.id == Repair.customer_id)
+            .where(Repair.is_active.is_(True), RepairStatus.code == PARTNER)
+            .group_by(Repair.partner_name, Customer.id, Customer.full_name))
+    if customer_id:
+        stmt = stmt.where(Repair.customer_id == customer_id)
+    out: dict[str, dict] = {}
+    for name, company, n, since in db.session.execute(stmt):
+        row = out.setdefault((name or "").casefold(), {"name": name or "", "n": 0, "since": since, "companies": []})
+        row["n"] += n
+        row["since"] = min(row["since"], since)
+        row["companies"].append((company, n))
+    for row in out.values():
+        row["companies"].sort(key=lambda c: (-c[1], c[0]))
+    return sorted(out.values(), key=lambda r: (-r["n"], r["name"]))
 
 
 # ---------------------------------------------------------------- log

@@ -3,7 +3,7 @@
 {% from "repairs/_status.html" import status_pill, lot_chip %}
 {% block title %}{{ _('ภาพรวมงานซ่อม') }}{% endblock %}
 {% block content %}
-{% set tab_labels = {'all': _('ทั้งหมด'), 'repairing': _('กำลังซ่อม'), 'waiting': _('รอดำเนินการ'), 'overdue': _('เกินกำหนด'), 'done': _('เสร็จแล้ว')} %}
+{% set tab_labels = {'all': _('ทั้งหมด'), 'repairing': _('กำลังซ่อม'), 'waiting': _('รอดำเนินการ'), 'overdue': _('เกินกำหนด'), 'done': _('เสร็จแล้ว'), 'partner': _('ส่งต่อร้านอื่น')} %}
 {% macro tab_url(t) %}{{ url_for('home.index', tab=None if t == 'all' else t, view=keep, **f.to_args(state=None)) }}{% endmacro %}
 {% set dated = f.date_from or f.date_to %}
 
@@ -21,7 +21,8 @@
 {# ---- การ์ดสถิติ (กดเพื่อกรอง) ---- #}
 <div class="ov-cards">
   {% for key, label, icon, tone in [('all', _('งานทั้งหมด'), 'bi-clipboard-data', 'violet'), ('waiting', _('รอดำเนินการ'), 'bi-clock-history', 'amber'),
-                                    ('done', _('ซ่อมเสร็จ'), 'bi-box-seam', 'green'), ('repairing', _('กำลังซ่อม'), 'bi-tools', 'rose')] %}
+                                    ('done', _('ซ่อมเสร็จ'), 'bi-box-seam', 'green'), ('repairing', _('กำลังซ่อม'), 'bi-tools', 'rose'),
+                                    ('partner', _('ส่งต่อร้านอื่น'), 'bi-shop', 'slate')] %}
   <a class="ov-card-stat {{ 'active' if tab == key and tab != 'all' }}" href="{{ tab_url(key) }}" {% if tab == key %}aria-current="true"{% endif %}>
     <div class="ov-card-head"><span class="ov-icon ov-icon-{{ tone }}"><i class="bi {{ icon }}"></i></span>{{ label }}</div>
     <div class="ov-stat-num">{{ '{:,}'.format(counts[key]) }}</div>
@@ -137,7 +138,7 @@
     <button class="btn btn-sm btn-primary" type="button" disabled data-bulk-submit data-bs-toggle="modal"
             data-bs-target="#ov-status-modal"><i class="bi bi-arrow-left-right"></i> {{ _('เปลี่ยนสถานะ') }}</button>
   </form>
-  {{ status_modal('ov-status-modal', 'ov-bulk', statuses, url_for('repairs.bulk_status')) }}
+  {{ status_modal('ov-status-modal', 'ov-bulk', statuses, url_for('repairs.bulk_status'), partners) }}
   {% endif %}
   <div class="table-responsive">
     <table class="table align-middle mb-0 ov-table2">
@@ -168,7 +169,7 @@
             <div class="mt-1"><span class="sym-tag sym-found">{{ _('ที่พบ') }}</span> {% if our_symptom %}<span class="sym-found-text">{{ our_symptom | truncate(80) }}</span>{% else %}<span class="sym-empty" title="{{ _('ยังไม่ได้กรอกอาการที่พบ') }}">-</span>{% endif %}</div></td>
           <td class="d-none d-md-table-cell">{{ r.customer.full_name }}</td>
           <td class="ov-qc">{{ owner or '-' }}</td>
-          <td>{{ status_pill(r.status) }}</td>
+          <td>{{ status_pill(r.status) }}{% if r.status.code == 'PARTNER' and r.partner_name %}<div class="small fw-semibold partner-at" title="{{ r.partner_name }}"><i class="bi bi-shop"></i> {{ r.partner_name }}</div>{% endif %}</td>
           <td class="d-none d-lg-table-cell text-nowrap">{{ r.received_at | thai_short }}</td>
           {% if sees_price %}<td class="d-none d-lg-table-cell text-end text-nowrap fw-semibold">{{ _('฿{:,.0f}').format(price) if price is not none else '-' }}</td>{% endif %}
         </tr>

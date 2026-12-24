@@ -31,7 +31,7 @@ def _overview():
     from app.extensions import db
     from app.modules.master_data.models import RepairStatus
     from app.modules.repairs import export
-    from app.modules.repairs.filters import REPAIRING, TABS, apply_tab, base_stmt, overdue_clause
+    from app.modules.repairs.filters import PARTNER, REPAIRING, TABS, apply_tab, base_stmt, overdue_clause
     from app.modules.repairs.models import Repair
 
     f = RepairFilter.from_args(request.args, default_state="all")
@@ -51,9 +51,10 @@ def _overview():
     sums = (
         func.count(Repair.id),
         func.sum(case((RepairStatus.code == REPAIRING, 1), else_=0)),
-        func.sum(case((and_(open_, RepairStatus.code != REPAIRING), 1), else_=0)),
+        func.sum(case((and_(open_, RepairStatus.code.not_in((REPAIRING, PARTNER))), 1), else_=0)),
         func.sum(case((and_(open_, overdue_clause()), 1), else_=0)),
         func.sum(case((RepairStatus.is_closed.is_(True), 1), else_=0)),
+        func.sum(case((RepairStatus.code == PARTNER, 1), else_=0)),
     )
     row = db.session.execute(scoped.with_only_columns(*sums).order_by(None)).one()
     counts = dict(zip(TABS, (int(v or 0) for v in row)))
@@ -83,8 +84,8 @@ def _overview():
         boss=boss, view=view, keep=keep, board=board, files=files,
         idle=[c for c in company_list if c.id not in per and c.is_corporate] if board else [],
         counts=counts, rows=rows, pagination=pagination, sees_price=sees_price, form=FlaskForm(),
-        statuses=[st for st in master_statuses(active_only=True) if not st.is_closed and st.code not in (stock.PARTNER, stock.CLAIM)]
-        if view == "list" and can("repairs", "edit") else [],
+        statuses=[st for st in master_statuses(active_only=True) if not st.is_closed and st.code != stock.CLAIM]
+        if view == "list" and can("repairs", "edit") else [], partners=stock.partner_names() if view == "list" else [],
         companies=company_list, qcs=named_list("qc"))
 
 

@@ -6,6 +6,13 @@
 {{ page_header(_('ใบปะหน้ากล่อง'), _('สติกเกอร์ 100 × 75 มม. แปะหน้ากล่องตอนรับเครื่อง — เลือกล็อตหรือติ๊กหลายเครื่อง แล้วพิมพ์พร้อมกัน')) }}
 {% include "repairs/_export_tabs.html" %}
 
+<form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get" action="{{ url_for('repairs.box_labels') }}" data-pick-form data-pick-submit>
+  <input type="hidden" name="picks" value="{{ picks | join('.') }}">
+  <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#device-picker"><i class="bi bi-check2-square"></i> {{ _('เพิ่ม / แก้ที่เลือก') if picks else _('เลือกเครื่องเอง') }}</button>
+  {% if picks %}<span class="fw-semibold">{{ _('เลือกเครื่องเอง') }} {{ rows | length }} {{ _('เครื่อง') }}</span><button class="btn btn-link btn-sm" type="button" data-pick-clear>{{ _('เลิกเลือกเอง') }}</button>
+  {% else %}<span class="small text-secondary">{{ _('ติ๊กทีละเครื่อง ข้ามล็อตได้ — หรือใช้เงื่อนไขด้านล่าง') }}</span>{% endif %}
+</form>
+
 <form class="card mb-3" method="get" data-autosubmit><div class="card-body">
   <div class="row g-3 align-items-end">
     <div class="col-12 col-lg-6"><label class="form-label small fw-semibold mb-1" for="batch_id"><i class="bi bi-tags"></i> {{ _('ล็อต (ทุกเครื่องในล็อต)') }}</label>
@@ -25,7 +32,7 @@
   <input type="hidden" name="back" value="{{ request.full_path }}">
   <div class="card-header bg-transparent d-flex flex-wrap align-items-center gap-2 lbl-pick-bar">
     <span class="fw-semibold me-auto">
-      {% if batch %}<i class="bi bi-tags"></i> {{ _('ล็อต') }} {{ lot_label }}{% elif q %}{{ _('ผลการค้นหา') }}{% else %}{{ _('เครื่องที่รับล่าสุด') }}{% endif %}
+      {% if batch %}<i class="bi bi-tags"></i> {{ _('ล็อต') }} {{ lot_label }}{% elif picks %}{{ _('เลือกเครื่องเอง') }}{% elif q %}{{ _('ผลการค้นหา') }}{% else %}{{ _('เครื่องที่รับล่าสุด') }}{% endif %}
       <span class="text-secondary fw-normal small">· {{ rows | length }} {{ _('เครื่อง') }}</span></span>
     <span class="small"><i class="bi bi-check2-square"></i> {{ _('เลือกแล้ว') }} <b data-bulk-count>0</b> {{ _('เครื่อง') }}</span>
     <button class="btn btn-primary btn-sm" type="submit" data-bulk-submit disabled><i class="bi bi-printer"></i> {{ _('พิมพ์ที่เลือก') }}</button>
@@ -34,12 +41,12 @@
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead><tr>
-        <th class="lbl-pick-col"><input class="form-check-input" type="checkbox" data-bulk-page aria-label="{{ _('เลือกทั้งหมด') }}" {{ 'checked' if batch }}></th>
+        <th class="lbl-pick-col"><input class="form-check-input" type="checkbox" data-bulk-page aria-label="{{ _('เลือกทั้งหมด') }}" {{ 'checked' if batch or picks }}></th>
         <th>{{ _('เลขที่งาน') }}</th><th class="d-none d-md-table-cell">{{ _('วันที่รับ') }}</th><th class="d-none d-lg-table-cell">{{ _('บริษัท') }}</th><th>{{ _('เครื่อง') }}</th><th class="d-none d-sm-table-cell">SN / IMEI</th><th class="d-none d-lg-table-cell">{{ _('สถานะ') }}</th><th></th></tr></thead>
       <tbody>
       {% for r in rows %}
         <tr>
-          <td class="lbl-pick-col"><input class="form-check-input bulk-check" type="checkbox" name="ids" value="{{ r.id }}" aria-label="{{ r.repair_code }}" {{ 'checked' if batch }}></td>
+          <td class="lbl-pick-col"><input class="form-check-input bulk-check" type="checkbox" name="ids" value="{{ r.id }}" aria-label="{{ r.repair_code }}" {{ 'checked' if batch or picks }}></td>
           <td class="text-nowrap"><span class="font-monospace">{{ r.repair_code }}</span>{% if r.lot_tag %}<div class="mt-1">{{ lot_chip(r) }}</div>{% endif %}</td>
           <td class="text-nowrap d-none d-md-table-cell">{{ r.received_at | thai_date }}</td>
           <td class="d-none d-lg-table-cell">{{ r.customer.full_name }}</td>
@@ -56,4 +63,6 @@
   <div class="card-body text-center text-secondary py-5">{{ _('ไม่พบเครื่องที่ค้นหา') }}</div>
   {% endif %}
 </form>
+{% with pick_max = picks_max, pick_rows = rows if picks else [] %}{% include "repairs/_device_picker.html" %}{% endwith %}
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/device_picker.js') }}"></script>{% endblock %}

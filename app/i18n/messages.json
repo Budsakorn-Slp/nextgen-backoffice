@@ -7870,5 +7870,137 @@
  "เฉพาะเครื่องที่กรอกแล้ว / มีรูป": {
   "en": "Only devices with details or photos",
   "zh": "仅已填写或有照片的设备"
+ },
+ "กรุณาเลือกช่าง / บริษัทที่ส่งต่อ": {
+  "en": "Please choose the technician or company to forward to",
+  "zh": "请选择转送的技师或公司"
+ },
+ "ส่งต่อไปแล้ว ต้องกดรับคืนก่อนจึงส่งที่อื่นได้": {
+  "en": "Already forwarded. Receive it back before sending it elsewhere",
+  "zh": "已转送，需先收回才能转送其他处"
+ },
+ "ไม่ได้ส่งต่ออยู่": {
+  "en": "Not currently forwarded",
+  "zh": "当前未转送"
+ },
+ "ส่งต่อไม่ได้ {v1} งาน: ": {
+  "en": "Could not forward {v1} jobs: ",
+  "zh": "{v1} 个工单无法转送："
+ },
+ "รับคืนไม่ได้ {v1} งาน: ": {
+  "en": "Could not receive back {v1} jobs: ",
+  "zh": "{v1} 个工单无法收回："
+ },
+ "ส่งต่อไปที่ (ช่าง / บริษัท)": {
+  "en": "Forward to (technician / company)",
+  "zh": "转送至（技师 / 公司）"
+ },
+ "— เลือกปลายทาง —": {
+  "en": "— Choose destination —",
+  "zh": "— 选择去向 —"
+ },
+ "เพิ่มชื่อใหม่": {
+  "en": "Add a new name",
+  "zh": "新增名称"
+ },
+ "พิมพ์ชื่อช่าง หรือบริษัท": {
+  "en": "Type the technician or company name",
+  "zh": "输入技师或公司名称"
+ },
+ "เครื่องจะย้ายไปนับในสต็อกที่ส่งต่อ ไม่รวมกับงานที่ยังไม่ปิดของเรา และไม่คิดค่าแรงช่างของเรา": {
+  "en": "The devices move to forwarded stock. They are not counted in our open jobs and earn no wages for our technicians",
+  "zh": "设备将计入转送库存，不计入我方未结工单，也不计算我方技师工资"
+ },
+ "จัดการรายชื่อ": {
+  "en": "Manage names",
+  "zh": "管理名单"
+ },
+ "เฉพาะเครื่องที่อยู่กับเรา ไม่รวมที่ส่งต่อร้านอื่น": {
+  "en": "Only devices with us, not those sent to partner shops",
+  "zh": "仅限在我方的设备，不含已转送的"
+ },
+ "ส่งต่อไปที่ไหน": {
+  "en": "Where devices were forwarded",
+  "zh": "转送去向"
+ },
+ "ส่งต่อทุกที่": {
+  "en": "All destinations",
+  "zh": "全部去向"
+ },
+ "สต็อกที่ส่งต่อ — ตอนนี้อยู่ที่ไหน": {
+  "en": "Forwarded stock — where it is now",
+  "zh": "转送库存 — 目前所在"
+ },
+ "ส่งต่อไปที่": {
+  "en": "Forwarded to",
+  "zh": "转送至"
+ },
+ "เครื่องของบริษัท": {
+  "en": "Devices of company",
+  "zh": "所属公司"
+ },
+ "ส่งไปตั้งแต่": {
+  "en": "Sent since",
+  "zh": "转送起始日"
+ },
+ "ร้านซ่อม / ที่ส่งต่อ": {
+  "en": "Repair shops / forwarding",
+  "zh": "维修店 / 转送"
+ },
+ "ส่งต่อไปที่ {v1}": {
+  "en": "Forwarded to {v1}",
+  "zh": "转送至 {v1}"
+ },
+ "กลับไปดูตามล็อต": {
+  "en": "Back to lots",
+  "zh": "返回按批次查看"
+ },
+ "เลือกเครื่องเอง": {
+  "en": "Pick devices yourself",
+  "zh": "自选设备"
+ },
+ "ไม่เกิน": {
+  "en": "up to",
+  "zh": "最多"
+ },
+ "ดูเฉพาะที่เลือก": {
+  "en": "Show selected only",
+  "zh": "仅看已选"
+ },
+ "ล้างที่เลือก": {
+  "en": "Clear selection",
+  "zh": "清空已选"
+ },
+ "ใช้เครื่องที่เลือก": {
+  "en": "Use selected devices",
+  "zh": "使用所选设备"
+ },
+ "กลับไปค้นหา": {
+  "en": "Back to search",
+  "zh": "返回搜索"
+ },
+ "เอกสารนี้เลือกได้ครั้งละ 1 บริษัท": {
+  "en": "This document covers one company at a time",
+  "zh": "此文件每次仅限一家公司"
+ },
+ "เพิ่ม / แก้ที่เลือก": {
+  "en": "Add / change selection",
+  "zh": "添加 / 修改所选"
+ },
+ "เลิกเลือกเอง": {
+  "en": "Stop picking",
+  "zh": "取消自选"
+ },
+ "ติ๊กทีละเครื่อง ข้ามล็อตได้ — หรือใช้เงื่อนไขด้านล่าง": {
+  "en": "Tick devices one by one, across lots — or use the filters below",
+  "zh": "可跨批次逐台勾选，或使用下方条件"
+ },
+ "เอาออก": {
+  "en": "Remove",
+  "zh": "移除"
+ },
+ "เลือกทุกเครื่องในหน้านี้": {
+  "en": "Select all devices on this page",
+  "zh": "选择本页所有设备"
  }
 }

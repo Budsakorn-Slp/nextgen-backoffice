@@ -1,7 +1,7 @@
 {# ภาพรวมของแอดมินสูงสุด: คอลัมน์ตามกลุ่มสถานะ · การ์ด = บริษัท (กดเข้าไปดูงานของบริษัทนั้น) #}
 {% macro board_url(tab, cid=None, view=None) %}{{ url_for('home.index', tab=tab, view=view, **f.to_args(state=None, customer_id=cid or f.customer_id)) }}{% endmacro %}
-<div class="kb-board">
-  {% for key, label, tone in [('waiting', _('รอดำเนินการ'), 'amber'), ('repairing', _('กำลังซ่อม'), 'blue'), ('done', _('เสร็จแล้ว'), 'green')] %}
+<div class="kb-board{{ ' kb-board-4' if board.partner }}">
+  {% for key, label, tone in [('waiting', _('รอดำเนินการ'), 'amber'), ('repairing', _('กำลังซ่อม'), 'blue'), ('done', _('เสร็จแล้ว'), 'green')] + ([('partner', _('ส่งต่อร้านอื่น'), 'violet')] if board.partner else []) %}
   {% set cards = board[key] %}
   <section class="kb-col" aria-labelledby="kb-{{ key }}">
     <header class="kb-col-head">

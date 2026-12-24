@@ -9,18 +9,18 @@ from __future__ import annotations
 import csv
 import io
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import select
 
-from app.core.timeutil import format_thai_date
+from app.core.timeutil import format_thai_date, to_local
 from app.extensions import db
 from app.modules.customers.models import Customer
 from app.modules.master_data.models import RepairStatus
 from app.modules.repairs import case_report, export, import_lots
-from app.modules.repairs.filters import RepairFilter, _date, base_stmt, local_today
+from app.modules.repairs.filters import RepairFilter, _date, base_stmt, local_today, parse_picks
 from app.modules.repairs.models import LOT_ORDER, Repair, RepairAttachment
 
 MAX_ROWS = 500
@@ -91,6 +91,8 @@ class SummaryOptions:
     details: str = "filled"  # รายละเอียดรายเครื่องท้ายใบสรุป (ดู DETAIL_MODES)
     detail_rows: tuple[str, ...] | None = None  # หัวข้อที่แสดง (None = ทุกหัวข้อ)
     extras: tuple[str, ...] = ()
+    picks: tuple[int, ...] = ()  # เลือกรายเครื่องเอง (ข้ามล็อต / บริษัท / สถานะได้) — ไม่ใช้เงื่อนไขอื่นในข้อ 2
+    base: SummaryOptions | None = None  # เงื่อนไขเดิมในฟอร์ม ตอนเลือกเครื่องเอง (เลิกเลือกแล้วกลับไปใช้ต่อ)
 
     @classmethod
     def from_args(cls, args, statuses: dict[int, RepairStatus] | None = None) -> SummaryOptions:
@@ -119,7 +121,7 @@ class SummaryOptions:
         if batch and batch.customer_id:
             customer_id = batch.customer_id
         cols = tuple(c for c in args.getlist("cols") if c in COLUMNS) if args.get("cols_set") else DEFAULT_COLUMNS
-        return cls(customer_id=customer_id, date_from=start, date_to=end, date_by=date_by,
+        opts = cls(customer_id=customer_id, date_from=start, date_to=end, date_by=date_by,
                    scope=scope, status_id=status_id, qc_id=_int(args.get("qc_id")), shop_id=_int(args.get("shop_id")),
                    q=job or (args.get("q") or "").strip()[:100], columns=cols,
                    batch_id=batch.id if batch else None, lot_label=import_lots.label(batch) if batch else "",
@@ -135,6 +137,11 @@ class SummaryOptions:
                    details=args.get("details") if args.get("details") in DETAIL_MODES else "filled",
                    detail_rows=tuple(k for k, _ in DETAIL_ROWS if k in args.getlist("crows")) if args.get("crows_set") else None,
                    extras=tuple(x for x in (" ".join(v.split())[:EXTRA_LEN] for v in args.getlist("extra")) if x)[:EXTRA_MAX])
+        picks = parse_picks(args.get("picks"))
+        if picks:
+            return replace(opts, picks=picks, base=opts, customer_id=None, date_from=None, date_to=None, date_by="received",
+                           scope=SCOPE_ALL, status_id=None, qc_id=None, shop_id=None, q="", batch_id=None, lot_label="")
+        return opts
 
     def shows(self, key: str) -> bool:
         """เอกสารรับ-ส่งเครื่อง: แสดงคอลัมน์นี้ไหม"""
@@ -250,11 +257,18 @@ def build(opts: SummaryOptions, vat_rate: Decimal) -> Summary:
     if opts.customer_id:
         stmt = stmt.where(Repair.customer_id == opts.customer_id)
     when = Repair.closed_at if opts.date_by == "closed" else Repair.received_at
-    order = LOT_ORDER if opts.batch_id else (when.asc(), Repair.id.asc())  # ทั้งล็อต: เรียงตามลำดับในชีต
+    if opts.picks:
+        stmt = stmt.where(Repair.id.in_(opts.picks))
+    order = LOT_ORDER if opts.batch_id or opts.picks else (when.asc(), Repair.id.asc())  # ทั้งล็อต: เรียงตามลำดับในชีต
     stmt = stmt.order_by(*order).limit(MAX_ROWS + 1)
     repairs = list(db.session.execute(stmt).unique().scalars())
     s = Summary(options=opts, customer=db.session.get(Customer, opts.customer_id) if opts.customer_id else None,
                 truncated=len(repairs) > MAX_ROWS, vat_rate=vat_rate)
+    if opts.picks and repairs:  # หัวเอกสาร: บริษัท (ถ้าเป็นบริษัทเดียวกันหมด) และช่วงวันที่รับของเครื่องที่เลือกจริง
+        days = [to_local(r.received_at).date() for r in repairs]
+        opts.date_from, opts.date_to = min(days), max(days)
+        if len({r.customer_id for r in repairs}) == 1:
+            opts.customer_id, s.customer = repairs[0].customer_id, repairs[0].customer
     if opts.batch_id:
         s.lot_total, s.lot_closed = import_lots.progress(opts.batch_id)
     for r in repairs[:MAX_ROWS]:
@@ -395,6 +409,8 @@ def status_label(s: Summary, statuses: dict[int, RepairStatus]) -> str:
     o = s.options
     if o.status_id and o.status_id in statuses:
         return statuses[o.status_id].name
+    if o.picks and len({row.repair.status_id for row in s.rows}) == 1:
+        return s.rows[0].repair.status.name
     return "ทุกสถานะ" if o.scope == SCOPE_ALL else "งานที่ปิดแล้วทั้งหมด"
 
 

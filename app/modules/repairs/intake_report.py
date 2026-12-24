@@ -22,7 +22,7 @@ from app.core.exceptions import NotFound, ValidationError
 from app.core.timeutil import to_local, utcnow
 from app.extensions import db
 from app.modules.repairs import import_lots
-from app.modules.repairs.filters import RepairFilter, base_stmt
+from app.modules.repairs.filters import RepairFilter, base_stmt, parse_picks
 from app.modules.repairs.models import LOT_ORDER, Repair, RepairAttachment, RepairNote, ShareLink
 
 MAX_DEVICES = 200
@@ -34,13 +34,17 @@ MEDIA_STAGES = ("INTAKE", "WORK")
 
 @dataclass
 class Selection:
-    """เลือกเครื่อง: ทั้งล็อต · ค้นหา (ทุกล็อต) · เครื่องเดียว (repair_id) — เปิดหน้าครั้งแรก = ล็อตล่าสุด"""
+    """เลือกเครื่อง: ทั้งล็อต · ค้นหา (ทุกล็อต) · เครื่องเดียว (repair_id) · เลือกเองหลายล็อต (picks) — เปิดหน้าครั้งแรก = ล็อตล่าสุด"""
     batch_id: int | None = None
     q: str = ""
     repair_id: int | None = None
+    picks: tuple[int, ...] = ()
 
     @classmethod
     def from_args(cls, args) -> Selection:
+        picks = parse_picks(args.get("picks"), MAX_DEVICES)
+        if picks:
+            return cls(picks=picks)
         f = RepairFilter.from_args(args, default_state="all")
         one = args.get("repair_id", "")
         if one.isascii() and one.isdigit() and len(one) < 19:
@@ -54,9 +58,11 @@ class Selection:
 
     @property
     def ready(self) -> bool:
-        return bool(self.batch_id or self.q or self.repair_id)
+        return bool(self.batch_id or self.q or self.repair_id or self.picks)
 
     def to_args(self) -> dict:
+        if self.picks:
+            return {"picks": ".".join(map(str, self.picks))}
         if self.repair_id:
             return {"repair_id": self.repair_id}
         return {"q": self.q} if self.q else {"batch_id": self.batch_id or ""}
@@ -81,6 +87,8 @@ def find(sel: Selection) -> tuple[list[Repair], bool]:
         return [], False
     if sel.repair_id:
         stmt = base_stmt().where(Repair.id == sel.repair_id)
+    elif sel.picks:
+        stmt = base_stmt().where(Repair.id.in_(sel.picks))
     else:
         stmt = RepairFilter(q=sel.q, batch_id=sel.batch_id, state="all").apply(base_stmt(), None, 0)
     stmt = stmt.where(Repair.is_active.is_(True)).order_by(None).order_by(*LOT_ORDER).limit(MAX_DEVICES + 1)

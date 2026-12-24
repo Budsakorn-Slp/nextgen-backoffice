@@ -127,7 +127,7 @@ def test_overview_tabs_counts_and_search(client, jobs):
     assert 'href="/dashboard"' not in html  # QC ไม่มีสิทธิ์ดูสถิติเชิงลึก
     assert ">MENU<" in html and ">ADMINISTRATION<" not in html and 'href="/users"' not in html  # เมนูตามสิทธิ์
     nums = re.findall(r'<div class="ov-stat-num">(\d+)</div>', html)
-    assert nums == ["6", "3", "2", "1"]  # ทั้งหมด / รอดำเนินการ / ซ่อมเสร็จ / กำลังซ่อม
+    assert nums == ["6", "3", "2", "1", "0"]  # ทั้งหมด / รอดำเนินการ / ซ่อมเสร็จ / กำลังซ่อม / ส่งต่อ
     assert '<span class="ov-tab-count">2</span>' in html  # เกินกำหนดส่งที่ตั้งไว้ ในเมนูสถานะ
     codes = lambda h: set(re.findall(r'class="ov-code stretched-link"[^>]*>([^<]+)<', h))  # noqa: E731
     with client.application.app_context():

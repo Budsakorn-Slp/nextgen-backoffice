@@ -12,14 +12,25 @@
 {% endcall %}
 
 <nav class="status-tabs mb-3" aria-label="{{ _('กรองตามสถานะ') }}">
-  <a class="status-tab {% if not f.status_id and f.state == 'open' %}active{% endif %}" href="{{ url_for('repairs.index', **f.to_args(status_id=None, state='open')) }}">
+  <a class="status-tab {% if not f.status_id and f.state == 'open' %}active{% endif %}" href="{{ url_for('repairs.index', **f.to_args(status_id=None, partner=None, state='open')) }}" title="{{ _('เฉพาะเครื่องที่อยู่กับเรา ไม่รวมที่ส่งต่อร้านอื่น') }}">
     {{ _('ยังไม่ปิดงาน') }} <span class="status-count">{{ open_total }}</span></a>
   {% for s, n in status_counts %}
-  <a class="status-tab {% if f.status_id == s.id %}active{% endif %}" href="{{ url_for('repairs.index', **f.to_args(status_id=s.id, state=None)) }}">
+  <a class="status-tab {% if f.status_id == s.id %}active{% endif %}" href="{{ url_for('repairs.index', **f.to_args(status_id=s.id, partner=None, state=None)) }}">
     <span class="status-dot status-{{ s.color }}"></span>{{ _(s.name) }} <span class="status-count">{{ n }}</span></a>
   {% endfor %}
-  <a class="status-tab {% if not f.status_id and f.state == 'all' %}active{% endif %}" href="{{ url_for('repairs.index', **f.to_args(status_id=None, state='all')) }}">{{ _('ทั้งหมด') }}</a>
+  <a class="status-tab {% if not f.status_id and f.state == 'all' %}active{% endif %}" href="{{ url_for('repairs.index', **f.to_args(status_id=None, partner=None, state='all')) }}">{{ _('ทั้งหมด') }}</a>
 </nav>
+{% if forwarded and partner_stock %}
+{# สต็อกที่ส่งต่อ แยกตามปลายทาง #}
+<nav class="ov-companies" aria-label="{{ _('ส่งต่อไปที่ไหน') }}">
+  <a class="ov-company {{ 'active' if not f.partner }}" href="{{ url_for('repairs.index', **f.to_args(partner=None)) }}">
+    <i class="bi bi-shop"></i> {{ _('ส่งต่อทุกที่') }} <span class="ov-company-n">{{ partner_stock | sum(attribute='n') }}</span></a>
+  {% for p in partner_stock if p.name %}
+  <a class="ov-company {{ 'active' if f.partner | lower == p.name | lower }}" href="{{ url_for('repairs.index', **f.to_args(partner=p.name, state=None)) }}" title="{{ p.name }}">
+    <span class="text-truncate">{{ p.name }}</span> <span class="ov-company-n">{{ p.n }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
 <form class="card mb-3" method="get" id="repair-filters" data-autosubmit>
   <div class="card-body">
     <div class="row g-2">
@@ -117,7 +128,7 @@
 {% endif %}
 {% set closers = statuses | selectattr('is_closed') | selectattr('is_active') | list %}
 {% set bulk_close = can('repairs', 'edit') and closers and open_matching %}
-{% set movers = statuses | rejectattr('is_closed') | selectattr('is_active') | rejectattr('code', 'in', ['PARTNER', 'CLAIM']) | list %}
+{% set movers = statuses | rejectattr('is_closed') | selectattr('is_active') | rejectattr('code', 'equalto', 'CLAIM') | list %}
 {% set bulk_move = can('repairs', 'edit') and movers and open_matching %}
 {% set bulk_del = can('repairs', 'delete') and pagination.items %}
 {% set bulk = bulk_close or bulk_move or bulk_del %}
@@ -141,6 +152,10 @@
     <button class="btn btn-sm btn-outline-primary" type="button" disabled data-bulk-submit data-bs-toggle="modal"
             data-bs-target="#bulk-status-modal"><i class="bi bi-arrow-left-right"></i> {{ _('เปลี่ยนสถานะ') }}</button>
     {% endif %}
+    {% if bulk_move and forwarded %}
+    <button class="btn btn-sm btn-outline-primary" type="submit" disabled data-bulk-submit formnovalidate
+            formaction="{{ url_for('repairs.bulk_receive', **f.to_args()) }}"><i class="bi bi-box-arrow-in-left"></i> {{ _('รับคืนจากร้าน') }}</button>
+    {% endif %}
     {% if bulk_del %}
     <button class="btn btn-sm btn-outline-danger" type="button" disabled data-bulk-submit data-bs-toggle="modal"
             data-bs-target="#bulk-delete-modal"><i class="bi bi-trash3"></i> {{ _('ลบที่เลือก') }}</button>
@@ -148,7 +163,7 @@
   </div>
 </form>
 {% if bulk_close %}{{ close_modal('bulk-close-modal', 'bulk-close', closers, closer_people, faults) }}{% endif %}
-{% if bulk_move %}{{ status_modal('bulk-status-modal', 'bulk-close', movers, url_for('repairs.bulk_status', **f.to_args())) }}{% endif %}
+{% if bulk_move %}{{ status_modal('bulk-status-modal', 'bulk-close', movers, url_for('repairs.bulk_status', **f.to_args()), partners) }}{% endif %}
 {% if bulk_del %}
 {# ยืนยันลบหลายงาน: ส่งฟอร์มเดียวกับแถบเลือก (งานที่ติ๊ก / ทุกงานตามตัวกรอง) ไปที่ bulk-delete #}
 <div class="modal fade" id="bulk-delete-modal" tabindex="-1" aria-labelledby="bulk-delete-title" aria-hidden="true">
@@ -201,7 +216,7 @@
             <div class="mt-1"><span class="sym-tag sym-found">{{ _('ที่พบ') }}</span> {% if our_symptom %}<span class="sym-found-text">{{ our_symptom | truncate(80) }}</span>{% else %}<span class="sym-empty" title="{{ _('ยังไม่ได้กรอกอาการที่พบ') }}">-</span>{% endif %}</div></div></td>
           {% set rdt = (r.received_at | thai_datetime).split(' ') %}
           <td data-label="{{ _('วันเวลารับเครื่อง') }}" class="text-nowrap"><div>{{ rdt[0] }}<div class="small text-secondary"><i class="bi bi-clock"></i> {{ rdt[-1] }}</div></div></td>
-          <td data-label="{{ _('สถานะ') }}" class="text-nowrap"><div>{{ status_pill(r.status) }}<div class="small text-secondary">{{ r.status_changed_at | thai_date }}</div></div></td>
+          <td data-label="{{ _('สถานะ') }}" class="text-nowrap"><div>{{ status_pill(r.status) }}{% if r.status.code == 'PARTNER' and r.partner_name %}<div class="small fw-semibold partner-at" title="{{ r.partner_name }}"><i class="bi bi-shop"></i> {{ r.partner_name }}</div>{% endif %}<div class="small text-secondary">{{ r.status_changed_at | thai_date }}</div></div></td>
           {% if acts %}
           <td data-label="Action" class="text-nowrap text-center row-actions"><div>
             {% if not r.is_deleted %}
