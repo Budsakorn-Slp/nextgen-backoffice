@@ -70,6 +70,28 @@
   });
   est.addEventListener("input", function () { estTouched = est.value !== ""; });
 
+  // ---------- ล็อต: แสดงเฉพาะของบริษัทที่เลือก · เลือกล็อตก่อน = เติมบริษัทให้
+  var lot = $("join_batch");
+  function refreshLots() {
+    if (!lot) return;
+    var company = $("customer_id").value;
+    Array.prototype.forEach.call(lot.options, function (o) {
+      var other = Boolean(company && o.value && o.getAttribute("data-customer") !== company);
+      o.hidden = o.disabled = other;
+      if (other && o.selected) lot.value = "";
+    });
+  }
+  if (lot) {
+    $("customer_id").addEventListener("change", refreshLots);
+    lot.addEventListener("change", function () {
+      var owner = lot.value && lot.options[lot.selectedIndex].getAttribute("data-customer");
+      if (!owner || $("customer_id").value) return;
+      $("customer_id").value = owner;
+      $("customer_id").dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    refreshLots();
+  }
+
   // ---------- ค้นหาเครื่องจาก SN / IMEI
   var lookup = $("lookup"), result = $("lookup-result"), deviceId = $("device_id");
   var FIELDS = ["model_id", "model_text", "capacity", "model_number", "color", "imei1", "imei2", "serial_number", "tag_code"];
@@ -106,6 +128,7 @@
         t("เครื่องนี้บันทึกไว้เป็นของ {customer} — ถ้าบันทึก ระบบจะให้ยืนยันการย้ายมาบริษัทที่เลือก", { customer: d.customer })));
     } else if (!company.value) {
       company.value = String(d.customer_id);
+      refreshLots();
     }
     d.open.forEach(function (o) {
       var w = text("div", "alert alert-warning py-2 mt-2 mb-0", t("มีงานที่ยังไม่ปิด {code} ({status})", { code: o.code, status: t(o.status) }) + " ");

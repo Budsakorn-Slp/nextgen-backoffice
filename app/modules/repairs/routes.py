@@ -24,7 +24,7 @@ from app.modules.devices import services as device_services
 from app.modules.devices.services import CAPACITIES, DeviceData
 from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
-from app.modules.repairs import case_report, services
+from app.modules.repairs import case_report, lot_move, services
 from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, list_options, local_today, parse_picks, PICKS_MAX
 from app.modules.repairs import (claims, export, gsheet, handover_pdf, import_files, import_lots, intake, intake_pdf, intake_report,
                                  log_retention, lots, pdf_import, sheet_import, stock)
@@ -283,6 +283,7 @@ def index():
                            partners=stock.partner_names() if can("repairs", "edit") else [],
                            open_matching=open_matching, form=FlaskForm(),
                            lots=import_lots.choices(f.batch_id), batch=batch,
+                           lot_waiting=lot_move.waiting(batch) if can("repairs", "edit") else [],
                            companies=customer_services.companies(f.customer_id),
                            lot_progress=import_lots.progress(batch.id) if batch else None,
                            shops=master.named_list("shop"), techs=services.technicians(), brands=brands,
@@ -392,6 +393,34 @@ def bulk_receive():
     """รับเครื่องที่ติ๊กคืนจากร้านที่ส่งต่อ — กลับไปหน้ารายการเดิม"""
     return _bulk(lambda ids: services.bulk_receive(ids, current_user.id),
                  lambda n: f"รับคืนจากร้านแล้ว {n} เครื่อง", lambda n: f"รับคืนไม่ได้ {n} งาน: ")
+
+
+@bp.post("/repairs/bulk-lot")
+@require_permission("repairs", "edit")
+def bulk_lot():
+    """ย้ายงานที่คีย์ทีละเครื่องเข้าล็อต (หรือเอาออกจากล็อต) — จากรายการงานซ่อม / แถบของล็อต / ผลการนำเข้า"""
+    return _bulk(lambda ids: lot_move.bulk_move(ids, request.form.get("join_batch"), current_user.id),
+                 lambda n: f"ย้ายล็อตแล้ว {n} เครื่อง", lambda n: f"ย้ายล็อตไม่ได้ {n} งาน: ")
+
+
+@bp.post("/repairs/<int:repair_id>/lot")
+@require_permission("repairs", "edit")
+def move_lot(repair_id: int):
+    """ย้ายล็อตจากหน้างาน (ระบุลำดับในชีตเองได้)"""
+    back = redirect(url_for("repairs.detail", repair_id=repair_id))
+    if not FlaskForm().validate_on_submit():
+        flash("แบบฟอร์มหมดอายุ กรุณาลองใหม่", "warning")
+        return back
+    target, seq = request.form.get("join_batch", ""), (request.form.get("seq") or "").strip()
+    try:
+        if target != lot_move.NO_LOT and not to_id(target):
+            raise ValidationError("กรุณาเลือกล็อต")
+        repair = lot_move.move(repair_id, to_id(target), current_user.id, (to_id(seq) or 0) if seq else None)
+    except ServiceError as e:
+        flash(e.message, "danger")
+    else:
+        flash(f"ย้ายไป {repair.lot_text} แล้ว" if repair.lot_text else "เอาออกจากล็อตแล้ว", "success")
+    return back
 
 
 @bp.post("/repairs/bulk-delete")
@@ -837,7 +866,7 @@ def _intake_values(device) -> dict:
         v["accessories"] = request.form.getlist("accessories")
         return v
     v = {"customer_id": request.args.get("customer_id", ""), "qc_id": request.args.get("qc_id", ""),
-         "fault_ids": [], "conditions": [], "accessories": []}  # เวลารับ = ตอนกดบันทึก
+         "join_batch": request.args.get("join_batch", ""), "fault_ids": [], "conditions": [], "accessories": []}  # เวลารับ = ตอนกดบันทึก
     if device is not None:
         v |= {k: getattr(device, k) or "" for k in DEVICE_FIELDS} | {"device_id": device.id,
                                                                     "brand_id": device.brand_id}
@@ -896,7 +925,8 @@ def create():
         repair, warning, error, status = _save_intake(v, shops)
         if repair is not None:
             if request.form.get("then") == "next":
-                return redirect(url_for("repairs.create", customer_id=repair.customer_id, qc_id=repair.qc_id or None))
+                return redirect(url_for("repairs.create", customer_id=repair.customer_id, qc_id=repair.qc_id or None,
+                                        join_batch=repair.import_batch_id))
             return redirect(url_for("repairs.detail", repair_id=repair.id))
     return _intake_page(v, shops, device, warning, error, status)
 
@@ -918,7 +948,7 @@ def _save_intake(v: dict, shops, extra: tuple = (), doc: dict | None = None):
         device_id = to_id(v.get("device_id"))
         result = intake.run(to_id(v.get("customer_id")),
                             device_id, device_data, repair_data, current_user.id,
-                            parse_ack(request.form.getlist("ack")), external_ref=(doc or {}).get("ref"))
+                            parse_ack(request.form.getlist("ack")), external_ref=(doc or {}).get("ref"), join_batch=to_id(v.get("join_batch")))
     except NeedsConfirmation as e:
         return None, e, None, 409
     except DuplicateError as e:
@@ -952,7 +982,7 @@ def _intake_page(v: dict, shops, device=None, warning=None, error=None, status=2
     customer_id = to_id(v.get("customer_id"))
     found = device or (device_services.get(to_id(v.get("device_id"))) if to_id(v.get("device_id")) else None)
     return render_template(
-        "repairs/intake.html", v=v, form=FlaskForm(), warning=warning, error=error, found=found,
+        "repairs/intake.html", v=v, lots=import_lots.choices(to_id(v.get("join_batch"))), form=FlaskForm(), warning=warning, error=error, found=found,
         companies=intake.companies(customer_id), qcs=master.named_list("qc", active_only=True), shops=shops,
         models=master.models(active_only=True), brands=master.brands(), capacities=CAPACITIES,
         faults=master.named_list("fault", active_only=True), conditions=master.named_list("condition", active_only=True),
@@ -1145,7 +1175,8 @@ def import_sheet():
     done = session.get("import_result") if request.args.get("done") else None
     if done:
         batch = db.session.execute(select(ImportBatch).where(ImportBatch.batch_code == done.get("batch"))).scalar()
-        done = {**done, "batch_id": batch.id if batch else None}
+        done = {**done, "batch_id": batch.id if batch else None,
+                "waiting": lot_move.waiting(batch) if can("repairs", "edit") else []}
         pages = paginate(select(Repair).where(Repair.id.in_([rid for rid, _ in done["created"]] or [0]),
                                               Repair.is_active.is_(True)).order_by(Repair.id))
         media = services.media_counts([r.id for r in pages.items])
@@ -1334,6 +1365,8 @@ def detail(repair_id: int):
         items_total=services.total_items(repair.items), final_price=export.final_price(repair), form=FlaskForm(),
         can_approve=can("repairs", "approve"), max_mb=current_app.config["UPLOAD_MAX_BYTES"] // (1024 * 1024),
         today=local_today(),
+        move_lots=import_lots.choices(repair.import_batch_id, repair.customer_id)
+        if can("repairs", "edit") and not lot_move.blocked(repair) else [],
         close_media=services.media_count(repair.id, "CLOSE"), techs=_techs(repair),
         closer_people=master.named_list("closer", active_only=True),
         log_until=log_retention.expires_at(repair), now=utcnow(),

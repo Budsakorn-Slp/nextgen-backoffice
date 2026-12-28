@@ -1031,6 +1031,7 @@ a.stock-card:hover { border-color: #c9c9f7; box-shadow: var(--app-shadow); }
 .stock-strip:hover { border-color: var(--app-primary); }
 .stock-strip-go { margin-left: auto; color: var(--app-primary); }
 .move { display: inline-block; padding: .1rem .5rem; border-radius: 6px; font-size: .82rem; background: #eceef4; color: #444a5e; }
+.move-lot { background: #e8eaf3; color: #3d4463; }
 .move-in { background: #e3f0ff; color: #0f4c8a; }
 .move-to-partner, .move-from-partner { background: #ece7fb; color: #4b32a3; }
 .move-return { background: #dff4e8; color: #11613b; }

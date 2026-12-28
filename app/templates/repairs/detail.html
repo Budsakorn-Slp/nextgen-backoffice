@@ -80,6 +80,10 @@
     {% if not repair.is_deleted %}<a class="btn btn-outline-secondary" href="{{ url_for('repairs.intake_report_page', repair_id=repair.id) }}"><i class="bi bi-clipboard-check"></i> {{ _('ใบตรวจรับเครื่อง') }}</a>{% endif %}
     {% if not repair.is_deleted %}<a class="btn btn-outline-secondary" href="{{ url_for('repairs.box_label_page', repair_id=repair.id) }}"><i class="bi bi-upc-scan"></i> {{ _('ใบปะหน้ากล่อง') }}</a>{% endif %}
     {% endif %}
+    {% if move_lots %}
+    <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#panel-lot" aria-expanded="false" aria-controls="panel-lot">
+      <i class="bi bi-tags"></i> {{ _('ย้ายล็อต') if repair.import_batch_id else _('ย้ายเข้าล็อต') }}</button>
+    {% endif %}
     {% if can_remove %}
     <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#delete-modal"
             data-delete-url="{{ url_for('repairs.delete', repair_id=repair.id) }}" data-delete-code="{{ repair.repair_code }}"
@@ -91,6 +95,26 @@
   {# แผงของปุ่มด้านบน: เปิดได้ทีละแผง (data-bs-parent) #}
   <div id="job-panels">
   {% include "repairs/_stock_panels.html" %}
+  {# ย้ายล็อต: เฉพาะเครื่องที่คีย์ทีละเครื่อง (lot_move.py) #}
+  {% if move_lots %}
+  <div class="collapse" id="panel-lot" data-bs-parent="#job-panels">
+    <form class="job-panel" method="post" action="{{ url_for('repairs.move_lot', repair_id=repair.id) }}">
+      {{ form.hidden_tag() }}
+      <div class="row g-2 align-items-end">
+        <div class="col-md-7"><label class="form-label small fw-semibold" for="join_batch">{{ _('ย้ายไปอยู่กับล็อต') }}</label>
+          <select class="form-select" id="join_batch" name="join_batch" required>
+            <option value="">{{ _('— เลือกล็อต —') }}</option>
+            {% for b in move_lots %}<option value="{{ b.id }}" {{ 'selected' if b.id == repair.import_batch_id }}>{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }} · {{ b.batch_code }} · {{ b.live }} {{ _('เครื่อง') }}</option>{% endfor %}
+            {% if repair.import_batch_id %}<option value="0">{{ _('ไม่อยู่ในล็อต (เอาออก)') }}</option>{% endif %}
+          </select></div>
+        <div class="col-md-3"><label class="form-label small fw-semibold" for="lot_seq">{{ _('ลำดับในชีต (ถ้ารู้)') }}</label>
+          <input class="form-control" id="lot_seq" name="seq" inputmode="numeric" maxlength="4" placeholder="{{ _('ว่าง = ระบบใส่ให้') }}"></div>
+        <div class="col-md-2 d-grid"><button class="btn btn-primary" type="submit">{{ _('บันทึก') }}</button></div>
+      </div>
+      <div class="form-hint mt-2">{{ _('อาการ รูป และสถานะของงานคงเดิม ใบสรุปและใบปะหน้าจะขึ้นเป็นล็อตใหม่') }}</div>
+    </form>
+  </div>
+  {% endif %}
   {% if can_act and not locked and others and not at_partner and (not repair.is_closed or (can_approve and not repair.returned_at)) %}
   <div class="collapse" id="panel-status" data-bs-parent="#job-panels">
     <form class="job-panel" method="post" action="{{ url_for('repairs.change_status', repair_id=repair.id) }}">

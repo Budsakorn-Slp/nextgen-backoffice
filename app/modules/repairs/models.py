@@ -67,7 +67,7 @@ class Repair(TimestampMixin, db.Model):
     import_batch: Mapped[ImportBatch | None] = relationship(lazy="select")
     # ลำดับเครื่องในล็อต = คอลัมน์ "ลำดับ" ในชีต (ไม่มีคอลัมน์ = ลำดับแถว) · ล็อต + ลำดับ ไม่ซ้ำ (uq_repairs_batch_seq)
     sheet_seq: Mapped[int | None] = mapped_column(Integer)
-    sheet_row: Mapped[dict | None] = mapped_column(JSON)  # แถวต้นฉบับตามที่อ่านจากชีต (ไม่แก้ภายหลัง)
+    sheet_row: Mapped[dict | None] = mapped_column(JSON)  # แถวต้นฉบับตามที่อ่านจากชีต (ไม่แก้ภายหลัง) · {} = คีย์ทีละเครื่องแล้วย้ายเข้าล็อต
     # ---- ล็อต / ส่งต่อ / ส่งคืน / เคลม (ดู stock.py, claims.py)
     lot_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("lots.id"), index=True)  # ล็อตรับเข้าล่าสุด
     returned_at: Mapped[datetime | None] = mapped_column(UtcDateTime)  # ส่งคืนบริษัทแล้ว (ว่าง = ยังอยู่กับเรา)
@@ -159,7 +159,12 @@ class Repair(TimestampMixin, db.Model):
     def intake_channel(self) -> str:
         if self.source_doc:
             return "PDF"
-        return "SHEET" if self.import_batch_id else "FORM"
+        return "SHEET" if self.import_batch_id and not self.added_to_lot else "FORM"
+
+    @property
+    def added_to_lot(self) -> bool:
+        """คีย์ทีละเครื่อง แล้วเลือก / ย้ายเข้าล็อตเอง (ไม่ได้มาจากชีต) — ดู lot_move.py"""
+        return self.import_batch_id is not None and self.sheet_row == {}
 
     @property
     def is_closed(self) -> bool:

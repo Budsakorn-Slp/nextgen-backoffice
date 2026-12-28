@@ -597,3 +597,39 @@ def test_e2e22_pick_devices_for_export(app, page, two):
     page.locator("[data-pick-apply]").click()
     page.wait_for_url("**picks=*")
     assert page.locator(".bulk-check:checked").count() == 3 and page.locator("[data-bulk-submit]").is_enabled()
+
+
+# ---------------------------------------------------------------- E2E-23 เครื่องที่คีย์ทีละเครื่อง → ย้ายเข้าล็อต
+def test_e2e23_move_single_devices_into_a_lot(app, page, two):
+    from app.modules.repairs import import_lots, sheet_import
+    j1, j2, j3 = two["jobs"]
+    with app.app_context():
+        r = sheet_import.run("ลำดับ,รุ่น,ความจุ,สี,SN,IMEI,อาการ,ORI/NON\n1,15 Plus,128GB,Pink,SNE2E00023,,จอเสีย,NON",
+                             two["a"], None, None, two["user"])
+        import_lots.tag(r.batch_code, "", "ล็อต 70")
+        batch = db.session.get(Repair, r.created[0][0]).import_batch_id
+    _login(page)
+    page.goto("/repairs/new")  # เลือกบริษัทอื่น → ล็อตของบริษัท A เลือกไม่ได้ · เลือกล็อตก่อน = เติมบริษัทให้
+    page.select_option("#join_batch", str(batch))
+    assert page.locator("#customer_id").input_value() == str(two["a"])
+    page.select_option("#customer_id", str(two["b"]))
+    assert page.locator("#join_batch").input_value() == ""
+    assert page.locator(f"#join_batch option[value='{batch}']").is_disabled()
+
+    page.goto("/repairs")
+    for i in (j1, j2):
+        page.locator(f".bulk-check[value='{i}']").check()
+    page.locator("[data-bs-target='#bulk-lot-modal']").click()
+    page.select_option("#bulk-lot-modal-lot", str(batch))
+    page.locator("#bulk-lot-modal [type=submit]").click()
+    page.wait_for_selector(".alert-success, .toast")
+    with app.app_context():
+        assert {db.session.get(Repair, i).import_batch_id for i in (j1, j2)} == {batch}
+    page.goto(f"/repairs/{j1}")
+    page.locator("[data-bs-target='#panel-lot']").click()
+    page.wait_for_selector("#panel-lot.show")
+    page.select_option("#join_batch", "0")
+    page.locator("#panel-lot [type=submit]").click()
+    page.wait_for_load_state("networkidle")
+    with app.app_context():
+        assert db.session.get(Repair, j1).import_batch_id is None

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 
 from app.core.db import atomic
 from app.core.exceptions import ValidationError
@@ -90,10 +90,15 @@ def _device_changed(device: Device, data: DeviceData) -> bool:
 
 
 def run(customer_id: int | None, device_id: int | None, device_data: DeviceData, repair_data: RepairData,
-        actor_id: int, acked: set[str], external_ref: str | None = None, batch_id: int | None = None) -> IntakeResult:
+        actor_id: int, acked: set[str], external_ref: str | None = None, batch_id: int | None = None,
+        join_batch: int | None = None) -> IntakeResult:
+    """batch_id = กำลังนำเข้าจากไฟล์นี้ · join_batch = คีย์ทีละเครื่องแต่เลือกให้อยู่ในล็อตที่นำเข้าไว้แล้ว"""
+    from app.modules.repairs import lot_move
     customer = db.session.get(Customer, customer_id or 0)
     if customer is None or not customer.is_active:
         raise ValidationError("กรุณาเลือกบริษัทที่ส่งมาซ่อม", field="customer_id")
+    if join_batch:
+        lot_move.check(join_batch, customer.id)
     services._clean(repair_data)  # ตรวจข้อมูลงานก่อนแตะข้อมูลเครื่อง
 
     device = db.session.get(Device, device_id) if device_id else match_device(device_data)
@@ -121,6 +126,8 @@ def run(customer_id: int | None, device_id: int | None, device_data: DeviceData,
             if _device_changed(device, device_data):
                 device = device_services.update_device(device.id, device_data, actor_id, acked)
         repair = services.create_repair(customer.id, device.id, repair_data, actor_id, acked, external_ref, batch_id)
+        if join_batch:
+            repair = lot_move.move(repair.id, join_batch, actor_id)
     return IntakeResult(repair, device, new_device)
 
 
@@ -169,11 +176,12 @@ def history(day, kind: str | None = None, customer_id: int | None = None) -> dic
     if customer_id:
         in_day.append(Repair.customer_id == customer_id)
     is_pdf = func.coalesce(func.json_type(Repair.source_doc), "NULL") != "NULL"
+    by_hand = func.coalesce(func.json_length(Repair.sheet_row), 1) == 0  # คีย์ทีละเครื่องแล้วย้ายเข้าล็อต (sheet_row = {})
     per_batch: dict[int, int] = {}
     keys: list[tuple] = []  # (เวลา, ชนิด, id)
     counts = {"single": 0, "pdf": 0, "batch": 0}
     for rid, at, batch_id, pdf in db.session.execute(
-            select(Repair.id, Repair.created_at, Repair.import_batch_id, is_pdf).where(*in_day)):
+            select(Repair.id, Repair.created_at, case((by_hand, None), else_=Repair.import_batch_id), is_pdf).where(*in_day)):
         k = "batch" if batch_id else "pdf" if pdf else "single"
         counts[k] += 1
         if batch_id:
@@ -218,7 +226,7 @@ def history(day, kind: str | None = None, customer_id: int | None = None) -> dic
             continue
         b = batches[key]
         rows = list(db.session.execute(
-            select(Repair).where(*in_day, Repair.import_batch_id == b.id).order_by(Repair.id)
+            select(Repair).where(*in_day, Repair.import_batch_id == b.id, ~by_hand).order_by(Repair.id)
             .options(*list_options()).limit(BATCH_PREVIEW)).unique().scalars())
         entries.append({"kind": "batch", "at": at, "batch": b, "repairs": rows,
                         "more": per_batch.get(b.id, 0) - len(rows),

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "repairs/_bulk_modals.html" import close_modal, status_modal with context %}
+{% from "repairs/_bulk_modals.html" import close_modal, status_modal, lot_modal with context %}
 {% from "_macros.html" import page_header, pager %}
 {% from "repairs/_status.html" import status_pill, money, lot_chip %}
 {% block title %}{{ _('รายการรับเครื่องซ่อม') }}{% endblock %}
@@ -126,12 +126,14 @@
   <a class="btn btn-sm btn-light" href="{{ url_for('repairs.index', **f.to_args(batch_id=None)) }}" aria-label="{{ _('ยกเลิกกรองล็อต') }}"><i class="bi bi-x-lg"></i> {{ _('ยกเลิกกรองล็อต') }}</a>
 </div></div>
 {% endif %}
+{% with wait_rows = lot_waiting, wait_batch = f.batch_id %}{% include "repairs/_lot_waiting.html" %}{% endwith %}
 {% set closers = statuses | selectattr('is_closed') | selectattr('is_active') | list %}
 {% set bulk_close = can('repairs', 'edit') and closers and open_matching %}
 {% set movers = statuses | rejectattr('is_closed') | selectattr('is_active') | rejectattr('code', 'equalto', 'CLAIM') | list %}
 {% set bulk_move = can('repairs', 'edit') and movers and open_matching %}
 {% set bulk_del = can('repairs', 'delete') and pagination.items %}
-{% set bulk = bulk_close or bulk_move or bulk_del %}
+{% set bulk_lot = can('repairs', 'edit') and pagination.items and lots %}
+{% set bulk = bulk_close or bulk_move or bulk_del or bulk_lot %}
 {% if bulk %}
 {# เลือกหลายงาน: ติ๊กแถว (หรือทุกงานที่ยังไม่ปิดตามตัวกรอง) → กดปุ่ม → เลือกรายละเอียดและยืนยันในหน้าต่าง #}
 <form class="card mb-3 bulk-bar" id="bulk-close" method="post" action="{{ url_for('repairs.bulk_close', **f.to_args()) }}" data-bulk>
@@ -156,6 +158,10 @@
     <button class="btn btn-sm btn-outline-primary" type="submit" disabled data-bulk-submit formnovalidate
             formaction="{{ url_for('repairs.bulk_receive', **f.to_args()) }}"><i class="bi bi-box-arrow-in-left"></i> {{ _('รับคืนจากร้าน') }}</button>
     {% endif %}
+    {% if bulk_lot %}
+    <button class="btn btn-sm btn-outline-primary" type="button" disabled data-bulk-submit data-bs-toggle="modal"
+            data-bs-target="#bulk-lot-modal"><i class="bi bi-tags"></i> {{ _('ย้ายเข้าล็อต') }}</button>
+    {% endif %}
     {% if bulk_del %}
     <button class="btn btn-sm btn-outline-danger" type="button" disabled data-bulk-submit data-bs-toggle="modal"
             data-bs-target="#bulk-delete-modal"><i class="bi bi-trash3"></i> {{ _('ลบที่เลือก') }}</button>
@@ -164,6 +170,7 @@
 </form>
 {% if bulk_close %}{{ close_modal('bulk-close-modal', 'bulk-close', closers, closer_people, faults) }}{% endif %}
 {% if bulk_move %}{{ status_modal('bulk-status-modal', 'bulk-close', movers, url_for('repairs.bulk_status', **f.to_args()), partners) }}{% endif %}
+{% if bulk_lot %}{{ lot_modal('bulk-lot-modal', 'bulk-close', lots, url_for('repairs.bulk_lot', **f.to_args())) }}{% endif %}
 {% if bulk_del %}
 {# ยืนยันลบหลายงาน: ส่งฟอร์มเดียวกับแถบเลือก (งานที่ติ๊ก / ทุกงานตามตัวกรอง) ไปที่ bulk-delete #}
 <div class="modal fade" id="bulk-delete-modal" tabindex="-1" aria-labelledby="bulk-delete-title" aria-hidden="true">
@@ -200,7 +207,7 @@
       <tbody>
       {% for r in pagination.items %}
         <tr class="position-relative">
-          {% if bulk %}<td class="bulk-col">{% if bulk_del or not r.closed_at %}<input class="form-check-input bulk-check" type="checkbox" name="repair_ids" value="{{ r.id }}" form="bulk-close" aria-label="{{ _('เลือก') }} {{ r.repair_code }}">{% endif %}</td>{% endif %}
+          {% if bulk %}<td class="bulk-col">{% if bulk_del or bulk_lot or not r.closed_at %}<input class="form-check-input bulk-check" type="checkbox" name="repair_ids" value="{{ r.id }}" form="bulk-close" aria-label="{{ _('เลือก') }} {{ r.repair_code }}">{% endif %}</td>{% endif %}
           <td class="text-nowrap"><div><a class="fw-semibold stretched-link" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>
             {% if r.lot_tag %}<div class="mt-1">{{ lot_chip(r) }}</div>{% endif %}</div></td>
           <td data-label="{{ _('บริษัท') }}"><div>{{ r.customer.full_name }}</div></td>

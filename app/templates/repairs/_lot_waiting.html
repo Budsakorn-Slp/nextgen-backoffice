@@ -1,0 +1,15 @@
+{# เครื่องในชีตที่คีย์ทีละเครื่องไว้ก่อนแล้ว จึงนำเข้าติดซ้ำ → ย้ายเข้าล็อตในคลิกเดียว · wait_rows = งาน, wait_batch = เลขล็อต #}
+{% if wait_rows %}
+<form class="alert blue-block d-flex flex-wrap align-items-center gap-2 mb-3" method="post" action="{{ url_for('repairs.bulk_lot') }}" id="lot-waiting">
+  {{ form.hidden_tag() }}
+  <input type="hidden" name="join_batch" value="{{ wait_batch }}">
+  <input type="hidden" name="back" value="{{ url_for('repairs.index', batch_id=wait_batch, state='all') }}">
+  {% for r in wait_rows %}<input type="hidden" name="repair_ids" value="{{ r.id }}">{% endfor %}
+  <div class="me-auto min-w-0">
+    <div class="fw-semibold"><i class="bi bi-box-arrow-in-right"></i> {{ wait_rows | length }} {{ _('เครื่องในชีตนี้คีย์ทีละเครื่องไว้ก่อนแล้ว ยังไม่ได้อยู่ในล็อต') }}</div>
+    <div class="small">{{ wait_rows[:8] | map(attribute='repair_code') | join(', ') }}{% if wait_rows | length > 8 %} …{% endif %}</div>
+    <div class="small text-secondary">{{ _('ย้ายแล้วได้ลำดับตามชีต อาการ รูป และสถานะของงานคงเดิม') }}</div>
+  </div>
+  <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-tags"></i> {{ _('ย้ายเข้าล็อตนี้') }}</button>
+</form>
+{% endif %}

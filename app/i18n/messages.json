@@ -8002,5 +8002,121 @@
  "เลือกทุกเครื่องในหน้านี้": {
   "en": "Select all devices on this page",
   "zh": "选择本页所有设备"
+ },
+ "ย้ายล็อต": {
+  "en": "Move lot",
+  "zh": "更换批次"
+ },
+ "ย้ายเข้าล็อต": {
+  "en": "Move into lot",
+  "zh": "移入批次"
+ },
+ "ย้ายเข้าล็อตนี้": {
+  "en": "Move into this lot",
+  "zh": "移入此批次"
+ },
+ "ย้ายไปอยู่กับล็อต": {
+  "en": "Move to lot",
+  "zh": "移至批次"
+ },
+ "— เลือกล็อต —": {
+  "en": "— Select a lot —",
+  "zh": "— 选择批次 —"
+ },
+ "กรุณาเลือกล็อต": {
+  "en": "Please select a lot",
+  "zh": "请选择批次"
+ },
+ "ไม่อยู่ในล็อต (เอาออก)": {
+  "en": "Not in a lot (remove)",
+  "zh": "不属于任何批次（移出）"
+ },
+ "ไม่อยู่ในล็อต": {
+  "en": "Not in a lot",
+  "zh": "不属于任何批次"
+ },
+ "ไม่อยู่ในล็อต — รับทีละเครื่อง": {
+  "en": "Not in a lot — single device",
+  "zh": "不属于批次 — 单台接收"
+ },
+ "อยู่กับล็อต": {
+  "en": "Belongs to lot",
+  "zh": "所属批次"
+ },
+ "เครื่องนี้มากับชีตที่นำเข้าไว้แล้ว เลือกล็อตได้เลย — ย้ายทีหลังได้ที่หน้างาน": {
+  "en": "If this device came with a sheet you already imported, pick its lot — you can also move it later on the job page",
+  "zh": "如果此设备属于已导入的表格，请选择批次 — 之后也可在工单页更换"
+ },
+ "ย้ายได้เฉพาะเครื่องที่คีย์ทีละเครื่อง และล็อตต้องเป็นของบริษัทเดียวกัน — อาการ รูป และสถานะของงานคงเดิม": {
+  "en": "Only devices entered one by one can be moved, and the lot must belong to the same company — symptoms, photos and status stay the same",
+  "zh": "仅可移动逐台录入的设备，且批次须属于同一公司 — 故障、照片和状态保持不变"
+ },
+ "ลำดับในชีต (ถ้ารู้)": {
+  "en": "Row no. in sheet (if known)",
+  "zh": "表格序号（如已知）"
+ },
+ "ว่าง = ระบบใส่ให้": {
+  "en": "Blank = automatic",
+  "zh": "留空 = 自动"
+ },
+ "อาการ รูป และสถานะของงานคงเดิม ใบสรุปและใบปะหน้าจะขึ้นเป็นล็อตใหม่": {
+  "en": "Symptoms, photos and status stay the same; the summary and box label will show the new lot",
+  "zh": "故障、照片和状态不变，汇总单和箱贴将显示新批次"
+ },
+ "เครื่องในชีตนี้คีย์ทีละเครื่องไว้ก่อนแล้ว ยังไม่ได้อยู่ในล็อต": {
+  "en": "devices in this sheet were already entered one by one and are not in the lot yet",
+  "zh": "台设备此前已逐台录入，尚未归入此批次"
+ },
+ "ย้ายแล้วได้ลำดับตามชีต อาการ รูป และสถานะของงานคงเดิม": {
+  "en": "They take their row numbers from the sheet; symptoms, photos and status stay the same",
+  "zh": "移入后沿用表格序号，故障、照片和状态保持不变"
+ },
+ "ย้ายล็อตแล้ว {v1} เครื่อง": {
+  "en": "Moved {v1} devices",
+  "zh": "已移动 {v1} 台设备"
+ },
+ "ย้ายล็อตไม่ได้ {v1} งาน: ": {
+  "en": "Could not move {v1} jobs: ",
+  "zh": "{v1} 个工单无法移动："
+ },
+ "ย้ายไป {v1} แล้ว": {
+  "en": "Moved to {v1}",
+  "zh": "已移至 {v1}"
+ },
+ "เอาออกจากล็อตแล้ว": {
+  "en": "Removed from the lot",
+  "zh": "已移出批次"
+ },
+ "งานนี้เปิดเคลมแล้ว ย้ายล็อตไม่ได้": {
+  "en": "This job has a claim and cannot change lot",
+  "zh": "此工单已有保修索赔，无法更换批次"
+ },
+ "มาจากชีตของล็อตเดิม ย้ายไม่ได้": {
+  "en": "Came from its lot's own sheet and cannot be moved",
+  "zh": "来自原批次表格，无法移动"
+ },
+ "ไม่พบล็อตที่เลือก": {
+  "en": "The selected lot was not found",
+  "zh": "找不到所选批次"
+ },
+ "ล็อตที่เลือกเป็นของบริษัทอื่น": {
+  "en": "The selected lot belongs to another company",
+  "zh": "所选批次属于其他公司"
+ },
+ "ลำดับ {v1} ในล็อตนี้เป็นของงาน {v2} แล้ว": {
+  "en": "No. {v1} in this lot is already used by job {v2}",
+  "zh": "此批次的序号 {v1} 已被工单 {v2} 使用"
+ },
+ "ลำดับในล็อตต้องเป็นเลข 1 – {v1}": {
+  "en": "The number in the lot must be 1 – {v1}",
+  "zh": "批次序号须为 1 – {v1}"
+ },
+ "มีคนย้ายเครื่องเข้าล็อตนี้พร้อมกัน กรุณาลองใหม่": {
+  "en": "Someone else is moving devices into this lot, please try again",
+  "zh": "有人正在同时移入此批次，请重试"
+ },
+ "ย้ายล็อต {v1}: {v2}": {
+  "en": "Moved lot {v1}: {v2}",
+  "zh": "更换批次 {v1}：{v2}"
  }
 }

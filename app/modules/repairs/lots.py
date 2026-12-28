@@ -12,7 +12,7 @@ from datetime import date
 
 from sqlalchemy import delete, func, select
 
-from app.core.timeutil import utcnow
+from app.core.timeutil import to_local, utcnow
 from app.extensions import db
 from app.modules.repairs.filters import local_today
 from app.modules.repairs.models import Lot, LotItem, Repair
@@ -55,6 +55,32 @@ def add(repair: Repair, direction: str, batch_id: int | None = None) -> None:
     if not exists:
         db.session.add(LotItem(lot_id=lot.id, repair_id=repair.id))
         db.session.flush()
+
+
+def move_in(repair: Repair, batch_id: int | None) -> None:
+    """ย้ายงานไปล็อตรับเข้าของไฟล์นำเข้า (None = กลับไปล็อตของวันที่รับทีละเครื่อง) — ล็อตที่ตัดแล้วต่อเลขเคสท้ายล็อต"""
+    close_due()
+    stmt = select(Lot).where(Lot.direction == IN, Lot.customer_id == repair.customer_id).order_by(Lot.id.desc()).limit(1)
+    stmt = stmt.where(Lot.import_batch_id == batch_id) if batch_id else stmt.where(
+        Lot.import_batch_id.is_(None), Lot.lot_date == to_local(repair.created_at).date())
+    lot = db.session.execute(stmt).scalar() or _open_lot(IN, repair.customer_id, local_today(), batch_id)
+    if lot.id == repair.lot_id:
+        return
+    items = {i.lot_id: i for i in db.session.execute(select(LotItem).where(
+        LotItem.repair_id == repair.id, LotItem.lot_id.in_([lot.id, repair.lot_id or 0]))).scalars()}
+    item = items.get(lot.id)
+    if item is None:
+        item = items.get(repair.lot_id) or LotItem(repair_id=repair.id)
+        last = db.session.execute(select(func.max(LotItem.case_no)).where(LotItem.lot_id == lot.id)).scalar() or 0
+        item.lot_id, item.case_no, item.case_code, item.external_key = lot.id, None, None, None
+        if lot.lot_code:
+            item.case_no = last + 1
+            item.case_code = case_code(lot.lot_code, lot.qty or 0, last + 1)
+            if repair.external_ref:
+                item.external_key = f"{repair.external_ref}-{lot.lot_date:%Y%m%d}"[:120]
+        db.session.add(item)
+    repair.lot_id = lot.id
+    db.session.flush()
 
 
 def withdraw(repair: Repair, direction: str) -> None:

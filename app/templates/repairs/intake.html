@@ -46,6 +46,16 @@
         <div class="form-hint">{{ _('ไม่พบชื่อ?') }}
           {% if can('master_data', 'edit') %}<a href="{{ url_for('master_data.named_index', kind='qc') }}">{{ _('เพิ่มที่เมนู คนรับงาน / QC') }}</a>{% else %}{{ _('ให้ผู้ดูแลเพิ่มที่เมนู คนรับงาน / QC') }}{% endif %}</div>
       </div>
+      {% if lots %}
+      <div class="col-12">
+        <label class="form-label" for="join_batch"><i class="bi bi-tags"></i> {{ _('อยู่กับล็อต') }} <span class="badge text-bg-light fw-normal">{{ _('ไม่บังคับ') }}</span></label>
+        <select class="form-select" id="join_batch" name="join_batch">
+          <option value="">{{ _('ไม่อยู่ในล็อต — รับทีละเครื่อง') }}</option>
+          {% for b in lots %}<option value="{{ b.id }}" data-customer="{{ b.customer_id or '' }}" {{ sel(b.id, v.join_batch) }}>{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }} · {{ b.batch_code }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %} · {{ b.live }} {{ _('เครื่อง') }}</option>{% endfor %}
+        </select>
+        <div class="form-hint">{{ _('เครื่องนี้มากับชีตที่นำเข้าไว้แล้ว เลือกล็อตได้เลย — ย้ายทีหลังได้ที่หน้างาน') }}</div>
+      </div>
+      {% endif %}
     </div>
     {% if today_jobs %}
       <div class="small text-secondary mt-3">{{ _('รับจากบริษัทนี้วันนี้') }} {{ today_jobs|length }} {{ _('เครื่อง:') }}

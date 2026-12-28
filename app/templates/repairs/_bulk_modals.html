@@ -60,6 +60,24 @@
 {% endcall %}
 {% endmacro %}
 
+{% macro lot_modal(id, form_id, lots, url) %}
+{% call _shell(id, 'bi-tags text-primary', _('ย้ายเข้าล็อต')) %}
+<div class="modal-body">
+  <label class="form-label" for="{{ id }}-lot">{{ _('ย้ายไปอยู่กับล็อต') }} <span class="text-danger">*</span></label>
+  <select class="form-select" id="{{ id }}-lot" name="join_batch" form="{{ form_id }}" data-bulk-first>
+    <option value="">{{ _('— เลือกล็อต —') }}</option>
+    {% for b in lots %}<option value="{{ b.id }}">{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }} · {{ b.batch_code }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %} · {{ b.live }} {{ _('เครื่อง') }}</option>{% endfor %}
+    <option value="0">{{ _('ไม่อยู่ในล็อต (เอาออก)') }}</option>
+  </select>
+  <div class="form-hint mt-2">{{ _('ย้ายได้เฉพาะเครื่องที่คีย์ทีละเครื่อง และล็อตต้องเป็นของบริษัทเดียวกัน — อาการ รูป และสถานะของงานคงเดิม') }}</div>
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ยกเลิก') }}</button>
+  <button type="submit" class="btn btn-primary" form="{{ form_id }}" formaction="{{ url }}" formnovalidate><i class="bi bi-tags"></i> {{ _('ย้ายล็อต') }}</button>
+</div>
+{% endcall %}
+{% endmacro %}
+
 {% macro status_modal(id, form_id, statuses, url, partners=[]) %}
 {% call _shell(id, 'bi-arrow-left-right text-primary', _('เปลี่ยนสถานะ')) %}
 <div class="modal-body">

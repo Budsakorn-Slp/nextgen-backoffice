@@ -89,6 +89,7 @@
     {% if can('repairs', 'export') %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('repairs.summary_page', batch_id=done.batch_id, status='all') }}"><i class="bi bi-file-earmark-text"></i> {{ _('ใบสรุป A4 ทั้งล็อต') }}</a>{% endif %}
   </div>
   {% endif %}
+  {% with wait_rows = done.waiting, wait_batch = done.batch_id %}{% include "repairs/_lot_waiting.html" %}{% endwith %}
   {% if done.jobs %}
   <div class="form-hint mb-2">{{ _('ข้อมูลเครื่องครบแล้ว — กดแต่ละเครื่องเพื่อติ๊กอาการ ใส่ราคา และแนบรูป / วิดีโอได้ทันที') if can('repairs', 'view_price') else _('ข้อมูลเครื่องครบแล้ว — กดแต่ละเครื่องเพื่อติ๊กอาการ และแนบรูป / วิดีโอได้ทันที') }}</div>
   <div class="table-responsive"><table class="table table-sm align-middle mb-0">
