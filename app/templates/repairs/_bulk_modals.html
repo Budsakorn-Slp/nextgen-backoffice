@@ -63,6 +63,7 @@
 {% macro lot_modal(id, form_id, lots, url) %}
 {% call _shell(id, 'bi-tags text-primary', _('ย้ายเข้าล็อต')) %}
 <div class="modal-body">
+  {% if lots %}
   <label class="form-label" for="{{ id }}-lot">{{ _('ย้ายไปอยู่กับล็อต') }} <span class="text-danger">*</span></label>
   <select class="form-select" id="{{ id }}-lot" name="join_batch" form="{{ form_id }}" data-bulk-first>
     <option value="">{{ _('— เลือกล็อต —') }}</option>
@@ -70,10 +71,11 @@
     <option value="0">{{ _('ไม่อยู่ในล็อต (เอาออก)') }}</option>
   </select>
   <div class="form-hint mt-2">{{ _('ย้ายได้เฉพาะเครื่องที่คีย์ทีละเครื่อง และล็อตต้องเป็นของบริษัทเดียวกัน — อาการ รูป และสถานะของงานคงเดิม') }}</div>
+  {% else %}<p class="mb-0">{{ _('ยังไม่มีล็อตให้เลือก — ล็อตจะขึ้นหลังนำเข้าไฟล์หรือ Google Sheet') }}{% if can('repairs', 'create') %} <a href="{{ url_for('repairs.import_sheet') }}">{{ _('ไปหน้านำเข้า') }}</a>{% endif %}</p>{% endif %}
 </div>
 <div class="modal-footer">
   <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('ยกเลิก') }}</button>
-  <button type="submit" class="btn btn-primary" form="{{ form_id }}" formaction="{{ url }}" formnovalidate><i class="bi bi-tags"></i> {{ _('ย้ายล็อต') }}</button>
+{% if lots %}  <button type="submit" class="btn btn-primary" form="{{ form_id }}" formaction="{{ url }}" formnovalidate><i class="bi bi-tags"></i> {{ _('ย้ายล็อต') }}</button>{% endif %}
 </div>
 {% endcall %}
 {% endmacro %}

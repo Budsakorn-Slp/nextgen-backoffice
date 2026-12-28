@@ -80,7 +80,7 @@
     {% if not repair.is_deleted %}<a class="btn btn-outline-secondary" href="{{ url_for('repairs.intake_report_page', repair_id=repair.id) }}"><i class="bi bi-clipboard-check"></i> {{ _('ใบตรวจรับเครื่อง') }}</a>{% endif %}
     {% if not repair.is_deleted %}<a class="btn btn-outline-secondary" href="{{ url_for('repairs.box_label_page', repair_id=repair.id) }}"><i class="bi bi-upc-scan"></i> {{ _('ใบปะหน้ากล่อง') }}</a>{% endif %}
     {% endif %}
-    {% if move_lots %}
+    {% if can_move %}
     <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#panel-lot" aria-expanded="false" aria-controls="panel-lot">
       <i class="bi bi-tags"></i> {{ _('ย้ายล็อต') if repair.import_batch_id else _('ย้ายเข้าล็อต') }}</button>
     {% endif %}
@@ -96,8 +96,9 @@
   <div id="job-panels">
   {% include "repairs/_stock_panels.html" %}
   {# ย้ายล็อต: เฉพาะเครื่องที่คีย์ทีละเครื่อง (lot_move.py) #}
-  {% if move_lots %}
+  {% if can_move %}
   <div class="collapse" id="panel-lot" data-bs-parent="#job-panels">
+    {% if move_lots %}
     <form class="job-panel" method="post" action="{{ url_for('repairs.move_lot', repair_id=repair.id) }}">
       {{ form.hidden_tag() }}
       <div class="row g-2 align-items-end">
@@ -113,6 +114,7 @@
       </div>
       <div class="form-hint mt-2">{{ _('อาการ รูป และสถานะของงานคงเดิม ใบสรุปและใบปะหน้าจะขึ้นเป็นล็อตใหม่') }}</div>
     </form>
+    {% else %}<div class="job-panel">{{ _('ยังไม่มีล็อตให้เลือก — ล็อตจะขึ้นหลังนำเข้าไฟล์หรือ Google Sheet ของบริษัทนี้') }}{% if can('repairs', 'create') %} <a href="{{ url_for('repairs.import_sheet') }}">{{ _('ไปหน้านำเข้า') }}</a>{% endif %}</div>{% endif %}
   </div>
   {% endif %}
   {% if can_act and not locked and others and not at_partner and (not repair.is_closed or (can_approve and not repair.returned_at)) %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, pager %}
+{% from "repairs/_status.html" import status_pill, lot_chip, money %}
+{% block title %}{{ _('รายการเพิ่มเติม') }}{% endblock %}
+{% block content %}
+{% set sees_price = can('repairs', 'view_price') %}
+{{ page_header(_('รายการเพิ่มเติม (นอกใบราคา)'), _('รายการที่พิมพ์เองในงาน เช่น อะไหล่ของร้าน — มีอะไรบ้าง กี่ครั้ง และรวมเท่าไร')) }}
+
+<form class="card mb-3" method="get" data-autosubmit>
+  <div class="card-body row g-2 align-items-end">
+    <div class="col-12 col-md-4 col-xl-3"><label class="form-label small mb-1" for="customer_id">{{ _('บริษัท') }}</label>
+      <select class="form-select" id="customer_id" name="customer_id">
+        <option value="">{{ _('ทุกบริษัท') }}</option>
+        {% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if c.id == f.customer_id }}>{{ c.full_name }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-8 col-xl-3"><label class="form-label small mb-1" for="batch_id">{{ _('ล็อต (นำเข้าหลายเครื่อง)') }}</label>
+      <select class="form-select" id="batch_id" name="batch_id">
+        <option value="">{{ _('ทุกล็อต') }}</option>
+        {% for b in lots %}<option value="{{ b.id }}" {{ 'selected' if b.id == f.batch_id }}>{{ b.lot_ref or _('(ไม่ได้ตั้งชื่อ)') }} · {{ b.batch_code }}{% if b.customer %} · {{ b.customer.full_name }}{% endif %}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-4 col-xl-2"><label class="form-label small mb-1" for="by">{{ _('นับตามวันที่') }}</label>
+      <select class="form-select" id="by" name="by">
+        <option value="received">{{ _('วันที่รับเครื่อง') }}</option>
+        <option value="closed" {{ 'selected' if by == 'closed' }}>{{ _('วันที่ปิดงาน') }}</option></select></div>
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-1" for="from">{{ _('ตั้งแต่วันที่') }}</label>
+      <input class="form-control" type="date" id="from" name="from" value="{{ start or '' }}"></div>
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-1" for="to">{{ _('ถึงวันที่') }}</label>
+      <input class="form-control" type="date" id="to" name="to" value="{{ end or '' }}"></div>
+  </div>
+</form>
+
+{% if picked %}
+<div class="card">
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    <span class="fw-semibold me-auto">{{ picked.name }} · {{ '{:,}'.format(picked.times) }} {{ _('ครั้ง') }}{% if sees_price %} · {{ money(picked.total) }} {{ _('บาท') }}{% endif %}</span>
+    <a class="small" href="{{ url_for('repairs.extra_items_page', **args) }}"><i class="bi bi-arrow-left"></i> {{ _('กลับไปดูทุกรายการ') }}</a>
+  </div>
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>{{ _('เลขที่งาน / เครื่อง') }}</th><th>{{ _('บริษัท') }}</th>{% if sees_price %}<th class="text-end">{{ _('ราคา') }}</th>{% endif %}<th>{{ _('สถานะ') }}</th><th class="d-none d-md-table-cell">{{ _('วันที่รับ') }}</th></tr></thead>
+    <tbody>
+    {% for it in pagination.items %}{% set r = jobs[it.repair_id] %}
+      <tr>
+        <td><a class="fw-semibold" href="{{ url_for('repairs.detail', repair_id=r.id) }}">{{ r.repair_code }}</a>{% if r.lot_tag %} {{ lot_chip(r) }}{% endif %}
+          <div class="small text-secondary">{{ r.device.title }} · <span class="font-monospace">{{ r.device.serial_number or r.device.imei1 or '-' }}</span></div></td>
+        <td>{{ r.customer.full_name }}</td>
+        {% if sees_price %}<td class="text-end">{{ money(it.price) }}</td>{% endif %}
+        <td>{{ status_pill(r.status) }}</td>
+        <td class="d-none d-md-table-cell text-nowrap">{{ r.received_at | thai_date }}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  <div class="card-footer">{{ pager(pagination) }}</div>
+</div>
+{% else %}
+<div class="card">
+  <div class="card-header fw-semibold">{{ '{:,}'.format(times) }} {{ _('ครั้ง') }} · {{ '{:,}'.format(job_total) }} {{ _('งาน') }}{% if sees_price %} · {{ _('รวม') }} {{ money(total) }} {{ _('บาท') }}{% endif %}</div>
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>{{ _('รายการ') }}</th><th class="text-end">{{ _('จำนวนครั้ง') }}</th>{% if sees_price %}<th class="text-end">{{ _('รวม (บาท)') }}</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for g in pagination.items %}
+      <tr class="position-relative">
+        <td><a class="fw-semibold stretched-link" href="{{ url_for('repairs.extra_items_page', name=g.name, **args) }}">{{ g.name }}</a>
+          {% if sees_price and g.unpriced %}<div class="small text-secondary">{{ _('ยังไม่ใส่ราคา') }} {{ g.unpriced }} {{ _('ครั้ง') }}</div>{% endif %}</td>
+        <td class="text-end">{{ '{:,}'.format(g.times) }}</td>
+        {% if sees_price %}<td class="text-end fw-bold">{{ money(g.total) }}</td>{% endif %}
+      </tr>
+    {% else %}<tr><td colspan="3" class="text-center text-secondary py-4">{{ _('ไม่มีรายการเพิ่มเติมตามเงื่อนไขนี้') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="card-footer">{{ pager(pagination) }}</div>
+</div>
+<div class="form-hint mt-2">{{ _('ชื่อที่พิมพ์ต่างกันจะแยกเป็นคนละรายการ — ตอนพิมพ์ในหน้างาน เลือกจากชื่อที่ระบบแนะนำได้') }}</div>
+{% endif %}
+{% endblock %}

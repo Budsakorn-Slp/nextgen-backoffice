@@ -134,7 +134,7 @@ def _pages(s) -> list[str]:
     return ["/", "/repairs", "/repairs?state=all&per_page=100", "/repairs?q=SN0000123", "/repairs?tab=overdue",
             f"/repairs/{s['repair']}", f"/repairs/{s['open']}/edit", "/repairs/new", "/customers", "/devices",
             "/devices?q=SN000019", "/companies", f"/customers/{s['company']}", "/stock", f"/stock/lots/{s['lot']}",
-            "/stock/log", "/wages", "/repairs/summary", f"/repairs/intake-report?customer_id={s['company']}",
+            "/stock/log", "/repairs/extra-items", "/wages", "/repairs/summary", f"/repairs/intake-report?customer_id={s['company']}",
             "/repairs/intake-history", "/master-data/price-list", "/audit",
             "/api/customers/search?q=บริษัท", "/api/devices/search?q=SN00001", "/repairs/export.csv?state=all",
             "/repairs/summary.csv", "/repairs/summary.xlsx", f"/repairs/{s['repair']}/export.pdf",

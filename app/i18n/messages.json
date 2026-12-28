@@ -8118,5 +8118,61 @@
  "ย้ายล็อต {v1}: {v2}": {
   "en": "Moved lot {v1}: {v2}",
   "zh": "更换批次 {v1}：{v2}"
+ },
+ "รายการเพิ่มเติม (นอกใบราคา)": {
+  "en": "Extra items (not in the price list)",
+  "zh": "附加项目（价目表外）"
+ },
+ "รายการที่พิมพ์เองในงาน เช่น อะไหล่ของร้าน — มีอะไรบ้าง กี่ครั้ง และรวมเท่าไร": {
+  "en": "Items typed into jobs, such as the shop's own parts — what, how many times, and the total",
+  "zh": "工单中手动输入的项目，例如本店配件 — 有哪些、多少次、合计多少"
+ },
+ "นับตามวันที่": {
+  "en": "Count by date",
+  "zh": "按日期统计"
+ },
+ "ตั้งแต่วันที่": {
+  "en": "From",
+  "zh": "开始日期"
+ },
+ "ถึงวันที่": {
+  "en": "To",
+  "zh": "结束日期"
+ },
+ "จำนวนครั้ง": {
+  "en": "Times",
+  "zh": "次数"
+ },
+ "รวม (บาท)": {
+  "en": "Total (THB)",
+  "zh": "合计（泰铢）"
+ },
+ "กลับไปดูทุกรายการ": {
+  "en": "Back to all items",
+  "zh": "返回全部项目"
+ },
+ "ยังไม่ใส่ราคา": {
+  "en": "No price yet",
+  "zh": "未填价格"
+ },
+ "ไม่มีรายการเพิ่มเติมตามเงื่อนไขนี้": {
+  "en": "No extra items match this filter",
+  "zh": "没有符合条件的附加项目"
+ },
+ "ชื่อที่พิมพ์ต่างกันจะแยกเป็นคนละรายการ — ตอนพิมพ์ในหน้างาน เลือกจากชื่อที่ระบบแนะนำได้": {
+  "en": "Different spellings are counted separately — pick a suggested name when typing in a job",
+  "zh": "名称写法不同会分开统计 — 在工单中输入时可选择系统建议的名称"
+ },
+ "ยังไม่มีล็อตให้เลือก — ล็อตจะขึ้นหลังนำเข้าไฟล์หรือ Google Sheet": {
+  "en": "No lots yet — a lot appears after importing a file or Google Sheet",
+  "zh": "暂无批次 — 导入文件或 Google Sheet 后会出现"
+ },
+ "ยังไม่มีล็อตให้เลือก — ล็อตจะขึ้นหลังนำเข้าไฟล์หรือ Google Sheet ของบริษัทนี้": {
+  "en": "No lots yet — a lot appears after importing this company's file or Google Sheet",
+  "zh": "暂无批次 — 导入该公司的文件或 Google Sheet 后会出现"
+ },
+ "ไปหน้านำเข้า": {
+  "en": "Go to import",
+  "zh": "前往导入"
  }
 }

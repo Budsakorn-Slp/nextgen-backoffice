@@ -24,7 +24,7 @@ from app.modules.devices import services as device_services
 from app.modules.devices.services import CAPACITIES, DeviceData
 from app.modules.master_data.models import DeviceModel, RepairStatus
 from app.modules.master_data import services as master
-from app.modules.repairs import case_report, lot_move, services
+from app.modules.repairs import case_report, extra_items, lot_move, services
 from app.modules.repairs.filters import TAB_LABELS, TABS, RepairFilter, apply_tab, base_stmt, list_options, local_today, parse_picks, PICKS_MAX
 from app.modules.repairs import (claims, export, gsheet, handover_pdf, import_files, import_lots, intake, intake_pdf, intake_report,
                                  log_retention, lots, pdf_import, sheet_import, stock)
@@ -199,7 +199,7 @@ def _symptom_state(repair, device, faults) -> dict:
     else:
         ticked = [i.fault_type_id for i in existing if i.fault_type_id in active]
         rows = [r for r in _form_items(repair) if r["fault_type_id"] not in ticked]
-    return {"ticked_faults": ticked, "tick_prices": prices, "items": rows}
+    return {"ticked_faults": ticked, "tick_prices": prices, "items": rows, "extra_names": extra_items.suggestions()}
 
 
 def _techs(repair=None) -> list:
@@ -290,6 +290,28 @@ def index():
                            models=master.models(), stale_days=stale_days, sorts=SORT_LABELS,
                            closer_people=master.named_list("closer", active_only=True), faults=master.named_list("fault", active_only=True),
                            qcs=master.named_list("qc"), status_counts=counts, open_total=open_total)
+
+
+@bp.get("/repairs/extra-items")
+@require_permission("repairs", "view")
+def extra_items_page():
+    """รายการเพิ่มเติม (นอกใบราคา) ของทุกงาน · ?name= ดูทีละเครื่องของรายการนั้น"""
+    by = "closed" if request.args.get("by") == "closed" else "received"
+    keys = ("closed_from", "closed_to") if by == "closed" else ("date_from", "date_to")
+    given = {k: request.args.get(k) for k in ("customer_id", "batch_id")}
+    given |= {"state": "closed" if by == "closed" else "all", keys[0]: request.args.get("from"), keys[1]: request.args.get("to")}
+    f = RepairFilter.from_args(given)
+    start, end = getattr(f, keys[0]), getattr(f, keys[1])
+    args = {"customer_id": f.customer_id, "batch_id": f.batch_id, "by": "closed" if by == "closed" else None,
+            "from": start and start.isoformat(), "to": end and end.isoformat()}
+    rows = extra_items.groups(f)
+    wanted = extra_items.key(request.args.get("name"))
+    picked = next((g for g in rows if wanted and extra_items.key(g.name) == wanted), None)
+    page = paginate(extra_items.lines_stmt(f, picked.names)) if picked else paginate_list(rows)
+    return render_template("repairs/extra_items.html", f=f, by=by, start=start, end=end, picked=picked, pagination=page,
+                           args={k: v for k, v in args.items() if v}, jobs=extra_items.jobs_of(page.items) if picked else {},
+                           times=sum(g.times for g in rows), total=sum(g.total for g in rows), job_total=extra_items.job_count(f),
+                           companies=customer_services.companies(f.customer_id), lots=import_lots.choices(f.batch_id))
 
 
 # ติ๊กหลายงาน: หน้าเว็บแบ่งส่งทีละ BULK_CHUNK งาน (ส่วนหัว X-Bulk: 1 → ตอบ JSON ไม่ flash)
@@ -1366,7 +1388,7 @@ def detail(repair_id: int):
         can_approve=can("repairs", "approve"), max_mb=current_app.config["UPLOAD_MAX_BYTES"] // (1024 * 1024),
         today=local_today(),
         move_lots=import_lots.choices(repair.import_batch_id, repair.customer_id)
-        if can("repairs", "edit") and not lot_move.blocked(repair) else [],
+        if (can_move := can("repairs", "edit") and not lot_move.blocked(repair)) else [], can_move=can_move,
         close_media=services.media_count(repair.id, "CLOSE"), techs=_techs(repair),
         closer_people=master.named_list("closer", active_only=True),
         log_until=log_retention.expires_at(repair), now=utcnow(),

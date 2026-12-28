@@ -132,7 +132,7 @@
 {% set movers = statuses | rejectattr('is_closed') | selectattr('is_active') | rejectattr('code', 'equalto', 'CLAIM') | list %}
 {% set bulk_move = can('repairs', 'edit') and movers and open_matching %}
 {% set bulk_del = can('repairs', 'delete') and pagination.items %}
-{% set bulk_lot = can('repairs', 'edit') and pagination.items and lots %}
+{% set bulk_lot = can('repairs', 'edit') and pagination.items %}
 {% set bulk = bulk_close or bulk_move or bulk_del or bulk_lot %}
 {% if bulk %}
 {# เลือกหลายงาน: ติ๊กแถว (หรือทุกงานที่ยังไม่ปิดตามตัวกรอง) → กดปุ่ม → เลือกรายละเอียดและยืนยันในหน้าต่าง #}

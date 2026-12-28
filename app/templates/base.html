@@ -40,6 +40,7 @@
       ('repairs.index', 'bi-clipboard-check', _('รายการงานซ่อม'), 'repairs', 'view', {}),
       ('repairs.create', 'bi-plus-square', _('รับเครื่องใหม่'), 'repairs', 'create', {}),
       ('stock.index', 'bi-boxes', _('ล็อต / สต็อกเครื่อง'), 'repairs', 'view', {}),
+      ('repairs.extra_items_page', 'bi-list-ul', _('รายการเพิ่มเติม'), 'repairs', 'view', {}),
       ('repairs.summary_page', 'bi-box-arrow-up', _('Export'), 'repairs', 'export', {}),
       ('wages.index', 'bi-wallet2', _('รายได้ช่าง'), 'wages', 'view', {}),
     ]),
@@ -64,7 +65,7 @@
   {# หน้าที่มีเมนูของตัวเอง ไม่ให้เมนูหมวดใหญ่ active ซ้ำ #}
   {% set intake_pages = ['repairs.create', 'repairs.import_sheet'] %}
   {% set summary_pages = ['repairs.summary_page', 'repairs.intake_report_page', 'repairs.box_labels', 'repairs.box_label_page'] %}
-  {% set own_page = request.endpoint in ['customers.companies', 'master_data.price_list', 'master_data.price_item'] + summary_pages or view_kind in ['qc', 'closer'] or request.endpoint in intake_pages %}
+  {% set own_page = request.endpoint in ['customers.companies', 'master_data.price_list', 'master_data.price_item', 'repairs.extra_items_page'] + summary_pages or view_kind in ['qc', 'closer'] or request.endpoint in intake_pages %}
   {% set collapsed = request.cookies.get('sb_collapsed') == '1' %}
   {% macro nav_link(item) -%}
     {% set endpoint, icon, label, module, action, args = item %}
@@ -74,6 +75,7 @@
     {% elif endpoint == 'master_data.price_list' %}{% set active = request.endpoint in ['master_data.price_list', 'master_data.price_item'] %}
     {% elif endpoint == 'wages.rates' %}{% set active = request.endpoint == endpoint %}
     {% elif endpoint == 'wages.index' %}{% set active = request.endpoint in ['wages.index', 'wages.person'] %}
+    {% elif endpoint == 'repairs.extra_items_page' %}{% set active = request.endpoint == endpoint %}
     {% elif endpoint == 'repairs.create' %}{% set active = request.endpoint in intake_pages %}
     {% elif endpoint == 'repairs.summary_page' %}{% set active = request.endpoint in summary_pages %}
     {% else %}{% set active = section == endpoint.split('.')[0] and not own_page %}{% endif %}

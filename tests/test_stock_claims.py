@@ -378,7 +378,7 @@ def test_closing_needs_a_closer(app, client, two):  # noqa: F811
         version = _job(j1).version
     page = client.get(f"/repairs/{j1}").get_data(as_text=True)
     assert re.search(r'name="closer_id" required', page)
-    assert page.count('data-bs-parent="#job-panels"') == 3  # เปลี่ยนสถานะ / ปิดงาน / ส่งต่อ เปิดได้ทีละแผง
+    assert page.count('data-bs-parent="#job-panels"') == 4  # เปลี่ยนสถานะ / ปิดงาน / ส่งต่อ / ย้ายเข้าล็อต เปิดได้ทีละแผง
     post(client, f"/repairs/{j1}/status", {"status_id": closed, "version": version}, token_page=f"/repairs/{j1}")
     assert "กรุณาเลือกคนปิดงานก่อนปิดงาน" in client.get(f"/repairs/{j1}").get_data(as_text=True)
     post(client, "/repairs/bulk-close", {"repair_ids": [j1, j2], "status_id": closed}, token_page="/repairs")
