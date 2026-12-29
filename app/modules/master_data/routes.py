@@ -396,7 +396,7 @@ def price_list():
                            company=company, companies=companies, form=form)
 
 
-PRINT_MODELS = {"a4": 12, "a3": 24}  # รุ่นต่อแผ่น (แนวนอน)
+PRINT_MODELS = {"a4": 12, "a3": 25}  # รุ่นต่อแผ่น (แนวนอน)
 PRINT_FILL = 10  # มีรายการตั้งแต่เท่านี้ → ยืดตารางให้เต็มแผ่น (น้อยกว่านี้แถวจะสูงเกิน)
 
 

@@ -42,3 +42,21 @@ def test_price_list_print(app, client, two):  # noqa: F811
         assert master.price_matrix(two["a"]) == priced
     for bad in ("", "?customer_id=999999"):
         assert client.get(f"/master-data/price-list/print{bad}").status_code == 404
+
+
+def test_price_list_print_a3_fits_25_models(app, client, two):  # noqa: F811
+    """25 รุ่น = A3 แผ่นเดียว (ไม่เหลือรุ่นเดียวค้างอยู่แผ่นที่สอง) · 26 รุ่น = สองแผ่น"""
+    with app.app_context():
+        brand_id = master.brands()[0].id
+        fault_id = master.named_list("fault", active_only=True)[0].id
+        for i in range(26 - len(master.models(brand_id))):
+            master.create_model(brand_id, f"Extra {i}")
+        ids = [m.id for m in master.models(brand_id)][:26]
+        master.save_price_table({(fault_id, m): "100" for m in ids[:25]}, two["user"], two["a"])
+    login(client, "root")
+    url = f"/master-data/price-list/print?customer_id={two['a']}&brand_id={brand_id}&size=a3"
+    for sheets, extra in ((1, None), (2, ids[25])):
+        if extra:
+            with app.app_context():
+                master.save_price_table({(fault_id, extra): "100"}, two["user"], two["a"])
+        assert client.get(url).get_data(as_text=True).count('class="price-sheet is-a3') == sheets

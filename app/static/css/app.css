@@ -1378,7 +1378,7 @@ a.lot-chip:hover .lot-chip-lot { background: #ddd6fe; }
 /* หัวข้อที่ผู้ใช้เพิ่มเอง: ช่องว่างไว้เขียนมือ */
 .doc-table .ho-extra { min-width: 22mm; }
 
-/* ใบราคาซ่อมสำหรับพิมพ์: A4 แนวนอน แผ่นละ 12 รุ่น · A3 แนวนอน แผ่นละ 24 รุ่น */
+/* ใบราคาซ่อมสำหรับพิมพ์: A4 แนวนอน แผ่นละ 12 รุ่น · A3 แนวนอน แผ่นละ 25 รุ่น */
 .price-scroll { overflow-x: auto; }
 .price-sheet { width: 297mm; min-height: 209mm; margin: 0 auto 8mm; padding: 9mm 10mm; background: #fff; color: #1f2333; box-shadow: 0 4px 24px rgba(30, 34, 60, .12); }
 .price-sheet, .price-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
