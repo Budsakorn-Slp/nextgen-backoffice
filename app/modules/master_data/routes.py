@@ -6,12 +6,15 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user
 from flask_wtf import FlaskForm
 
-from app.core.db import atomic
+from app.core import audit
+from app.core.audit import AuditAction
+from app.core.db import atomic, transaction
 from app.core.exceptions import ServiceError, ValidationError
 from app.core.pagination import paginate_list
 from app.core.rbac import can, require_permission
 from app.core.security import link_args, to_id
 from app.modules.master_data import services
+from app.modules.settings import companies as issuers
 
 bp = Blueprint("master_data", __name__, url_prefix="/master-data", template_folder="templates")
 
@@ -391,6 +394,43 @@ def price_list():
                            faults=faults.items, pagination=faults, editing=editing,
                            matrix=services.price_matrix(company.id if company else None), typed=typed,
                            company=company, companies=companies, form=form)
+
+
+PRINT_MODELS = {"a4": 12, "a3": 24}  # รุ่นต่อแผ่น (แนวนอน)
+PRINT_FILL = 10  # มีรายการตั้งแต่เท่านี้ → ยืดตารางให้เต็มแผ่น (น้อยกว่านี้แถวจะสูงเกิน)
+
+
+@bp.get("/price-list/print")
+@require_permission("price_list", "view")
+def price_list_print():
+    """ใบราคาของบริษัททั้งใบ สำหรับพิมพ์ / บันทึก PDF — ทุกรายการและทุกรุ่นที่มีราคา (ไม่แบ่งหน้าแบบบนจอ)
+
+    size=a3 = กระดาษ A3 · blank=1 = เว้นช่องราคาว่างไว้ (ราคาในระบบไม่เปลี่ยน)"""
+    from app.modules.repairs.filters import local_today
+    customer = next((c for c in services.price_companies() if c.id == request.args.get("customer_id", type=int)), None)
+    brands = services.brands()
+    brand = next((b for b in brands if b.id == _brand(brands)), None)
+    if customer is None or brand is None:  # ห้ามพิมพ์ใบราคาของบริษัทอื่นแทน
+        abort(404)
+    size = "a3" if request.args.get("size") == "a3" else "a4"
+    blank = request.args.get("blank") == "1"
+    matrix = services.price_matrix(customer.id)
+    every_model = list(reversed(services.models(brand.id, active_only=True)))
+    every_fault = services.named_list("fault", active_only=True)
+    models = [m for m in every_model if matrix.get(m.id)]
+    faults = [f for f in every_fault if any(matrix[m.id].get(f.id) for m in models)]
+    if blank and not faults:  # ยังไม่เคยใส่ราคา → ใบเปล่าของทุกรุ่น ทุกรายการ
+        models, faults = every_model, every_fault
+    models = models if faults else []
+    per = PRINT_MODELS[size]
+    html = render_template("master_data/price_list_print.html", customer=customer, brand_id=brand.id, brand_name=brand.name, matrix=matrix,
+                           faults=faults, groups=[models[i:i + per] for i in range(0, len(models), per)],
+                           size=size, blank=blank, fill=len(faults) >= PRINT_FILL,
+                           company=issuers.for_document(None), today=local_today())
+    with transaction():
+        audit.log(AuditAction.EXPORT, "price_list", customer.id, actor_id=current_user.id, only_changes=False,
+                  after={"format": f"print {size.upper()}" + (" ไม่ใส่ราคา" if blank else ""), "models": len(models), "items": len(faults)}, summary=f"พิมพ์ใบราคา {customer.full_name}")
+    return html
 
 
 @bp.post("/price-list/defaults")

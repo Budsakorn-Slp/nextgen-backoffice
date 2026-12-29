@@ -66,6 +66,7 @@
     {% elif can_edit %}
     <a class="btn btn-outline-primary" href="{{ url_with(edit=1) }}"><i class="bi bi-pencil"></i> {{ _('แก้ไขราคา') }}</a>
     {% endif %}
+    {% if company and models and faults and not editable %}<a class="btn btn-outline-primary" target="_blank" href="{{ url_for('master_data.price_list_print', customer_id=company.id, brand_id=brand_id, blank=None if matrix else 1) }}"><i class="bi bi-printer"></i> {{ _('พิมพ์ / บันทึก PDF') }}</a>{% endif %}
   </div>
   {% if editable %}<div class="md-hint"><i class="bi bi-info-circle"></i> {{ _('พิมพ์ราคาได้หลายช่อง แล้วกดบันทึกทั้งหมดครั้งเดียว · Enter / ลูกศร = เลื่อนขึ้นลง') }}</div>{% endif %}
   <div class="table-responsive price-matrix-wrap {{ 'is-edit' if editable }}">

@@ -1377,3 +1377,37 @@ a.lot-chip:hover .lot-chip-lot { background: #ddd6fe; }
 .doc-sheet-page { position: relative; }
 /* หัวข้อที่ผู้ใช้เพิ่มเอง: ช่องว่างไว้เขียนมือ */
 .doc-table .ho-extra { min-width: 22mm; }
+
+/* ใบราคาซ่อมสำหรับพิมพ์: A4 แนวนอน แผ่นละ 12 รุ่น · A3 แนวนอน แผ่นละ 24 รุ่น */
+.price-scroll { overflow-x: auto; }
+.price-sheet { width: 297mm; min-height: 209mm; margin: 0 auto 8mm; padding: 9mm 10mm; background: #fff; color: #1f2333; box-shadow: 0 4px 24px rgba(30, 34, 60, .12); }
+.price-sheet, .price-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.price-sheet .doc-head { padding-bottom: 3mm; }
+.price-print { width: 100%; margin-top: 4mm; border-collapse: collapse; table-layout: fixed; font-size: 9pt; }
+.price-print th, .price-print td { padding: 1.15mm 1.5mm; border: 1px solid #d5d8e3; text-align: right; font-variant-numeric: tabular-nums; }
+.price-print thead th { background: #eef0f6; vertical-align: bottom; }
+.price-print tr > th:first-child { width: 58mm; text-align: left; }
+.price-print tbody th { font-weight: 600; }
+.price-print tbody tr:nth-child(even) { background: #f8f9fc; }
+.price-print tr { break-inside: avoid; }
+.price-note { margin: 2mm 0 0; font-size: 8.5pt; color: #5d6280; }
+.price-print td { height: 6mm; }
+/* ยืดตารางให้เต็มแผ่น (ความสูงของตาราง = ขั้นต่ำ รายการเยอะกว่านั้นยืดเอง) */
+.price-sheet.is-fill .price-print { height: 150mm; }
+.price-sheet.is-a3 { width: 420mm; min-height: 296mm; padding: 12mm 12mm; }
+.price-sheet.is-a3 .doc-issuer, .price-sheet.is-a3 .doc-title-box { font-size: 11pt; }
+.price-sheet.is-a3 .doc-issuer-name { font-size: 15pt; }
+.price-sheet.is-a3 .doc-title { font-size: 24pt; }
+.price-sheet.is-a3 .price-print { font-size: 10pt; }
+.price-sheet.is-a3 .price-print th, .price-sheet.is-a3 .price-print td { padding: 1.5mm 1mm; }
+.price-sheet.is-a3 .price-print tr > th:first-child { width: 66mm; padding-inline: 2mm; font-size: 11pt; }
+.price-sheet.is-a3 .price-note { font-size: 10pt; }
+.price-sheet.is-a3.is-fill .price-print { height: 234mm; }
+@page price-sheet { size: A4 landscape; margin: 0; }
+@page price-sheet-a3 { size: A3 landscape; margin: 0; }
+@media print {
+  .price-scroll { overflow: visible; }
+  .price-sheet { page: price-sheet; width: auto; min-height: 0; margin: 0; box-shadow: none; break-after: page; }
+  .price-sheet.is-a3 { page: price-sheet-a3; width: auto; min-height: 0; }
+  .price-sheet:last-child { break-after: auto; }
+}

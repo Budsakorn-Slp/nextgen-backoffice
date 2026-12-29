@@ -8174,5 +8174,45 @@
  "ไปหน้านำเข้า": {
   "en": "Go to import",
   "zh": "前往导入"
+ },
+ "กลับ": {
+  "en": "Back",
+  "zh": "返回"
+ },
+ "ขนาดกระดาษ": {
+  "en": "Paper size",
+  "zh": "纸张大小"
+ },
+ "บริษัทนี้ยังไม่มีราคาให้พิมพ์": {
+  "en": "This company has no prices to print yet",
+  "zh": "该公司暂无可打印的价格"
+ },
+ "บันทึกเป็น PDF: ช่องเครื่องพิมพ์เลือก \"บันทึกเป็น PDF\" (Save as PDF) · กระดาษ {size} แนวนอน": {
+  "en": "To save as PDF, choose \"Save as PDF\" as the printer · {size} landscape",
+  "zh": "保存为 PDF：打印机选择“另存为 PDF”· {size} 横向"
+ },
+ "พิมพ์ / บันทึก PDF": {
+  "en": "Print / Save PDF",
+  "zh": "打印 / 保存 PDF"
+ },
+ "ราคาเป็นบาท": {
+  "en": "Prices in baht",
+  "zh": "价格单位：泰铢"
+ },
+ "ราคาเป็นบาท · – = ไม่มีราคาสำหรับรุ่นนั้น": {
+  "en": "Prices in THB · – = no price for that model",
+  "zh": "价格为泰铢 · – = 该机型无价格"
+ },
+ "ใส่ราคา": {
+  "en": "With prices",
+  "zh": "含价格"
+ },
+ "ไม่ใส่ราคา (เว้นว่าง)": {
+  "en": "No prices (blank)",
+  "zh": "不含价格（留空）"
+ },
+ "พิมพ์ใบราคา {v1}": {
+  "en": "Printed price list {v1}",
+  "zh": "打印价目表 {v1}"
  }
 }
