@@ -1403,6 +1403,14 @@ a.lot-chip:hover .lot-chip-lot { background: #ddd6fe; }
 .price-sheet.is-a3 .price-print tr > th:first-child { width: 66mm; padding-inline: 2mm; font-size: 11pt; }
 .price-sheet.is-a3 .price-note { font-size: 10pt; }
 .price-sheet.is-a3.is-fill .price-print { height: 234mm; }
+/* รายการเยอะ (เกิน 18 แถว): แถวเตี้ยลง ช่องชื่อกว้างขึ้น → ยังจบในแผ่นเดียว */
+.price-sheet.is-dense .price-print { margin-top: 3mm; font-size: 8.5pt; line-height: 1.25; }
+.price-sheet.is-dense .price-print th, .price-sheet.is-dense .price-print td { padding-block: .55mm; }
+.price-sheet.is-dense .price-print td { height: 4.8mm; }
+.price-sheet.is-dense .price-print tr > th:first-child { width: 74mm; }
+.price-sheet.is-a3.is-dense .price-print { font-size: 10pt; }
+.price-sheet.is-a3.is-dense .price-print th, .price-sheet.is-a3.is-dense .price-print td { padding-block: .9mm; }
+.price-sheet.is-a3.is-dense .price-print tr > th:first-child { width: 66mm; }
 @page price-sheet { size: A4 landscape; margin: 0; }
 @page price-sheet-a3 { size: A3 landscape; margin: 0; }
 @media print {

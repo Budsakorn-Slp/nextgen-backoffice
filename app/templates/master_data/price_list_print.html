@@ -16,17 +16,17 @@
     {% set here = {'customer_id': customer.id, 'brand_id': brand_id} %}
     <div class="btn-group btn-group-sm" role="group" aria-label="{{ _('ราคา') }}">
       <a class="btn btn-outline-primary {{ 'active' if not blank }}" {{ 'aria-current=true' if not blank }} href="{{ url_for('master_data.price_list_print', size=size, **here) }}">{{ _('ใส่ราคา') }}</a>
-      <a class="btn btn-outline-primary {{ 'active' if blank }}" {{ 'aria-current=true' if blank }} href="{{ url_for('master_data.price_list_print', size=size, blank=1, **here) }}">{{ _('ไม่ใส่ราคา (เว้นว่าง)') }}</a>
+      <a class="btn btn-outline-primary {{ 'active' if blank }}" {{ 'aria-current=true' if blank }} href="{{ url_for('master_data.price_list_print', size=size, blank=1, **here) }}">{{ _('ล้างราคา (เว้นว่าง)') }}</a>
     </div>
     <div class="btn-group btn-group-sm" role="group" aria-label="{{ _('ขนาดกระดาษ') }}">
       {% for s in ('a4', 'a3') %}<a class="btn btn-outline-primary {{ 'active' if s == size }}" {{ 'aria-current=true' if s == size }} href="{{ url_for('master_data.price_list_print', size=s, blank=1 if blank else None, **here) }}">{{ s | upper }}</a>{% endfor %}
     </div>
     <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('master_data.price_list', customer_id=customer.id, brand_id=brand_id) }}">{{ _('กลับ') }}</a>
-    <button class="btn btn-primary btn-sm" type="button" data-print-now data-no-auto {{ 'disabled' if not faults }}><i class="bi bi-printer"></i> {{ _('พิมพ์ / บันทึก PDF') }}</button>
+    <button class="btn btn-primary btn-sm" type="button" data-print-now data-no-auto {{ 'disabled' if not sheets }}><i class="bi bi-printer"></i> {{ _('พิมพ์ / บันทึก PDF') }}</button>
   </div>
   <div class="price-scroll">
-  {% for models in groups %}
-  <article class="price-sheet{{ ' is-a3' if size == 'a3' }}{{ ' is-fill' if fill and (blank or size == 'a3') }}">
+  {% for models, faults in sheets %}
+  <article class="price-sheet{{ ' is-a3' if size == 'a3' }}{{ ' is-fill' if fill and (blank or size == 'a3') }}{{ ' is-dense' if dense }}">
     <header class="doc-head">
       <div class="doc-issuer">
         {% if company.logo_key %}<img class="doc-logo-img" src="{{ url_for('settings.company_logo', company_id=company.id, v=company.logo_key[-12:]) }}" alt="{{ company.name }}">
@@ -38,7 +38,7 @@
       <div class="doc-title-box">
         <div class="doc-title">{{ _('ใบราคาซ่อม') }}</div>
         <div>{{ customer.full_name }}</div>
-        <div class="small">{{ brand_name }} · {{ _('วันที่ออก') }} {{ today | thai_date }}{% if groups | length > 1 %} · {{ _('หน้า') }} {{ loop.index }}/{{ groups | length }}{% endif %}</div>
+        <div class="small">{{ brand_name }} · {{ _('วันที่ออก') }} {{ today | thai_date }}{% if sheets | length > 1 %} · {{ _('หน้า') }} {{ loop.index }}/{{ sheets | length }}{% endif %}</div>
       </div>
     </header>
     <table class="price-print">

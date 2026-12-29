@@ -1,6 +1,7 @@
 """ใบราคาซ่อมสำหรับพิมพ์: ใส่ / ไม่ใส่ราคา · A4 / A3"""
 from __future__ import annotations
 
+from markupsafe import escape
 from sqlalchemy import select
 
 from app.extensions import db
@@ -31,6 +32,10 @@ def test_price_list_print(app, client, two):  # noqa: F811
     url = f"/master-data/price-list/print?customer_id={two['a']}"
     blank = client.get(url + "&blank=1").get_data(as_text=True)  # เว้นช่องราคาว่าง: ไม่มีราคาหลุดออกมา ราคาในระบบไม่หาย
     assert "1,234.50" not in blank and fault_name in blank and "–</td>" not in blank
+    with app.app_context():  # รายการที่ยังไม่มีราคาต้องอยู่ในใบด้วย
+        every = [f.name for f in master.named_list("fault", active_only=True)]
+    for text in (page, blank):
+        assert not [n for n in every if escape(n) not in text]
     a3 = client.get(url + "&size=a3").get_data(as_text=True)
     assert a3.count('class="price-sheet is-a3') == 1 and "1,234.50" in a3
     with app.app_context():
@@ -60,3 +65,18 @@ def test_price_list_print_a3_fits_25_models(app, client, two):  # noqa: F811
             with app.app_context():
                 master.save_price_table({(fault_id, extra): "100"}, two["user"], two["a"])
         assert client.get(url).get_data(as_text=True).count('class="price-sheet is-a3') == sheets
+
+
+def test_price_list_print_splits_long_item_list(app, client, two):  # noqa: F811
+    """รายการเกินที่ A4 ใส่ได้ → แบ่งแผ่นเท่า ๆ กัน ทุกรายการออกครบ ไม่ซ้ำ"""
+    with app.app_context():
+        for i in range(40 - len(master.named_list("fault", active_only=True))):
+            master.create_fault(f"Extra item {i}", None)
+        every = [f.name for f in master.named_list("fault", active_only=True)]
+        sheets = -(-len(master.price_matrix(two["a"])) // 12)
+    login(client, "root")
+    page = client.get(f"/master-data/price-list/print?customer_id={two['a']}").get_data(as_text=True)
+    parts = page.split("<article")[1:]
+    assert len(every) == 40 and len(parts) == sheets * 2
+    assert {p.count('<th scope="row">') for p in parts} == {20}
+    assert all(page.count(f'<th scope="row">{escape(n)}</th>') == sheets for n in every)

@@ -397,13 +397,15 @@ def price_list():
 
 
 PRINT_MODELS = {"a4": 12, "a3": 25}  # รุ่นต่อแผ่น (แนวนอน)
+PRINT_ROWS = 28  # รายการต่อแผ่น (เกินนี้ → แบ่งแผ่นเท่า ๆ กัน)
+PRINT_DENSE = 18  # รายการต่อแผ่นเกินนี้ → แถวเตี้ยลงให้จบในแผ่นเดียว
 PRINT_FILL = 10  # มีรายการตั้งแต่เท่านี้ → ยืดตารางให้เต็มแผ่น (น้อยกว่านี้แถวจะสูงเกิน)
 
 
 @bp.get("/price-list/print")
 @require_permission("price_list", "view")
 def price_list_print():
-    """ใบราคาของบริษัททั้งใบ สำหรับพิมพ์ / บันทึก PDF — ทุกรายการและทุกรุ่นที่มีราคา (ไม่แบ่งหน้าแบบบนจอ)
+    """ใบราคาของบริษัททั้งใบ สำหรับพิมพ์ / บันทึก PDF — ทุกรายการที่เปิดใช้ (ยังไม่มีราคาก็แสดง) × รุ่นที่มีราคา
 
     size=a3 = กระดาษ A3 · blank=1 = เว้นช่องราคาว่างไว้ (ราคาในระบบไม่เปลี่ยน)"""
     from app.modules.repairs.filters import local_today
@@ -416,16 +418,18 @@ def price_list_print():
     blank = request.args.get("blank") == "1"
     matrix = services.price_matrix(customer.id)
     every_model = list(reversed(services.models(brand.id, active_only=True)))
-    every_fault = services.named_list("fault", active_only=True)
-    models = [m for m in every_model if matrix.get(m.id)]
-    faults = [f for f in every_fault if any(matrix[m.id].get(f.id) for m in models)]
-    if blank and not faults:  # ยังไม่เคยใส่ราคา → ใบเปล่าของทุกรุ่น ทุกรายการ
-        models, faults = every_model, every_fault
+    faults = services.named_list("fault", active_only=True)
+    models = [m for m in every_model if any(matrix.get(m.id, {}).get(f.id) for f in faults)]
+    if blank and not models:  # ยังไม่เคยใส่ราคา → ใบเปล่าของทุกรุ่น
+        models = every_model
     models = models if faults else []
     per = PRINT_MODELS[size]
+    parts = -(-len(faults) // PRINT_ROWS) or 1
+    rows = -(-len(faults) // parts) or 1
+    sheets = [(models[i:i + per], faults[j:j + rows])
+              for j in range(0, len(faults), rows) for i in range(0, len(models), per)]
     html = render_template("master_data/price_list_print.html", customer=customer, brand_id=brand.id, brand_name=brand.name, matrix=matrix,
-                           faults=faults, groups=[models[i:i + per] for i in range(0, len(models), per)],
-                           size=size, blank=blank, fill=len(faults) >= PRINT_FILL,
+                           sheets=sheets, size=size, blank=blank, fill=rows >= PRINT_FILL, dense=rows > PRINT_DENSE,
                            company=issuers.for_document(None), today=local_today())
     with transaction():
         audit.log(AuditAction.EXPORT, "price_list", customer.id, actor_id=current_user.id, only_changes=False,

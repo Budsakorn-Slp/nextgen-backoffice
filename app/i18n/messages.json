@@ -8207,9 +8207,9 @@
   "en": "With prices",
   "zh": "含价格"
  },
- "ไม่ใส่ราคา (เว้นว่าง)": {
-  "en": "No prices (blank)",
-  "zh": "不含价格（留空）"
+ "ล้างราคา (เว้นว่าง)": {
+  "en": "Clear prices (blank)",
+  "zh": "清空价格（留空）"
  },
  "พิมพ์ใบราคา {v1}": {
   "en": "Printed price list {v1}",
