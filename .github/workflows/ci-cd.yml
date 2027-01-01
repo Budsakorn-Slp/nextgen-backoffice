@@ -1,18 +1,16 @@
 # push / merge เข้า main → build → deploy ขึ้น Render (prod)
-# push / merge เข้า dev  → build → deploy ขึ้น Render (dev)
-# Pull request เข้า main หรือ dev → build อย่างเดียว
+# Pull request เข้า main → build อย่างเดียว
 #
 # Secrets (GitHub → Settings → Secrets and variables → Actions):
 #   RENDER_DEPLOY_HOOK_PROD = Render → service ของ prod → Settings → Deploy Hook
-#   RENDER_DEPLOY_HOOK_DEV  = เหมือนกัน แต่ของ service dev (ยังไม่มี service = ข้ามขั้น deploy)
 # Auto-Deploy ใน Render ต้องปิดไว้ ไม่งั้น Render จะ deploy เองโดยไม่รอ build
 name: CI/CD
 
 on:
   push:
-    branches: [main, dev]
+    branches: main
   pull_request:
-    branches: [main, dev]
+    branches: main
   workflow_dispatch:
 
 permissions:
@@ -24,7 +22,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build
+    name: 🏗️ Build & Verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -38,9 +36,11 @@ jobs:
           --health-cmd "mysqladmin ping -h 127.0.0.1 -pci-only"
           --health-interval 5s --health-timeout 5s --health-retries 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - name: Build image (Dockerfile เดียวกับที่ Render ใช้)
+      - name: 📥 Checkout source
+        uses: actions/checkout@v4
+      - name: 🧰 Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: 🐳 Build image (Dockerfile เดียวกับที่ Render ใช้)
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -48,7 +48,7 @@ jobs:
           tags: backoffice:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Start the image on an empty database (migrations + /healthz)
+      - name: 🚀 Start app and check migrations + health
         run: |
           docker run -d --name app --network host \
             -e DB_HOST=127.0.0.1 -e DB_PORT=3306 -e DB_NAME=backoffice -e DB_USER=root -e DB_PASSWORD=ci-only \
@@ -63,26 +63,60 @@ jobs:
           exit 1
 
   deploy:
-    name: Deploy to Render (${{ github.ref_name == 'main' && 'prod' || 'dev' }})
+    name: 🚀 Deploy to Render (prod)
     needs: build
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Trigger Render deploy
+      - name: 🌐 Trigger Render deploy
         env:
           HOOK_PROD: ${{ secrets.RENDER_DEPLOY_HOOK_PROD }}
-          HOOK_DEV: ${{ secrets.RENDER_DEPLOY_HOOK_DEV }}
         run: |
-          if [ "$GITHUB_REF" = "refs/heads/main" ]; then HOOK="$HOOK_PROD"; else HOOK="$HOOK_DEV"; fi
+          HOOK="$HOOK_PROD"
           if [ -z "$HOOK" ]; then
-            if [ "$GITHUB_REF" = "refs/heads/main" ]; then
-              echo "::error::ยังไม่ได้ตั้ง secret RENDER_DEPLOY_HOOK_PROD — ยังไม่ได้ deploy ขึ้น prod"
-              exit 1
-            fi
-            echo "::warning::ยังไม่ได้ตั้ง secret RENDER_DEPLOY_HOOK_DEV — ข้ามการ deploy ของ dev"
-            exit 0
+            echo "::error::ยังไม่ได้ตั้ง secret RENDER_DEPLOY_HOOK_PROD — ยังไม่ได้ deploy ขึ้น prod"
+            exit 1
           fi
           # ref = deploy commit ที่ build ผ่านเท่านั้น · ไม่พิมพ์ URL เพราะมี key อยู่ในนั้น
           curl -fsS --retry 3 -o /dev/null -X POST "${HOOK}&ref=${GITHUB_SHA}"
           echo "Render รับคำสั่ง deploy ของ ${GITHUB_SHA} แล้ว (ดูผลได้ที่ Render → Events)"
+
+  summary:
+    name: 📊 Workflow Summary
+    if: always()
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📝 Write workflow summary
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$BUILD_RESULT" = "success" ]; then BUILD_STATUS="🟢 ผ่าน"; else BUILD_STATUS="🔴 $BUILD_RESULT"; fi
+
+          if [ "$DEPLOY_RESULT" = "success" ]; then
+            DEPLOY_STATUS="🟢 ส่งคำสั่ง deploy ไป Render แล้ว"
+          elif [ "$DEPLOY_RESULT" = "skipped" ]; then
+            DEPLOY_STATUS="🟡 ข้าม (pull request หรือไม่ใช่ branch main)"
+          else
+            DEPLOY_STATUS="🔴 $DEPLOY_RESULT"
+          fi
+
+          {
+            echo "# 📊 สรุปผล CI/CD"
+            echo
+            echo "| 🧩 งาน | 🎯 ผลลัพธ์ |"
+            echo "| --- | --- |"
+            echo "| 🏗️ Build & Verify | $BUILD_STATUS |"
+            echo "| 🚀 Deploy to Render | $DEPLOY_STATUS |"
+            echo "| 🌿 Branch | `$BRANCH_NAME` |"
+            echo "| ⚡ Event | `$EVENT_NAME` |"
+            echo "| 📌 Commit | [`${COMMIT_SHA:0:7}`](${{ github.server_url }}/${{ github.repository }}/commit/$COMMIT_SHA) |"
+            echo
+            echo "🔎 [เปิด workflow run]($RUN_URL)"
+          } >> "$GITHUB_STEP_SUMMARY"
